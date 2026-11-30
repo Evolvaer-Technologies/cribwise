@@ -3,15 +3,134 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase-browser";
+import { readLocalComparisons, type LocalComparison, type LocalOption } from "../../lib/local-comparisons";
+import { PhotoGallery } from "../c/[publicId]/photo-gallery";
 
 type Group = { id: string; name: string; owner_id: string };
 type GroupMember = { user_id: string; role: "owner" | "member"; joined_at: string };
 type GroupComparison = {
   id: string;
   title: string;
-  option_a: { displayName: string; rent?: number };
-  option_b: { displayName: string; rent?: number };
+  creator_id: string;
+  option_a: GroupOption;
+  option_b: GroupOption;
 };
+type GroupOption = {
+  displayName: string;
+  rent?: number;
+  area?: string;
+  deposit?: number;
+  bills?: string;
+  internet?: string;
+  roomType?: string;
+  contractWeeks?: number;
+  sourceUrl?: string;
+  images?: string[];
+  pros?: string;
+  concerns?: string;
+  journeyDestination?: string;
+  commuteMinutes?: number;
+  commuteMode?: string;
+};
+
+function record(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+
+function safeHttpUrl(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.length > 2_000) return undefined;
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function groupOption(value: unknown): GroupOption | null {
+  const raw = record(value);
+  if (!raw || typeof raw.displayName !== "string" || !raw.displayName.trim()) return null;
+  const string = (key: string, maxLength = 100) => typeof raw[key] === "string" ? String(raw[key]).slice(0, maxLength) : undefined;
+  const number = (key: string, maximum = 100_000) => typeof raw[key] === "number" && Number.isFinite(raw[key]) &&
+    (raw[key] as number) >= 0 && (raw[key] as number) <= maximum
+    ? raw[key] as number : undefined;
+  return {
+    displayName: raw.displayName.slice(0, 100),
+    rent: number("rent"),
+    deposit: number("deposit", 1_000_000),
+    area: string("area"),
+    bills: ["included", "excluded", "partial", "unknown"].includes(String(raw.bills)) ? string("bills") : undefined,
+    internet: ["included", "available", "unavailable", "unknown"].includes(String(raw.internet)) ? string("internet") : undefined,
+    roomType: string("roomType"),
+    contractWeeks: number("contractWeeks", 104),
+    sourceUrl: safeHttpUrl(raw.sourceUrl),
+    images: Array.isArray(raw.images) ? raw.images.map(safeHttpUrl).filter((url): url is string => Boolean(url)).slice(0, 8) : [],
+    pros: string("pros", 600),
+    concerns: string("concerns", 600),
+    journeyDestination: string("journeyDestination"),
+    commuteMinutes: number("commuteMinutes", 240),
+    commuteMode: ["walk", "cycle", "transit", "drive", "unknown"].includes(String(raw.commuteMode)) ? string("commuteMode") : undefined,
+  };
+}
+
+function groupComparison(value: unknown): GroupComparison | null {
+  const raw = record(value);
+  if (!raw || typeof raw.id !== "string" || typeof raw.title !== "string" || typeof raw.creator_id !== "string") return null;
+  const optionA = groupOption(raw.option_a);
+  const optionB = groupOption(raw.option_b);
+  return optionA && optionB ? {
+    id: raw.id,
+    title: raw.title.slice(0, 160),
+    creator_id: raw.creator_id,
+    option_a: optionA,
+    option_b: optionB,
+  } : null;
+}
+
+function groupOptionFromLocal(option: LocalOption, destination: string): GroupOption {
+  return {
+    displayName: option.name,
+    ...(option.weeklyRent !== null ? { rent: option.weeklyRent } : {}),
+    ...(option.area ? { area: option.area } : {}),
+    ...(option.deposit !== null ? { deposit: option.deposit } : {}),
+    bills: option.bills,
+    internet: option.internet,
+    roomType: option.roomType,
+    ...(option.contractWeeks !== null ? { contractWeeks: option.contractWeeks } : {}),
+    ...(option.sourceUrl ? { sourceUrl: option.sourceUrl } : {}),
+    images: option.images ?? [],
+    pros: option.pros,
+    concerns: option.concerns,
+    ...(destination && option.commuteMinutes !== null ? {
+      journeyDestination: destination,
+      commuteMinutes: option.commuteMinutes,
+      commuteMode: option.commuteMode,
+    } : {}),
+  };
+}
+
+function SharedOption({ option, side }: { option: GroupOption; side: "A" | "B" }) {
+  const money = (amount: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(amount);
+  return <div className="group-shared-option">
+    <strong>Option {side} · {option.displayName}</strong>
+    {option.images?.length ? <PhotoGallery photos={option.images.map((url, index) => ({
+      url, alt: `${option.displayName} photo ${index + 1}`,
+    }))} /> : null}
+    <dl>
+      {option.area && <div><dt>Area</dt><dd>{option.area}</dd></div>}
+      {option.rent !== undefined && <div><dt>Weekly rent</dt><dd>{money(option.rent)}</dd></div>}
+      {option.deposit !== undefined && <div><dt>Deposit</dt><dd>{money(option.deposit)}</dd></div>}
+      {option.bills && option.bills !== "unknown" && <div><dt>Bills</dt><dd>{option.bills}</dd></div>}
+      {option.internet && option.internet !== "unknown" && <div><dt>Internet</dt><dd>{option.internet}</dd></div>}
+      {option.roomType && <div><dt>Room</dt><dd>{option.roomType}</dd></div>}
+      {option.contractWeeks !== undefined && <div><dt>Contract</dt><dd>{option.contractWeeks} weeks</dd></div>}
+      {option.journeyDestination && option.commuteMinutes !== undefined && <div><dt>To {option.journeyDestination}</dt><dd>{option.commuteMinutes} minutes · {option.commuteMode ?? "mode unknown"}</dd></div>}
+    </dl>
+    {option.pros && <p><strong>What they like</strong><br />{option.pros}</p>}
+    {option.concerns && <p><strong>Concerns</strong><br />{option.concerns}</p>}
+    {option.sourceUrl && <a href={option.sourceUrl} target="_blank" rel="noopener noreferrer">Original listing</a>}
+  </div>;
+}
 
 export function GroupsClient() {
   const [user, setUser] = useState<User | null>(null);
@@ -30,7 +149,16 @@ export function GroupsClient() {
   const [inviteLink, setInviteLink] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [localDrafts, setLocalDrafts] = useState<LocalComparison[]>([]);
+  const [draftToShare, setDraftToShare] = useState("");
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [pendingInvite, setPendingInvite] = useState(false);
   const acceptedInvite = useRef<string | null>(null);
+
+  useEffect(() => {
+    setLocalDrafts(readLocalComparisons());
+    setPendingInvite(Boolean(new URLSearchParams(window.location.search).get("invite")));
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -62,12 +190,12 @@ export function GroupsClient() {
       return;
     }
     supabase.from("cribwise_group_comparisons")
-      .select("id,title,option_a,option_b")
+      .select("id,title,creator_id,option_a,option_b")
       .eq("group_id", selected.id)
       .order("created_at", { ascending: false })
       .then(({ data, error }) => {
         if (error) setMessage(error.message);
-        else setComparisons((data ?? []) as GroupComparison[]);
+        else setComparisons((data ?? []).map(groupComparison).filter((item): item is GroupComparison => item !== null));
       });
     supabase.from("cribwise_group_members")
       .select("user_id,role,joined_at")
@@ -89,6 +217,7 @@ export function GroupsClient() {
       if (error) setMessage(error.message);
       else {
         setMessage("You joined the group.");
+        setPendingInvite(false);
         window.history.replaceState({}, "", "/groups");
         client.from("cribwise_groups").select("id,name,owner_id").order("created_at", { ascending: false })
           .then(({ data: refreshed }) => setGroups(refreshed ?? []));
@@ -139,6 +268,15 @@ export function GroupsClient() {
     setMessage("Single-use invitation created. It expires in seven days.");
   }
 
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setMessage("Invitation link copied. Share it only with the person you want to invite.");
+    } catch {
+      setMessage("Select and copy the invitation link from the field.");
+    }
+  }
+
   async function createComparison(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !selected || !user || busy) return;
@@ -151,16 +289,50 @@ export function GroupsClient() {
         option_a: { displayName: optionA.trim(), ...(rentA ? { rent: Number(rentA) } : {}) },
         option_b: { displayName: optionB.trim(), ...(rentB ? { rent: Number(rentB) } : {}) },
       })
-      .select("id,title,option_a,option_b").single();
+      .select("id,title,creator_id,option_a,option_b").single();
     setBusy(false);
     if (error) return setMessage(error.message);
-    setComparisons((current) => [data as GroupComparison, ...current]);
+    const added = groupComparison(data);
+    if (added) setComparisons((current) => [added, ...current]);
     setTitle("");
     setOptionA("");
     setOptionB("");
     setRentA("");
     setRentB("");
     setMessage("Comparison added to this group.");
+  }
+
+  async function shareDraft() {
+    const draft = localDrafts.find((item) => item.id === draftToShare);
+    if (!supabase || !selected || !user || !draft || busy) return;
+    setBusy(true);
+    const { data, error } = await supabase.from("cribwise_group_comparisons")
+      .insert({
+        group_id: selected.id,
+        creator_id: user.id,
+        title: draft.title,
+        option_a: groupOptionFromLocal(draft.options[0], draft.destination),
+        option_b: groupOptionFromLocal(draft.options[1], draft.destination),
+      })
+      .select("id,title,creator_id,option_a,option_b").single();
+    setBusy(false);
+    if (error) return setMessage(error.message);
+    const added = groupComparison(data);
+    if (added) setComparisons((current) => [added, ...current]);
+    setDraftToShare("");
+    setMessage("Browser comparison shared with this group. Your saved decision was not shared.");
+  }
+
+  async function removeComparison(comparison: GroupComparison) {
+    if (!supabase || !selected || !user || comparison.creator_id !== user.id || busy) return;
+    setBusy(true);
+    const { error } = await supabase.from("cribwise_group_comparisons")
+      .delete().eq("id", comparison.id).eq("group_id", selected.id);
+    setBusy(false);
+    if (error) return setMessage(error.message);
+    setComparisons((current) => current.filter((item) => item.id !== comparison.id));
+    setConfirmRemove(null);
+    setMessage("Comparison removed from the group.");
   }
 
   async function removeMember(member: GroupMember) {
@@ -197,7 +369,8 @@ export function GroupsClient() {
           const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
           authenticate(submitter?.value === "signUp" ? "signUp" : "signIn");
         }}>
-          <h2>Sign in or create an account</h2>
+          <h2>{pendingInvite ? "Sign in to accept your group invitation" : "Sign in or create an account"}</h2>
+          {pendingInvite && <p>Your invitation will be accepted after you sign in. New accounts may need email confirmation first.</p>}
           <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" /></label>
           <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>
           <div className="group-actions">
@@ -228,7 +401,7 @@ export function GroupsClient() {
                 {selected.owner_id === user.id && (
                   <div className="group-invite">
                     <button type="button" disabled={busy} onClick={createInvite}>Create invite link</button>
-                    {inviteLink && <input aria-label="Invite link" readOnly value={inviteLink} onFocus={(event) => event.target.select()} />}
+                    {inviteLink && <><input aria-label="Invite link" readOnly value={inviteLink} onFocus={(event) => event.target.select()} /><button type="button" onClick={copyInvite}>Copy invite link</button></>}
                   </div>
                 )}
                 <section className="group-members" aria-label="Group members">
@@ -238,12 +411,23 @@ export function GroupsClient() {
                       <li key={member.user_id}>
                         <span>{member.user_id === user.id ? "You" : `Member ${member.user_id.slice(0, 8)}`} · {member.role}</span>
                         {selected.owner_id === user.id && member.role === "member" && (
-                          <button type="button" disabled={busy} onClick={() => removeMember(member)}>Remove</button>
+                          <button type="button" aria-label={`Remove member ${member.user_id.slice(0, 8)}`} disabled={busy} onClick={() => removeMember(member)}>Remove</button>
                         )}
                       </li>
                     ))}
                   </ul>
                 </section>
+                {localDrafts.length > 0 && <div className="group-form">
+                  <h3>Share a browser comparison</h3>
+                  <p>Group members will see its place details, photos and notes. Your saved decision stays private.</p>
+                  <label>Choose a comparison
+                    <select value={draftToShare} onChange={(event) => setDraftToShare(event.target.value)}>
+                      <option value="">Select a saved comparison</option>
+                      {localDrafts.map((draft) => <option value={draft.id} key={draft.id}>{draft.title}</option>)}
+                    </select>
+                  </label>
+                  <button className="button" type="button" disabled={!draftToShare || busy} onClick={shareDraft}>Share with this group</button>
+                </div>}
                 <form className="group-form" onSubmit={createComparison}>
                   <h3>Add a comparison</h3>
                   <label>Question<input value={title} onChange={(event) => setTitle(event.target.value)} minLength={4} maxLength={160} required placeholder="Which place would you choose?" /></label>
@@ -261,8 +445,17 @@ export function GroupsClient() {
                   {comparisons.map((comparison) => (
                     <li key={comparison.id}>
                       <strong>{comparison.title}</strong>
-                      <span>Option A · {comparison.option_a.displayName}{comparison.option_a.rent !== undefined ? ` · £${comparison.option_a.rent}/week` : ""}</span>
-                      <span>Option B · {comparison.option_b.displayName}{comparison.option_b.rent !== undefined ? ` · £${comparison.option_b.rent}/week` : ""}</span>
+                      <div className="group-shared-options">
+                        <SharedOption option={comparison.option_a} side="A" />
+                        <SharedOption option={comparison.option_b} side="B" />
+                      </div>
+                      {comparison.creator_id === user.id && <div className="draft-actions">
+                        {confirmRemove === comparison.id ? <>
+                          <span>Remove this comparison for every group member?</span>
+                          <button type="button" disabled={busy} onClick={() => removeComparison(comparison)}>Yes, remove</button>
+                          <button type="button" onClick={() => setConfirmRemove(null)}>Cancel</button>
+                        </> : <button type="button" aria-label={`Remove ${comparison.title} from group`} onClick={() => setConfirmRemove(comparison.id)}>Remove from group</button>}
+                      </div>}
                     </li>
                   ))}
                 </ul>

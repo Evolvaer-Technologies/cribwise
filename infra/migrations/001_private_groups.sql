@@ -25,8 +25,16 @@ create table public.cribwise_group_comparisons (
   group_id uuid not null references public.cribwise_groups(id) on delete cascade,
   creator_id uuid not null references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 4 and 160),
-  option_a jsonb not null check (jsonb_typeof(option_a) = 'object'),
-  option_b jsonb not null check (jsonb_typeof(option_b) = 'object'),
+  option_a jsonb not null check (
+    jsonb_typeof(option_a) = 'object'
+    and jsonb_typeof(option_a -> 'displayName') = 'string'
+    and char_length(option_a ->> 'displayName') between 1 and 100
+  ),
+  option_b jsonb not null check (
+    jsonb_typeof(option_b) = 'object'
+    and jsonb_typeof(option_b -> 'displayName') = 'string'
+    and char_length(option_b ->> 'displayName') between 1 and 100
+  ),
   created_at timestamptz not null default now()
 );
 

@@ -35,3 +35,5 @@ The group UI lives at `/groups`. It requires a Supabase project before account c
 4. Restart the web server.
 
 Group comparisons are stored in a separate table guarded by membership-based row-level security. They are not served by the public comparison route or public API. Group invitations are single use and expire after seven days. Owners can remove members, which revokes their database access to group comparisons.
+
+Once connected, a signed-in member can add a new comparison or choose a browser-saved draft to share with a group. Sharing copies the place facts, photos and notes into that group's private table. It does not share the user's saved decision. The creator can remove a shared comparison from the group. The browser draft remains separate.

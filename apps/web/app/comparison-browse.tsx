@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { sampleComparisons } from "../lib/demo-comparison";
-import { areas, areaStorageKey, type Area } from "../lib/areas";
-import type { PublicComparison } from "@evolvaer/contracts";
+import { areaStorageKey, normalizeAreas, type Area } from "../lib/areas";
+import type { PublicComparison, PublicOption } from "@evolvaer/contracts";
 import { illustrativePercentages } from "../lib/sample-poll";
 
 function ComparisonCarousel({ title, items }: { title: string; items: PublicComparison[] }) {
@@ -95,9 +95,7 @@ export function ComparisonBrowse() {
   useEffect(() => {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(areaStorageKey) ?? "[]");
-      if (Array.isArray(saved)) {
-        setSelected(saved.filter((item): item is Area => areas.includes(item as Area)).slice(0, 5));
-      }
+      setSelected(normalizeAreas(saved));
     } catch {
       setSelected([]);
     }
@@ -108,11 +106,12 @@ export function ComparisonBrowse() {
     !search || [comparison.title, ...comparison.options.flatMap((option) => [option.displayName, option.area ?? ""])]
       .some((value) => value.toLowerCase().includes(search));
   const maxWeeklyRent = maxRent === "" ? null : Number(maxRent);
+  const optionMatchesFilters = (option: PublicOption) =>
+    (maxWeeklyRent === null || (option.rent?.period === "week" && option.rent.amount <= maxWeeklyRent)) &&
+    (!billsIncluded || option.bills === "included") &&
+    (roomType === "any" || option.roomType?.toLowerCase().includes(roomType));
   const visibleComparisons = sampleComparisons.filter((comparison) =>
-    matchesSearch(comparison) && comparison.options.some((option) =>
-      (maxWeeklyRent === null || (option.rent?.period === "week" && option.rent.amount <= maxWeeklyRent)) &&
-      (!billsIncluded || option.bills === "included") &&
-      (roomType === "any" || option.roomType?.toLowerCase().includes(roomType))));
+    matchesSearch(comparison) && comparison.options.some(optionMatchesFilters));
   const hasFilters = query !== "" || maxRent !== "" || billsIncluded || roomType !== "any";
 
   return (
@@ -144,7 +143,7 @@ export function ComparisonBrowse() {
       {hasFilters && <p className="browse-intro">Showing comparisons with at least one place that matches your filters.</p>}
       {selected === null ? <p role="status">Loading comparisons…</p> : selected.length ? selected.map((area) => {
         const items = visibleComparisons.filter((comparison) =>
-          comparison.options.some((option) => option.area?.split(",")[0].toLowerCase() === area.toLowerCase()));
+          comparison.options.some((option) => option.area?.split(",")[0].trim().toLowerCase() === area.toLowerCase() && optionMatchesFilters(option)));
         return items.length
           ? <ComparisonCarousel key={area} title={area} items={items} />
           : <div className="empty-area" key={area}><h3>{area}</h3><p>{hasFilters ? "No comparisons match your filters in this area." : "No sample comparisons in this area yet."}</p></div>;

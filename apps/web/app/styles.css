@@ -104,7 +104,7 @@ p { max-width: 62ch; color: var(--secondary); margin-block: .75rem; }
 .group-form h2, .group-panel h2 { font-size: 1.15rem; font-weight: 750; }
 .group-form h3, .group-panel h3 { font-weight: 750; }
 .group-form label { display: grid; gap: .3rem; font-size: .875rem; font-weight: 650; }
-.group-form input, .group-invite input { width: 100%; min-height: 44px; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-weight: 400; }
+.group-form input, .group-form select, .group-invite input { width: 100%; min-height: 44px; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-weight: 400; }
 .group-form .button { justify-self: start; }
 .group-actions, .group-account { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .group-actions button:not(.button), .group-account button, .group-invite button { min-height: 44px; padding: .5rem .8rem; border: 1px solid var(--border); border-radius: 8px; color: var(--brand); }
@@ -119,6 +119,13 @@ p { max-width: 62ch; color: var(--secondary); margin-block: .75rem; }
 .group-comparisons { display: grid; gap: .6rem; }
 .group-comparisons li { display: grid; gap: .2rem; padding: .8rem; border: 1px solid var(--border); border-radius: 8px; }
 .group-comparisons span { color: var(--secondary); font-size: .85rem; }
+.group-shared-options { display: grid; gap: .75rem; margin-top: .75rem; }
+.group-shared-option { min-width: 0; padding: .75rem; border: 1px solid var(--border); border-radius: 8px; }
+.group-shared-option > strong { display: block; }
+.group-shared-option .option-media { margin-top: .75rem; }
+.group-shared-option dl { margin-top: .75rem; }
+.group-shared-option p { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (min-width: 800px) { .group-shared-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .group-members ul { display: grid; gap: .5rem; margin-top: .5rem; }
 .group-members li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .6rem .75rem; border: 1px solid var(--border); border-radius: 8px; font-size: .85rem; }
 .group-members button { min-height: 44px; padding: .3rem .7rem; color: var(--brand); }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { areas, areaStorageKey, type Area } from "../lib/areas";
+import { areas, areaStorageKey, normalizeAreas, type Area } from "../lib/areas";
 
 export function AreaPreferences() {
   const router = useRouter();
@@ -13,9 +13,7 @@ export function AreaPreferences() {
   useEffect(() => {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(areaStorageKey) ?? "[]");
-      if (Array.isArray(saved)) {
-        setSelected(saved.filter((item): item is Area => areas.includes(item as Area)).slice(0, 5));
-      }
+      setSelected(normalizeAreas(saved));
     } catch {
       setSelected([]);
     }
