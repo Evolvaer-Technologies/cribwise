@@ -11,6 +11,7 @@ export type LocalOption = {
   commuteMode: "walk" | "cycle" | "transit" | "drive" | "unknown";
   pros: string;
   concerns: string;
+  reviewedByUser: boolean;
   sourceUrl?: string;
   images?: string[];
 };
@@ -55,6 +56,7 @@ function normalizeOption(value: unknown): LocalOption | null {
       ? value.commuteMode as LocalOption["commuteMode"] : "unknown",
     pros: typeof value.pros === "string" ? value.pros.slice(0, 600) : "",
     concerns: typeof value.concerns === "string" ? value.concerns.slice(0, 600) : "",
+    reviewedByUser: value.reviewedByUser === true,
     sourceUrl: typeof value.sourceUrl === "string" && value.sourceUrl.length <= 2_000 && /^https?:\/\//i.test(value.sourceUrl)
       ? value.sourceUrl : undefined,
     images: Array.isArray(value.images) ? value.images.filter((image): image is string =>

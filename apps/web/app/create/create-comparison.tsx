@@ -17,6 +17,7 @@ type OptionInput = {
   commuteMode: LocalOption["commuteMode"];
   pros: string;
   concerns: string;
+  reviewedByUser: boolean;
   listingUrl: string;
   sourceUrl: string;
   images: string[];
@@ -35,6 +36,7 @@ const emptyOption: OptionInput = {
   commuteMode: "unknown",
   pros: "",
   concerns: "",
+  reviewedByUser: false,
   listingUrl: "",
   sourceUrl: "",
   images: [],
@@ -54,6 +56,7 @@ function inputFromOption(option: LocalOption): OptionInput {
     commuteMode: option.commuteMode,
     pros: option.pros,
     concerns: option.concerns,
+    reviewedByUser: option.reviewedByUser,
     listingUrl: option.sourceUrl ?? "",
     sourceUrl: option.sourceUrl ?? "",
     images: option.images ?? [],
@@ -94,6 +97,7 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
     setOptions((current) => {
       const next: [OptionInput, OptionInput] = [{ ...current[0] }, { ...current[1] }];
       next[index] = { ...next[index], [field]: value };
+      next[index].reviewedByUser = false;
       if (field === "listingUrl") {
         next[index].sourceUrl = "";
         next[index].images = [];
@@ -123,6 +127,7 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
         setOptions((current) => {
           const next: [OptionInput, OptionInput] = [{ ...current[0] }, { ...current[1] }];
           next[index].images = [...next[index].images, url.href];
+          next[index].reviewedByUser = false;
           return next;
         });
         setPhotoLinks((current) => {
@@ -180,6 +185,7 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
           contractWeeks: next[index].contractWeeks || (result.fields.contractWeeks === undefined ? "" : String(result.fields.contractWeeks)),
           sourceUrl: result.sourceUrl,
           images: [...new Set([...next[index].images, ...(Array.isArray(result.fields.images) ? result.fields.images : [])])].slice(0, 8),
+          reviewedByUser: false,
         };
         return next;
       });
@@ -224,6 +230,7 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
       commuteMode: input.commuteMode,
       pros: input.pros.trim(),
       concerns: input.concerns.trim(),
+      reviewedByUser: input.reviewedByUser,
       sourceUrl: input.sourceUrl || usableListingUrl(input.listingUrl),
       images: input.images,
     });
@@ -255,7 +262,10 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
           <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} placeholder="We'll use the two place names if you leave this blank" />
         </label>
         <label className="create-title">Journey destination (optional)
-          <input value={destination} onChange={(event) => setDestination(event.target.value)} maxLength={100} placeholder="e.g. University of Manchester" />
+          <input value={destination} onChange={(event) => {
+            setDestination(event.target.value);
+            setOptions((current) => [{ ...current[0], reviewedByUser: false }, { ...current[1], reviewedByUser: false }]);
+          }} maxLength={100} placeholder="e.g. University of Manchester" />
         </label>
         <div className="create-options">
           {options.map((option, index) => (
@@ -291,6 +301,7 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
                     <button type="button" aria-label="Remove photo" onClick={() => setOptions((current) => {
                       const next: [OptionInput, OptionInput] = [{ ...current[0] }, { ...current[1] }];
                       next[index].images = next[index].images.filter((item) => item !== image);
+                      next[index].reviewedByUser = false;
                       return next;
                     })}>Remove</button>
                   </div>)}
@@ -330,6 +341,11 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
               </label>
               <label>What you like about this place<textarea rows={3} maxLength={600} value={option.pros} onChange={(event) => updateOption(index as 0 | 1, "pros", event.target.value)} placeholder="e.g. Closer to campus, good kitchen" /></label>
               <label>Concerns to check<textarea rows={3} maxLength={600} value={option.concerns} onChange={(event) => updateOption(index as 0 | 1, "concerns", event.target.value)} placeholder="e.g. No deposit information yet" /></label>
+              <label className="review-check"><input type="checkbox" checked={option.reviewedByUser} onChange={(event) => setOptions((current) => {
+                const next: [OptionInput, OptionInput] = [{ ...current[0] }, { ...current[1] }];
+                next[index].reviewedByUser = event.target.checked;
+                return next;
+              })} /> I have checked the details I entered for this place</label>
             </fieldset>
           ))}
         </div>

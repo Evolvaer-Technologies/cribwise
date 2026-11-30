@@ -13,7 +13,9 @@ function contractRent(option: LocalOption): number | null {
     ? option.weeklyRent * option.contractWeeks : null;
 }
 
-function OptionDetails({ option, side, destination }: { option: LocalOption; side: "A" | "B"; destination: string }) {
+function OptionDetails({ option, side, destination, onReviewChange }: {
+  option: LocalOption; side: "A" | "B"; destination: string; onReviewChange: (reviewed: boolean) => void;
+}) {
   const rent = option.weeklyRent === null ? "Not provided" : `${new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(option.weeklyRent)} per week`;
   const totalRent = contractRent(option);
   const bills = option.bills === "unknown" ? "Not provided" : option.bills === "partial" ? "Partially included" : option.bills === "included" ? "Included" : "Excluded";
@@ -22,6 +24,9 @@ function OptionDetails({ option, side, destination }: { option: LocalOption; sid
   return (
     <article className="option" data-side={side}>
       <p className="option-badge">Option {side}</p>
+      <p className={`review-status ${option.reviewedByUser ? "is-reviewed" : ""}`}>
+        {option.reviewedByUser ? "Details reviewed by you" : "Details still need your review"}
+      </p>
       {!!option.images?.length && <PhotoGallery photos={option.images.map((url, index) => ({
         url, alt: `${option.name} listing photo ${index + 1}`, caption: option.name,
       }))} />}
@@ -44,6 +49,9 @@ function OptionDetails({ option, side, destination }: { option: LocalOption; sid
       {option.sourceUrl && /^https?:\/\//i.test(option.sourceUrl) && (
         <a className="source-link" href={option.sourceUrl} target="_blank" rel="noopener noreferrer">View original listing</a>
       )}
+      <button type="button" className="review-action" onClick={() => onReviewChange(!option.reviewedByUser)}>
+        {option.reviewedByUser ? "Mark as needing review" : "Mark details reviewed"}
+      </button>
     </article>
   );
 }
@@ -118,6 +126,7 @@ function FactSummary({ options, destination }: { options: [LocalOption, LocalOpt
       option.contractWeeks === null && "contract length",
       destination && option.commuteMinutes === null && "journey time",
       destination && option.commuteMinutes !== null && option.commuteMode === "unknown" && "journey mode",
+      !option.reviewedByUser && "your review of the details",
     ].filter((field): field is string => Boolean(field));
     return fields.length ? [`Option ${index === 0 ? "A" : "B"} needs ${fields.join(", ")}`] : [];
   });
@@ -180,6 +189,7 @@ export function LocalComparisonView({ id }: { id: string }) {
   const [note, setNote] = useState("");
   const [decisionMessage, setDecisionMessage] = useState("");
   const [others, setOthers] = useState<LocalComparison[]>([]);
+  const [reviewMessage, setReviewMessage] = useState("");
 
   useEffect(() => {
     const all = readLocalComparisons();
@@ -220,6 +230,20 @@ export function LocalComparisonView({ id }: { id: string }) {
     }
   }
 
+  function changeReview(index: 0 | 1, reviewedByUser: boolean) {
+    if (!comparison) return;
+    const options: [LocalOption, LocalOption] = [{ ...comparison.options[0] }, { ...comparison.options[1] }];
+    options[index].reviewedByUser = reviewedByUser;
+    const updated = { ...comparison, options };
+    try {
+      saveLocalComparison(updated);
+      setComparison(updated);
+      setReviewMessage(`Option ${index === 0 ? "A" : "B"} ${reviewedByUser ? "marked reviewed by you" : "marked as needing review"}.`);
+    } catch {
+      setReviewMessage("This browser could not save the review status.");
+    }
+  }
+
   if (!ready) return <section className="content"><p>Loading comparison…</p></section>;
   if (!comparison) return (
     <section className="content">
@@ -236,9 +260,10 @@ export function LocalComparisonView({ id }: { id: string }) {
       <h1>{comparison.title}</h1>
       <p>Only this browser has this comparison. Confirm any missing details before deciding.</p>
       <div className="comparison">
-        <OptionDetails option={comparison.options[0]} side="A" destination={comparison.destination} />
-        <OptionDetails option={comparison.options[1]} side="B" destination={comparison.destination} />
+        <OptionDetails option={comparison.options[0]} side="A" destination={comparison.destination} onReviewChange={(reviewed) => changeReview(0, reviewed)} />
+        <OptionDetails option={comparison.options[1]} side="B" destination={comparison.destination} onReviewChange={(reviewed) => changeReview(1, reviewed)} />
       </div>
+      {reviewMessage && <p role="status">{reviewMessage}</p>}
       <FactSummary options={comparison.options} destination={comparison.destination} />
       <CostPlanner options={comparison.options} />
       <section className="decision-panel" aria-labelledby="decision-title">
@@ -275,6 +300,7 @@ export function LocalComparisonView({ id }: { id: string }) {
           <li><span>Area A</span><strong>{comparison.options[0].area || "Not provided"}</strong></li>
           <li><span>Area B</span><strong>{comparison.options[1].area || "Not provided"}</strong></li>
           <li><span>Decision</span><strong>{comparison.decision ? `Option ${comparison.decision.side}` : "Open"}</strong></li>
+          <li><span>Reviewed</span><strong>{comparison.options.filter((option) => option.reviewedByUser).length} of 2</strong></li>
           {comparison.destination && <li><span>Journey to</span><strong>{comparison.destination}</strong></li>}
         </ul>
       </section>

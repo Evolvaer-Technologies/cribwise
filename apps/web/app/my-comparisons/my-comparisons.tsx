@@ -11,6 +11,7 @@ export function MyComparisons() {
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
   const [decisionFilter, setDecisionFilter] = useState<"all" | "open" | "decided">("all");
+  const [reviewFilter, setReviewFilter] = useState<"all" | "needs-review" | "reviewed">("all");
   const importInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -87,6 +88,9 @@ export function MyComparisons() {
   const visibleComparisons = comparisons.filter((comparison) => {
     if (decisionFilter === "open" && comparison.decision) return false;
     if (decisionFilter === "decided" && !comparison.decision) return false;
+    const reviewed = comparison.options.filter((option) => option.reviewedByUser).length;
+    if (reviewFilter === "needs-review" && reviewed === 2) return false;
+    if (reviewFilter === "reviewed" && reviewed !== 2) return false;
     return !search || [comparison.title, ...comparison.options.flatMap((option) => [option.name, option.area])]
       .some((value) => value.toLocaleLowerCase("en-GB").includes(search));
   });
@@ -117,6 +121,13 @@ export function MyComparisons() {
             <option value="decided">Decided</option>
           </select>
         </label>
+        <label>Detail review
+          <select value={reviewFilter} onChange={(event) => setReviewFilter(event.target.value as typeof reviewFilter)}>
+            <option value="all">All reviews</option>
+            <option value="needs-review">Needs review</option>
+            <option value="reviewed">Both places reviewed</option>
+          </select>
+        </label>
       </div>}
       {comparisons.length > 0 && visibleComparisons.length === 0 && <div className="empty-area"><h2>No matches</h2><p>Try another search or decision status.</p></div>}
       <ul className="saved-list">
@@ -125,6 +136,7 @@ export function MyComparisons() {
             <Link href={`/my-comparisons/${comparison.id}`}>{comparison.title}</Link>
             <span>{comparison.options[0].name} vs {comparison.options[1].name}</span>
             {comparison.decision && <span>Chosen: Option {comparison.decision.side} · {comparison.options[comparison.decision.side === "A" ? 0 : 1].name}</span>}
+            <span>Details reviewed: {comparison.options.filter((option) => option.reviewedByUser).length} of 2 places</span>
             <div className="draft-actions">
               <button type="button" onClick={() => duplicate(comparison)}>Make a copy</button>
               {confirmDelete === comparison.id ? <>

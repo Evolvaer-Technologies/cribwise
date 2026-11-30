@@ -77,6 +77,7 @@ export function HomeLocalComparisons() {
               <span className="browse-tag">{chosenName ? `Chosen · ${chosenName}` : "Decision open"}</span>
               <h3>{comparison.title}</h3>
               <p>{comparison.options[0].name} vs {comparison.options[1].name}</p>
+              <p>{comparison.options.filter((option) => option.reviewedByUser).length} of 2 places reviewed</p>
               <strong>Open comparison →</strong>
             </div>
           </Link>;

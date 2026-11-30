@@ -21,6 +21,8 @@ The saved comparison page has a cost planner for optional weekly bills estimates
 
 You can also add a shared journey destination and a travel time and mode for each place. The summary compares times when both places use the same travel mode.
 
+Each place has a user review checkbox. Changing its details, photos or shared journey destination clears that review marker so the updated information can be checked again. This marker records the user's own review, not independent verification by Cribwise.
+
 `npm run typecheck` validates TypeScript and `npm run build` builds the production application. The workspace shares public comparison types and design tokens between packages.
 
 ## Private groups

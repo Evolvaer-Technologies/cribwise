@@ -167,6 +167,9 @@ p { max-width: 62ch; color: var(--secondary); margin-block: .75rem; }
 .option-heading p:last-child { font-size: .9rem; }
 .option-badge { display: inline-flex; padding: .25rem .65rem; border-radius: 999px; background: var(--subtle); color: var(--brand); font-size: .75rem; font-weight: 750; margin: 0; }
 .option[data-side="B"] .option-badge { color: var(--option-b); }
+.review-status { display: inline-flex; margin: .45rem 0 .5rem; color: var(--secondary); font-size: .8rem; font-weight: 650; }
+.review-status.is-reviewed { color: var(--brand); }
+.review-action { display: block; min-height: 44px; margin-top: .5rem; color: var(--brand); font-size: .875rem; font-weight: 650; }
 .rent-highlight { display: grid; justify-items: end; flex: none; padding-top: 1.8rem; }
 .rent-highlight strong { font-size: 1.4rem; letter-spacing: -.04em; line-height: 1.1; }
 .rent-highlight span { color: var(--secondary); font-size: .75rem; }
@@ -250,6 +253,8 @@ dd { font-weight: 650; overflow-wrap: anywhere; }
 .create-form label { display: grid; gap: .35rem; font-size: .875rem; font-weight: 650; }
 .create-form input, .create-form select, .create-form textarea { width: 100%; min-height: 44px; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-weight: 400; }
 .create-form textarea { resize: vertical; }
+.create-form .review-check { display: flex; align-items: center; gap: .6rem; padding: .75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--subtle); }
+.create-form .review-check input { width: 1.1rem; min-height: 1.1rem; height: 1.1rem; flex: none; accent-color: var(--brand); }
 .option-notes { display: grid; gap: .75rem; margin-top: 1rem; }
 .option-notes div { padding: .75rem; border-radius: 8px; background: var(--subtle); }
 .option-notes h3 { font-size: .875rem; font-weight: 750; }
@@ -296,7 +301,7 @@ dd { font-weight: 650; overflow-wrap: anywhere; }
   @page { margin: 14mm; }
   body { background: white; color: #172b38; font-size: 10pt; }
   .shell { width: 100%; }
-  .masthead, .footer, .comparison-sidebar, .cost-planner, .decision-panel, .actions, .gallery-thumbnails, .gallery-dialog, .skip { display: none !important; }
+  .masthead, .footer, .comparison-sidebar, .cost-planner, .decision-panel, .actions, .review-action, .gallery-thumbnails, .gallery-dialog, .skip { display: none !important; }
   .comparison-layout { display: block; }
   .comparison-layout .content { padding: 0; }
   .comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
