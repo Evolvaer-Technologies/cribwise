@@ -23,6 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ publicId:
 }
 
 const billLabels = { included: "Included", excluded: "Excluded", partial: "Partially included" };
+const areaKey = (area?: string) => area?.split(",")[0].trim().toLowerCase() ?? "";
 
 function ComparisonSummary({ comparison }: { comparison: PublicComparison }) {
   const [a, b] = comparison.options;
@@ -89,6 +90,18 @@ export default async function ComparisonPage({ params }: { params: Promise<{ pub
   const { publicId } = await params;
   const comparison = getPublicComparison(publicId);
   if (!comparison) notFound();
+  const currentAreas = new Set(comparison.options.map((option) => areaKey(option.area)).filter(Boolean));
+  const currentIndex = sampleComparisons.findIndex((item) => item.publicId === publicId);
+  const related = sampleComparisons
+    .map((item, index) => ({
+      item,
+      proximity: Math.abs(index - currentIndex),
+      sharedAreas: item.options.filter((option) => currentAreas.has(areaKey(option.area))).length,
+    }))
+    .filter(({ item }) => item.publicId !== publicId)
+    .sort((a, b) => b.sharedAreas - a.sharedAreas || a.proximity - b.proximity)
+    .slice(0, 3)
+    .map(({ item }) => item);
 
   return (
     <div className="comparison-layout">
@@ -120,9 +133,9 @@ export default async function ComparisonPage({ params }: { params: Promise<{ pub
         </section>
         <section className="sidebar-panel">
           <h2>Other comparisons</h2>
-          <p>Explore more fictional examples.</p>
+          <p>Explore fictional examples from the same areas when available.</p>
           <ul className="sidebar-links">
-            {sampleComparisons.filter((item) => item.publicId !== publicId).slice(0, 3).map((item) => (
+            {related.map((item) => (
               <li key={item.publicId}>
                 <Link href={`/c/${item.publicId}`}>{item.title}</Link>
                 <span>{item.options[0].displayName} vs {item.options[1].displayName}</span>

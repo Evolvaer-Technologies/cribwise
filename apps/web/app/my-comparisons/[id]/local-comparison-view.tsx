@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { readLocalComparisons, saveLocalComparison, type LocalComparison, type LocalOption } from "../../../lib/local-comparisons";
 import { PhotoGallery } from "../../c/[publicId]/photo-gallery";
+import { sampleComparisons } from "../../../lib/demo-comparison";
 
 const pounds = (amount: number) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 2 }).format(amount);
@@ -253,6 +254,10 @@ export function LocalComparisonView({ id }: { id: string }) {
     </section>
   );
 
+  const areaKeys = new Set(comparison.options.map((option) => option.area.split(",")[0].trim().toLowerCase()).filter(Boolean));
+  const areaExamples = sampleComparisons.filter((item) =>
+    item.options.some((option) => areaKeys.has(option.area?.split(",")[0].trim().toLowerCase() ?? ""))).slice(0, 3);
+
   return (
     <div className="comparison-layout">
     <section className="content">
@@ -313,6 +318,16 @@ export function LocalComparisonView({ id }: { id: string }) {
           </li>)}
         </ul>
         <Link href="/my-comparisons">View all</Link>
+      </section>}
+      {areaExamples.length > 0 && <section className="sidebar-panel">
+        <h2>Explore these areas</h2>
+        <p>Fictional sample comparisons near the areas you entered.</p>
+        <ul className="sidebar-links">
+          {areaExamples.map((item) => <li key={item.publicId}>
+            <Link href={`/c/${item.publicId}`}>{item.title}</Link>
+            <span>Sample comparison</span>
+          </li>)}
+        </ul>
       </section>}
       <section className="sidebar-panel">
         <h2>Before you choose</h2>

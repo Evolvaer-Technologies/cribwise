@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { areas, areaStorageKey, type Area } from "../lib/areas";
 
 export function AreaPreferences() {
   const router = useRouter();
   const [selected, setSelected] = useState<Area[]>([]);
+  const [error, setError] = useState("");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     try {
@@ -18,6 +19,7 @@ export function AreaPreferences() {
     } catch {
       setSelected([]);
     }
+    setReady(true);
   }, []);
 
   function toggle(area: Area) {
@@ -26,10 +28,11 @@ export function AreaPreferences() {
       : current.length < 5 ? [...current, area] : current);
   }
 
-  function save() {
+  function save(areasToSave: Area[]) {
     try {
-      localStorage.setItem(areaStorageKey, JSON.stringify(selected));
+      localStorage.setItem(areaStorageKey, JSON.stringify(areasToSave));
     } catch {
+      setError("This browser could not save your area choices. Check that site storage is available.");
       return;
     }
     router.push("/");
@@ -39,7 +42,7 @@ export function AreaPreferences() {
     <section className="content preferences">
       <p className="eyebrow">Personalise Cribwise</p>
       <h1>Which areas do you know?</h1>
-      <p>Choose up to five places. Your home page will show a separate comparison carousel for each one.</p>
+      <p>Choose up to five places. Your home page will show a separate comparison carousel for each one. Clear your choices to browse every sample area.</p>
       <p className="preference-note">These choices are saved in this browser.</p>
       <fieldset>
         <legend>Choose areas <span>{selected.length} of 5 selected</span></legend>
@@ -53,9 +56,10 @@ export function AreaPreferences() {
         </div>
       </fieldset>
       <div className="actions">
-        <button className="button" type="button" disabled={selected.length === 0} onClick={save}>Show my comparisons</button>
-        <Link href="/">Browse all examples</Link>
+        <button className="button" type="button" disabled={!ready} onClick={() => save(selected)}>{selected.length ? "Show my areas" : "Browse all examples"}</button>
+        {selected.length > 0 && <button type="button" className="clear-areas" onClick={() => save([])}>Clear areas and browse all</button>}
       </div>
+      {error && <p role="alert">{error}</p>}
     </section>
   );
 }
