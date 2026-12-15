@@ -1,0 +1,95 @@
+.community {
+  --paper:light-dark(#fafaff,#0b0c12);
+  --panel:light-dark(white,#1d1e29);
+  --chip:light-dark(#e9ebf6,#2b2c3c);
+  --muted:light-dark(#55596e,#bdc0d0);
+  --divider:light-dark(#dcdfee,#363747);
+  overflow-wrap:anywhere;
+}
+.community .cw-header { border-bottom:1px solid var(--divider) }
+.community-intro { background:light-dark(#fff6d5,#181a26); padding:clamp(2rem,3vw,2.75rem) 0 2.4em }
+.community .cw-kicker { margin-bottom:1.45em }
+.community h1 { font-size:var(--title-size) }
+.community-intro h1+p { font-size:var(--lead-size); color:var(--muted); max-width:44em; margin:.65em 0 0 }
+.community :is(.composer,.question,aside section,dialog) { padding:1.65em; background:var(--panel); border-radius:1.6em; box-shadow:0 0 0 1px light-dark(#e4e5ef,transparent) }
+.community .composer { margin-top:-1.15em }
+.community :is(.composer,.question)>header { display:flex; flex-wrap:wrap; align-items:center; gap:1em }
+.community header small { display:block; color:var(--muted); font-size:var(--caption-size) }
+.community header>small,.question header>b { margin-left:auto }
+.community .initial { width:2.1em; height:2.1em; border-radius:50%; display:grid; place-items:center; background:var(--pink); color:var(--ink); font:700 1.4em Poppins,sans-serif }
+.community textarea { background:var(--paper); padding:.85em 1.1em; border-radius:.85em; width:100%; resize:vertical; display:block; min-height:5rem; margin:1em 0; font-size:var(--lead-size); border:1px solid var(--divider) }
+.community textarea::placeholder { color:var(--muted) }
+.post-options,.post-options fieldset,.identity,.feed-tabs,.question-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.65em }
+.post-options { align-items:end; justify-content:space-between }
+.post-options fieldset { min-width:0; font-size:var(--caption-size) }
+.post-options legend,.community aside h3,.composer header div small { font:700 var(--caption-size) Inter,sans-serif; letter-spacing:.09em; text-transform:uppercase; margin-bottom:.6em }
+.post-options legend,.composer header div small,.trending h3 { color:var(--muted) }
+.composer header div small { margin-bottom:.15em; text-transform:none }
+.community button { min-height:44px; font-weight:600 }
+.community button:hover { text-decoration:underline; text-underline-offset:.18em }
+.post-options fieldset button,.identity,.feed-tabs button,.question-actions button:last-child {
+  padding:.6em 1.6em; border-radius:3em; background:var(--chip); color:var(--copy);
+}
+.post-options fieldset button[aria-pressed=true] { background:var(--blue); color:white }
+.identity { padding:.3em; font-size:var(--caption-size); gap:0 }
+.identity button { padding:0 .9em; border-radius:3em; color:var(--muted) }
+.identity button[aria-pressed=true],.feed-tabs button[aria-pressed=true] { background:var(--copy); color:var(--paper) }
+.composer [role=status]:not(:empty) { margin-top:1em }
+.feed-tabs { margin:2em 0 1.7em; font-size:1rem }
+.community-grid { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:3%; padding-bottom:2em }
+.community-grid>section,.community-grid aside { display:grid; align-content:start; gap:1.6em }
+.community .question { display:flex; flex-direction:column; min-height:20em; padding:1.45em }
+.question header>b { font-size:var(--caption-size); padding:.55em 1.5em; border-radius:2rem }
+.question .initial { font-size:1.27em }
+.question .initial[data-anonymous] { background:var(--chip); color:var(--copy) }
+.question h2,.community aside h2,.community dialog h2 { font-size:clamp(1.4rem,2.15vw,2rem); margin:.95em 0 0 }
+.question p { color:var(--muted); font-size:clamp(1rem,1.2vw,1.125rem); margin:1.25em 0 1.6em; white-space:pre-wrap }
+.question-actions { border-top:1px solid var(--divider); margin-top:auto; padding-top:.6em; font-size:1rem; gap:1.75em }
+.question-actions button:nth-child(2) { color:var(--muted) }
+.question-actions button:last-child { margin-left:auto; min-width:9em }
+.question-actions button[aria-pressed=true],.trending button[aria-pressed=true] { color:var(--accent) }
+.community .empty { align-items:start; gap:1.5em; min-height:0 }
+.responses textarea { font-size:1rem }
+.community-grid aside { gap:1.2em }
+.community aside .rooms { background:var(--chip) }
+.community .rooms .cw-kicker { color:light-dark(#684d00,var(--yellow)) }
+.community aside h2 { margin:.6em 0 1.8em }
+.rooms button { display:grid; grid-template-columns:2em 1fr; width:100%; gap:0 .9em; align-items:center; text-align:left; padding:.7em 1em; background:var(--panel); border-radius:1.3em; margin-top:.6em; font-size:clamp(1rem,1.2vw,1.125rem) }
+.rooms button span { grid-row:span 2; border-radius:50%; aspect-ratio:1; background:var(--blue) }
+.rooms button:nth-of-type(2) span { background:var(--pink) }
+.rooms button:nth-of-type(3) span { background:var(--yellow) }
+.rooms button:nth-of-type(4) span { background:var(--green) }
+.rooms small { color:var(--muted); font-weight:400 }
+.community aside .yellow { background:var(--yellow); color:var(--ink); font-size:clamp(1rem,1.2vw,1.125rem) }
+.community aside p:last-child { margin-bottom:0 }
+.trending button { display:block; text-align:left }
+.community-end { padding-block:clamp(2.5rem,3.5vw,3.2rem) }
+.community-end h2 { font-size:var(--section-size); margin-bottom:1.1em }
+.community dialog { width:min(92vw,28rem); margin:auto; color:var(--copy) }
+.community dialog::backdrop { background:#10111caa }
+.community dialog h2 { margin:0 0 .75em }
+.community dialog label { display:flex; gap:.75em; align-items:center; min-height:44px }
+.community dialog input { accent-color:var(--blue); width:1.2em; height:1.2em }
+.community dialog button { margin:1em 1em 0 0 }
+@media(max-width:1150px) {
+  .post-options fieldset { width:100% }
+  .community-grid { grid-template-columns:minmax(0,1fr) 19rem }
+}
+@media(max-width:850px) {
+  .community-grid { grid-template-columns:100%; gap:1.6em }
+  .community .question { min-height:0; gap:.75em }
+  .question h2,.question p { margin:0 }
+  .community :is(.composer,.question,aside section) { padding:1.2em }
+  .community .rooms h2 { margin-bottom:1em }
+}
+@media(max-width:540px) {
+  .feed-tabs,.post-options fieldset { display:grid; grid-template-columns:1fr 1fr; width:100% }
+  .feed-tabs button,.post-options fieldset button { font-size:.875rem; padding:.55em .4em }
+  .identity,.post-options>.cw-pill { width:100% }
+  .identity button { flex:1 }
+  .composer header>small { width:100% }
+  .community .question header { gap:.5em; font-size:.9rem }
+  .question header>b { padding:.4em .65em }
+  .question-actions { gap:.5em; font-size:.875rem; justify-content:space-between }
+  .question-actions button:last-child { min-width:0; padding-inline:1em }
+}

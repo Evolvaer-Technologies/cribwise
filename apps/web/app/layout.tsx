@@ -43,6 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/saved">Saved</Link>
             <Link href="/my-comparisons">My comparisons</Link>
             <Link href="/groups?private=1">Groups</Link>
+            <Link href="/community">Community</Link>
           </nav>
           <ThemeSwitch />
         </header>

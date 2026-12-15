@@ -169,3 +169,16 @@ main.shell:has(.landing) { width:100% }
   .cw-header .cw-pill { padding-inline:.65em }
   .cw-header .cw-brand { gap:.25em; font-size:1.125rem }
 }
+
+.cw-header nav a[aria-current] { font-weight:700 }
+.cw-header nav a:not([aria-current]) { color:var(--muted) }
+@media(min-width:851px) {
+  .cw-header nav { gap:clamp(1rem,2.3vw,2.5rem); margin-right:0 }
+}
+@media(min-width:851px) and (max-width:1000px) {
+  .cw-header,.cw-header nav { gap:1.15vw }
+  .cw-header .cw-brand { font-size:1.25rem }
+}
+@media(max-width:420px) {
+  .cw-header nav { font-size:.875rem; gap:.35rem; justify-content:space-evenly }
+}
