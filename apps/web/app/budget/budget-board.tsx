@@ -57,14 +57,15 @@ function SpendingChart({ house }: { house: House }) {
 }
 
 export function BudgetBoard() {
-  const { budgets, setBudget, houses } = useFlatDemo();
+  const { preferences, budgets, setBudget, houses } = useFlatDemo();
   const budget = budgets[0];
   const fits = houses.filter(h => weekly(h) <= budget).length;
   const count = houses.length === 3 ? "three" : houses.length;
   const summary = fits === 0 ? `All ${count} are a stretch` : fits === houses.length
     ? `All ${count} fit` : `${fits} of ${houses.length} houses fit`;
-  const lowest = Math.min(...budgets);
-  const lowestMembers = people.filter((_, i) => budgets[i] === lowest);
+  const hidden = preferences && !preferences.shareBudget;
+  const lowest = Math.min(...budgets.slice(hidden ? 1 : 0));
+  const lowestMembers = people.filter((_, i) => (!hidden || i !== 0) && budgets[i] === lowest);
   const cheapest = Math.min(...houses.map(weekly));
   const order = [1, 0, ...houses.slice(2).map((_, i) => i + 2)];
 
@@ -108,11 +109,11 @@ export function BudgetBoard() {
       <h2>Everyone’s limit, side by side.</h2>
       <ul>{people.map((name,i) => <li key={name}>
         <span />{name}
-        <div><span style={{width:position(budgets[i])}} /></div>
-        <strong className="display">{money(budgets[i])}/wk</strong>
+        <div><span style={{width:hidden && i === 0 ? 0 : position(budgets[i])}} /></div>
+        <strong className="display">{hidden && i === 0 ? "Private" : money(budgets[i]) + "/wk"}</strong>
       </li>)}</ul>
-      <p>You’re adjusting Maya’s limit in this demo. {lowestMembers.join(" and ")} {lowestMembers.length === 1 ? "has" : "share"} the lowest limit at {money(lowest)}/wk.
-        {" "}{cheapest > lowest ? `The cheapest house is ${money(cheapest - lowest)} over that.` : "At least one house fits everyone’s budget."}</p>
+      <p>You’re adjusting Maya’s limit in this demo. {lowestMembers.join(" and ")} {lowestMembers.length === 1 ? "has" : "share"} the lowest shared limit at {money(lowest)}/wk.
+        {" "}{cheapest > lowest ? `The cheapest house is ${money(cheapest - lowest)} over that.` : "At least one house fits all shared budgets."}</p>
     </section>
     <section className="blue budget-next">
       <div className="cw-wrap"><h2>Budget set? Time to vote.</h2>

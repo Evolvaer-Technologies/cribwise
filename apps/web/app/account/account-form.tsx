@@ -87,7 +87,7 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
         {busy === "email" ? (login ? "Logging in…" : "Creating account…") : (login ? "Log in" : "Create account")}
       </button>
       {error && <p role="alert">{error}</p>}
-      {!supabase && <p role="status">Authentication is unavailable in this preview. <Link href="/compare">Explore the demo</Link></p>}
+      {!supabase && <p role="status">Authentication is unavailable in this preview. <Link href="/onboarding">Preview onboarding</Link></p>}
       {supabase && !login && <p>You may need to confirm your email before signing in.</p>}
     </form>
   );

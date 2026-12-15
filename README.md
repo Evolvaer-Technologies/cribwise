@@ -42,4 +42,8 @@ Once connected, a signed-in member can add a new comparison or choose a browser-
 
 Visit `/login` or `/signup`. Both use the same Supabase project as private groups. Set the two public variables in `apps/web/.env.local` and restart or rebuild the web app. Without them the forms show a preview with submission disabled.
 
-For social sign-in, enable Google, Apple and Facebook in the Supabase project and configure each provider with the callback URL shown there. Keep provider secrets in the provider configuration. Add the app’s return URLs for `/groups?private=1` and `/groups?invite=…` on each supported origin to the project's redirect allow list. Test each provider with a regular visit and a single-use invitation. Both routes use the same provider flow for returning and new users.
+For social sign-in, enable Google, Apple and Facebook in the Supabase project and configure each provider with the callback URL shown there. Keep provider secrets in the provider configuration. Add the app’s return URLs for `/onboarding`, `/groups?private=1` and `/groups?invite=…` on each supported origin to the project's redirect allow list. Test each provider with a regular visit and a single-use invitation. Both routes use the same provider flow for returning and new users.
+
+## Onboarding
+
+New signups without an invitation return to `/onboarding`. Invitation links keep the existing group acceptance flow. The Preferences link reopens setup. Area choices, the weekly limit, display name, year and visibility defaults are local to this browser. The demo group and community use those settings without publishing them. Creating and joining real groups requires a signed-in Supabase session.

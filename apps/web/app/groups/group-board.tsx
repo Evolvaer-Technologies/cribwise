@@ -41,7 +41,7 @@ function Chat() {
 }
 
 export function GroupBoard() {
-  const { budgets, houses, choice, setChoice, votes, counts } = useFlatDemo();
+  const { preferences, budgets, houses, choice, setChoice, votes, counts } = useFlatDemo();
   const [copyStatus, setCopyStatus] = useState("");
   const invite = useRef<HTMLDialogElement>(null);
   const voted = votes.filter(vote => vote !== null).length;
@@ -87,7 +87,7 @@ export function GroupBoard() {
         return <li key={person} className={colours[i]}>
           <span className="display">{person[0]}</span>
           <h3>{person}</h3>
-          Budget £{budgets[i]}/wk
+          {i === 0 && preferences && !preferences.shareBudget ? "Budget private" : `Budget £${budgets[i]}/wk`}
           <div className="white">
             <small>{vote === null ? "Status" : "Voting for"}</small>
             <strong className={vote === null ? "pending" : ""}>{vote === null ? "Not voted yet" : houses[vote].name}</strong>

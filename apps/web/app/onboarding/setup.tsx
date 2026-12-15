@@ -1,0 +1,135 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { areas, areaStorageKey, normalizeAreas, type Area } from "../../lib/areas";
+import { useFlatDemo } from "../flat-demo";
+import { ThemeSwitch } from "../theme-switch";
+import { defaults, preferencesKey, readPreferences, years } from "./preferences";
+import { GroupStep } from "./group-step";
+
+const steps = [
+  ["Where are you looking?", "Choose up to five areas to personalise the houses you see. Leave them blank to explore every area."],
+  ["What can you actually afford?", "Set a weekly limit per person, including rent and bills. You can change it in Budget."],
+  ["House hunting is better with friends.", "Add your housemates to share shortlists, compare costs and vote together."],
+  ["How do you want to show up?", "Use this identity in the community. You can change it on each question or revisit Preferences."],
+];
+
+export function Setup({ start }: { start: number }) {
+  const router = useRouter();
+  const { budgets, setBudget, setPreferences } = useFlatDemo();
+  const [step, setStep] = useState(start);
+  const [selected, setSelected] = useState<Area[]>([]);
+  const [profile, setProfile] = useState({ ...defaults, budget: budgets[0] });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const display = profile.name.trim() || "Student";
+  const identity = profile.anonymous ? "Anonymous" : display;
+
+  useEffect(() => {
+    const saved = readPreferences();
+    if (saved) setProfile(saved);
+    try {
+      setSelected(normalizeAreas(JSON.parse(localStorage.getItem(areaStorageKey) ?? "[]")));
+    } catch {
+      setSelected([]);
+    }
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [step]);
+
+  function finish() {
+    try {
+      const next = { ...profile, name: profile.name.trim() };
+      localStorage.setItem(preferencesKey, JSON.stringify(next));
+      localStorage.setItem(areaStorageKey, JSON.stringify(selected));
+      setPreferences(next);
+      setBudget(null);
+      router.push("/houses#comparisons");
+    } catch {
+      setError("Couldn’t save your preferences. Allow site storage and try again.");
+    }
+  }
+
+  return <div className="setup" data-step={step}>
+    <section className="setup-intro">
+      <Link className="display" href="/">Cribwise</Link>
+      <div className="setup-progress" aria-hidden="true">{steps.map(([title],i) => <span key={title} data-filled={i < step} />)}</div>
+      <strong>Step {step} of 4</strong>
+      <h1 ref={heading} tabIndex={-1}>{steps[step - 1][0]}</h1>
+      <p>{steps[step - 1][1]}</p>
+      {step === 3 && <div className="setup-friends">
+        <div aria-hidden="true"><span /><span /><span /><span /></div>
+        Your group is only visible to people you invite.
+      </div>}
+      {step === 4 && <div className="setup-preview">
+        <strong>Preview</strong>
+        <div><b>{profile.anonymous ? "?" : display[0].toUpperCase()}</b>
+          <div>{identity}<small>{profile.year || "Student"}</small></div>
+        </div>
+        Is it worth paying £600 deposit with a 44-week contract?
+      </div>}
+    </section>
+    <section className="setup-panel" aria-label="Your preferences">
+      <ThemeSwitch />
+      <div className="setup-content">
+        {step === 1 && <>
+          <h2>Choose your areas</h2>
+          <p>{selected.length} of 5 selected</p>
+          <div className="setup-areas">{areas.map(area => {
+            const chosen = selected.includes(area);
+            return <button key={area} aria-pressed={chosen} disabled={!ready || (!chosen && selected.length >= 5)}
+              onClick={() => setSelected(chosen ? selected.filter(value => value !== area) : [...selected, area])}>{area}</button>;
+          })}</div>
+          <label>Year of study (optional)
+            <select value={profile.year} onChange={e => setProfile({...profile, year:e.target.value})}>
+              <option value="">Prefer not to say</option>
+              {years.map(year => <option key={year}>{year}</option>)}
+            </select>
+          </label>
+          <p>These preferences are saved in this browser.</p>
+        </>}
+        {step === 2 && <div className="setup-limit">
+          <h2>Your weekly budget</h2>
+          <output className="display">£{profile.budget}</output> per week
+          <input type="range" aria-label="Weekly budget in pounds" min="80" max="200" value={profile.budget}
+            onChange={e => setProfile({...profile, budget:e.target.valueAsNumber})} />
+          <div><span>£80</span><span>£200</span></div>
+        </div>}
+        <div hidden={step !== 3}><GroupStep busy={busy} setBusy={setBusy} /></div>
+        {step === 4 && <>
+          <fieldset><legend>Default for community posts</legend>
+            <div className="setup-identities">
+              {[false,true].map(anonymous => <button key={String(anonymous)} aria-pressed={anonymous === profile.anonymous}
+                onClick={() => setProfile({...profile, anonymous})}>
+                <b>{anonymous ? "?" : display[0].toUpperCase()}</b>
+                <strong className="display">{anonymous ? "Stay anonymous" : "Show my name"}</strong>
+                <span>{anonymous ? "Others see “Anonymous” and your year, if provided." : `Others see ${display} and your year, if provided.`}</span>
+              </button>)}
+            </div>
+          </fieldset>
+          <label>Display name
+            <input placeholder="Maya P." maxLength={50} value={profile.name} onChange={e => setProfile({...profile,name:e.target.value})} />
+          </label>
+          <fieldset><legend>Budget visibility</legend>
+            <div className="setup-visibility">{[false,true].map(shareBudget => <button key={String(shareBudget)}
+              aria-pressed={profile.shareBudget === shareBudget} onClick={() => setProfile({...profile,shareBudget})}>{shareBudget ? "My group" : "Only me"}</button>)}</div>
+          </fieldset>
+          <p>{profile.shareBudget ? "Shown in the group demo on this browser." : "Hidden from the group demo."} Never shown in Community.</p>
+        </>}
+        {error && <p role="alert">{error}</p>}
+      </div>
+      <div className="setup-actions">
+        <button disabled={busy} onClick={() => step === 1 ? router.push("/") : setStep(step-1)}>Back</button>
+        <button disabled={busy || !ready} onClick={() => step === 4 ? finish() : setStep(step+1)}>{step === 4 ? "Finish and find houses" : "Continue"}</button>
+      </div>
+    </section>
+  </div>;
+}

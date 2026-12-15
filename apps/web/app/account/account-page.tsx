@@ -9,7 +9,7 @@ export type AccountProps = { searchParams: Promise<{ invite?: string }> };
 export function AccountPage({ mode, invite }: { mode: "login" | "signup"; invite?: string }) {
   const login = mode === "login";
   const query = typeof invite === "string" && invite ? `?invite=${encodeURIComponent(invite)}` : "";
-  const destination = "/groups" + (query || "?private=1");
+  const destination = query ? "/groups" + query : login ? "/groups?private=1" : "/onboarding";
   const action = login ? "Log in" : "Sign up";
   return (
     <div className="signup">

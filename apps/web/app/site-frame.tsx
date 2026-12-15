@@ -23,7 +23,7 @@ export function SiteHeader({ active }: { active?: "compare" | "group" | "budget"
 export function SiteFooter() {
   return (
     <footer><div className="cw-wrap"><div><Brand /><p>Made for students.</p></div>
-      <Link href="/how-it-works">How it works</Link><Link href="/my-comparisons">My comparisons</Link><Link href="/saved">Saved</Link>
+      <Link href="/onboarding">Preferences</Link><Link href="/how-it-works">How it works</Link><Link href="/my-comparisons">My comparisons</Link><Link href="/saved">Saved</Link>
     </div></footer>
   );
 }

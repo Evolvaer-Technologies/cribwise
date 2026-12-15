@@ -1,5 +1,6 @@
 "use client";
 
+import { useFlatDemo } from "../flat-demo";
 import { useRef, useState } from "react";
 import { examples, rooms, topics, type Question } from "./questions";
 
@@ -50,7 +51,10 @@ export function CommunityFeed() {
   const [topic, setTopic] = useState("");
   const [audience, setAudience] = useState("Everyone");
   const [selected, setSelected] = useState<string[]>([]);
-  const [anonymous, setAnonymous] = useState(true);
+  const { preferences } = useFlatDemo();
+  const [override, setAnonymous] = useState<boolean | null>(null);
+  const anonymous = override ?? preferences?.anonymous ?? true;
+  const name = preferences?.name || (preferences ? "Student" : "Maya Patel");
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
@@ -77,7 +81,7 @@ export function CommunityFeed() {
     const keywords = [/deposit/i, /guarantor/i, /44|51|contract/i, /bill|broadband/i, /commute|bus|travel/i];
     const question: Question = {
       id: questions.length + 1, title, description: "", mine: true, audience, rooms: targets,
-      author: anonymous ? "Anonymous" : "Maya Patel", context: "Just now",
+      author: anonymous ? "Anonymous" : name, context: [preferences?.year, "Just now"].filter(Boolean).join(" · "),
       votes: 0, answers: 0, topics: topics.filter((_, i) => keywords[i].test(title)),
     };
     setQuestions([question, ...questions]);
@@ -97,7 +101,7 @@ export function CommunityFeed() {
     </section>
     <div className="cw-wrap">
       <form className="composer" onSubmit={event => { event.preventDefault(); post(); }}>
-        <header><span className="initial">M</span><div><small>Posting as</small><strong>Maya Patel</strong></div>
+        <header><span className="initial">{anonymous ? "?" : name[0]}</span><div><small>Posting as</small><strong>{anonymous ? "Anonymous" : name}</strong></div>
           <small>Demo · Nothing is shared or saved</small>
         </header>
         <textarea ref={input} aria-label="Your question" required maxLength={600} value={text}
@@ -142,7 +146,7 @@ export function CommunityFeed() {
           <section className="yellow">
             <h3>How posting works</h3>
             <p>Anonymous hides your name and group on your question.</p>
-            <p>My name shows Maya Patel. This demo previews your audience without sending anything.</p>
+            <p>My name shows {name}. This demo previews your audience without sending anything.</p>
           </section>
           <section className="trending">
             <h3>Trending topics</h3>

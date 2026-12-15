@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { readPreferences, type defaults } from "./onboarding/preferences";
+import { useEffect, createContext, useContext, useState, type ReactNode } from "react";
 
 export type House = {
   name: string;
@@ -24,7 +25,10 @@ export const money = (n: number) => gbp.format(n);
 export const total = (house: House) => (Math.round(house.rent * 100) + Math.round(house.bills * 100)) * house.weeks / 100;
 
 function useDemoState() {
-  const [budget, setBudget] = useState(initialBudgets[0]);
+  const [preferences, setPreferences] = useState<typeof defaults | null>(null);
+  const [override, setBudget] = useState<number | null>(null);
+  useEffect(() => { setPreferences(readPreferences()); }, []);
+  const budget = override ?? preferences?.budget ?? initialBudgets[0];
   const budgets = [budget, ...initialBudgets.slice(1)];
   const [houses, setHouses] = useState(examples);
   const [choice, setChoice] = useState<number | null>(null);
@@ -32,12 +36,12 @@ function useDemoState() {
   const votes = [1, 1, 0, choice];
   const counts = houses.map((_, i) => votes.filter(v => v === i).length);
   function reset() {
-    setBudget(initialBudgets[0]);
+    setBudget(null);
     setHouses(examples);
     setChoice(null);
     setMessages([]);
   }
-  return { budgets, setBudget, houses, setHouses, choice, setChoice, votes, counts, messages, setMessages, reset };
+  return { preferences, setPreferences, budgets, setBudget, houses, setHouses, choice, setChoice, votes, counts, messages, setMessages, reset };
 }
 
 const Demo = createContext<ReturnType<typeof useDemoState> | null>(null);
