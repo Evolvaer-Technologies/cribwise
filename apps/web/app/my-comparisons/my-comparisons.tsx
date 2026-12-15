@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ComparisonTable } from "./comparison-table";
 import Link from "next/link";
-import { deleteLocalComparison, normalizeLocalComparisons, readLocalComparisons, restoreLocalComparisons, saveLocalComparison, type LocalComparison } from "../../lib/local-comparisons";
+import { deleteLocalComparison, normalizeLocalComparisons, readLocalComparisons, restoreLocalComparisons, saveLocalComparison, optionSide, type LocalComparison } from "../../lib/local-comparisons";
 
 export function MyComparisons() {
   const [comparisons, setComparisons] = useState<LocalComparison[]>([]);
@@ -90,8 +90,8 @@ export function MyComparisons() {
     if (decisionFilter === "open" && comparison.decision) return false;
     if (decisionFilter === "decided" && !comparison.decision) return false;
     const reviewed = comparison.options.filter((option) => option.reviewedByUser).length;
-    if (reviewFilter === "needs-review" && reviewed === 2) return false;
-    if (reviewFilter === "reviewed" && reviewed !== 2) return false;
+    if (reviewFilter === "needs-review" && reviewed === comparison.options.length) return false;
+    if (reviewFilter === "reviewed" && reviewed !== comparison.options.length) return false;
     return !search || [comparison.title, ...comparison.options.flatMap((option) => [option.name, option.area])]
       .some((value) => value.toLocaleLowerCase("en-GB").includes(search));
   });
@@ -116,8 +116,8 @@ export function MyComparisons() {
       </header>
       {!ready && <p role="status">Loading comparisons…</p>}
       {ready && comparisons.length === 0 && <div className="welcome">
-        <h2>Start with two places you like</h2>
-        <p>Paste the listing links or type in the names. You can save both places now and fill in the rent, bills and journey times later.</p>
+        <h2>Start with two or more places</h2>
+        <p>Paste the listing links or type in the names. You can save your shortlist now and fill in the rent, bills and journey times later.</p>
         <Link href="/c/demo">See a worked example →</Link>
       </div>}
       {comparisons.length > 0 && <div className="dashboard-counts" aria-label="Quick filters">
@@ -159,7 +159,7 @@ export function MyComparisons() {
           <select value={reviewFilter} onChange={(event) => setReviewFilter(event.target.value as typeof reviewFilter)}>
             <option value="all">All reviews</option>
             <option value="needs-review">Needs review</option>
-            <option value="reviewed">Both places reviewed</option>
+            <option value="reviewed">All places reviewed</option>
           </select>
         </label>
       </div>}
@@ -173,8 +173,8 @@ export function MyComparisons() {
         {visibleComparisons.map((comparison) => (
           <li key={comparison.id}>
             <div className="draft-status">
-              <span>{comparison.decision ? `Chosen · ${comparison.options[comparison.decision.side === "A" ? 0 : 1].name}` : "Still deciding"}</span>
-              <span>{comparison.options.filter(option => option.reviewedByUser).length} of 2 reviewed</span>
+              <span>{comparison.decision ? `Chosen · ${comparison.options.find((_, i) => optionSide(i) === comparison.decision?.side)?.name}` : "Still deciding"}</span>
+              <span>{comparison.options.filter(option => option.reviewedByUser).length} of {comparison.options.length} reviewed</span>
             </div>
             <h2><Link href={`/my-comparisons/${comparison.id}`}>{comparison.title} →</Link></h2>
             <ComparisonTable comparison={comparison} compact />

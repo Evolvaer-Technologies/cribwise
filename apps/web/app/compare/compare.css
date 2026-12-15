@@ -38,7 +38,7 @@
 .cost-scroll tr>:first-child { position:sticky; left:0; background:var(--paper); width:30%; color:var(--muted) }
 .cost-scroll thead tr>* { border-bottom:3px solid var(--copy); font:700 clamp(1rem,1.55vw,1.4rem)/1.1 Poppins,sans-serif; letter-spacing:-.02em }
 .cost-scroll tbody tr:last-child>* { background:var(--cream); color:var(--copy); font-weight:700 }
-.line-items .cost-scroll+p { font-size:var(--caption-size); color:var(--muted); margin-bottom:0 }
+.line-items .cost-note { font-size:var(--caption-size); color:var(--muted); margin-bottom:0 }
 .vote-board { grid-template-columns:41% 52%; padding-block:clamp(3rem,5vw,4.5rem) clamp(3rem,6vw,5.5rem); align-items:start }
 .vote-board .cw-kicker { color:var(--yellow) }
 .vote-board h2+p { color:#d5d6e5; margin:1.15em 0 5em }
@@ -86,4 +86,57 @@
   .vote-board li div { font-size:1rem; gap:.45em }
   .vote-board li i { font-size:1.5em }
   .compare-page dialog form { grid-template-columns:100% }
+}
+
+.cost-switch {
+  display:inline-flex; max-width:100%; margin-top:1.5rem; padding:.3rem;
+  border-radius:2rem; background:var(--cream);
+}
+.cost-switch button {
+  border-radius:2rem; padding:.5rem clamp(.65rem,2vw,1.6rem);
+  min-height:44px; font-weight:600; font-size:.9rem; color:var(--copy);
+}
+.cost-switch button[aria-pressed=true] { background:var(--copy); color:var(--paper) }
+.cost-switch button:focus-visible { outline-offset:3px; outline-color:var(--accent) }
+.cost-charts {
+  --rent:light-dark(#304ffe,#8596ff);
+  --bills:var(--pink);
+  margin:1.5rem 0 1rem;
+}
+.cost-key,.cost-parts {
+  display:flex; flex-wrap:wrap; gap:.4rem 1.25rem;
+  color:var(--muted); font-size:var(--caption-size);
+}
+.cost-key { margin-bottom:1rem; font-weight:600 }
+.cost-charts span::before {
+  content:""; display:inline-block; width:.8em; height:.8em; border-radius:50%;
+  margin-right:.45em; background:var(--rent);
+}
+.cost-charts span+span::before { background:var(--bills) }
+.cost-charts figure { min-width:0; overflow-wrap:anywhere; margin:0 }
+.cost-charts figcaption { color:var(--muted); font-size:1rem }
+.cost-charts strong { color:var(--copy); font-family:Poppins,sans-serif }
+.cost-charts b { font-size:1.35rem }
+.cost-bars figure {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.65rem 1rem;
+  padding:1.25rem 0; border-top:1px solid var(--rule); align-items:center;
+}
+.cost-bars b { grid-area:1/2 }
+.cost-bars .cost-parts,.cost-track { grid-column:1/-1 }
+.cost-track,.cost-track>div { border-radius:.6rem; height:2rem; overflow:hidden }
+.cost-track { background:var(--cream) }
+.cost-track>div { background:var(--bills) }
+.cost-track>div>div { background:var(--rent); height:100% }
+.cost-pies { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)) }
+.cost-pies figure {
+  display:grid; justify-items:center; gap:.85rem; padding:1.5rem 1rem;
+  border-radius:1.4rem; border:1px solid var(--rule); background:var(--card); text-align:center;
+}
+.cost-pie { width:min(100%,11rem); aspect-ratio:1; border-radius:50% }
+.cost-pies .cost-parts { display:grid; text-align:left }
+.cost-pies .cost-parts span { grid-column:1 }
+@media(max-width:480px) {
+  .cost-switch { display:flex }
+  .cost-switch button { flex:1 0 auto; padding-inline:.4rem; font-size:.875rem }
+  .cost-bars b { font-size:1.125rem }
 }

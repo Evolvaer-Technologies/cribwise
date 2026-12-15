@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ComparisonTable, contractRent } from "../comparison-table";
 import Link from "next/link";
-import { readLocalComparisons, saveLocalComparison, type LocalComparison, type LocalOption } from "../../../lib/local-comparisons";
+import { optionSide, readLocalComparisons, saveLocalComparison, type LocalComparison, type LocalOption } from "../../../lib/local-comparisons";
 import { PhotoGallery } from "../../c/[publicId]/photo-gallery";
 import { sampleComparisons } from "../../../lib/demo-comparison";
 
@@ -11,7 +11,7 @@ const pounds = (amount: number) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 2 }).format(amount);
 
 function OptionDetails({ option, side, destination, onReviewChange }: {
-  option: LocalOption; side: "A" | "B"; destination: string; onReviewChange: (reviewed: boolean) => void;
+  option: LocalOption; side: string; destination: string; onReviewChange: (reviewed: boolean) => void;
 }) {
   const rent = option.weeklyRent === null ? "Not provided" : `${new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(option.weeklyRent)} per week`;
   const totalRent = contractRent(option);
@@ -53,7 +53,7 @@ function OptionDetails({ option, side, destination, onReviewChange }: {
   );
 }
 
-function FactSummary({ options, destination }: { options: [LocalOption, LocalOption]; destination: string }) {
+function pairFacts(options: LocalOption[], destination: string) {
   const [a, b] = options;
   const facts: string[] = [];
 
@@ -113,6 +113,31 @@ function FactSummary({ options, destination }: { options: [LocalOption, LocalOpt
     }
   }
 
+  return facts;
+}
+
+function shortlistFacts(options: LocalOption[]) {
+  const facts = [`${options.length} homes · ${options.filter(o => o.bills === "included").length} with bills included.`];
+  for (const [label, amounts] of [
+    ["weekly rent", options.map(o => o.weeklyRent)],
+    ["contract rent", options.map(contractRent)],
+    ["deposit", options.map(o => o.deposit)],
+  ] as const) {
+    if (!amounts.every((amount): amount is number => amount !== null)) continue;
+    const low = Math.min(...amounts);
+    const winners = options.filter((_, i) => amounts[i] === low);
+    facts.push(winners.length === options.length
+      ? `All homes have the same ${label} of ${pounds(low)}.`
+      : `Lowest ${label} · ${winners.map(o => o.name).join(", ")} at ${pounds(low)}.`);
+  }
+  if (new Set(options.map(o => o.contractWeeks).filter(Boolean)).size > 1) {
+    facts.push("Contract lengths vary. Check how many weeks each total covers.");
+  }
+  return facts;
+}
+
+function FactSummary({ options, destination }: { options: LocalOption[]; destination: string }) {
+  const facts = options.length === 2 ? pairFacts(options, destination) : shortlistFacts(options);
   const missing = options.flatMap((option, index) => {
     const fields = [
       option.weeklyRent === null && "rent",
@@ -125,7 +150,7 @@ function FactSummary({ options, destination }: { options: [LocalOption, LocalOpt
       destination && option.commuteMinutes !== null && option.commuteMode === "unknown" && "journey mode",
       !option.reviewedByUser && "your review of the details",
     ].filter((field): field is string => Boolean(field));
-    return fields.length ? [`Option ${index === 0 ? "A" : "B"} needs ${fields.join(", ")}`] : [];
+    return fields.length ? [`Option ${optionSide(index)} needs ${fields.join(", ")}`] : [];
   });
 
   return (
@@ -140,8 +165,8 @@ function FactSummary({ options, destination }: { options: [LocalOption, LocalOpt
   );
 }
 
-function CostPlanner({ options }: { options: [LocalOption, LocalOption] }) {
-  const [weeklyBills, setWeeklyBills] = useState<[string, string]>(["", ""]);
+function CostPlanner({ options }: { options: LocalOption[] }) {
+  const [weeklyBills, setWeeklyBills] = useState(() => options.map(() => ""));
   const estimates = options.map((option, index) => {
     if (option.weeklyRent === null || option.contractWeeks === null) return null;
     const entered = weeklyBills[index].trim();
@@ -150,8 +175,8 @@ function CostPlanner({ options }: { options: [LocalOption, LocalOption] }) {
     if (!Number.isFinite(bills) || bills < 0) return null;
     return (option.weeklyRent + bills) * option.contractWeeks;
   });
-  const bothKnown = estimates[0] !== null && estimates[1] !== null;
-  const sameTerm = options[0].contractWeeks !== null && options[0].contractWeeks === options[1].contractWeeks;
+  const allKnown = estimates.every((value): value is number => value !== null);
+  const sameTerm = options[0].contractWeeks !== null && options.every(o => o.contractWeeks === options[0].contractWeeks);
 
   return <section className="cost-planner" aria-labelledby="cost-planner-title">
     <p className="eyebrow">Plan your budget</p>
@@ -159,12 +184,12 @@ function CostPlanner({ options }: { options: [LocalOption, LocalOption] }) {
     <p>Enter a weekly bills estimate for each place where bills are not included. These figures stay on this page and are not saved.</p>
     <div className="cost-planner-grid">
       {options.map((option, index) => <div className="cost-planner-option" key={index}>
-        <strong>Option {index === 0 ? "A" : "B"} · {option.name}</strong>
+        <strong>Option {optionSide(index)} · {option.name}</strong>
         {option.bills === "included" ? <p>Bills listed as included. Add an amount only if you expect extra weekly costs.</p> :
           <p>{option.bills === "unknown" ? "Bills arrangement is unknown." : "Allow for bills that are not fully included."}</p>}
         <label>Extra bills per week (£)
           <input type="number" min="0" step="0.01" value={weeklyBills[index]} placeholder={option.bills === "included" ? "0" : "Enter an estimate"} onChange={(event) => setWeeklyBills((current) => {
-            const next: [string, string] = [...current];
+            const next = [...current];
             next[index] = event.target.value;
             return next;
           })} />
@@ -173,8 +198,8 @@ function CostPlanner({ options }: { options: [LocalOption, LocalOption] }) {
         <small>Deposit: {option.deposit === null ? "not provided" : pounds(option.deposit)} · shown separately</small>
       </div>)}
     </div>
-    {bothKnown && sameTerm && <p className="cost-planner-gap">Estimated gap over the same contract term: {pounds(Math.abs(estimates[0]! - estimates[1]!))}.</p>}
-    {bothKnown && !sameTerm && <p>These contracts cover different lengths. Compare their totals alongside the number of weeks.</p>}
+    {allKnown && sameTerm && <p className="cost-planner-gap">Estimated gap over the same contract term: {pounds(Math.max(...estimates) - Math.min(...estimates))}.</p>}
+    {allKnown && !sameTerm && <p>These contracts cover different lengths. Compare their totals alongside the number of weeks.</p>}
     <small>Estimates exclude deposits, one-off fees and costs you have not entered. Confirm actual bills with each provider.</small>
   </section>;
 }
@@ -182,7 +207,7 @@ function CostPlanner({ options }: { options: [LocalOption, LocalOption] }) {
 export function LocalComparisonView({ id }: { id: string }) {
   const [comparison, setComparison] = useState<LocalComparison | null>(null);
   const [ready, setReady] = useState(false);
-  const [selected, setSelected] = useState<"A" | "B" | "">("");
+  const [selected, setSelected] = useState("");
   const [note, setNote] = useState("");
   const [decisionMessage, setDecisionMessage] = useState("");
   const [others, setOthers] = useState<LocalComparison[]>([]);
@@ -227,15 +252,15 @@ export function LocalComparisonView({ id }: { id: string }) {
     }
   }
 
-  function changeReview(index: 0 | 1, reviewedByUser: boolean) {
+  function changeReview(index: number, reviewedByUser: boolean) {
     if (!comparison) return;
-    const options: [LocalOption, LocalOption] = [{ ...comparison.options[0] }, { ...comparison.options[1] }];
+    const options = comparison.options.map(option => ({ ...option }));
     options[index].reviewedByUser = reviewedByUser;
     const updated = { ...comparison, options };
     try {
       saveLocalComparison(updated);
       setComparison(updated);
-      setReviewMessage(`Option ${index === 0 ? "A" : "B"} ${reviewedByUser ? "marked reviewed by you" : "marked as needing review"}.`);
+      setReviewMessage(`Option ${optionSide(index)} ${reviewedByUser ? "marked reviewed by you" : "marked as needing review"}.`);
     } catch {
       setReviewMessage("This browser could not save the review status.");
     }
@@ -270,8 +295,9 @@ export function LocalComparisonView({ id }: { id: string }) {
         <p>Total rent covers the full contract. Extra bills and deposits are separate.</p>
       </div>
       <div className="comparison">
-        <OptionDetails option={comparison.options[0]} side="A" destination={comparison.destination} onReviewChange={(reviewed) => changeReview(0, reviewed)} />
-        <OptionDetails option={comparison.options[1]} side="B" destination={comparison.destination} onReviewChange={(reviewed) => changeReview(1, reviewed)} />
+        {comparison.options.map((option, index) =>
+          <OptionDetails key={index} option={option} side={optionSide(index)} destination={comparison.destination}
+            onReviewChange={reviewed => changeReview(index, reviewed)} />)}
       </div>
       {reviewMessage && <p role="status">{reviewMessage}</p>}
       <FactSummary options={comparison.options} destination={comparison.destination} />
@@ -279,9 +305,9 @@ export function LocalComparisonView({ id }: { id: string }) {
       <section className="decision-panel" aria-labelledby="decision-title">
         <p className="eyebrow">Your choice</p>
         <h2 id="decision-title">Make your decision</h2>
-        {comparison.decision && <p className="decision-saved">Currently chosen: Option {comparison.decision.side} · {comparison.options[comparison.decision.side === "A" ? 0 : 1].name}</p>}
+        {comparison.decision && <p className="decision-saved">Currently chosen: Option {comparison.decision.side} · {comparison.options.find((_, i) => optionSide(i) === comparison.decision?.side)?.name}</p>}
         <div className="decision-choices">
-          {(["A", "B"] as const).map((side, index) => <button key={side} type="button" aria-pressed={selected === side} onClick={() => { setSelected(side); setDecisionMessage(""); }}>
+          {comparison.options.map((_, i) => optionSide(i)).map((side, index) => <button key={side} type="button" aria-pressed={selected === side} onClick={() => { setSelected(side); setDecisionMessage(""); }}>
             Option {side}<span>{comparison.options[index].name}</span>
           </button>)}
         </div>
@@ -297,7 +323,7 @@ export function LocalComparisonView({ id }: { id: string }) {
       </section>
       {comparison.decision && <div className="print-decision">
         <h2>My decision</h2>
-        <p>Option {comparison.decision.side}: {comparison.options[comparison.decision.side === "A" ? 0 : 1].name}</p>
+        <p>Option {comparison.decision.side}: {comparison.options.find((_, i) => optionSide(i) === comparison.decision?.side)?.name}</p>
         {comparison.decision.note && <p>Reason: {comparison.decision.note}</p>}
       </div>}
       <div className="actions"><Link className="button" href={`/my-comparisons/${comparison.id}/edit`}>Edit comparison</Link><button type="button" className="print-button" onClick={() => window.print()}>Print comparison</button><Link href="/my-comparisons">My comparisons</Link><Link href="/create">Create another</Link></div>
@@ -307,10 +333,9 @@ export function LocalComparisonView({ id }: { id: string }) {
         <h2>At a glance</h2>
         <ul className="sidebar-facts">
           <li><span>Places</span><strong>2</strong></li>
-          <li><span>Area A</span><strong>{comparison.options[0].area || "Not provided"}</strong></li>
-          <li><span>Area B</span><strong>{comparison.options[1].area || "Not provided"}</strong></li>
+          {comparison.options.map((option, i) => <li key={i}><span>Area {optionSide(i)}</span><strong>{option.area || "Not provided"}</strong></li>)}
           <li><span>Decision</span><strong>{comparison.decision ? `Option ${comparison.decision.side}` : "Open"}</strong></li>
-          <li><span>Reviewed</span><strong>{comparison.options.filter((option) => option.reviewedByUser).length} of 2</strong></li>
+          <li><span>Reviewed</span><strong>{comparison.options.filter((option) => option.reviewedByUser).length} of {comparison.options.length}</strong></li>
           {comparison.destination && <li><span>Journey to</span><strong>{comparison.destination}</strong></li>}
         </ul>
       </section>
@@ -319,7 +344,7 @@ export function LocalComparisonView({ id }: { id: string }) {
         <ul className="sidebar-links">
           {others.map((item) => <li key={item.id}>
             <Link href={`/my-comparisons/${item.id}`}>{item.title}</Link>
-            <span>{item.options[0].name} vs {item.options[1].name}</span>
+            <span>{item.options.map(option => option.name).join(" vs ")}</span>
           </li>)}
         </ul>
         <Link href="/my-comparisons">View all</Link>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { readLocalComparisons, type LocalComparison } from "../lib/local-comparisons";
+import { optionSide, readLocalComparisons, type LocalComparison } from "../lib/local-comparisons";
 
 export function HomeLocalComparisons() {
   const [comparisons, setComparisons] = useState<LocalComparison[]>([]);
@@ -28,14 +28,14 @@ export function HomeLocalComparisons() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={option.images[0]} alt="" loading="lazy" referrerPolicy="no-referrer" />
                 )}
-                <b>{index === 0 ? "A" : "B"}</b>
+                <b>{optionSide(index)}</b>
               </div>)}
             </div>
             <div className="example-copy">
-              <small>{decision ? `Chosen · ${options[decision.side === "A" ? 0 : 1].name}` : "Decision open"}</small>
+              <small>{decision ? `Chosen · ${options.find((_, i) => optionSide(i) === decision.side)?.name}` : "Decision open"}</small>
               <h3>{title}</h3>
-              <p>{options[0].name} vs {options[1].name}</p>
-              <strong>{options.filter(option => option.reviewedByUser).length} of 2 reviewed →</strong>
+              <p>{options.map(option => option.name).join(" vs ")}</p>
+              <strong>{options.filter(option => option.reviewedByUser).length} of {options.length} reviewed →</strong>
             </div>
           </Link>
         ))}

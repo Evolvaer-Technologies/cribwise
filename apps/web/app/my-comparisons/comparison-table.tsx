@@ -31,7 +31,8 @@ export function ComparisonTable({ comparison, compact = false }: {
     }]);
   }
   return (
-    <table className="rent-grid" aria-label={`Costs for ${comparison.title}`}>
+    <div className="rent-scroll" tabIndex={options.length > 2 ? 0 : undefined}>
+    <table style={options.length > 2 ? { minWidth: (options.length + 1) * 9 + "rem" } : undefined} className="rent-grid" aria-label={`Costs for ${comparison.title}`}>
       <thead><tr>
         <th scope="col">Place</th>
         {options.map((option, index) => <th scope="col" key={index}>
@@ -44,5 +45,6 @@ export function ComparisonTable({ comparison, compact = false }: {
         {options.map((option, index) => <td key={index}>{value(option)}</td>)}
       </tr>)}</tbody>
     </table>
+    </div>
   );
 }

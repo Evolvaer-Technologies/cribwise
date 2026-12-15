@@ -151,6 +151,8 @@ export function GroupsClient({ invite }: { invite?: string }) {
   const [busy, setBusy] = useState(false);
   const [localDrafts, setLocalDrafts] = useState<LocalComparison[]>([]);
   const [draftToShare, setDraftToShare] = useState("");
+  const draft = localDrafts.find(item => item.id === draftToShare);
+  const [pair, setPair] = useState([0, 1]);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const acceptedInvite = useRef<string | null>(null);
 
@@ -283,16 +285,15 @@ export function GroupsClient({ invite }: { invite?: string }) {
   }
 
   async function shareDraft() {
-    const draft = localDrafts.find((item) => item.id === draftToShare);
     if (!supabase || !selected || !user || !draft || busy) return;
     setBusy(true);
     const { data, error } = await supabase.from("cribwise_group_comparisons")
       .insert({
         group_id: selected.id,
         creator_id: user.id,
-        title: draft.title,
-        option_a: groupOptionFromLocal(draft.options[0], draft.destination),
-        option_b: groupOptionFromLocal(draft.options[1], draft.destination),
+        title: draft.options.length > 2 ? pair.map(i => draft.options[i].name).join(" vs ").slice(0, 160) : draft.title,
+        option_a: groupOptionFromLocal(draft.options[pair[0]], draft.destination),
+        option_b: groupOptionFromLocal(draft.options[pair[1]], draft.destination),
       })
       .select("id,title,creator_id,option_a,option_b").single();
     setBusy(false);
@@ -378,11 +379,19 @@ export function GroupsClient({ invite }: { invite?: string }) {
                   <h3>Share a browser comparison</h3>
                   <p>Group members will see its place details, photos and notes. Your saved decision stays private.</p>
                   <label>Choose a comparison
-                    <select value={draftToShare} onChange={(event) => setDraftToShare(event.target.value)}>
+                    <select value={draftToShare} onChange={event => { setDraftToShare(event.target.value); setPair([0, 1]); }}>
                       <option value="">Select a saved comparison</option>
                       {localDrafts.map((draft) => <option value={draft.id} key={draft.id}>{draft.title}</option>)}
                     </select>
                   </label>
+                  {draft && draft.options.length > 2 && <>
+                    <p>Private group votes compare two houses at a time. Choose which pair to share.</p>
+                    {pair.map((value, slot) => <label key={slot}>House {slot + 1}
+                      <select value={value} onChange={event => setPair(pair.map((n, i) => i === slot ? Number(event.target.value) : n))}>
+                        {draft.options.map((option, i) => <option key={i} value={i} disabled={i === pair[1-slot]}>{option.name}</option>)}
+                      </select>
+                    </label>)}
+                  </>}
                   <button className="button" type="button" disabled={!draftToShare || busy} onClick={shareDraft}>Share with this group</button>
                 </div>}
                 <form className="group-form" onSubmit={createComparison}>

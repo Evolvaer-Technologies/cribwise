@@ -410,3 +410,9 @@ button:not(:disabled), select, input[type=range] { cursor: pointer; }
 }
 .theme-options button:hover,.theme-options button[aria-pressed=true] { color:var(--brand); background:var(--subtle) }
 .theme-options button span { margin-left:auto; font-weight:700 }
+
+.rent-scroll { min-width:0; max-width:100%; overflow-x:auto }
+.rent-scroll .rent-grid[style] th:first-child {
+  position:sticky; left:0; width:8rem; background:var(--surface);
+  box-shadow:1px 0 var(--border);
+}

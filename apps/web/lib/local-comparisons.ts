@@ -16,13 +16,22 @@ export type LocalOption = {
   images?: string[];
 };
 
+// Keep existing A/B decisions readable and extend the labels to AA, AB, ...
+export function optionSide(index: number): string {
+  let label = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    label = String.fromCharCode(65 + (n - 1) % 26) + label;
+  }
+  return label;
+}
+
 export type LocalComparison = {
   id: string;
   title: string;
   destination: string;
   createdAt: string;
-  options: [LocalOption, LocalOption];
-  decision?: { side: "A" | "B"; note: string; savedAt: string };
+  options: LocalOption[];
+  decision?: { side: string; note: string; savedAt: string };
 };
 
 const storageKey = "cribwise-local-comparisons";
@@ -68,17 +77,18 @@ export function normalizeLocalComparisons(stored: unknown): LocalComparison[] {
     if (!Array.isArray(stored)) return [];
     return stored.flatMap((item): LocalComparison[] => {
       if (!isRecord(item) || typeof item.id !== "string" || typeof item.title !== "string" ||
-        typeof item.createdAt !== "string" || !Array.isArray(item.options) || item.options.length !== 2) {
+        typeof item.createdAt !== "string" || !Array.isArray(item.options) || item.options.length < 2) {
         return [];
       }
-      const a = normalizeOption(item.options[0]);
-      const b = normalizeOption(item.options[1]);
+      const options = item.options.map(normalizeOption);
+      if (!options.every((option): option is LocalOption => option !== null)) return [];
       const rawDecision = isRecord(item.decision) ? item.decision : null;
-      const decision: LocalComparison["decision"] = rawDecision && (rawDecision.side === "A" || rawDecision.side === "B") &&
+      const decision: LocalComparison["decision"] = rawDecision && typeof rawDecision.side === "string" &&
+        options.some((_, index) => optionSide(index) === rawDecision.side) &&
         typeof rawDecision.note === "string" && typeof rawDecision.savedAt === "string"
-        ? { side: rawDecision.side as "A" | "B", note: rawDecision.note.slice(0, 1_000), savedAt: rawDecision.savedAt }
+        ? { side: rawDecision.side, note: rawDecision.note.slice(0, 1_000), savedAt: rawDecision.savedAt }
         : undefined;
-      return a && b ? [{ id: item.id, title: item.title.slice(0, 160), destination: typeof item.destination === "string" ? item.destination.slice(0, 100) : "", createdAt: item.createdAt, options: [a, b], decision }] : [];
+      return [{ id: item.id, title: item.title.slice(0, 160), destination: typeof item.destination === "string" ? item.destination.slice(0, 100) : "", createdAt: item.createdAt, options, decision }];
     });
 }
 

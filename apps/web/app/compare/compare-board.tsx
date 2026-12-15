@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
 
@@ -100,7 +100,41 @@ export function CompareBoard() {
   </>;
 }
 
+const views = ["Bar chart", "Pie chart", "Table"] as const;
+
+function CostCharts({ houses, pie }: { houses: House[]; pie: boolean }) {
+  const maximum = Math.max(...houses.map(total));
+  return <div className="cost-charts">
+    <div className="cost-key"><span>Rent</span><span>Extra bills</span></div>
+    <div className={pie ? "cost-pies" : "cost-bars"}>
+      {houses.map((house, index) => {
+        const amount = total(house);
+        const rent = Math.round(house.rent * 100) * house.weeks / 100;
+        const share = amount ? 100 * rent / amount : 0;
+        const rentShare = Math.round(share * 10) / 10;
+        return <figure key={index}>
+          <figcaption><strong>{house.name}</strong> · {house.weeks} weeks</figcaption>
+          {pie ? <div aria-hidden="true" className="cost-pie" style={{
+            background: amount ? `conic-gradient(var(--rent) ${share}%, var(--bills) 0)` : "var(--rule)"
+          }} /> : <div className="cost-track" aria-hidden="true">
+            <div style={{ width: (maximum ? amount / maximum * 100 : 0) + "%" }}>
+              <div style={{ width: share + "%" }} />
+            </div>
+          </div>}
+          <b className="display">{money(amount)}</b>
+          <div className="cost-parts">
+            <span>Rent {money(rent)}{pie && amount > 0 && ` · ${rentShare}%`}</span>
+            <span>{house.bills ? `Bills ${money(amount - rent)}` : "Bills included"}
+              {pie && amount > 0 && ` · ${(100 - rentShare).toFixed(1).replace(/\.0$/, "")}%`}</span>
+          </div>
+        </figure>;
+      })}
+    </div>
+  </div>;
+}
+
 export function HouseBreakdown({ houses, favourite }: { houses: House[]; favourite?: House | null }) {
+  const [view, setView] = useState<typeof views[number]>("Bar chart");
   return (
     <div className="cw-wrap compare-body">
       <section className="house-cards" aria-label="Homes under consideration">
@@ -119,6 +153,11 @@ export function HouseBreakdown({ houses, favourite }: { houses: House[]; favouri
       <section className="line-items">
         <p className="cw-kicker">Line by line</p>
         <h2>Where the money actually goes.</h2>
+        <div className="cost-switch" role="group" aria-label="Cost breakdown view">
+          {views.map(label => <button key={label} aria-pressed={view === label}
+            onClick={() => setView(label)}>{label}</button>)}
+        </div>
+        {view !== "Table" ? <CostCharts houses={houses} pie={view === "Pie chart"} /> :
         <div className="cost-scroll" role="region" aria-label="Compare costs across houses" tabIndex={0}>
           <table>
             <thead><tr><td />{houses.map((h,i) => <th key={i} scope="col">{h.name}</th>)}</tr></thead>
@@ -127,8 +166,8 @@ export function HouseBreakdown({ houses, favourite }: { houses: House[]; favouri
               {houses.map((h,i) => <td key={i}>{value(h)}</td>)}
             </tr>)}</tbody>
           </table>
-        </div>
-        <p>Totals include rent and bills for the full contract. Deposits are shown separately.</p>
+        </div>}
+        <p className="cost-note">Totals include rent and bills per person for the full contract. Deposits are separate.</p>
       </section>
     </div>
   );
