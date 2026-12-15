@@ -39,7 +39,7 @@ export default function Home() {
           <h1>Find the house.<br />Split the bills.<br />Skip the drama.</h1>
           <p>Compare the real cost of any student house, then let your housemates weigh in before anyone signs a thing.</p>
           <div className="cw-actions">
-            <Link className="cw-pill blue" href="/groups">Start a group</Link>
+            <Link className="cw-pill blue" href="/groups?private=1">Start a group</Link>
             <Link className="cw-pill white" href="/create">Paste a listing</Link>
           </div>
           <small>Free for students. No card needed.</small>
@@ -91,7 +91,7 @@ export default function Home() {
     </section>
     <section className="dark">
       <div className="cw-wrap cw-section cw-end">
-        <div><h2>Your next house is<br />one paste away.</h2><Link className="cw-pill yellow" href="/groups">Start a group</Link></div>
+        <div><h2>Your next house is<br />one paste away.</h2><Link className="cw-pill yellow" href="/groups?private=1">Start a group</Link></div>
         <div aria-hidden="true" className="blue"><strong className="pink">Sorted.</strong></div>
       </div>
     </section>

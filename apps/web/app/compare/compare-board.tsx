@@ -1,27 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
-type House = {
-  name: string;
-  area: string;
-  rent: number;
-  bills: number;
-  deposit: number | null;
-  weeks: number;
-  commute: string;
-};
+import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
 
-const examples: House[] = [
-  { name: "Oak House", area: "Fallowfield, Manchester", rent: 142, bills: 0, deposit: 250, weeks: 51, commute: "12 min walk" },
-  { name: "The Mill", area: "Salford Quays", rent: 128, bills: 18, deposit: 600, weeks: 44, commute: "24 min bus" },
-  { name: "Victoria Court", area: "Headingley, Leeds", rent: 135, bills: 0, deposit: 300, weeks: 51, commute: "9 min walk" },
-];
-const people = ["Maya", "Jonas", "Priya", "Sam"];
-const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 0 });
-const money = (n: number) => gbp.format(n);
-const total = (house: House) => (Math.round(house.rent * 100) + Math.round(house.bills * 100)) * house.weeks / 100;
 const rows: [string, (house: House) => string][] = [
   ["Rent per week", h => money(h.rent)],
   ["Bills per week", h => h.bills ? money(h.bills) : "Included"],
@@ -32,22 +15,14 @@ const rows: [string, (house: House) => string][] = [
 ];
 
 export function CompareBoard() {
-  const [houses, setHouses] = useState(examples);
-  const [choice, setChoice] = useState<number | null>(null);
+  const { houses, setHouses, choice, setChoice, votes, counts, reset } = useFlatDemo();
   const add = useRef<HTMLDialogElement>(null);
   const vote = useRef<HTMLDialogElement>(null);
-  const votes = [1, 1, 0, choice];
-  const counts = houses.map((_, i) => votes.filter(v => v === i).length);
   const highest = Math.max(...counts);
   const winners = houses.filter((_, i) => counts[i] === highest);
   const favourite = winners.length === 1 ? winners[0] : null;
   const cheapest = houses.reduce((best, h) => total(h) < total(best) ? h : best);
   const extras = houses.length > examples.length;
-
-  function reset() {
-    setHouses(examples);
-    setChoice(null);
-  }
 
   return <>
     <section className="cream">
@@ -118,7 +93,7 @@ export function CompareBoard() {
     </section>
     <dialog ref={vote} aria-labelledby="vote-heading">
       <h2 id="vote-heading">Vote as Sam</h2>
-      <p>This demo vote stays on this page. Your group won’t receive it.</p>
+      <p>This demo vote stays in this tab until you reload. Your group won’t receive it.</p>
       {houses.map((h,i) => <button className="vote-pick" key={i} aria-pressed={choice === i}
         onClick={() => { setChoice(i); vote.current?.close(); }}>{h.name} · {money(total(h))}</button>)}
       <button onClick={() => vote.current?.close()}>Cancel</button>

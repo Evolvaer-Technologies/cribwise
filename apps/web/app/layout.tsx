@@ -1,3 +1,4 @@
+import { FlatDemoProvider } from "./flat-demo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -41,11 +42,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/register">My areas</Link>
             <Link href="/saved">Saved</Link>
             <Link href="/my-comparisons">My comparisons</Link>
-            <Link href="/groups">Groups</Link>
+            <Link href="/groups?private=1">Groups</Link>
           </nav>
           <ThemeSwitch />
         </header>
-        <main className="shell" id="main" tabIndex={-1}>{children}</main>
+        <main className="shell" id="main" tabIndex={-1}><FlatDemoProvider>{children}</FlatDemoProvider></main>
         <footer className="shell footer">Cribwise by Evolvaer</footer>
       </body>
     </html>

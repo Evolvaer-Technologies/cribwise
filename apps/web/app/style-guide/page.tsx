@@ -37,7 +37,7 @@ export default function Guide() {
       <li key={name}><span style={{ background: `var(--${name.toLowerCase()})` }} />{name}</li>)}</ul>
     <h2>Landing page buttons</h2>
     <div className="guide-buttons">
-      <Link className="cw-pill blue" href="/groups">Start a group</Link>
+      <Link className="cw-pill blue" href="/groups?private=1">Start a group</Link>
       <Link className="cw-pill white" href="/create">Paste a listing</Link>
       <Link className="cw-pill yellow" href="/houses">Try a comparison</Link>
     </div>

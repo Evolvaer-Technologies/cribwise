@@ -218,7 +218,7 @@ export function GroupsClient() {
       else {
         setMessage("You joined the group.");
         setPendingInvite(false);
-        window.history.replaceState({}, "", "/groups");
+        window.history.replaceState({}, "", "/groups?private=1");
         client.from("cribwise_groups").select("id,name,owner_id").order("created_at", { ascending: false })
           .then(({ data: refreshed }) => setGroups(refreshed ?? []));
         if (data) setSelected(null);
