@@ -1,4 +1,4 @@
-import { ThemeSwitch } from "./theme-switch";
+import { SiteHeader, SiteFooter } from "./site-frame";
 import Image from "next/image";
 import Link from "next/link";
 import "./landing.css";
@@ -12,10 +12,6 @@ const features = [
 ];
 
 const votes = [["Maya", "The Mill"], ["Jonas", "The Mill"], ["Priya", "Oak House"], ["Sam", "Waiting…"]];
-
-function Brand() {
-  return <Link className="cw-brand" href="/">Cribwise</Link>;
-}
 
 function Chart() {
   return <figure className="cw-chart">
@@ -35,15 +31,7 @@ function Chart() {
 
 export default function Home() {
   return <div className="landing">
-    <header className="cw-wrap cw-header">
-      <Brand />
-      <nav aria-label="Main navigation">
-        <Link href="/houses">Houses</Link><Link href="/create">Compare</Link>
-        <Link href="/groups">My group</Link><a href="#budget">Budget</a>
-      </nav>
-      <ThemeSwitch />
-      <Link href="/groups">Log in</Link><Link className="cw-pill dark" href="/groups">Join free</Link>
-    </header>
+    <SiteHeader />
     <section className="cream">
       <div className="cw-wrap cw-hero">
         <div>
@@ -107,8 +95,6 @@ export default function Home() {
         <div aria-hidden="true" className="blue"><strong className="pink">Sorted.</strong></div>
       </div>
     </section>
-    <footer><div className="cw-wrap"><div><Brand /><p>Made for students.</p></div>
-      <Link href="/how-it-works">How it works</Link><Link href="/my-comparisons">My comparisons</Link><Link href="/saved">Saved</Link>
-    </div></footer>
+    <SiteFooter />
   </div>;
 }

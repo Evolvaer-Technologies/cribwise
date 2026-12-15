@@ -1,0 +1,89 @@
+.compare-page {
+  --rule:light-dark(#e4e6ee,#3a3d54);
+  --cream:light-dark(#fff6d5,#1c1e30);
+  overflow-wrap:anywhere;
+}
+.compare-page .cw-header nav [aria-current] { font-weight:700 }
+.compare-page .cw-header nav a:not([aria-current]) { color:var(--muted) }
+.compare-intro,.vote-board { display:grid; align-items:center; justify-content:space-between }
+.compare-intro { grid-template-columns:60% 35%; padding-block:clamp(2rem,3.5vw,3.2rem) clamp(2rem,2.8vw,2.6rem) }
+.compare-page .cw-kicker { margin-bottom:1.45em }
+.compare-intro h1 { font-size:clamp(2.1rem,3.65vw,3.35rem) }
+.compare-intro h1+p { font-size:var(--lead-size); max-width:28em; color:var(--muted); margin:1.8em 0 .7em }
+.compare-actions { display:flex; gap:1.25em; align-items:center; flex-wrap:wrap }
+.compare-page button { font-weight:600; min-height:44px }
+.compare-page button.cw-pill { padding:.8em 2.4em }
+.compare-page .cw-pill:hover { box-shadow:0 0 0 3px var(--accent) }
+.group-progress { display:block; width:min(100%,21rem); padding:1.25em 1.7em; border-radius:1.6em; font-size:1.05rem }
+.group-progress .cw-kicker { color:var(--muted) }
+.group-progress .cw-dots { display:flex; margin-bottom:1.4em }
+.group-progress .cw-dots i { margin-right:-.16em; font-size:clamp(2rem,3.1vw,2.8rem); border:3px solid var(--card) }
+.group-progress strong { display:block; margin-bottom:.25em; font-size:var(--logo-size) }
+.house-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:min(2.8vw,2.5rem); margin:clamp(2rem,3.5vw,3.2rem) 1.6% 0 0 }
+.house-cards article { border-radius:1.6em; padding:1.3em 1.7em 2.45em; font-weight:500 }
+.skyline { position:relative; aspect-ratio:2.22; margin:0 -.4em 1.3em; background:#ffffff59; border-radius:1em }
+.skyline span { position:absolute; bottom:16%; border-radius:.35em; background:#ffffffa8; height:60%; width:27%; left:11% }
+.skyline span:nth-child(2) { left:32%; height:40%; width:36%; opacity:.74 }
+.skyline span:nth-child(3) { left:65%; height:68%; width:24%; opacity:.83 }
+.skyline b { position:absolute; top:.65em; right:.75em; background:var(--ink); color:white; font-size:var(--caption-size); padding:.5em 1.4em; border-radius:3rem }
+.house-cards h2 { font-size:var(--card-size); margin-bottom:.15em }
+.house-cards strong { display:block; font-size:var(--stat-size); margin:.75em 0 .15em }
+.house-cards small { font-size:clamp(.875rem,1.1vw,1rem) }
+.house-cards article>b { display:block; margin:1.35em 0 .25em; font-size:.95em }
+.line-items { padding-block:clamp(3rem,6.25vw,5.6rem) clamp(2.5rem,4.3vw,4rem) }
+.line-items h2,.vote-board h2 { font-size:var(--section-size) }
+.cost-scroll { overflow:auto; margin-top:2.3em }
+.cost-scroll table { width:100%; text-align:left; border-collapse:separate; border-spacing:0 }
+.cost-scroll :is(th,td) { min-width:11rem; padding:1.1em .6em; border-bottom:1px solid var(--rule) }
+.cost-scroll tr>:first-child { position:sticky; left:0; background:var(--paper); width:30%; color:var(--muted) }
+.cost-scroll thead tr>* { border-bottom:3px solid var(--copy); font:700 clamp(1rem,1.55vw,1.4rem)/1.1 Poppins,sans-serif; letter-spacing:-.02em }
+.cost-scroll tbody tr:last-child>* { background:var(--cream); color:var(--copy); font-weight:700 }
+.line-items .cost-scroll+p { font-size:var(--caption-size); color:var(--muted); margin-bottom:0 }
+.vote-board { grid-template-columns:41% 52%; padding-block:clamp(3rem,5vw,4.5rem) clamp(3rem,6vw,5.5rem); align-items:start }
+.vote-board .cw-kicker { color:var(--yellow) }
+.vote-board h2+p { color:#d5d6e5; margin:1.15em 0 5em }
+.vote-board ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.1em }
+.vote-board li { padding:1.25em; background:#20202d; border-radius:1.35em; min-height:9em }
+.vote-board li div { display:flex; align-items:center; gap:.7em; font-weight:700; font-size:1.15em }
+.vote-board li:nth-child(2) i { background:var(--pink) }
+.vote-board li:nth-child(3) i { background:white }
+.vote-board li:nth-child(4) i { background:var(--green) }
+.vote-board strong { display:block; margin-top:1em; font-size:var(--logo-size) }
+.vote-board strong[data-leader=true] { color:var(--yellow) }
+.compare-page dialog { background:var(--card); color:var(--copy); width:min(36rem,92vw); max-height:90dvh; margin:auto; padding:clamp(1.25rem,3vw,2.5rem); border-radius:1.5em }
+.compare-page dialog::backdrop { background:#0c0c12ad }
+.compare-page dialog h2 { font-size:var(--card-size) }
+.compare-page dialog p { color:var(--muted); font-size:1rem }
+.compare-page dialog a { text-decoration:underline }
+.compare-page dialog form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1em }
+.compare-page dialog label { font-size:1rem; font-weight:600; display:flex; flex-direction:column; justify-content:end; gap:.4em }
+.compare-page dialog input,.vote-pick { display:block; width:100%; min-width:0; padding:.7em; border:1px solid var(--muted); border-radius:.7em; font-weight:400 }
+.compare-page dialog :is(.compare-actions,label:last-of-type) { grid-column:1/-1 }
+.vote-pick { margin:.65em 0; text-align:left }
+.vote-pick:hover,.vote-pick[aria-pressed=true] { background:var(--cream); border-color:var(--accent) }
+@media(max-width:1100px) {
+  .house-cards article { padding:1.15em }
+  .skyline { margin-inline:0 }
+}
+@media(max-width:850px) {
+  .compare-intro,.house-cards,.vote-board { grid-template-columns:100%; gap:1.5em }
+  .group-progress { width:100%; display:grid; grid-template-columns:1fr auto; align-items:center; padding:1.25em }
+  .group-progress .cw-dots { grid-column:2; grid-row:1/4; margin:0 }
+  .group-progress .cw-kicker { margin-bottom:.7em }
+  .house-cards { margin-right:0 }
+  .house-cards article { padding:1.5em }
+  .house-cards strong { font-size:2.5rem }
+  .house-cards h2 { font-size:1.85rem }
+  .vote-board h2+p { margin-bottom:1.5em }
+  .cost-scroll tr>:first-child { min-width:7.5rem; box-shadow:1px 0 var(--rule) }
+  .cost-scroll :is(th,td) { min-width:8rem; padding:.9em .5em }
+}
+@media(max-width:520px) {
+  .group-progress { display:block }
+  .group-progress .cw-dots { margin-bottom:1em }
+  .vote-board ul { gap:.6em }
+  .vote-board li { padding:.85em; min-height:0 }
+  .vote-board li div { font-size:1rem; gap:.45em }
+  .vote-board li i { font-size:1.5em }
+  .compare-page dialog form { grid-template-columns:100% }
+}
