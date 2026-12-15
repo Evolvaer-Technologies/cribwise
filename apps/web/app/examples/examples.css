@@ -1,0 +1,95 @@
+.example-hero {
+  display:grid; grid-template-columns:46% 48%; justify-content:space-between;
+  align-items:center; padding-block:clamp(2.5rem,4vw,4rem);
+}
+.example-hero .cw-kicker { display:inline-flex; margin-bottom:1.4em }
+.example-hero h1 { font-size:clamp(2.6rem,4.8vw,4.5rem); max-width:14ch }
+.example-hero h1+p { font-size:var(--lead-size); color:var(--muted); margin:1.25em 0 1.6em; max-width:39ch }
+.example-actions,.examples-heading,.example-poll,.example-calculator label {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.85em;
+}
+.example-actions .cw-pill { padding-inline:1.45em }
+.example-calculator { padding:1.1em 1.1em .6em; border-radius:1.65em; box-shadow:0 1em 2.5em #18122610 }
+.example-pair,.example-photos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.9em }
+.example-pair img { width:100%; aspect-ratio:1.9; object-fit:cover; border-radius:1em }
+.example-pair h2 { font-size:var(--logo-size); margin:.75em 0 .35em }
+.example-pair span { display:block; color:var(--muted); font-size:1rem }
+.example-pair strong { display:block; margin-top:.2em; font-size:clamp(1.9rem,3vw,2.75rem) }
+.example-calculator label {
+  margin-top:1em; border-top:1px solid var(--line); padding-top:1em;
+  justify-content:space-between; font-weight:600; font-size:1rem; gap:0;
+}
+.example-calculator label b { color:var(--accent) }
+.example-calculator input { accent-color:var(--blue); width:100%; height:44px }
+.example-calculator p { border-radius:.8em; text-align:center; font-weight:700; padding:.8em; margin:0; font-size:1rem }
+.example-calculator a { display:grid; place-items:center; min-height:44px; margin-top:.3em; font-size:1rem; color:var(--accent); font-weight:600 }
+.examples-heading { justify-content:space-between }
+.examples-heading .cw-kicker { margin-bottom:1em }
+.examples-heading h2 { font-size:var(--section-size) }
+.examples-heading+p,.example-draft p,.sample-grid>p { color:var(--muted) }
+.examples .feed-results { padding-block:clamp(2.5rem,4vw,4rem) }
+.example-search {
+  display:grid; grid-template-columns:1.75fr 1fr 1fr auto; align-items:center;
+  background:var(--card); padding:.8em 1em; border-radius:4em; margin-top:1.75em;
+}
+.example-search label { display:grid; min-width:0; padding-inline:1.2rem; text-transform:uppercase; font-weight:700; color:var(--muted); letter-spacing:.08em; font-size:.875rem }
+.example-search label+label { border-left:2px solid var(--line) }
+.example-search :is(select,input) { min-width:0; font-size:var(--body-size); font-weight:500; min-height:2em; letter-spacing:normal; text-transform:none; color:var(--copy) }
+.example-search input::placeholder { color:var(--muted) }
+.example-search button { background:var(--paper); border:1px solid var(--line); font-size:1rem }
+.example-search button[aria-pressed=true] { background:var(--blue); color:white }
+.examples .feed-filters:empty { display:none }
+.sample-grid { margin-top:2.5em }
+.sample-grid .feed-heading { margin-bottom:1.25em }
+.sample-grid .feed-heading h3 { font-size:var(--logo-size) }
+.sample-grid .feed-heading span { color:var(--muted); font-size:1rem }
+.sample-grid .feed-grid { margin-right:0; row-gap:1.5em }
+.example-photos { gap:3px; overflow:hidden; border-radius:1.35em }
+.example-photos>div { position:relative; aspect-ratio:1.15; background:light-dark(#e7ebff,#333858) }
+.example-photos>div+div { background:light-dark(#ffe0eb,#513545) }
+.example-photos img { position:absolute; width:100%; height:100%; object-fit:cover }
+.example-photos b,.example-copy li b {
+  display:grid; place-items:center; border-radius:50%; width:2em; height:2em;
+  background:var(--blue); color:white; font-size:.875rem;
+}
+.example-photos b { position:absolute; top:1em; left:1em; box-shadow:0 0 0 2px white }
+.example-photos>div+div b { left:auto; right:1em }
+.example-photos>div+div b,.example-copy li+li b { background:var(--pink); color:var(--ink) }
+.example-copy { padding:1.3em; display:flex; flex:1; flex-direction:column }
+.example-copy h3 { font-size:clamp(1.35rem,1.9vw,1.75rem) }
+.example-copy ul { margin-top:auto; padding-block:1.1em .55em }
+.example-copy li { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:.65em; padding-block:.6em; font-weight:600; font-size:1rem }
+.example-copy small { display:block; color:var(--muted); font-weight:400 }
+.example-poll { border-top:1px solid var(--line); padding-top:1.15em; font-size:.9rem; gap:.6em 1em; margin-bottom:1.5em }
+.example-poll>span { margin-right:auto; color:var(--muted) }
+.example-poll div { width:100%; height:.55em; border-radius:1em; overflow:hidden; background:var(--pink) }
+.example-poll div span { display:block; height:100%; background:var(--blue) }
+.example-copy .cw-pill { padding-inline:.6em }
+.example-drafts { padding-block:2.5em }
+.example-draft-row { display:grid; grid-auto-flow:column; grid-auto-columns:32%; gap:1.5%; overflow-x:auto; padding:.4em .4em 1em; margin-top:1.25em; scroll-snap-type:x proximity }
+.example-draft { border:1px solid var(--line); background:var(--card); border-radius:1.4em; scroll-snap-align:start }
+.example-draft small { margin-bottom:.75em; color:var(--accent); font-weight:600 }
+.example-draft strong { font-size:1rem }
+@media(max-width:1050px) {
+  .example-draft-row { grid-auto-columns:49% }
+  .example-search { grid-template-columns:1fr 1fr; gap:1rem; padding:1.25em; border-radius:1.5em }
+  .example-search label,.example-search label+label { padding:0; border:0 }
+  .example-search :is(select,input) { min-height:44px; border-bottom:1px solid var(--line) }
+}
+@media(max-width:850px) {
+  .example-hero { grid-template-columns:100%; gap:2em }
+  .example-hero h1 { max-width:none }
+}
+@media(max-width:600px) {
+  .example-draft-row { grid-auto-columns:94%; gap:1em }
+  .example-hero h1 { font-size:clamp(2rem,9vw,2.8rem) }
+  .example-pair { gap:.65em }
+  .example-pair img { aspect-ratio:1.3 }
+  .example-pair h2 { font-size:clamp(1rem,4.1vw,1.25rem) }
+  .example-pair span,.example-calculator :is(label,p) { font-size:.875rem }
+  .example-pair strong { font-size:1.55rem }
+  .example-calculator { padding:.85em .85em .4em }
+  .example-search { grid-template-columns:100% }
+  .example-actions a { flex:1; min-width:10rem; text-align:center }
+  .example-copy { padding:1em }
+}

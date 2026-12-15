@@ -1,5 +1,7 @@
 "use client";
 
+import { useFlatDemo } from "../flat-demo";
+import { usableListingUrl } from "../../lib/listing-url";
 import { ComparisonTable } from "../my-comparisons/comparison-table";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -62,17 +64,6 @@ function inputFromOption(option: LocalOption): OptionInput {
     sourceUrl: option.sourceUrl ?? "",
     images: option.images ?? [],
   };
-}
-
-function usableListingUrl(input: string): string | undefined {
-  try {
-    if (input.length > 2_000) return undefined;
-    const url = new URL(input.trim());
-    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password
-      ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 const toOption = (input: OptionInput): LocalOption => ({
@@ -254,6 +245,15 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
     destination: destination.trim(),
     options: [toOption(options[0]), toOption(options[1])] as [LocalOption, LocalOption],
   };
+
+  const { pendingListing } = useFlatDemo();
+  useEffect(() => {
+    if (initial || !pendingListing.current) return;
+    const url = pendingListing.current;
+    pendingListing.current = "";
+    updateOption(0, "listingUrl", url);
+    void extractFromLink(0, url);
+  }, [initial, pendingListing]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

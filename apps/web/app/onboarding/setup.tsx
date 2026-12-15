@@ -52,7 +52,7 @@ export function Setup({ start }: { start: number }) {
       localStorage.setItem(areaStorageKey, JSON.stringify(selected));
       setPreferences(next);
       setBudget(null);
-      router.push("/houses#comparisons");
+      router.push("/houses");
     } catch {
       setError("Couldn’t save your preferences. Allow site storage and try again.");
     }

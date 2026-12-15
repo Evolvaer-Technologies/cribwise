@@ -1,88 +1,57 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { sampleComparisons } from "../lib/demo-comparison";
 import { areaStorageKey, normalizeAreas, type Area } from "../lib/areas";
 import type { PublicComparison, PublicOption } from "@evolvaer/contracts";
 import { illustrativePercentages } from "../lib/sample-poll";
+import { money } from "./flat-demo";
 
-function ComparisonCarousel({ title, items }: { title: string; items: PublicComparison[] }) {
-  const row = useRef<HTMLDivElement>(null);
-  const [firstVisible, setFirstVisible] = useState(0);
-  const [atEnd, setAtEnd] = useState(false);
-
-  useEffect(() => {
-    const container = row.current;
-    if (!container) return;
-    container.scrollLeft = 0;
-    setFirstVisible(0);
-    setAtEnd(container.scrollWidth <= container.clientWidth + 2);
-  }, [items]);
-
-  function scroll(direction: -1 | 1) {
-    if (!row.current) return;
-    const target = Math.max(0, Math.min(items.length - 1, firstVisible + direction));
-    const card = row.current.children[target] as HTMLElement | undefined;
-    if (!card) return;
-    const left = row.current.scrollLeft + card.getBoundingClientRect().left - row.current.getBoundingClientRect().left;
-    row.current.scrollTo({ left, behavior: "smooth" });
-  }
-
-  function updatePosition() {
-    if (!row.current) return;
-    const container = row.current;
-    const cards = Array.from(container.children) as HTMLElement[];
-    const left = container.getBoundingClientRect().left;
-    const nearest = cards.reduce((best, card, index) =>
-      Math.abs(card.getBoundingClientRect().left - left) < Math.abs(cards[best].getBoundingClientRect().left - left)
-        ? index : best, 0);
-    setFirstVisible(nearest);
-    setAtEnd(container.scrollLeft + container.clientWidth >= container.scrollWidth - 2);
-  }
-
+function SampleCard({ comparison, index }: { comparison: PublicComparison; index: number }) {
+  const [a, b] = illustrativePercentages(comparison.publicId);
   return (
-    <section className="carousel-group" aria-label={title}>
-      <div className="browse-heading">
-        <div><h3>{title}</h3><span className="carousel-count">{items.length} {items.length === 1 ? "comparison" : "comparisons"} · starting at {firstVisible + 1}</span></div>
-        <div className="carousel-controls">
-          <button type="button" aria-label={`Previous comparison in ${title}`} disabled={firstVisible === 0} onClick={() => scroll(-1)}>←</button>
-          <button type="button" aria-label={`Next comparison in ${title}`} disabled={atEnd} onClick={() => scroll(1)}>→</button>
-        </div>
-      </div>
-      <div className="comparison-carousel" ref={row} onScroll={updatePosition}>
-        {items.map((comparison) => {
-          const photos = comparison.options.map((option) => option.gallery?.[0]);
-          const [percentA, percentB] = illustrativePercentages(comparison.publicId);
-          return (
-            <Link className="browse-card" href={`/c/${comparison.publicId}`} key={comparison.publicId}>
-              <div className="browse-image browse-image-pair">
-                {photos.map((photo, index) => <div className="browse-image-half" key={index}>
-                  {photo ? (
-                    // Generated sample imagery is hosted locally.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={photo.url} alt="" loading="lazy" />
-                  ) : <span aria-hidden="true">⌂</span>}
-                  <span className="browse-image-side">{index === 0 ? "A" : "B"}</span>
-                </div>)}
-                <small className="browse-image-label">Illustrative images</small>
-              </div>
-              <div className="browse-copy">
-                <span className="browse-tag">Sample comparison</span>
-                <h4>{comparison.title}</h4>
-                <p>{comparison.options[0].displayName} vs {comparison.options[1].displayName}</p>
-                <div className="browse-poll" role="group" aria-label={`Illustrative poll: Option A ${percentA} percent, Option B ${percentB} percent`}>
-                  <span>Sample poll</span><strong>A {percentA}%</strong><strong>B {percentB}%</strong>
-                  <div className="browse-poll-bar" aria-hidden="true"><span style={{ width: `${percentA}%` }} /><span style={{ width: `${percentB}%` }} /></div>
-                </div>
-                <strong>Open comparison <span aria-hidden="true">↗</span></strong>
-              </div>
-            </Link>
-          );
+    <article className="example-card">
+      <div className="example-photos">
+        {comparison.options.map(option => {
+          const photo = option.gallery?.[0];
+          return <div key={option.side}>
+            {photo && <Image src={photo.url} alt="" width={330} height={300} sizes="(max-width:600px) 45vw, 210px" />}
+            <b>{option.side}</b>
+          </div>;
         })}
       </div>
-    </section>
+      <div className="example-copy">
+        <h3>{comparison.title}</h3>
+        <ul>{comparison.options.map(option => <li key={option.side}>
+          <b>{option.side}</b>
+          <span>{option.displayName}<small>{option.area?.split(",")[0]}</small></span>
+          {option.rent && <strong>{money(option.rent.amount)}/{option.rent.period === "week" ? "wk" : "mo"}</strong>}
+        </li>)}</ul>
+        <div className="example-poll">
+          <span>Sample poll</span><b>A {a}%</b><b>B {b}%</b>
+          <div aria-hidden="true"><span style={{width: a + "%"}} /></div>
+        </div>
+        <Link className={`cw-pill ${["blue", "yellow", "pink"][index % 3]}`}
+          aria-label={`Open comparison: ${comparison.title}`} href={`/c/${comparison.publicId}`}>Open comparison →</Link>
+      </div>
+    </article>
   );
+}
+
+function SampleGrid({ title, items }: { title: string; items: PublicComparison[] }) {
+  const [limit, setLimit] = useState(6);
+  return <section className="sample-grid" aria-label={title}>
+    <div className="feed-heading">
+      <h3>{title}</h3>
+      <span role="status">{items.length} {items.length === 1 ? "comparison" : "comparisons"}</span>
+    </div>
+    {items.length ? <div className="feed-grid">
+      {items.slice(0,limit).map((item,index) => <SampleCard key={item.publicId} comparison={item} index={index} />)}
+    </div> : <p>No matches here. Try another area or clear your filters.</p>}
+    {limit < items.length && <button className="cw-pill dark load-houses" onClick={() => setLimit(limit + 6)}>Load more examples</button>}
+  </section>;
 }
 
 export function ComparisonBrowse() {
@@ -90,67 +59,61 @@ export function ComparisonBrowse() {
   const [query, setQuery] = useState("");
   const [maxRent, setMaxRent] = useState("");
   const [billsIncluded, setBillsIncluded] = useState(false);
-  const [roomType, setRoomType] = useState<"any" | "studio" | "en-suite" | "private">("any");
+  const [roomType, setRoomType] = useState("any");
+  const [allAreas, setAllAreas] = useState(false);
 
   useEffect(() => {
     try {
-      const saved: unknown = JSON.parse(localStorage.getItem(areaStorageKey) ?? "[]");
-      setSelected(normalizeAreas(saved));
+      setSelected(normalizeAreas(JSON.parse(localStorage.getItem(areaStorageKey) ?? "[]")));
     } catch {
       setSelected([]);
     }
   }, []);
 
   const search = query.trim().toLowerCase();
-  const matchesSearch = (comparison: PublicComparison) =>
-    !search || [comparison.title, ...comparison.options.flatMap((option) => [option.displayName, option.area ?? ""])]
-      .some((value) => value.toLowerCase().includes(search));
-  const maxWeeklyRent = maxRent === "" ? null : Number(maxRent);
-  const optionMatchesFilters = (option: PublicOption) =>
-    (maxWeeklyRent === null || (option.rent?.period === "week" && option.rent.amount <= maxWeeklyRent)) &&
+  const matches = (option: PublicOption) =>
+    (!maxRent || (option.rent?.period === "week" && option.rent.amount <= Number(maxRent))) &&
     (!billsIncluded || option.bills === "included") &&
     (roomType === "any" || option.roomType?.toLowerCase().includes(roomType));
-  const visibleComparisons = sampleComparisons.filter((comparison) =>
-    matchesSearch(comparison) && comparison.options.some(optionMatchesFilters));
-  const hasFilters = query !== "" || maxRent !== "" || billsIncluded || roomType !== "any";
-
+  const results = sampleComparisons.filter(item =>
+    item.options.some(option => matches(option) &&
+      [item.title, option.displayName, option.area ?? ""].some(text => text.toLowerCase().includes(search))));
+  const filtered = query !== "" || maxRent !== "" || billsIncluded || roomType !== "any";
+  const filterKey = JSON.stringify([query, maxRent, billsIncluded, roomType]);
   return (
-    <section className="browse-section" id="comparisons" aria-labelledby="browse-title">
-      <div className="browse-heading">
-        <div><p className="eyebrow">Fictional examples</p><h2 id="browse-title">{selected?.length ? "Your areas" : "Explore comparisons"}</h2></div>
-        <Link href="/register">{selected?.length ? "Edit my areas" : "Choose up to five areas"}</Link>
+    <section className="feed-results" id="comparisons" aria-labelledby="browse-title">
+      <div className="cw-wrap">
+        <div className="examples-heading">
+          <div><p className="cw-kicker">Manchester & Salford</p><h2 id="browse-title">Explore comparisons</h2></div>
+          <Link className="cw-pill white" href="/register?from=examples">{selected?.length ? "Edit my areas" : "Choose my areas"}</Link>
+        </div>
+        <p>These homes, photos and poll results are illustrative. Filter by the features you need in at least one home.</p>
+        <div className="example-search" role="search">
+          <label>Search comparisons
+            <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="House, area or question" />
+          </label>
+          <label>Max rent (£/wk)
+            <input type="number" min="0" value={maxRent} onChange={event => setMaxRent(event.target.value)} placeholder="Any rent" />
+          </label>
+          <label>Room type
+            <select value={roomType} onChange={event => setRoomType(event.target.value)}>
+              <option value="any">Any room</option>
+              <option value="studio">Studio</option>
+              <option value="en-suite">En-suite</option>
+              <option value="private">Private room</option>
+            </select>
+          </label>
+          <button className="cw-pill" aria-pressed={billsIncluded} onClick={() => setBillsIncluded(!billsIncluded)}>Bills included</button>
+        </div>
+        <div className="feed-filters">
+          {!!selected?.length && <button aria-pressed={!allAreas} onClick={() => setAllAreas(!allAreas)}>{allAreas ? "Show my areas" : "Show all areas"}</button>}
+          {filtered && <button onClick={() => { setQuery(""); setMaxRent(""); setBillsIncluded(false); setRoomType("any"); }}>Clear filters</button>}
+        </div>
+        {selected === null ? <p role="status">Loading comparisons…</p> : selected.length && !allAreas ? selected.map(area =>
+          <SampleGrid key={area + filterKey} title={area} items={results.filter(item =>
+            item.options.some(option => option.area?.split(",")[0].trim() === area && matches(option)))} />
+        ) : <SampleGrid key={filterKey} title="All areas" items={results} />}
       </div>
-      <div className="search-panel">
-      <label className="comparison-search">
-        <span>Search comparisons</span>
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try a place, area or comparison title" />
-      </label>
-      <div className="browse-filters" aria-label="Filter comparisons">
-        <label>Maximum weekly rent (£)
-          <input type="number" min="0" step="1" value={maxRent} onChange={(event) => setMaxRent(event.target.value)} placeholder="Any price" />
-        </label>
-        <label>Room type
-          <select value={roomType} onChange={(event) => setRoomType(event.target.value as typeof roomType)}>
-            <option value="any">Any room</option>
-            <option value="studio">Studio</option>
-            <option value="en-suite">En-suite</option>
-            <option value="private">Private room</option>
-          </select>
-        </label>
-        <label className="browse-filter-check"><input type="checkbox" checked={billsIncluded} onChange={(event) => setBillsIncluded(event.target.checked)} /> Bills included</label>
-        {hasFilters && <button type="button" onClick={() => { setQuery(""); setMaxRent(""); setBillsIncluded(false); setRoomType("any"); }}>Clear filters</button>}
-      </div>
-      </div>
-      {hasFilters && <p className="browse-intro">Showing comparisons with at least one place that matches your filters.</p>}
-      {selected === null ? <p role="status">Loading comparisons…</p> : selected.length ? selected.map((area) => {
-        const items = visibleComparisons.filter((comparison) =>
-          comparison.options.some((option) => option.area?.split(",")[0].trim().toLowerCase() === area.toLowerCase() && optionMatchesFilters(option)));
-        return items.length
-          ? <ComparisonCarousel key={area} title={area} items={items} />
-          : <div className="empty-area" key={area}><h3>{area}</h3><p>{hasFilters ? "No comparisons match your filters in this area." : "No sample comparisons in this area yet."}</p></div>;
-      }) : visibleComparisons.length
-        ? <ComparisonCarousel title="All sample comparisons" items={visibleComparisons} />
-        : <div className="empty-area"><h3>No matches</h3><p>Try another place name, area or title.</p></div>}
     </section>
   );
 }

@@ -5,12 +5,12 @@ function Brand() {
   return <Link className="cw-brand" href="/">Cribwise</Link>;
 }
 
-export function SiteHeader({ active }: { active?: "compare" | "group" | "budget" | "community" }) {
+export function SiteHeader({ active }: { active?: "houses" | "compare" | "group" | "budget" | "community" }) {
   return (
     <header className="cw-wrap cw-header">
       <Brand />
       <nav aria-label="Main navigation">
-        <Link href="/houses">Houses</Link><Link href="/compare" aria-current={active === "compare" ? "page" : undefined}>Compare</Link>
+        <Link href="/houses" aria-current={active === "houses" ? "page" : undefined}>Houses</Link><Link href="/compare" aria-current={active === "compare" ? "page" : undefined}>Compare</Link>
         <Link href="/groups" aria-current={active === "group" ? "page" : undefined}>My group</Link><Link href="/budget" aria-current={active === "budget" ? "page" : undefined}>Budget</Link>
         <Link href="/community" aria-current={active === "community" ? "page" : undefined}>Community</Link>
       </nav>

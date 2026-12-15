@@ -33,14 +33,14 @@ export function AreaPreferences() {
       setError("This browser could not save your area choices. Check that site storage is available.");
       return;
     }
-    router.push("/houses#comparisons");
+    router.push(new URLSearchParams(window.location.search).get("from") === "examples" ? "/examples#comparisons" : "/houses");
   }
 
   return (
     <section className="content preferences">
       <p className="eyebrow">Personalise Cribwise</p>
       <h1>Which areas do you know?</h1>
-      <p>Choose up to five places. Your home page will show a separate comparison carousel for each one. Clear your choices to browse every sample area.</p>
+      <p>Choose up to five places. Houses and Examples will use your selected areas. Clear your choices to browse every sample area.</p>
       <p className="preference-note">These choices are saved in this browser.</p>
       <fieldset>
         <legend>Choose areas <span>{selected.length} of 5 selected</span></legend>

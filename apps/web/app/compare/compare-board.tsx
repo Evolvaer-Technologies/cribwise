@@ -44,35 +44,7 @@ export function CompareBoard() {
         </a>
       </div>
     </section>
-    <div className="cw-wrap compare-body">
-      <section className="house-cards" aria-label="Homes under consideration">
-        {houses.map((h, i) => <article className={["blue","yellow","pink"][i % 3]} key={i}>
-          <div className="skyline"><span /><span /><span />
-            {favourite === h && <b>Group favourite</b>}
-          </div>
-          <h2>{h.name}</h2>
-          <div>{h.area}</div>
-          <strong className="display">{money(total(h))}</strong>
-          <small>true cost per person · {money(h.rent)}/wk rent</small>
-          <b>{h.commute || "Commute unknown"}</b>
-          <small>{h.bills ? `Bills +${money(h.bills)}/wk` : "Bills included"}</small>
-        </article>)}
-      </section>
-      <section className="line-items">
-        <p className="cw-kicker">Line by line</p>
-        <h2>Where the money actually goes.</h2>
-        <div className="cost-scroll" role="region" aria-label="Compare costs across houses" tabIndex={0}>
-          <table>
-            <thead><tr><td />{houses.map((h,i) => <th key={i} scope="col">{h.name}</th>)}</tr></thead>
-            <tbody>{rows.map(([label, value]) => <tr key={label}>
-              <th scope="row">{label}</th>
-              {houses.map((h,i) => <td key={i}>{value(h)}</td>)}
-            </tr>)}</tbody>
-          </table>
-        </div>
-        <p>Totals include rent and bills for the full contract. Deposits are shown separately.</p>
-      </section>
-    </div>
+    <HouseBreakdown houses={houses} favourite={favourite} />
     <section className="dark" id="votes">
       <div className="cw-wrap vote-board">
         <div>
@@ -126,4 +98,38 @@ export function CompareBoard() {
       </form>
     </dialog>
   </>;
+}
+
+export function HouseBreakdown({ houses, favourite }: { houses: House[]; favourite?: House | null }) {
+  return (
+    <div className="cw-wrap compare-body">
+      <section className="house-cards" aria-label="Homes under consideration">
+        {houses.map((h, i) => <article className={["blue","yellow","pink"][i % 3]} key={i}>
+          <div className="skyline"><span /><span /><span />
+            {favourite === h && <b>Group favourite</b>}
+          </div>
+          <h2>{h.name}</h2>
+          <div>{h.area}</div>
+          <strong className="display">{money(total(h))}</strong>
+          <small>true cost per person · {money(h.rent)}/wk rent</small>
+          <b>{h.commute || "Commute unknown"}</b>
+          <small>{h.bills ? `Bills +${money(h.bills)}/wk` : "Bills included"}</small>
+        </article>)}
+      </section>
+      <section className="line-items">
+        <p className="cw-kicker">Line by line</p>
+        <h2>Where the money actually goes.</h2>
+        <div className="cost-scroll" role="region" aria-label="Compare costs across houses" tabIndex={0}>
+          <table>
+            <thead><tr><td />{houses.map((h,i) => <th key={i} scope="col">{h.name}</th>)}</tr></thead>
+            <tbody>{rows.map(([label, value]) => <tr key={label}>
+              <th scope="row">{label}</th>
+              {houses.map((h,i) => <td key={i}>{value(h)}</td>)}
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <p>Totals include rent and bills for the full contract. Deposits are shown separately.</p>
+      </section>
+    </div>
+  );
 }

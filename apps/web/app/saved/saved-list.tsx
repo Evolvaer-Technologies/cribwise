@@ -2,15 +2,18 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { readHouseIds, savedKey } from "../houses/catalog";
 import { sampleComparisons } from "../../lib/demo-comparison";
 import { readSavedComparisons } from "../../lib/saved-comparisons";
 
 export function SavedList() {
   const [ids, setIds] = useState<string[]>([]);
+  const [houseCount, setHouseCount] = useState(0);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     setIds(readSavedComparisons());
+    setHouseCount(readHouseIds(savedKey).length);
     setReady(true);
   }, []);
 
@@ -20,9 +23,10 @@ export function SavedList() {
     <section className="content">
       <p className="eyebrow">Cribwise</p>
       <h1>Saved comparisons</h1>
+      {houseCount > 0 && <Link className="button" href="/houses?saved=1">Saved houses ({houseCount}) →</Link>}
       <p>Comparisons saved on this browser appear here.</p>
       {ready && items.length === 0 && (
-        <div className="empty-area"><h2>No saved comparisons yet</h2><p>Open a sample comparison and choose “Save comparison” to keep it here.</p><Link href="/houses#comparisons">Browse comparisons</Link></div>
+        <div className="empty-area"><h2>No saved comparisons yet</h2><p>Open a sample comparison and choose “Save comparison” to keep it here.</p><Link href="/examples#comparisons">Browse comparisons</Link></div>
       )}
       {items.length > 0 && (
         <ul className="saved-list">
