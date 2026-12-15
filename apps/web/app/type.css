@@ -1,0 +1,47 @@
+.cw-pill { display:inline-flex; justify-content:center; align-items:center; padding:.88em 1.9em; font-weight:600; font-size:var(--button-size); border-radius:5em; line-height:1.2; min-height:44px }
+:root {
+  --ink:#12121b;
+  --blue:#304ffe;
+  --yellow:#ffda51;
+  --pink:#ff79a8;
+  --green:#219c70;
+  --hero-size:clamp(2.25rem,5.278vw,4.75rem);
+  --large-size:clamp(2.25rem,5vw,4.5rem);
+  --title-size:clamp(2rem,4vw,3.625rem);
+  --section-size:clamp(1.75rem,3.2vw,2.875rem);
+  --stat-size:clamp(1.5rem,3.5vw,3.125rem);
+  --card-size:clamp(1.375rem,2.35vw,2.125rem);
+  --logo-size:clamp(1.25rem,1.8vw,1.625rem);
+  --lead-size:clamp(1.125rem,1.5vw,1.375rem);
+  --body-size:clamp(1rem,1.3vw,1.1875rem);
+  --button-size:clamp(1rem,1.3vw,1.1875rem);
+  --caption-size:clamp(.875rem,1vw,.9375rem);
+}
+
+:is(h1,h2,h3,h4,.wordmark,.dashboard-counts strong,.rent-highlight strong,.preview-pair strong,.display) {
+  font-family:Poppins,sans-serif;
+  font-weight:700;
+  letter-spacing:-.02em;
+  line-height:1.06;
+  overflow-wrap:anywhere;
+}
+h1 { font-size:var(--title-size) }
+h2,.dashboard-list h2,.option h2,.group-panel h3 { font-size:var(--card-size) }
+.group-panel .group-name { font-size:var(--large-size) }
+.browse-heading h2,.cost-planner h2,.decision-panel h2,.summary-panel h2 { font-size:var(--section-size) }
+.group-form h2,.group-panel h2,.browse-heading h3,.wordmark { font-size:var(--logo-size) }
+.home-drafts .browse-copy h3,.browse-copy h4 { font-size:clamp(1.375rem,2vw,1.875rem); line-height:1.06 }
+.dashboard-counts strong,.rent-highlight strong,.preview-pair strong { font-size:var(--stat-size); line-height:1.06 }
+.preview-pair strong { display:block; margin-top:.25em }
+.hero h1+p,.content>h1+p { font-size:var(--lead-size) }
+.masthead nav a,.button,.step-actions button { font-size:var(--button-size); font-weight:600 }
+.rent-grid { font-size:clamp(.875rem,1.2vw,1.125rem) }
+.rent-grid small,small { font-size:var(--caption-size) }
+@media(max-width:850px) {
+  .masthead nav a { font-size:1rem }
+  .preview-pair strong { font-size:clamp(1.375rem,6.5vw,3rem) }
+}
+:is(.landing,.guide) .blue { background:var(--blue); color:white }
+:is(.landing,.guide) .white { background:var(--card); color:var(--copy) }
+:is(.landing,.guide) .yellow { background:var(--yellow); color:var(--ink) }
+.guide { --card:var(--surface); --copy:var(--text) }

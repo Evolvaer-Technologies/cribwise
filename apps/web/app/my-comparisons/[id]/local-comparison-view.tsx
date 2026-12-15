@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ComparisonTable, contractRent } from "../comparison-table";
 import Link from "next/link";
 import { readLocalComparisons, saveLocalComparison, type LocalComparison, type LocalOption } from "../../../lib/local-comparisons";
 import { PhotoGallery } from "../../c/[publicId]/photo-gallery";
@@ -8,11 +9,6 @@ import { sampleComparisons } from "../../../lib/demo-comparison";
 
 const pounds = (amount: number) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 2 }).format(amount);
-
-function contractRent(option: LocalOption): number | null {
-  return option.weeklyRent !== null && option.contractWeeks !== null
-    ? option.weeklyRent * option.contractWeeks : null;
-}
 
 function OptionDetails({ option, side, destination, onReviewChange }: {
   option: LocalOption; side: "A" | "B"; destination: string; onReviewChange: (reviewed: boolean) => void;
@@ -261,9 +257,18 @@ export function LocalComparisonView({ id }: { id: string }) {
   return (
     <div className="comparison-layout">
     <section className="content">
-      <p className="eyebrow">Browser draft</p>
+      <Link className="back-dashboard" href="/my-comparisons">← My comparisons</Link>
       <h1>{comparison.title}</h1>
       <p>Only this browser has this comparison. Confirm any missing details before deciding.</p>
+      <div className="comparison-jumps">
+        <Link href={`/my-comparisons/${comparison.id}/edit`}>Edit details</Link>
+        <a href="#cost-planner-title">Plan costs</a>
+        <a href="#decision-title">Your choice</a>
+      </div>
+      <div className="quick-comparison">
+        <ComparisonTable comparison={comparison} />
+        <p>Total rent covers the full contract. Extra bills and deposits are separate.</p>
+      </div>
       <div className="comparison">
         <OptionDetails option={comparison.options[0]} side="A" destination={comparison.destination} onReviewChange={(reviewed) => changeReview(0, reviewed)} />
         <OptionDetails option={comparison.options[1]} side="B" destination={comparison.destination} onReviewChange={(reviewed) => changeReview(1, reviewed)} />

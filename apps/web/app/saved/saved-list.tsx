@@ -22,7 +22,7 @@ export function SavedList() {
       <h1>Saved comparisons</h1>
       <p>Comparisons saved on this browser appear here.</p>
       {ready && items.length === 0 && (
-        <div className="empty-area"><h2>No saved comparisons yet</h2><p>Open a sample comparison and choose “Save comparison” to keep it here.</p><Link href="/#comparisons">Browse comparisons</Link></div>
+        <div className="empty-area"><h2>No saved comparisons yet</h2><p>Open a sample comparison and choose “Save comparison” to keep it here.</p><Link href="/houses#comparisons">Browse comparisons</Link></div>
       )}
       {items.length > 0 && (
         <ul className="saved-list">

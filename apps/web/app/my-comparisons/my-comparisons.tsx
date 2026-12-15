@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { ComparisonTable } from "./comparison-table";
 import Link from "next/link";
 import { deleteLocalComparison, normalizeLocalComparisons, readLocalComparisons, restoreLocalComparisons, saveLocalComparison, type LocalComparison } from "../../lib/local-comparisons";
 
@@ -96,21 +97,54 @@ export function MyComparisons() {
   });
   const decidedCount = comparisons.filter((comparison) => comparison.decision).length;
 
+  const needsReview = comparisons.filter(item => item.options.some(option => !option.reviewedByUser)).length;
+
+  function resetFilters() {
+    setQuery("");
+    setDecisionFilter("all");
+    setReviewFilter("all");
+  }
+
   return (
-    <section className="content">
-      <p className="eyebrow">Your decisions</p>
-      <h1>My comparisons</h1>
-      <p>These comparisons are saved in this browser.</p>
-      <Link className="button" href="/create">Create a comparison</Link>
+    <section className="content dashboard">
+      <header className="dashboard-heading">
+        <div>
+          <p className="eyebrow">Private to this browser</p>
+          <h1>My comparisons</h1>
+        </div>
+        <Link className="button" href="/create">+ New comparison</Link>
+      </header>
+      {!ready && <p role="status">Loading comparisons…</p>}
+      {ready && comparisons.length === 0 && <div className="welcome">
+        <h2>Start with two places you like</h2>
+        <p>Paste the listing links or type in the names. You can save both places now and fill in the rent, bills and journey times later.</p>
+        <Link href="/c/demo">See a worked example →</Link>
+      </div>}
+      {comparisons.length > 0 && <div className="dashboard-counts" aria-label="Quick filters">
+        {([
+          ["All comparisons", comparisons.length, "all", "all"],
+          ["Still deciding", comparisons.length - decidedCount, "open", "all"],
+          ["Needs review", needsReview, "all", "needs-review"],
+          ["Decided", decidedCount, "decided", "all"],
+        ] as const).map(([label, count, decision, review]) => (
+          <button key={label} type="button"
+            aria-pressed={!search && decisionFilter === decision && reviewFilter === review}
+            onClick={() => { setQuery(""); setDecisionFilter(decision); setReviewFilter(review); }}>
+            <strong>{count}</strong>{label}
+          </button>
+        ))}
+      </div>}
+      <details className="backup-tools">
+        <summary>Back up or restore comparisons</summary>
+        <p>Download a copy before clearing your browser data or switching devices. Restoring adds copies and keeps existing comparisons.</p>
       <div className="backup-actions">
         <button type="button" onClick={downloadBackup} disabled={!comparisons.length}>Download backup</button>
         <button type="button" onClick={() => importInput.current?.click()}>Restore backup</button>
         <input ref={importInput} type="file" accept=".json,application/json" onChange={importBackup} aria-label="Choose a Cribwise comparisons backup" />
       </div>
+      </details>
       {message && <p role="status">{message}</p>}
-      {ready && comparisons.length === 0 && <div className="empty-area"><h2>No comparisons yet</h2><p>Add two places to get started.</p></div>}
       {comparisons.length > 0 && <div className="library-controls">
-        <p>{comparisons.length} total · {decidedCount} decided · {comparisons.length - decidedCount} open</p>
         <label>Search your comparisons
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try a place, area or question" />
         </label>
@@ -129,15 +163,23 @@ export function MyComparisons() {
           </select>
         </label>
       </div>}
-      {comparisons.length > 0 && visibleComparisons.length === 0 && <div className="empty-area"><h2>No matches</h2><p>Try another search or decision status.</p></div>}
-      <ul className="saved-list">
+      {comparisons.length > 0 && <div className="results-heading">
+        <p role="status">Showing {visibleComparisons.length} of {comparisons.length}</p>
+        {(search || decisionFilter !== "all" || reviewFilter !== "all") &&
+          <button type="button" onClick={resetFilters}>Clear filters</button>}
+      </div>}
+      {comparisons.length > 0 && !visibleComparisons.length && <h2>No matching comparisons</h2>}
+      <ul className="dashboard-list">
         {visibleComparisons.map((comparison) => (
           <li key={comparison.id}>
-            <Link href={`/my-comparisons/${comparison.id}`}>{comparison.title}</Link>
-            <span>{comparison.options[0].name} vs {comparison.options[1].name}</span>
-            {comparison.decision && <span>Chosen: Option {comparison.decision.side} · {comparison.options[comparison.decision.side === "A" ? 0 : 1].name}</span>}
-            <span>Details reviewed: {comparison.options.filter((option) => option.reviewedByUser).length} of 2 places</span>
+            <div className="draft-status">
+              <span>{comparison.decision ? `Chosen · ${comparison.options[comparison.decision.side === "A" ? 0 : 1].name}` : "Still deciding"}</span>
+              <span>{comparison.options.filter(option => option.reviewedByUser).length} of 2 reviewed</span>
+            </div>
+            <h2><Link href={`/my-comparisons/${comparison.id}`}>{comparison.title} →</Link></h2>
+            <ComparisonTable comparison={comparison} compact />
             <div className="draft-actions">
+              <Link href={`/my-comparisons/${comparison.id}/edit`}>Edit</Link>
               <button type="button" onClick={() => duplicate(comparison)}>Make a copy</button>
               {confirmDelete === comparison.id ? <>
                 <span>Remove this comparison from this browser?</span>

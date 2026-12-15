@@ -33,7 +33,7 @@ export function AreaPreferences() {
       setError("This browser could not save your area choices. Check that site storage is available.");
       return;
     }
-    router.push("/");
+    router.push("/houses#comparisons");
   }
 
   return (

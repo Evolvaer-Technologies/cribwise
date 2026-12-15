@@ -117,10 +117,10 @@ export function ComparisonBrowse() {
   return (
     <section className="browse-section" id="comparisons" aria-labelledby="browse-title">
       <div className="browse-heading">
-        <div><p className="eyebrow">Explore Cribwise</p><h2 id="browse-title">{selected?.length ? "Your areas" : "Choose a comparison"}</h2></div>
+        <div><p className="eyebrow">Fictional examples</p><h2 id="browse-title">{selected?.length ? "Your areas" : "Explore comparisons"}</h2></div>
         <Link href="/register">{selected?.length ? "Edit my areas" : "Choose up to five areas"}</Link>
       </div>
-      <p className="browse-intro">Fictional examples. Scroll each row to explore.</p>
+      <div className="search-panel">
       <label className="comparison-search">
         <span>Search comparisons</span>
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try a place, area or comparison title" />
@@ -139,6 +139,7 @@ export function ComparisonBrowse() {
         </label>
         <label className="browse-filter-check"><input type="checkbox" checked={billsIncluded} onChange={(event) => setBillsIncluded(event.target.checked)} /> Bills included</label>
         {hasFilters && <button type="button" onClick={() => { setQuery(""); setMaxRent(""); setBillsIncluded(false); setRoomType("any"); }}>Clear filters</button>}
+      </div>
       </div>
       {hasFilters && <p className="browse-intro">Showing comparisons with at least one place that matches your filters.</p>}
       {selected === null ? <p role="status">Loading comparisons…</p> : selected.length ? selected.map((area) => {

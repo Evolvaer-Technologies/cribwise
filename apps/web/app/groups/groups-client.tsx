@@ -396,7 +396,7 @@ export function GroupsClient() {
             </section>
             {selected && (
               <section className="group-panel">
-                <h2>{selected.name}</h2>
+                <h2 className="group-name">{selected.name}</h2>
                 <p>Only signed-in members of this group can read its comparisons.</p>
                 {selected.owner_id === user.id && (
                   <div className="group-invite">

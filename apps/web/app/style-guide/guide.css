@@ -1,0 +1,15 @@
+.guide { max-width:60rem; margin:auto }
+.guide h2 { font-size:var(--section-size); margin:1.5em 0 .5em }
+.guide dl>div { display:grid; grid-template-columns:25% 1fr; align-items:center; gap:1rem; border-bottom:1px solid var(--border); padding:1.3rem 0 }
+.guide dt,.guide-label { font-weight:600 }
+.guide small { display:block; color:var(--secondary); font-weight:400 }
+.guide ul,.guide-buttons { display:flex; flex-wrap:wrap; gap:1rem }
+.guide li { flex:1 1 7rem }
+.guide li span { display:block; height:6rem; border-radius:1rem; margin-bottom:.5rem }
+.guide-buttons { background:var(--subtle); border-radius:1rem; padding:1.5rem }
+@media(max-width:650px) {
+  .guide dl>div { grid-template-columns:1fr }
+  .guide small { display:inline; margin-left:.75em }
+}
+.guide dd:where(:not(.display,.eyebrow,.guide-label)) { font-weight:400 }
+.guide dl>div { border-top:0 }
