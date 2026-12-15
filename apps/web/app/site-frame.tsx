@@ -15,7 +15,7 @@ export function SiteHeader({ active }: { active?: "compare" | "group" | "budget"
         <Link href="/community" aria-current={active === "community" ? "page" : undefined}>Community</Link>
       </nav>
       <ThemeSwitch />
-      <Link href="/groups?private=1">Log in</Link><Link className="cw-pill dark" href="/groups?private=1">Join free</Link>
+      <Link href="/groups?private=1">Log in</Link><Link className="cw-pill dark" href="/signup">Join free</Link>
     </header>
   );
 }
