@@ -37,3 +37,9 @@ The group UI lives at `/groups`. It requires a Supabase project before account c
 Group comparisons are stored in a separate table guarded by membership-based row-level security. They are not served by the public comparison route or public API. Group invitations are single use and expire after seven days. Owners can remove members, which revokes their database access to group comparisons.
 
 Once connected, a signed-in member can add a new comparison or choose a browser-saved draft to share with a group. Sharing copies the place facts, photos and notes into that group's private table. It does not share the user's saved decision. The creator can remove a shared comparison from the group. The browser draft remains separate.
+
+## Account pages
+
+Visit `/login` or `/signup`. Both use the same Supabase project as private groups. Set the two public variables in `apps/web/.env.local` and restart or rebuild the web app. Without them the forms show a preview with submission disabled.
+
+For social sign-in, enable Google, Apple and Facebook in the Supabase project and configure each provider with the callback URL shown there. Keep provider secrets in the provider configuration. Add the app’s return URLs for `/groups?private=1` and `/groups?invite=…` on each supported origin to the project's redirect allow list. Test each provider with a regular visit and a single-use invitation. Both routes use the same provider flow for returning and new users.

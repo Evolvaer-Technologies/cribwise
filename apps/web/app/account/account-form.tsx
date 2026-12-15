@@ -1,0 +1,112 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { supabase } from "../../lib/supabase-browser";
+
+const providers = { google: "Google", apple: "Apple", facebook: "Facebook" };
+type Provider = keyof typeof providers;
+
+export function AccountForm({ login, destination }: { login: boolean; destination: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<Provider | "email" | null>(null);
+  const [error, setError] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+
+  async function connect(provider: Provider) {
+    if (!supabase || busy) return;
+    setError("");
+    setBusy(provider);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: window.location.origin + destination },
+      });
+      if (error) setError(error.message);
+    } catch {
+      setError(`Couldn’t connect to ${providers[provider]}. Please try again.`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || busy) return;
+    const fields = new FormData(event.currentTarget);
+    const email = String(fields.get("email")).trim();
+    setError("");
+    setBusy("email");
+    try {
+      const credentials = { email, password: String(fields.get("password")) };
+      const { data, error } = login
+        ? await supabase.auth.signInWithPassword(credentials)
+        : await supabase.auth.signUp({
+            ...credentials,
+            options: { emailRedirectTo: window.location.origin + destination },
+          });
+      if (error) setError(error.message);
+      else if (data.session) router.replace(destination);
+      else if (!login) setConfirmation(email);
+      else setError("Login didn’t complete. Please try again.");
+    } catch {
+      setError("Couldn’t reach Cribwise. Check your connection and try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (confirmation) return (
+    <div className="signup-confirm" role="status">
+      <h2>Check your inbox</h2>
+      <p>Look for a confirmation link at <strong>{confirmation}</strong> to finish signing up.</p>
+      <button type="button" onClick={() => setConfirmation("")}>Use another email</button>
+    </div>
+  );
+
+  return (
+    <form onSubmit={submit} method="post" aria-busy={busy !== null}>
+      <div className="provider-buttons">
+        {(Object.keys(providers) as Provider[]).map(provider =>
+          <button key={provider} type="button" disabled={!supabase || !!busy} onClick={() => connect(provider)}>
+            <ProviderIcon provider={provider} />
+            {busy === provider ? "Connecting…" : `Continue with ${providers[provider]}`}
+          </button>
+        )}
+      </div>
+      <div className="signup-or">or</div>
+      <label>{login ? "Email" : "University email"}
+        <input name="email" type="email" autoComplete="email" placeholder="you@university.ac.uk" required />
+      </label>
+      <label>Password
+        <input name="password" type="password" autoComplete={login ? "current-password" : "new-password"}
+          minLength={login ? undefined : 8} placeholder={login ? "Enter your password" : "At least 8 characters"} required />
+      </label>
+      <button type="submit" disabled={!supabase || !!busy}>
+        {busy === "email" ? (login ? "Logging in…" : "Creating account…") : (login ? "Log in" : "Create account")}
+      </button>
+      {error && <p role="alert">{error}</p>}
+      {!supabase && <p role="status">Authentication is unavailable in this preview. <Link href="/compare">Explore the demo</Link></p>}
+      {supabase && !login && <p>You may need to confirm your email before signing in.</p>}
+    </form>
+  );
+}
+
+function ProviderIcon({ provider }: { provider: Provider }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+      {provider === "google" && <>
+        <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8Z" />
+        <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.1-4.1 1.1-3.1 0-5.8-2-6.8-5H1.1v3.1C3.1 21.3 7.2 24 12 24Z" />
+        <path fill="#FBBC05" d="M5.2 14.2a7.4 7.4 0 0 1 0-4.4V6.7H1.1a12 12 0 0 0 0 10.6Z" />
+        <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8L20.1 3A12 12 0 0 0 1.1 6.7l4.1 3.1c1-3 3.7-5 6.8-5Z" />
+      </>}
+      {provider === "apple" && <path fill="currentColor" d="M16.9.6c.1 1.4-.5 2.8-1.4 3.8-.9 1-2.2 1.7-3.6 1.6-.2-1.4.5-2.8 1.3-3.7.9-1 2.4-1.7 3.7-1.7ZM21 8.2c-3.9 2.3-3.2 7.2.5 8.7-.5 1.5-1.1 2.7-2 4-1.1 1.4-2.1 2.7-3.7 2.6-1.4 0-2.1-.9-3.8-.9s-2.4.9-3.8.9c-1.5.1-2.6-1.3-3.7-2.7C1.4 16.3.7 10.2 4 7.4c1.2-1 2.5-1.5 3.9-1.5 1.5 0 3.1 1 4.1 1 1 0 2.9-1.2 4.7-1.1 1.7.1 3.3.8 4.3 2.4Z" />}
+      {provider === "facebook" && <>
+        <circle cx="12" cy="12" r="12" fill="#0866ff" />
+        <path fill="white" d="M14 24V14h3.3l.5-3.8H14V8c0-1.1.4-1.9 2-1.9h2V2.8c-.7-.1-1.7-.2-3-.2-3.2 0-5.1 1.9-5.1 5.2v2.4H6.5V14h3.4v10Z" />
+      </>}
+    </svg>
+  );
+}

@@ -13,7 +13,7 @@ export default async function GroupsPage({ searchParams }: {
   searchParams: Promise<{ invite?: string; private?: string }>;
 }) {
   const params = await searchParams;
-  if (params.invite || params.private) return <GroupsClient />;
+  if (params.invite || params.private) return <GroupsClient invite={params.invite} />;
   return <div className="landing flat">
     <SiteHeader active="group" />
     <GroupBoard />

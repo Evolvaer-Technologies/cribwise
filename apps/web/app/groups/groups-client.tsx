@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountPage } from "../account/account-page";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase-browser";
@@ -132,14 +133,13 @@ function SharedOption({ option, side }: { option: GroupOption; side: "A" | "B" }
   </div>;
 }
 
-export function GroupsClient() {
+export function GroupsClient({ invite }: { invite?: string }) {
   const [user, setUser] = useState<User | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
   const [selected, setSelected] = useState<Group | null>(null);
   const [comparisons, setComparisons] = useState<GroupComparison[]>([]);
   const [members, setMembers] = useState<GroupMember[]>([]);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [checking, setChecking] = useState(true);
   const [groupName, setGroupName] = useState("");
   const [title, setTitle] = useState("");
   const [optionA, setOptionA] = useState("");
@@ -152,19 +152,17 @@ export function GroupsClient() {
   const [localDrafts, setLocalDrafts] = useState<LocalComparison[]>([]);
   const [draftToShare, setDraftToShare] = useState("");
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
-  const [pendingInvite, setPendingInvite] = useState(false);
   const acceptedInvite = useRef<string | null>(null);
 
   useEffect(() => {
     setLocalDrafts(readLocalComparisons());
-    setPendingInvite(Boolean(new URLSearchParams(window.location.search).get("invite")));
   }, []);
 
   useEffect(() => {
     if (!supabase) return;
-    supabase.auth.getUser().then(({ data }) => setUser(data.user));
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      setChecking(false);
     });
     return () => listener.subscription.unsubscribe();
   }, []);
@@ -217,7 +215,6 @@ export function GroupsClient() {
       if (error) setMessage(error.message);
       else {
         setMessage("You joined the group.");
-        setPendingInvite(false);
         window.history.replaceState({}, "", "/groups?private=1");
         client.from("cribwise_groups").select("id,name,owner_id").order("created_at", { ascending: false })
           .then(({ data: refreshed }) => setGroups(refreshed ?? []));
@@ -225,23 +222,6 @@ export function GroupsClient() {
       }
     });
   }, [user]);
-
-  async function authenticate(mode: "signIn" | "signUp") {
-    if (!supabase || busy) return;
-    if (mode === "signUp" && password.length < 8) {
-      setMessage("Use at least eight characters for a new password.");
-      return;
-    }
-    setBusy(true);
-    setMessage("");
-    const result = mode === "signUp"
-      ? await supabase.auth.signUp({ email, password })
-      : await supabase.auth.signInWithPassword({ email, password });
-    setBusy(false);
-    setMessage(result.error?.message ?? (mode === "signUp" && !result.data.session
-      ? "Check your email to confirm your account, then sign in."
-      : "You are signed in."));
-  }
 
   async function createGroup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -348,14 +328,8 @@ export function GroupsClient() {
     setMessage("Member removed. Their access to this group's comparisons has ended.");
   }
 
-  if (!supabase) {
-    return (
-      <section className="content groups-page">
-        <h1>Private groups</h1>
-        <p>Group accounts are being connected. This feature needs a Supabase project before members can use it.</p>
-      </section>
-    );
-  }
+  if (supabase && checking) return <p role="status">Loading your groups…</p>;
+  if (!user) return <AccountPage mode="login" invite={invite} />;
 
   return (
     <section className="content groups-page">
@@ -363,23 +337,6 @@ export function GroupsClient() {
       <h1>Groups</h1>
       <p>Create a group and share comparisons with invited members.</p>
       {message && <p className="group-message" role="status">{message}</p>}
-      {!user ? (
-        <form className="group-form" onSubmit={(event) => {
-          event.preventDefault();
-          const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-          authenticate(submitter?.value === "signUp" ? "signUp" : "signIn");
-        }}>
-          <h2>{pendingInvite ? "Sign in to accept your group invitation" : "Sign in or create an account"}</h2>
-          {pendingInvite && <p>Your invitation will be accepted after you sign in. New accounts may need email confirmation first.</p>}
-          <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" /></label>
-          <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>
-          <div className="group-actions">
-            <button className="button" disabled={busy} type="submit" name="authMode" value="signIn">Sign in</button>
-            <button disabled={busy} type="submit" name="authMode" value="signUp">Create account</button>
-          </div>
-        </form>
-      ) : (
-        <>
           <div className="group-account"><span>Signed in as {user.email}</span><button type="button" onClick={() => supabase?.auth.signOut()}>Sign out</button></div>
           <form className="group-form" onSubmit={createGroup}>
             <h2>Create a group</h2>
@@ -462,8 +419,6 @@ export function GroupsClient() {
               </section>
             )}
           </div>
-        </>
-      )}
     </section>
   );
 }
