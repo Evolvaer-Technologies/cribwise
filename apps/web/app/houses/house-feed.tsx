@@ -1,12 +1,14 @@
 "use client";
 
+import type { Feed } from "../../lib/server/listings";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { areaStorageKey, normalizeAreas } from "../../lib/areas";
 import { money, total } from "../flat-demo";
 import { ListingEntry } from "../listing-entry";
-import { catalog, readHouseIds, savedKey, sources, trayKey, type Listing } from "./catalog";
+import { catalog as samples, readHouseIds, savedKey, sources, trayKey, type Listing } from "./catalog";
 
 const filters = {
   "Bills included": (h: Listing) => !h.bills,
@@ -17,7 +19,8 @@ const filters = {
 const initial = { where: "", move: "", beds: "", rent: "" };
 const tones = ["blue", "yellow", "pink", "emerald", "dark", "blue"];
 
-export function HouseFeed() {
+export function HouseFeed({ feed }: { feed: Feed }) {
+  const catalog = feed.mode === "sample" ? samples : feed.listings;
   const [fields, setFields] = useState(initial);
   const [query, setQuery] = useState(initial);
   const [source, setSource] = useState("");
@@ -34,8 +37,8 @@ export function HouseFeed() {
   const providers = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    setSaved(readHouseIds(savedKey));
-    setTray(readHouseIds(trayKey));
+    setSaved(readHouseIds(savedKey, catalog));
+    setTray(readHouseIds(trayKey, catalog));
     const params = new URLSearchParams(location.search);
     setOnlySaved(params.has("saved"));
     try {
@@ -44,7 +47,7 @@ export function HouseFeed() {
       setPreferred([]);
     }
     setReady(true);
-  }, []);
+  }, [catalog]);
 
   function toggle(id: string, key: string) {
     const comparing = key === trayKey;
@@ -104,7 +107,7 @@ export function HouseFeed() {
           <label>Where<input type="search" value={fields.where} placeholder={preferred.length ? "My areas" : "City, area or house"} onChange={e => setFields({...fields, where:e.target.value})} /></label>
           <label>Move in<select value={fields.move} onChange={e => setFields({...fields, move:e.target.value})}>
             <option value="">Any date</option>
-            {["Jul 2027","Aug 2027","Sep 2027"].map(month => <option key={month}>{month}</option>)}
+            {Array.from(new Set(catalog.map(home => home.move))).map(month => <option key={month}>{month}</option>)}
           </select></label>
           <label>Housemates<select value={fields.beds} onChange={e => setFields({...fields, beds:e.target.value})}>
             <option value="">Any size</option>
@@ -128,7 +131,7 @@ export function HouseFeed() {
     <div className="cw-wrap feed-tray yellow">
       <div aria-live="polite">
         <h2>{selected.length ? `${selected.length} selected for comparison` : "Found one you like? You choose what happens next."}</h2>
-        <p>{selected.length ? selected.map(h => h.name).join(" · ") : "Compare sample houses here or visit the listing sites to look for live properties."}</p>
+        <p>{selected.length ? selected.map(h => h.name).join(" · ") : feed.mode !== "sample" ? "Select two or more houses to see their full contract costs." : "Compare sample houses here or visit the listing sites to look for live properties."}</p>
       </div>
       {selected.length >= 2 ? <Link className="cw-pill dark" href={compareHref}>Compare ({selected.length})</Link> :
         <button className="cw-pill dark" onClick={() => {setMessage("Choose at least two houses using Add to compare."); results.current?.scrollIntoView();}}>Compare</button>}
@@ -136,21 +139,21 @@ export function HouseFeed() {
     </div>
     <dialog ref={providers} className="white" aria-labelledby="source-heading">
       <h2 id="source-heading">Listing sites</h2>
-      <p>These sample homes are fictional. Browse current listings directly on each site.</p>
+      <p>Browse current listings directly on each site.</p>
       {Object.entries(sources).map(([name,url]) => <a key={name} href={url} target="_blank" rel="noopener noreferrer">{name} ↗</a>)}
       <button className="cw-pill dark" onClick={() => providers.current?.close()}>Close</button>
     </dialog>
     <section className="feed-results" ref={results} tabIndex={-1} id="comparisons" aria-label="House results">
       <div className="cw-wrap">
         <div className="feed-heading">
-          <h2 aria-live="polite">{matches.length} sample {matches.length === 1 ? "house" : "houses"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : "in Manchester & Salford"}</h2>
+          <h2 aria-live="polite">{matches.length} {feed.mode === "sample" && "sample "}{matches.length === 1 ? "house" : "houses"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : "in Manchester & Salford"}</h2>
           <label>Sort <select value={order} onChange={e => setOrder(e.target.value)}>
             {["Best match","Lowest rent","Lowest total","Shortest commute"].map(label => <option key={label}>{label}</option>)}
           </select></label>
         </div>
         {message && <p role="status">{message}</p>}
         {!matches.length && <div className="feed-empty">
-          <p>{onlySaved ? "No saved homes match this view. Use a heart to save a house." : "Try a different area or a higher rent limit."}</p>
+          <p>{feed.mode === "unavailable" ? "Listings are temporarily unavailable. Please try again later." : !catalog.length ? "No homes have been published yet." : onlySaved ? "No saved homes match this view. Use a heart to save a house." : "Try a different area or a higher rent limit."}</p>
           <button className="cw-pill dark" onClick={reset}>Show all houses</button>
         </div>}
         <div className="feed-grid">
@@ -159,7 +162,7 @@ export function HouseFeed() {
             const added = tray.includes(h.id);
             return <article key={h.id}>
               <div className="feed-photo">
-                <Image src={`/houses/${h.image}.png`} alt="" width={583} height={436} sizes="(max-width:600px) 91vw, (max-width:1000px) 44vw, 28vw" />
+                <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={h.imageUrl ?? `/houses/${h.image}.png`} alt="" width={583} height={436} sizes="(max-width:600px) 91vw, (max-width:1000px) 44vw, 28vw" />
                 <span>via {h.source}</span>
                 <button disabled={!ready} aria-label={`Save ${h.name}`} aria-pressed={favourite} onClick={() => toggle(h.id,savedKey)}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="2" fill={favourite ? "currentColor" : "none"}><path d="M12 21 3.5 12.3C-2 6.5 6.3-.5 12 6c5.7-6.5 14 .5 8.5 6.3Z" /></svg>
@@ -172,7 +175,7 @@ export function HouseFeed() {
                 <div className="feed-tags"><span data-extra={!!h.bills}>{h.bills ? `+ ${money(h.bills)} bills` : "Bills included"}</span><span>{h.commute}</span></div>
                 <p>{h.move} · {h.weeks} weeks{h.garden ? " · Garden" : ""}</p>
                 <button className={`cw-pill ${tones[h.image]}`} disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,trayKey)}>{added ? "✓ Added to compare" : "Add to compare"}</button>
-                <a href={sources[h.source]} target="_blank" rel="noopener noreferrer">Visit {h.source} ↗</a>
+                <a href={h.listingUrl ?? sources[h.source]} target="_blank" rel="noopener noreferrer">Visit {h.source} ↗</a>
               </div>
             </article>;
           })}

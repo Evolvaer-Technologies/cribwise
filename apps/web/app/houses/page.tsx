@@ -3,12 +3,16 @@ import { HouseFeed } from "./house-feed";
 import "../landing.css";
 import "./houses.css";
 
+import { loadListings } from "../../lib/server/listings";
+
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: "Student houses in Manchester and Salford" };
 
-export default function Houses() {
+export default async function Houses() {
   return <div className="landing house-feed">
     <SiteHeader active="houses" />
-    <HouseFeed />
+    <HouseFeed feed={await loadListings()} />
     <SiteFooter />
   </div>;
 }

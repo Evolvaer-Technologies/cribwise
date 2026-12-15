@@ -47,3 +47,16 @@ For social sign-in, enable Google, Apple and Facebook in the Supabase project an
 ## Onboarding
 
 New signups without an invitation return to `/onboarding`. Invitation links keep the existing group acceptance flow. The Preferences link reopens setup. Area choices, the weekly limit, display name, year and visibility defaults are local to this browser. The demo group and community use those settings without publishing them. Creating and joining real groups requires a signed-in Supabase session.
+
+## Published homes on the homepage
+
+The homepage, Houses, Saved house count and selected-house comparisons read the same public Supabase catalogue. Saved IDs and personal comparisons still live in the visitor’s browser. The voting example is a demo.
+
+1. Apply [002_published_listings.sql](infra/migrations/002_published_listings.sql) once in the Supabase SQL editor. It can run independently of the private groups migration.
+2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `apps/web/.env.local` and in the hosting project's environment. Use the project URL without a REST path and the publishable key. Restart development or rebuild for production. Keep privileged keys out of the app.
+3. Add records to `public.cribwise_listings` in the Supabase table editor. Enter weekly per-person rent and extra bills in pounds, using zero bills for inclusive rent. Use a commute like `15 min walk`, a move month like `Sep 2027`, and direct HTTPS URLs for the listing and its authorised photo. Use the source names in the migration. Leave `published` off until the listing is ready for public display.
+4. Publish at least two homes. Higher priority appears first. Refresh the homepage and check the first pair against Houses and **See the breakdown**. Updates are read on each new page request. The feed is limited to the first result page returned by Supabase.
+
+Without either setting the app runs with sample data. With a configured project, Houses reports empty or unavailable results separately. The homepage labels its example comparison whenever fewer than two listings are available.
+
+For deployment, use a Next.js server with Node 22 or newer. Run `npm ci` at the repository root, then `npm run build` and `npm start`. For a Vercel Git import choose `apps/web` as the project root and enable access to workspace files outside that directory. Set the public variables before the deployment build.

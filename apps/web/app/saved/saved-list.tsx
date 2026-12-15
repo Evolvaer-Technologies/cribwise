@@ -1,21 +1,24 @@
 "use client";
 
+import type { Feed } from "../../lib/server/listings";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { readHouseIds, savedKey } from "../houses/catalog";
+import { catalog as samples, readHouseIds, savedKey } from "../houses/catalog";
 import { sampleComparisons } from "../../lib/demo-comparison";
 import { readSavedComparisons } from "../../lib/saved-comparisons";
 
-export function SavedList() {
+export function SavedList({ feed }: { feed: Feed }) {
+  const catalog = feed.mode === "sample" ? samples : feed.listings;
   const [ids, setIds] = useState<string[]>([]);
   const [houseCount, setHouseCount] = useState(0);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     setIds(readSavedComparisons());
-    setHouseCount(readHouseIds(savedKey).length);
+    setHouseCount(readHouseIds(savedKey, catalog).length);
     setReady(true);
-  }, []);
+  }, [catalog]);
 
   const items = sampleComparisons.filter((comparison) => ids.includes(comparison.publicId));
 

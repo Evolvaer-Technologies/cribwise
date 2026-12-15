@@ -1,9 +1,11 @@
 "use client";
 
+import type { Feed } from "../lib/server/listings";
+
 import { useEffect, useState } from "react";
-import { catalog, sources, type Listing } from "./houses/catalog";
+import { catalog as samples, sources, type Listing } from "./houses/catalog";
 import { ListingEntry } from "./listing-entry";
-import { examples, money, people, total, useFlatDemo } from "./flat-demo";
+import { money, people, total, useFlatDemo } from "./flat-demo";
 import { SiteHeader, SiteFooter } from "./site-frame";
 import Image from "next/image";
 import Link from "next/link";
@@ -34,34 +36,35 @@ const features = [
   },
   {
     title: "Browse houses", href: "/houses", colour: "blue",
-    text: "Explore sample homes in Manchester and Salford. Filter by rent, bedrooms and travel time to campus.",
+    text: "Explore homes in Manchester and Salford. Filter by rent, bedrooms and travel time to campus.",
     icon: "M2 11 12 3l10 8 M5 9v12h5v-7h4v7h5V9",
   },
 ];
 
-const [oak, mill] = examples;
-const saving = total(oak) - total(mill);
-
-function CostPreview() {
-  const [homes, setHomes] = useState(catalog.slice(0, 2));
+function CostPreview({ catalog, sample }: { catalog: Listing[]; sample: boolean }) {
+  const [ids, setIds] = useState(() => catalog.slice(0, 2).map(h => h.id));
+  const homes = ids.every(id => catalog.some(home => home.id === id))
+    ? ids.map(id => catalog.find(home => home.id === id)!)
+    : catalog.slice(0, 2);
   const [weekly, setWeekly] = useState(false);
   const cost = (house: Listing) => weekly ? house.rent + house.bills : total(house);
   const difference = cost(homes[0]) - cost(homes[1]);
   const cheaper = homes[difference < 0 ? 0 : 1];
-  const maximum = weekly ? 200 : Math.ceil(Math.max(...homes.map(cost)) / 2000) * 2000;
+  const interval = weekly ? 100 : 2000;
+  const maximum = Math.ceil(Math.max(...homes.map(cost)) / interval) * interval;
   const period = weekly ? "per week" : "over the contract";
   return <div className="cw-wrap cw-section cw-budget">
     <div>
       <p className="cw-kicker">The real price</p>
       <h2>Which house costs less?</h2>
-      <p>Pick two example homes. See how bills and contract length change the answer.</p>
+      <p>Pick two {sample && "example "}homes. See how bills and contract length change the answer.</p>
       <div className="cw-picks">
         {homes.map((home, index) => <label key={index}>
-          <Image src={`/houses/${home.image}.png`} alt="" width={76} height={64} />
+          <Image unoptimized={!!home.imageUrl} referrerPolicy="no-referrer" src={home.imageUrl ?? `/houses/${home.image}.png`} alt="" width={76} height={64} />
           <select aria-label={index === 0 ? "First home" : "Second home"} value={home.id}
             onChange={event => {
               const next = catalog.find(item => item.id === event.target.value);
-              if (next) setHomes(homes.map((item, i) => i === index ? next : item));
+              if (next) setIds(homes.map((item, i) => i === index ? next.id : item.id));
             }}>
             {catalog.map(item => <option key={item.id} value={item.id} disabled={item === homes[1-index]}>{item.name}</option>)}
           </select>
@@ -69,12 +72,12 @@ function CostPreview() {
         </label>)}
       </div>
       <div className="cw-cost-links">
-        <Link className="cw-pill yellow" href={`/compare?homes=${homes.map(home => home.id).join(",")}`}>See the breakdown</Link>
+        <Link className="cw-pill yellow" href={`/compare?homes=${homes.map(home => home.id).join(",")}${sample ? "&sample=1" : ""}`}>See the breakdown</Link>
         <Link href="/houses">Browse houses →</Link>
       </div>
     </div>
     <figure className="cw-chart">
-    <figcaption>Rent and bills · example</figcaption>
+    <figcaption>Rent and bills{sample && " · example"}</figcaption>
     <div className="cw-period" role="group" aria-label="Compare costs">
       <button aria-pressed={!weekly} onClick={() => setWeekly(false)}>Full contract</button>
       <button aria-pressed={weekly} onClick={() => setWeekly(true)}>Per week</button>
@@ -86,7 +89,7 @@ function CostPreview() {
       <div className="cw-bars">
         {homes.map(house => {
           const amount = cost(house);
-          return <div key={house.name} style={{height: 100 * amount / maximum + "%"}}>
+          return <div key={house.id} style={{height: 100 * amount / maximum + "%"}}>
             <i style={{height: 100 * house.bills / (house.rent + house.bills) + "%"}} />
             <b>{money(amount)}</b><span>{house.name}</span>
           </div>;
@@ -126,7 +129,12 @@ function RecentComparison() {
   </div>;
 }
 
-export function Homepage() {
+export function Homepage({ feed }: { feed: Feed }) {
+  const catalog = feed.mode === "sample" ? samples : feed.listings;
+  const sample = feed.mode !== "published" || catalog.length < 2;
+  const preview = sample ? samples : catalog;
+  const [higher, lower] = preview.slice(0, 2).sort((a, b) => total(b) - total(a));
+  const saving = total(higher) - total(lower);
   const { houses, votes } = useFlatDemo();
   const voted = votes.filter(vote => vote !== null).length;
   return <div className="landing cw-home">
@@ -141,14 +149,16 @@ export function Homepage() {
           <ListingEntry />
           <div className="cw-hero-links">
             <Link href="/create">Enter details manually</Link>
-            <Link href="/examples">Try an example →</Link>
+            {feed.mode === "published" && catalog.length > 0
+              ? <Link href="/houses">Browse {catalog.length} {catalog.length === 1 ? "house" : "houses"} →</Link>
+              : <Link href="/examples">Try an example →</Link>}
           </div>
           <small>Free to compare. No account needed.</small>
         </div>
         <div className="cw-photo">
           <Image src="/landing/housemates.png" width={874} height={653} alt="Four housemates comparing listings over pizza" sizes="(max-width: 850px) 80vw, 40vw" preload />
-          <Link href="/groups#shortlist" className="cw-sticker yellow">{voted} of {votes.length} housemates<br />have voted · try voting →</Link>
-          <a href="#budget" className="cw-sticker white">{mill.name} · {mill.weeks} weeks<strong>{money(mill.rent + mill.bills)}/wk</strong><b>With bills · saves {money(saving)} vs {oak.name}</b></a>
+          <Link href="/groups#shortlist" className="cw-sticker yellow">{voted} of {votes.length} housemates<br />have voted · try demo →</Link>
+          <a href="#budget" className="cw-sticker white">{sample && "Example · "}{lower.name} · {lower.weeks} weeks<strong>{money(lower.rent + lower.bills)}/wk</strong><b>With bills · {saving === 0 ? "same total as" : "saves " + money(saving) + " vs"} {higher.name}</b></a>
         </div>
       </div>
     </section>
@@ -160,20 +170,54 @@ export function Homepage() {
           <span className="sr-only"> (opens in a new tab)</span>
         </a>)}
     </div>
-    <section className="cw-wrap cw-section" id="how">
-      <Link className="cw-kicker cw-guide-link" href="/how-it-works">How it works →</Link>
-      <h2>From 40 browser tabs<br />to one decision.</h2>
-      <div className="cw-steps">
-        <article className="blue"><h3>Paste</h3><p>Drop in a listing link. We’ll pull out rent, bills and contract length where available.</p>
-          <ListingEntry /></article>
-        <article className="yellow"><h3>Compare</h3><p>See the full cost over the whole contract, plus the commute to campus.</p>
-          <Link href="/compare?homes=oak,mill" className="white">{mill.name} · full contract<div><strong>{money(total(mill))}</strong><b>{mill.commute}</b></div></Link></article>
-        <article className="pink"><h3>Decide</h3><p>Share with your group. Compare notes and agree on a place together.</p>
-          <Link href="/groups#shortlist" className="white"><div className="cw-dots">{people.map(name => <i key={name} />)}</div>{voted} of {votes.length} voted · try the demo →</Link></article>
+    <section className="cw-wrap cw-section" id="how" aria-labelledby="how-title">
+      <div className="cw-how-heading">
+        <div>
+          <p className="cw-kicker">How it works</p>
+          <h2 id="how-title">From 40 browser tabs to one decision.</h2>
+        </div>
+        <Link className="cw-guide-link" href="/how-it-works">Read the guide →</Link>
       </div>
+      <ol className="cw-steps">
+        <li className="blue">
+          <h3><span>1</span> Paste a listing</h3>
+          <p>Cribwise fills in the details it can find. Check them, fill any gaps and add another home.</p>
+          <ListingEntry />
+          <svg className="cw-flow-arrow" viewBox="0 0 60 24" aria-hidden="true">
+            <path d="M2 12H56M46 2l10 10-10 10" />
+          </svg>
+        </li>
+        <li className="yellow">
+          <h3><span>2</span> Compare the costs</h3>
+          <p>See how weekly rent, bills and contract length change what you’ll pay in total.</p>
+          <Link href={`/compare?homes=${higher.id},${lower.id}${sample ? "&sample=1" : ""}`} className="white">
+            {[higher, lower].map(home => <span key={home.id}>{home.name} · {home.weeks} wks <b>{money(total(home))}</b></span>)}
+            <strong>{saving === 0 ? "Same total cost" : lower.name + " saves " + money(saving)}</strong>
+            <span>See the {sample && "example "}comparison →</span>
+          </Link>
+          <svg className="cw-flow-fork" viewBox="0 0 60 200" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M1 100H13Q24 100 24 89V11Q24 1 34 1H57M13 100Q24 100 24 111V189Q24 199 34 199H57" />
+            <path d="M48 -6L57 1 48 8M48 192L57 199 48 206" />
+          </svg>
+        </li>
+        <li className="cw-outcomes">
+          <h3 className="sr-only">3. Choose how to decide</h3>
+          <Link className="cream" href="/my-comparisons">
+            <h4>Choosing solo?</h4>
+            <p>Pick a favourite and save your reasons in this browser.</p>
+            <b>My comparisons →</b>
+          </Link>
+          <span className="cw-or">or</span>
+          <Link className="pink" href="/groups#shortlist">
+            <h4>Choosing together?</h4>
+            <p>Share two finalists with your group and vote on a winner.</p>
+            <b>Try voting · {voted} of {votes.length} voted →</b>
+          </Link>
+        </li>
+      </ol>
     </section>
     <section className="blue" id="budget">
-      <CostPreview />
+      <CostPreview catalog={preview} sample={sample} />
     </section>
     <section className="yellow">
       <div className="cw-wrap cw-section cw-group">

@@ -15,6 +15,8 @@ export type Listing = House & {
   garden: boolean;
   source: keyof typeof sources;
   image: number;
+  listingUrl?: string;
+  imageUrl?: string;
   move: string;
 };
 
@@ -36,10 +38,10 @@ export const catalog: Listing[] = [
 export const savedKey = "cribwise-saved-houses";
 export const trayKey = "cribwise-compare-houses";
 
-export function readHouseIds(key: string): string[] {
+export function readHouseIds(key: string, listings: Listing[]): string[] {
   try {
     const ids = JSON.parse(localStorage.getItem(key) ?? "[]");
-    if (Array.isArray(ids)) return catalog.filter(item => ids.includes(item.id)).map(item => item.id);
+    if (Array.isArray(ids)) return listings.filter(item => ids.includes(item.id)).map(item => item.id);
   } catch {
     // The feed also works without browser storage.
   }
