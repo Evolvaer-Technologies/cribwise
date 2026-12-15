@@ -7,7 +7,7 @@ export const metadata = { title: "Compare houses" };
 
 export default function ComparePage() {
   return <div className="landing compare-page">
-    <SiteHeader compare />
+    <SiteHeader active="compare" />
     <CompareBoard />
     <SiteFooter />
   </div>;

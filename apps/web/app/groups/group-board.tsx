@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { money, people, total, useFlatDemo } from "../flat-demo";
 
-const budgets = [130, 140, 150, 125];
 const colours = ["blue", "pink", "dark", "green"];
 const activity = [
   [0, "Maya voted for The Mill", "2h ago"],
@@ -42,7 +41,7 @@ function Chat() {
 }
 
 export function GroupBoard() {
-  const { houses, choice, setChoice, votes, counts } = useFlatDemo();
+  const { budgets, houses, choice, setChoice, votes, counts } = useFlatDemo();
   const [copyStatus, setCopyStatus] = useState("");
   const invite = useRef<HTMLDialogElement>(null);
   const voted = votes.filter(vote => vote !== null).length;

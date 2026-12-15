@@ -15,7 +15,7 @@ export default async function GroupsPage({ searchParams }: {
   const params = await searchParams;
   if (params.invite || params.private) return <GroupsClient />;
   return <div className="landing flat">
-    <SiteHeader group />
+    <SiteHeader active="group" />
     <GroupBoard />
     <SiteFooter />
   </div>;

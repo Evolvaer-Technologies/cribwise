@@ -18,22 +18,26 @@ export const examples: House[] = [
   { name: "Victoria Court", area: "Headingley, Leeds", rent: 135, bills: 0, deposit: 300, weeks: 51, commute: "9 min walk" },
 ];
 export const people = ["Maya", "Jonas", "Priya", "Sam"];
+const initialBudgets = [130, 140, 150, 125];
 const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 0 });
 export const money = (n: number) => gbp.format(n);
 export const total = (house: House) => (Math.round(house.rent * 100) + Math.round(house.bills * 100)) * house.weeks / 100;
 
 function useDemoState() {
+  const [budget, setBudget] = useState(initialBudgets[0]);
+  const budgets = [budget, ...initialBudgets.slice(1)];
   const [houses, setHouses] = useState(examples);
   const [choice, setChoice] = useState<number | null>(null);
   const [messages, setMessages] = useState<string[]>([]);
   const votes = [1, 1, 0, choice];
   const counts = houses.map((_, i) => votes.filter(v => v === i).length);
   function reset() {
+    setBudget(initialBudgets[0]);
     setHouses(examples);
     setChoice(null);
     setMessages([]);
   }
-  return { houses, setHouses, choice, setChoice, votes, counts, messages, setMessages, reset };
+  return { budgets, setBudget, houses, setHouses, choice, setChoice, votes, counts, messages, setMessages, reset };
 }
 
 const Demo = createContext<ReturnType<typeof useDemoState> | null>(null);
