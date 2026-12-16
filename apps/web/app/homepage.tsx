@@ -181,7 +181,7 @@ export function Homepage({ feed }: { feed: Feed }) {
       <ol className="cw-steps">
         <li className="blue">
           <h3><span>1</span> Paste a listing</h3>
-          <p>Cribwise fills in the details it can find. Check them, fill any gaps and add another home.</p>
+          <p>Kribwise fills in the details it can find. Check them, fill any gaps and add another home.</p>
           <ListingEntry />
           <svg className="cw-flow-arrow" viewBox="0 0 60 24" aria-hidden="true">
             <path d="M2 12H56M46 2l10 10-10 10" />

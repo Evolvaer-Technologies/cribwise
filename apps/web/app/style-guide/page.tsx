@@ -10,7 +10,7 @@ const scale = [
   ["Section", "section", "44–48", "Where the money goes"],
   ["Price", "stat", "48–60", "£7,242"],
   ["Card", "card", "28–34", "Oak House"],
-  ["Logo", "logo", "24–26", "Cribwise"],
+  ["Logo", "logo", "24–26", "Kribwise"],
   ["Lead", "lead", "21–22", "Compare what each house costs over the full contract."],
   ["Body", "body", "16–19", "The rent includes water and electricity."],
   ["Button", "button", "17–20", "Start a group"],
@@ -20,7 +20,7 @@ const scale = [
 
 export default function Guide() {
   return <article className="guide content">
-    <p className="eyebrow">Cribwise</p>
+    <p className="eyebrow">Kribwise</p>
     <h1>Style guide</h1>
     <p>Use the appearance menu to preview both themes. Type sizes stay the same.</p>
     <h2>Typography</h2>

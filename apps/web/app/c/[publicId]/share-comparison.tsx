@@ -21,7 +21,7 @@ export function ShareComparison({ title, publicId }: { title: string; publicId: 
       return;
     }
     try {
-      await navigator.share({ title: `${title} | Cribwise`, url: window.location.href });
+      await navigator.share({ title: `${title} | Kribwise`, url: window.location.href });
       setMessage("");
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;

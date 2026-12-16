@@ -5,8 +5,8 @@ import type { Feed } from "../../lib/server/listings";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { areaStorageKey, normalizeAreas } from "../../lib/areas";
-import { money, total } from "../flat-demo";
+
+import { money, total, useFlatDemo } from "../flat-demo";
 import { ListingEntry } from "../listing-entry";
 import { catalog as samples, readHouseIds, savedKey, sources, trayKey, type Listing } from "./catalog";
 
@@ -20,6 +20,7 @@ const initial = { where: "", move: "", beds: "", rent: "" };
 const tones = ["blue", "yellow", "pink", "emerald", "dark", "blue"];
 
 export function HouseFeed({ feed }: { feed: Feed }) {
+  const { profile } = useFlatDemo();
   const catalog = feed.mode === "sample" ? samples : feed.listings;
   const [fields, setFields] = useState(initial);
   const [query, setQuery] = useState(initial);
@@ -41,13 +42,12 @@ export function HouseFeed({ feed }: { feed: Feed }) {
     setTray(readHouseIds(trayKey, catalog));
     const params = new URLSearchParams(location.search);
     setOnlySaved(params.has("saved"));
-    try {
-      if (!params.has("saved")) setPreferred(normalizeAreas(JSON.parse(localStorage.getItem(areaStorageKey) ?? "[]")));
-    } catch {
-      setPreferred([]);
-    }
     setReady(true);
   }, [catalog]);
+
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has("saved")) setPreferred(profile?.preferredAreas ?? []);
+  }, [profile]);
 
   function toggle(id: string, key: string) {
     const comparing = key === trayKey;

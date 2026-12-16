@@ -366,7 +366,7 @@ export function LocalComparisonView({ id }: { id: string }) {
           <li>Confirm contract dates and cancellation terms.</li>
           <li>Review the original listing for each place.</li>
         </ul>
-        <Link href="/how-it-works">How Cribwise works</Link>
+        <Link href="/how-it-works">How Kribwise works</Link>
       </section>
     </aside>
     </div>

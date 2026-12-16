@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { areas, areaStorageKey, normalizeAreas, type Area } from "../../lib/areas";
+import { areas, type Area } from "../../lib/areas";
 import { useFlatDemo } from "../flat-demo";
 import { ThemeSwitch } from "../theme-switch";
-import { defaults, preferencesKey, readPreferences, years } from "./preferences";
+import { defaults, years } from "./preferences";
+import type { Profile } from "./profile";
 import { GroupStep } from "./group-step";
 
 const steps = [
@@ -17,50 +18,45 @@ const steps = [
 ];
 
 export function Setup({ start }: { start: number }) {
+  const { profile } = useFlatDemo();
+  if (!profile) return <p role="status">Loading preferences…</p>;
+  return <SetupForm key={profile.userId ?? "guest"} start={start} saved={profile} />;
+}
+
+function SetupForm({ start, saved }: { start: number; saved: Profile }) {
   const router = useRouter();
-  const { budgets, setBudget, setPreferences } = useFlatDemo();
+  const { budgets, setBudget, savePreferences } = useFlatDemo();
   const [step, setStep] = useState(start);
-  const [selected, setSelected] = useState<Area[]>([]);
-  const [profile, setProfile] = useState({ ...defaults, budget: budgets[0] });
+  const [selected, setSelected] = useState<Area[]>(saved.preferredAreas);
+  const [profile, setProfile] = useState({ ...defaults, ...saved.preferences, budget: budgets[0] });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const display = profile.name.trim() || "Student";
   const identity = profile.anonymous ? "Anonymous" : display;
-
-  useEffect(() => {
-    const saved = readPreferences();
-    if (saved) setProfile(saved);
-    try {
-      setSelected(normalizeAreas(JSON.parse(localStorage.getItem(areaStorageKey) ?? "[]")));
-    } catch {
-      setSelected([]);
-    }
-    setReady(true);
-  }, []);
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [step]);
 
-  function finish() {
+  async function finish() {
+    setBusy(true);
+    setError("");
     try {
-      const next = { ...profile, name: profile.name.trim() };
-      localStorage.setItem(preferencesKey, JSON.stringify(next));
-      localStorage.setItem(areaStorageKey, JSON.stringify(selected));
-      setPreferences(next);
+      await savePreferences({ ...profile, name: profile.name.trim() }, selected);
       setBudget(null);
       router.push("/houses");
     } catch {
-      setError("Couldn’t save your preferences. Allow site storage and try again.");
+      setError(saved.userId ? "Couldn’t save to your account. Check your connection and try again." :
+        "Couldn’t save your preferences. Allow site storage and try again.");
+      setBusy(false);
     }
   }
 
   return <div className="setup" data-step={step}>
     <section className="setup-intro">
-      <Link className="display" href="/">Cribwise</Link>
+      <Link className="display" href="/">Kribwise</Link>
       <div className="setup-progress" aria-hidden="true">{steps.map(([title],i) => <span key={title} data-filled={i < step} />)}</div>
       <strong>Step {step} of 4</strong>
       <h1 ref={heading} tabIndex={-1}>{steps[step - 1][0]}</h1>
@@ -85,7 +81,7 @@ export function Setup({ start }: { start: number }) {
           <p>{selected.length} of 5 selected</p>
           <div className="setup-areas">{areas.map(area => {
             const chosen = selected.includes(area);
-            return <button key={area} aria-pressed={chosen} disabled={!ready || (!chosen && selected.length >= 5)}
+            return <button key={area} aria-pressed={chosen} disabled={!chosen && selected.length >= 5}
               onClick={() => setSelected(chosen ? selected.filter(value => value !== area) : [...selected, area])}>{area}</button>;
           })}</div>
           <label>Year of study (optional)
@@ -94,7 +90,7 @@ export function Setup({ start }: { start: number }) {
               {years.map(year => <option key={year}>{year}</option>)}
             </select>
           </label>
-          <p>These preferences are saved in this browser.</p>
+          <p>{saved.userId ? "Preferences will be saved to your account." : "Guest preferences stay in this browser."}</p>
         </>}
         {step === 2 && <div className="setup-limit">
           <h2>Your weekly budget</h2>
@@ -128,7 +124,7 @@ export function Setup({ start }: { start: number }) {
       </div>
       <div className="setup-actions">
         <button disabled={busy} onClick={() => step === 1 ? router.push("/") : setStep(step-1)}>Back</button>
-        <button disabled={busy || !ready} onClick={() => step === 4 ? finish() : setStep(step+1)}>{step === 4 ? "Finish and find houses" : "Continue"}</button>
+        <button disabled={busy} onClick={() => step === 4 ? finish() : setStep(step+1)}>{step === 4 ? "Finish and find houses" : "Continue"}</button>
       </div>
     </section>
   </div>;

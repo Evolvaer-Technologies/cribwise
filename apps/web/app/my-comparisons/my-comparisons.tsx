@@ -53,7 +53,7 @@ export function MyComparisons() {
     const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `cribwise-comparisons-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `kribwise-comparisons-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
     setMessage("Backup downloaded. Keep the file somewhere you can find it later.");
@@ -71,7 +71,7 @@ export function MyComparisons() {
       const raw: unknown = JSON.parse(await file.text());
       if (!raw || typeof raw !== "object" || !("format" in raw) || raw.format !== "cribwise-comparisons-v1" ||
         !("comparisons" in raw) || !Array.isArray(raw.comparisons) || raw.comparisons.length > 200) {
-        throw new Error("This is not a Cribwise comparisons backup.");
+        throw new Error("This is not a Kribwise comparisons backup.");
       }
       const restored = normalizeLocalComparisons(raw.comparisons);
       if (restored.length !== raw.comparisons.length || !restored.length) {
@@ -140,7 +140,7 @@ export function MyComparisons() {
       <div className="backup-actions">
         <button type="button" onClick={downloadBackup} disabled={!comparisons.length}>Download backup</button>
         <button type="button" onClick={() => importInput.current?.click()}>Restore backup</button>
-        <input ref={importInput} type="file" accept=".json,application/json" onChange={importBackup} aria-label="Choose a Cribwise comparisons backup" />
+        <input ref={importInput} type="file" accept=".json,application/json" onChange={importBackup} aria-label="Choose a Kribwise comparisons backup" />
       </div>
       </details>
       {message && <p role="status">{message}</p>}

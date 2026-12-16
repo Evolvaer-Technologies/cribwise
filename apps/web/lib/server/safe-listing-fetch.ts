@@ -44,7 +44,7 @@ async function fetchOne(url: URL): Promise<{ html?: string; redirect?: string }>
       headers: {
         Accept: "text/html,application/xhtml+xml",
         "Accept-Encoding": "identity",
-        "User-Agent": "CribwiseListingPreview/1.0",
+        "User-Agent": "KribwiseListingPreview/1.0",
       },
       lookup: (_hostname, options, callback) => {
         if (options.all) callback(null, [pinned]);

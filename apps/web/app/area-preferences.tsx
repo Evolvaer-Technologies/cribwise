@@ -2,23 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { areas, areaStorageKey, normalizeAreas, type Area } from "../lib/areas";
+import { areas, type Area } from "../lib/areas";
+
+import { useFlatDemo } from "./flat-demo";
+import { defaults } from "./onboarding/preferences";
 
 export function AreaPreferences() {
   const router = useRouter();
   const [selected, setSelected] = useState<Area[]>([]);
   const [error, setError] = useState("");
-  const [ready, setReady] = useState(false);
-
+  const { profile, savePreferences } = useFlatDemo();
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(areaStorageKey) ?? "[]");
-      setSelected(normalizeAreas(saved));
-    } catch {
-      setSelected([]);
-    }
-    setReady(true);
-  }, []);
+    setSelected(profile?.preferredAreas ?? []);
+  }, [profile]);
 
   function toggle(area: Area) {
     setSelected((current) => current.includes(area)
@@ -26,11 +23,14 @@ export function AreaPreferences() {
       : current.length < 5 ? [...current, area] : current);
   }
 
-  function save(areasToSave: Area[]) {
+  async function save(areasToSave: Area[]) {
+    if (!profile || busy) return;
+    setBusy(true);
     try {
-      localStorage.setItem(areaStorageKey, JSON.stringify(areasToSave));
+      await savePreferences(profile.preferences ?? defaults, areasToSave);
     } catch {
-      setError("This browser could not save your area choices. Check that site storage is available.");
+      setBusy(false);
+      setError(profile.userId ? "Couldn’t save your areas. Check your connection and try again." : "This browser could not save your area choices. Check that site storage is available.");
       return;
     }
     router.push(new URLSearchParams(window.location.search).get("from") === "examples" ? "/examples#comparisons" : "/houses");
@@ -38,11 +38,11 @@ export function AreaPreferences() {
 
   return (
     <section className="content preferences">
-      <p className="eyebrow">Personalise Cribwise</p>
+      <p className="eyebrow">Personalise Kribwise</p>
       <h1>Which areas do you know?</h1>
       <p>Choose up to five places. Houses and Examples will use your selected areas. Clear your choices to browse every sample area.</p>
-      <p className="preference-note">These choices are saved in this browser.</p>
-      <fieldset>
+      <p className="preference-note">{profile?.userId ? "These choices are saved to your account." : "These choices are saved in this browser."}</p>
+      <fieldset disabled={!profile || busy}>
         <legend>Choose areas <span>{selected.length} of 5 selected</span></legend>
         <div className="area-choices">
           {areas.map((area) => (
@@ -54,8 +54,8 @@ export function AreaPreferences() {
         </div>
       </fieldset>
       <div className="actions">
-        <button className="button" type="button" disabled={!ready} onClick={() => save(selected)}>{selected.length ? "Show my areas" : "Browse all examples"}</button>
-        {selected.length > 0 && <button type="button" className="clear-areas" onClick={() => save([])}>Clear areas and browse all</button>}
+        <button className="button" type="button" disabled={!profile || busy} onClick={() => save(selected)}>{selected.length ? "Show my areas" : "Browse all examples"}</button>
+        {selected.length > 0 && <button type="button" disabled={busy} className="clear-areas" onClick={() => save([])}>Clear areas and browse all</button>}
       </div>
       {error && <p role="alert">{error}</p>}
     </section>

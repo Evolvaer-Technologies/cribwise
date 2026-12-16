@@ -35,7 +35,7 @@ export async function loadListings(): Promise<Feed> {
     });
     return { mode: "published", listings };
   } catch (error) {
-    console.error("Could not load Cribwise listings", error instanceof Error ? error.name : "Unknown error");
+    console.error("Could not load Kribwise listings", error instanceof Error ? error.name : "Unknown error");
     return { mode: "unavailable", listings: [] };
   }
 }

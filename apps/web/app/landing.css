@@ -292,9 +292,9 @@ main.shell:has(.landing) { width:100% }
 .cw-header .cw-menu,.cw-header nav .cw-mobile-login { display:none }
 @media(max-width:850px) {
   .cw-header .cw-menu { display:grid; place-items:center; width:44px; height:44px; order:2; color:inherit }
-  .cw-header > a[href="/login"],.cw-menu[aria-expanded=false] + nav { display:none }
+  .cw-header .cw-desktop-logout,.cw-header > a[href="/login"],.cw-menu[aria-expanded=false] + nav { display:none }
   .cw-header .cw-menu + nav { flex-direction:column; align-items:stretch; gap:0; font-size:1rem }
-  .cw-header nav .cw-mobile-login { display:flex }
+  .cw-header nav .cw-mobile-login { display:flex; align-items:center; min-height:44px }
   .cw-header nav a { border-top:1px solid color-mix(in srgb,var(--copy) 15%,transparent) }
 }
 

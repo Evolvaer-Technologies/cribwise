@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase-browser";
 
-const providers = { google: "Google", apple: "Apple", facebook: "Facebook" };
+const providers = { google: "Google", facebook: "Facebook", apple: "Apple" };
 type Provider = keyof typeof providers;
 
 export function AccountForm({ login, destination }: { login: boolean; destination: string }) {
@@ -14,14 +14,41 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState("");
 
+  const [visible, setVisible] = useState(false);
+  const [enabled, setEnabled] = useState<Partial<Record<Provider, boolean>> | null>(null);
+
+  useEffect(() => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key) return;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    fetch(new URL("/auth/v1/settings", url), {
+      headers: { apikey: key }, cache: "no-store", signal: controller.signal,
+    }).then(async response => {
+      if (!response.ok) throw new Error("Provider settings unavailable");
+      const data = await response.json();
+      setEnabled(data.external ?? {});
+    }).catch(() => setEnabled({})).finally(() => clearTimeout(timeout));
+    return () => { clearTimeout(timeout); controller.abort(); };
+  }, []);
+
+  const choices = (Object.keys(providers) as Provider[]).filter(provider => provider !== "apple" || enabled?.apple);
+  const unavailable = choices.filter(provider => enabled && !enabled[provider]);
+
   async function connect(provider: Provider) {
-    if (!supabase || busy) return;
+    if (!supabase || busy || !enabled?.[provider]) return;
     setError("");
     setBusy(provider);
     try {
+      const invite = new URL(destination, location.origin).searchParams.get("invite");
+      sessionStorage.setItem("cribwise-oauth", JSON.stringify({ login, invite }));
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: window.location.origin + destination },
+        options: {
+          redirectTo: window.location.origin + "/auth/return",
+          scopes: provider === "facebook" ? "email,public_profile" : undefined,
+        },
       });
       if (error) setError(error.message);
     } catch {
@@ -51,7 +78,7 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
       else if (!login) setConfirmation(email);
       else setError("Login didn’t complete. Please try again.");
     } catch {
-      setError("Couldn’t reach Cribwise. Check your connection and try again.");
+      setError("Couldn’t reach Kribwise. Check your connection and try again.");
     } finally {
       setBusy(null);
     }
@@ -68,21 +95,27 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
   return (
     <form onSubmit={submit} method="post" aria-busy={busy !== null}>
       <div className="provider-buttons">
-        {(Object.keys(providers) as Provider[]).map(provider =>
-          <button key={provider} type="button" disabled={!supabase || !!busy} onClick={() => connect(provider)}>
+        {choices.map(provider =>
+          <button key={provider} type="button" disabled={!supabase || !!busy || !enabled?.[provider]} onClick={() => connect(provider)}>
             <ProviderIcon provider={provider} />
             {busy === provider ? "Connecting…" : `Continue with ${providers[provider]}`}
           </button>
         )}
       </div>
-      <div className="signup-or">or</div>
-      <label>{login ? "Email" : "University email"}
+      {unavailable.length > 0 && <p className="provider-note" role="status">
+        {unavailable.map(provider => providers[provider]).join(" and ")} {unavailable.length === 1 ? "is" : "are"} currently unavailable.
+      </p>}
+      <div className="signup-or">{unavailable.length === choices.length ? "Continue with email" : "or use email"}</div>
+      <label>Email address
         <input name="email" type="email" autoComplete="email" placeholder="you@university.ac.uk" required />
       </label>
-      <label>Password
-        <input name="password" type="password" autoComplete={login ? "current-password" : "new-password"}
+      <div className="signup-password">
+        <label htmlFor="account-password">Password</label>
+        <input id="account-password" name="password" type={visible ? "text" : "password"} autoComplete={login ? "current-password" : "new-password"}
           minLength={login ? undefined : 8} placeholder={login ? "Enter your password" : "At least 8 characters"} required />
-      </label>
+        <button type="button" aria-controls="account-password" aria-label={visible ? "Hide password" : "Show password"}
+          onClick={() => setVisible(!visible)}>{visible ? "Hide" : "Show"}</button>
+      </div>
       <button type="submit" disabled={!supabase || !!busy}>
         {busy === "email" ? (login ? "Logging in…" : "Creating account…") : (login ? "Log in" : "Create account")}
       </button>

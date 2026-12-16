@@ -43,7 +43,7 @@ export function GroupStep({ busy, setBusy }: { busy: boolean; setBusy: (value: b
     if (!supabase || busy) return;
     let token = code.trim();
     if (token.includes("?")) token = new URLSearchParams(token.split("?")[1]).get("invite") ?? "";
-    if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(token)) return setStatus("Enter a valid Cribwise invitation code or link.");
+    if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(token)) return setStatus("Enter a valid Kribwise invitation code or link.");
     setBusy(true);
     try {
       const { error } = await supabase.rpc("accept_cribwise_group_invite", { p_token: token });

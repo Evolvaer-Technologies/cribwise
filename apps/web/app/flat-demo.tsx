@@ -1,6 +1,6 @@
 "use client";
 
-import { readPreferences, type defaults } from "./onboarding/preferences";
+import { useProfile } from "./onboarding/profile";
 import { useEffect, useRef, createContext, useContext, useState, type ReactNode } from "react";
 
 export type House = {
@@ -26,10 +26,15 @@ export const total = (house: House) => (Math.round(house.rent * 100) + Math.roun
 
 function useDemoState() {
   const pendingListing = useRef("");
-  const [preferences, setPreferences] = useState<typeof defaults | null>(null);
-  const [override, setBudget] = useState<number | null>(null);
-  useEffect(() => { setPreferences(readPreferences()); }, []);
-  const budget = override ?? preferences?.budget ?? initialBudgets[0];
+  const { profile, savePreferences } = useProfile();
+  const preferences = profile?.preferences ?? null;
+  const [override, setOverride] = useState<{ owner: string | null; value: number } | null>(null);
+  const owner = profile?.userId;
+  function setBudget(value: number | null) {
+    setOverride(value === null || owner === undefined ? null : { owner, value });
+  }
+  useEffect(() => { setOverride(null); }, [owner]);
+  const budget = override && override.owner === owner ? override.value : preferences?.budget ?? initialBudgets[0];
   const budgets = [budget, ...initialBudgets.slice(1)];
   const [houses, setHouses] = useState(examples);
   const [choice, setChoice] = useState<number | null>(null);
@@ -42,7 +47,7 @@ function useDemoState() {
     setChoice(null);
     setMessages([]);
   }
-  return { pendingListing, preferences, setPreferences, budgets, setBudget, houses, setHouses, choice, setChoice, votes, counts, messages, setMessages, reset };
+  return { pendingListing, preferences, profile, savePreferences, budgets, setBudget, houses, setHouses, choice, setChoice, votes, counts, messages, setMessages, reset };
 }
 
 const Demo = createContext<ReturnType<typeof useDemoState> | null>(null);

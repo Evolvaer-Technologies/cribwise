@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties } from "react";
+import { defaults } from "../onboarding/preferences";
+import { useState, type CSSProperties } from "react";
 import { money, people, useFlatDemo, type House } from "../flat-demo";
 
 const minimum = 80;
@@ -57,8 +58,21 @@ function SpendingChart({ house }: { house: House }) {
 }
 
 export function BudgetBoard() {
-  const { preferences, budgets, setBudget, houses } = useFlatDemo();
+  const { preferences, budgets, setBudget, houses, profile, savePreferences } = useFlatDemo();
   const budget = budgets[0];
+  const [status, setStatus] = useState("");
+  const saving = status === "Saving…";
+  async function saveBudget() {
+    if (!profile || saving) return;
+    setStatus("Saving…");
+    try {
+      await savePreferences({ ...(preferences ?? defaults), budget }, profile.preferredAreas);
+      setBudget(null);
+      setStatus(profile.userId ? "Saved to your account." : "Saved in this browser.");
+    } catch {
+      setStatus("Couldn’t save your budget. Please try again.");
+    }
+  }
   const fits = houses.filter(h => weekly(h) <= budget).length;
   const count = houses.length === 3 ? "three" : houses.length;
   const summary = fits === 0 ? `All ${count} are a stretch` : fits === houses.length
@@ -82,8 +96,10 @@ export function BudgetBoard() {
           <div><output htmlFor="weekly-limit" className="display">{money(budget)}</output> per week</div>
           <input id="weekly-limit" type="range" min={minimum} max={maximum} value={budget}
             aria-valuetext={`${money(budget)} per week`} style={{ "--fill": position(budget) } as CSSProperties}
-            onChange={event => setBudget(event.currentTarget.valueAsNumber)} />
+            disabled={saving} onChange={event => { setStatus(""); setBudget(event.currentTarget.valueAsNumber); }} />
           <div className="limit-ends"><span>£{minimum}</span><span>£{maximum}</span></div>
+          <button className="cw-pill blue" disabled={!profile || saving} onClick={saveBudget}>Save budget</button>
+          {status && <p role="status">{status}</p>}
         </div>
       </div>
     </section>

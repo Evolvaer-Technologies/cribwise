@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { sampleComparisons } from "../lib/demo-comparison";
-import { areaStorageKey, normalizeAreas, type Area } from "../lib/areas";
+
 import type { PublicComparison, PublicOption } from "@evolvaer/contracts";
 import { illustrativePercentages } from "../lib/sample-poll";
-import { money } from "./flat-demo";
+import { money, useFlatDemo } from "./flat-demo";
 
 function SampleCard({ comparison, index }: { comparison: PublicComparison; index: number }) {
   const [a, b] = illustrativePercentages(comparison.publicId);
@@ -55,20 +55,13 @@ function SampleGrid({ title, items }: { title: string; items: PublicComparison[]
 }
 
 export function ComparisonBrowse() {
-  const [selected, setSelected] = useState<Area[] | null>(null);
+  const { profile } = useFlatDemo();
+  const selected = profile?.preferredAreas ?? null;
   const [query, setQuery] = useState("");
   const [maxRent, setMaxRent] = useState("");
   const [billsIncluded, setBillsIncluded] = useState(false);
   const [roomType, setRoomType] = useState("any");
   const [allAreas, setAllAreas] = useState(false);
-
-  useEffect(() => {
-    try {
-      setSelected(normalizeAreas(JSON.parse(localStorage.getItem(areaStorageKey) ?? "[]")));
-    } catch {
-      setSelected([]);
-    }
-  }, []);
 
   const search = query.trim().toLowerCase();
   const matches = (option: PublicOption) =>

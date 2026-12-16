@@ -24,7 +24,7 @@ export function SavedList({ feed }: { feed: Feed }) {
 
   return (
     <section className="content">
-      <p className="eyebrow">Cribwise</p>
+      <p className="eyebrow">Kribwise</p>
       <h1>Saved comparisons</h1>
       {houseCount > 0 && <Link className="button" href="/houses?saved=1">Saved houses ({houseCount}) →</Link>}
       <p>Comparisons saved on this browser appear here.</p>

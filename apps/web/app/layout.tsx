@@ -13,7 +13,8 @@ import "./styles.css";
 import "./type.css";
 
 export const metadata: Metadata = {
-  title: { default: "Cribwise", template: "%s | Cribwise" },
+  applicationName: "Kribwise",
+  title: { default: "Kribwise", template: "%s | Kribwise" },
   description: "Compare student homes side by side.",
 };
 
@@ -36,7 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <rect width="36" height="36" rx="11" fill="var(--brand)" />
               <path d="M7 26V15l7-6 7 6v11H7Zm8 0V15l7-6 7 6v11H15Z" fill="none" stroke="var(--on-brand)" strokeWidth="2" strokeLinejoin="round" />
             </svg>
-            Cribwise</Link>
+            Kribwise</Link>
           <nav aria-label="Main navigation">
             <Link href="/how-it-works">How it works</Link>
             <Link href="/register">My areas</Link>
@@ -48,7 +49,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <ThemeSwitch />
         </header>
         <main className="shell" id="main" tabIndex={-1}><FlatDemoProvider>{children}</FlatDemoProvider></main>
-        <footer className="shell footer">Cribwise by Evolvaer</footer>
+        <footer className="shell footer">Kribwise by Evolvaer</footer>
       </body>
     </html>
   );

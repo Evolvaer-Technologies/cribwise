@@ -13,12 +13,12 @@ export async function generateMetadata({ params }: { params: Promise<{ publicId:
   const comparison = getPublicComparison(publicId);
   if (!comparison) return { title: "Comparison unavailable", robots: { index: false, follow: false } };
 
-  const description = `Fictional sample: ${comparison.options[0].displayName} and ${comparison.options[1].displayName} on Cribwise.`;
+  const description = `Fictional sample: ${comparison.options[0].displayName} and ${comparison.options[1].displayName} on Kribwise.`;
   return {
     title: comparison.title,
     description,
     robots: { index: false, follow: false },
-    openGraph: { title: `${comparison.title} | Cribwise`, description, type: "website" },
+    openGraph: { title: `${comparison.title} | Kribwise`, description, type: "website" },
   };
 }
 
@@ -122,7 +122,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ pub
         <DemoVote publicId={comparison.publicId} />
         <div className="decision-note"><strong>Before you decide</strong><p>Confirm missing details with the accommodation provider. Rent alone does not show the full cost of a tenancy.</p></div>
       </section>
-      <aside className="comparison-sidebar" aria-label="More from Cribwise">
+      <aside className="comparison-sidebar" aria-label="More from Kribwise">
         <section className="sidebar-panel">
           <h2>At a glance</h2>
           <ul className="sidebar-facts">
