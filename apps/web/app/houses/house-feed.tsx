@@ -21,11 +21,11 @@ const filters = {
 const initial = { where: "", move: "", beds: "", rent: "" };
 const tones = ["blue", "yellow", "pink", "emerald", "dark", "blue"];
 
-export function HouseFeed({ feed }: { feed: Feed }) {
+export function HouseFeed({ feed, where }: { feed: Feed; where: string }) {
   const { profile } = useFlatDemo();
   const catalog = feed.mode === "sample" ? samples : feed.listings;
-  const [fields, setFields] = useState(initial);
-  const [query, setQuery] = useState(initial);
+  const [fields, setFields] = useState({ ...initial, where });
+  const [query, setQuery] = useState({ ...initial, where });
   const [showFilters, setShowFilters] = useState(false);
   const [source, setSource] = useState("");
   const [active, setActive] = useState<string[]>([]);
@@ -48,8 +48,8 @@ export function HouseFeed({ feed }: { feed: Feed }) {
   }, [catalog]);
 
   useEffect(() => {
-    if (!new URLSearchParams(location.search).has("saved")) setPreferred(profile?.preferredAreas ?? []);
-  }, [profile]);
+    if (!where && !new URLSearchParams(location.search).has("saved")) setPreferred(profile?.preferredAreas ?? []);
+  }, [profile, where]);
 
   async function toggle(id: string, kind: "house" | "tray") {
     setMessage("");

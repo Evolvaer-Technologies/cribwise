@@ -128,32 +128,29 @@ export function Homepage({ feed }: { feed: Feed }) {
   const { houses, votes } = useFlatDemo();
   const voted = votes.filter(vote => vote !== null).length;
   return <div className="landing cw-home">
-    <SiteHeader />
-    <section className="cream">
-      <div className="cw-wrap cw-hero">
-        <div>
-          <h1>Compare homes.<br />See the full cost.</h1>
-          <p>Check rent, bills and travel time.</p>
-          {draft ? <>
-            <Link className="cw-pill blue" href="/create">Resume comparison · Step {draft.step + 1} of 4 →</Link>
-            <details className="cw-add-link">
-              <summary>Add a listing to this draft</summary>
-              <ListingEntry />
-            </details>
-          </> : <ListingEntry />}
-          <div className="cw-hero-links">
-            {draft ? <Link href="/my-comparisons">My comparisons</Link> : <Link href="/create">Enter manually</Link>}
-            {feed.mode === "published" && catalog.length > 0
-              ? <Link href="/houses">Browse {catalog.length} {catalog.length === 1 ? "house" : "houses"} →</Link>
-              : <Link href="/examples">Try an example →</Link>}
-          </div>
-          {!signedIn && <small>Compare free as a guest. Sign in to save or export.</small>}
-        </div>
-        <div className="cw-photo">
-          <Image src="/landing/housemates.png" width={874} height={653} alt="Four housemates comparing listings over pizza" sizes="(max-width: 850px) 92vw, 40vw" preload />
+    <section className="rental-hero" aria-labelledby="hero-heading">
+      <Image className="rental-scene" src="/landing/housemates.png" alt="" fill sizes="(max-width: 640px) 640px, 100vw" preload />
+      <SiteHeader />
+      <div className="rental-content">
+        <h1 id="hero-heading">Find your next home.<br />Compare the full cost.</h1>
+        <ListingEntry search />
+        <div className="rental-links">
+          <Link href="/create">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M17 4l3 3M9 15l1-4 9-9 3 3-9 9z" /></svg>
+            {draft ? `Resume · Step ${draft.step + 1} of 4` : "Enter manually"}
+          </Link>
+          <Link href={feed.mode === "published" && catalog.length ? "/houses" : "/examples"}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v11h-7v-7h-4v7H3z" /></svg>
+            {feed.mode === "published" && catalog.length ? "Browse homes" : "Try an example"}
+          </Link>
+          <Link href={draft ? "/my-comparisons" : "#how"}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-9v.5" /></svg>
+            {draft ? "My comparisons" : "How it works"}
+          </Link>
         </div>
       </div>
     </section>
+    {!signedIn && <p className="rental-note">Compare free as a guest. <Link href="/login">Sign in</Link> to save or export.</p>}
     <RecentComparison />
     <nav className="cw-wrap cw-journey" aria-label="Homepage sections">
       <a href="#find">Find a home</a>
