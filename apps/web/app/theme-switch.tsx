@@ -63,12 +63,6 @@ export function ThemeSwitch() {
     close();
     if (next === "system") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", next);
-    try {
-      if (next === "system") localStorage.removeItem("evolvaer-theme");
-      else localStorage.setItem("evolvaer-theme", next);
-    } catch {
-      // The selected theme still works for this visit.
-    }
   }
 
   return (

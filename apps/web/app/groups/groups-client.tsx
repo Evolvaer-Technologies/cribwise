@@ -1,10 +1,12 @@
 "use client";
 
+import { useLibrary } from "../library";
+
 import { AccountPage } from "../account/account-page";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase-browser";
-import { readLocalComparisons, type LocalComparison, type LocalOption } from "../../lib/local-comparisons";
+import { type LocalOption } from "../../lib/local-comparisons";
 import { PhotoGallery } from "../c/[publicId]/photo-gallery";
 
 type Group = { id: string; name: string; owner_id: string };
@@ -149,16 +151,14 @@ export function GroupsClient({ invite }: { invite?: string }) {
   const [inviteLink, setInviteLink] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [localDrafts, setLocalDrafts] = useState<LocalComparison[]>([]);
+  const { comparisons: localDrafts } = useLibrary();
   const [draftToShare, setDraftToShare] = useState("");
   const draft = localDrafts.find(item => item.id === draftToShare);
   const [pair, setPair] = useState([0, 1]);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const acceptedInvite = useRef<string | null>(null);
 
-  useEffect(() => {
-    setLocalDrafts(readLocalComparisons());
-  }, []);
+
 
   useEffect(() => {
     if (!supabase) return;
@@ -301,7 +301,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
     const added = groupComparison(data);
     if (added) setComparisons((current) => [added, ...current]);
     setDraftToShare("");
-    setMessage("Browser comparison shared with this group. Your saved decision was not shared.");
+    setMessage("Comparison shared with this group. Your saved decision was not shared.");
   }
 
   async function removeComparison(comparison: GroupComparison) {
@@ -376,7 +376,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
                   </ul>
                 </section>
                 {localDrafts.length > 0 && <div className="group-form">
-                  <h3>Share a browser comparison</h3>
+                  <h3>Share an account comparison</h3>
                   <p>Group members will see its place details, photos and notes. Your saved decision stays private.</p>
                   <label>Choose a comparison
                     <select value={draftToShare} onChange={event => { setDraftToShare(event.target.value); setPair([0, 1]); }}>

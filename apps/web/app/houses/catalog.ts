@@ -34,16 +34,3 @@ export const catalog: Listing[] = [
   { id:"park", name:"Park View", area:"Withington", beds:4, garden:true, rent:130, bills:14, commute:"22 min bus", weeks:44, deposit:200, source:"StuRents", image:5, move:"Sep 2027" },
   { id:"canal", name:"Canal Court", area:"Salford Quays", beds:2, garden:false, rent:154, bills:0, commute:"21 min bus", weeks:51, deposit:400, source:"Unite Students", image:3, move:"Aug 2027" },
 ];
-
-export const savedKey = "cribwise-saved-houses";
-export const trayKey = "cribwise-compare-houses";
-
-export function readHouseIds(key: string, listings: Listing[]): string[] {
-  try {
-    const ids = JSON.parse(localStorage.getItem(key) ?? "[]");
-    if (Array.isArray(ids)) return listings.filter(item => ids.includes(item.id)).map(item => item.id);
-  } catch {
-    // The feed also works without browser storage.
-  }
-  return [];
-}

@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLibrary } from "./library";
+
+
 import Link from "next/link";
-import { optionSide, readLocalComparisons, type LocalComparison } from "../lib/local-comparisons";
+import { optionSide } from "../lib/local-comparisons";
 
 export function HomeLocalComparisons() {
-  const [comparisons, setComparisons] = useState<LocalComparison[]>([]);
-  useEffect(() => { setComparisons(readLocalComparisons().slice(0, 8)); }, []);
+  const { comparisons: all, signedIn } = useLibrary();
+  const comparisons = all.slice(0, 8);
   if (!comparisons.length) return null;
 
   return (
     <section className="cw-wrap example-drafts" aria-labelledby="drafts-title">
       <div className="examples-heading">
         <div>
-          <p className="cw-kicker">Saved in this browser</p>
+          <p className="cw-kicker">{signedIn ? "Saved to your account" : "This visit only"}</p>
           <h2 id="drafts-title">Your comparisons</h2>
         </div>
         <Link className="cw-pill dark" href="/my-comparisons">See all comparisons</Link>

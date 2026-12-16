@@ -90,7 +90,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
               {years.map(year => <option key={year}>{year}</option>)}
             </select>
           </label>
-          <p>{saved.userId ? "Preferences will be saved to your account." : "Guest preferences stay in this browser."}</p>
+          <p>{saved.userId ? "Preferences will be saved to your account." : "Guest preferences clear when you close or refresh this tab."}</p>
         </>}
         {step === 2 && <div className="setup-limit">
           <h2>Your weekly budget</h2>

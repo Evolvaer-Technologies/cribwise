@@ -1,34 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { readSavedComparisons, savedComparisonsKey } from "../../../lib/saved-comparisons";
+import { useLibrary } from "../../library";
+
+import { useState } from "react";
+
 
 export function SaveComparison({ publicId }: { publicId: string }) {
-  const [saved, setSaved] = useState(false);
-  const [ready, setReady] = useState(false);
+  const library = useLibrary();
+  const saved = library.example.includes(publicId);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    setSaved(readSavedComparisons().includes(publicId));
-    setReady(true);
-  }, [publicId]);
-
-  function toggle() {
-    const current = readSavedComparisons();
-    const next = saved ? current.filter((id) => id !== publicId) : [...new Set([...current, publicId])];
+  async function toggle() {
     try {
-      localStorage.setItem(savedComparisonsKey, JSON.stringify(next));
-      setSaved(!saved);
+      await library.toggle("example", publicId);
       setError("");
     } catch {
-      setError("Saving is unavailable in this browser.");
+      setError("Couldn’t update your saved examples.");
     }
   }
 
   return (
     <>
-      <button type="button" onClick={toggle} disabled={!ready} aria-pressed={saved}>
-        {saved ? "Saved ✓" : "Save comparison"}
+      <button type="button" onClick={toggle} disabled={!library.ready || library.busy} aria-pressed={saved}>
+        {saved ? library.signedIn ? "Saved ✓" : "Kept for this visit ✓" : "Save comparison"}
       </button>
       {error && <span role="alert">{error}</span>}
     </>

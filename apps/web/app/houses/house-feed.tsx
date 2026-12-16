@@ -1,5 +1,7 @@
 "use client";
 
+import { useLibrary } from "../library";
+
 import type { Feed } from "../../lib/server/listings";
 
 import Image from "next/image";
@@ -8,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { money, total, useFlatDemo } from "../flat-demo";
 import { ListingEntry } from "../listing-entry";
-import { catalog as samples, readHouseIds, savedKey, sources, trayKey, type Listing } from "./catalog";
+import { catalog as samples, sources, type Listing } from "./catalog";
 
 const filters = {
   "Bills included": (h: Listing) => !h.bills,
@@ -29,37 +31,32 @@ export function HouseFeed({ feed }: { feed: Feed }) {
   const [order, setOrder] = useState("Best match");
   const [limit, setLimit] = useState(6);
   const [preferred, setPreferred] = useState<string[]>([]);
-  const [saved, setSaved] = useState<string[]>([]);
-  const [tray, setTray] = useState<string[]>([]);
+  const library = useLibrary();
+  const saved = library.house.filter(id => catalog.some(home => home.id === id));
+  const tray = library.tray.filter(id => catalog.some(home => home.id === id));
   const [message, setMessage] = useState("");
   const [onlySaved, setOnlySaved] = useState(false);
-  const [ready, setReady] = useState(false);
+  const ready = library.ready && !library.busy;
   const results = useRef<HTMLElement>(null);
   const providers = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    setSaved(readHouseIds(savedKey, catalog));
-    setTray(readHouseIds(trayKey, catalog));
     const params = new URLSearchParams(location.search);
     setOnlySaved(params.has("saved"));
-    setReady(true);
+
   }, [catalog]);
 
   useEffect(() => {
     if (!new URLSearchParams(location.search).has("saved")) setPreferred(profile?.preferredAreas ?? []);
   }, [profile]);
 
-  function toggle(id: string, key: string) {
-    const comparing = key === trayKey;
-    const current = comparing ? tray : saved;
-    const next = current.includes(id) ? current.filter(item => item !== id) : [...current, id];
-    if (comparing) setTray(next);
-    else setSaved(next);
+  async function toggle(id: string, kind: "house" | "tray") {
     setMessage("");
     try {
-      localStorage.setItem(key, JSON.stringify(next));
+      await library.toggle(kind, id);
+      if (!library.signedIn) setMessage("Guest selections clear when you close or refresh this tab.");
     } catch {
-      setMessage("Browser storage is unavailable. Your selection lasts until you leave this page.");
+      setMessage("Couldn’t update your selection. Please try again.");
     }
   }
 
@@ -164,7 +161,7 @@ export function HouseFeed({ feed }: { feed: Feed }) {
               <div className="feed-photo">
                 <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={h.imageUrl ?? `/houses/${h.image}.png`} alt="" width={583} height={436} sizes="(max-width:600px) 91vw, (max-width:1000px) 44vw, 28vw" />
                 <span>via {h.source}</span>
-                <button disabled={!ready} aria-label={`Save ${h.name}`} aria-pressed={favourite} onClick={() => toggle(h.id,savedKey)}>
+                <button disabled={!ready} aria-label={`Save ${h.name}`} aria-pressed={favourite} onClick={() => toggle(h.id,"house")}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="2" fill={favourite ? "currentColor" : "none"}><path d="M12 21 3.5 12.3C-2 6.5 6.3-.5 12 6c5.7-6.5 14 .5 8.5 6.3Z" /></svg>
                 </button>
               </div>
@@ -174,7 +171,7 @@ export function HouseFeed({ feed }: { feed: Feed }) {
                 <div><strong className="display">{money(h.rent)}</strong> per person / wk</div>
                 <div className="feed-tags"><span data-extra={!!h.bills}>{h.bills ? `+ ${money(h.bills)} bills` : "Bills included"}</span><span>{h.commute}</span></div>
                 <p>{h.move} · {h.weeks} weeks{h.garden ? " · Garden" : ""}</p>
-                <button className={`cw-pill ${tones[h.image]}`} disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,trayKey)}>{added ? "✓ Added to compare" : "Add to compare"}</button>
+                <button className={`cw-pill ${tones[h.image]}`} disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,"tray")}>{added ? "✓ Added to compare" : "Add to compare"}</button>
                 <a href={h.listingUrl ?? sources[h.source]} target="_blank" rel="noopener noreferrer">Visit {h.source} ↗</a>
               </div>
             </article>;
@@ -185,7 +182,7 @@ export function HouseFeed({ feed }: { feed: Feed }) {
         {selected.length > 0 && <div className="feed-selection">
           <span>{selected.length} selected</span>
           {selected.length > 1 ? <Link className="cw-pill yellow" href={compareHref}>Compare ({selected.length})</Link> : <span>Pick another house</span>}
-          <button onClick={() => {setTray([]); try {localStorage.removeItem(trayKey);} catch {setMessage("Couldn’t clear the saved selection.");}}}>Clear</button>
+          <button disabled={!ready} onClick={() => library.clearTray().catch(() => setMessage("Couldn’t clear the selection."))}>Clear</button>
         </div>}
       </div>
     </section>

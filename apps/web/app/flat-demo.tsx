@@ -1,5 +1,6 @@
 "use client";
 
+import { LibraryProvider } from "./library";
 import { useProfile } from "./onboarding/profile";
 import { useEffect, useRef, createContext, useContext, useState, type ReactNode } from "react";
 
@@ -54,7 +55,9 @@ const Demo = createContext<ReturnType<typeof useDemoState> | null>(null);
 
 export function FlatDemoProvider({ children }: { children: ReactNode }) {
   const value = useDemoState();
-  return <Demo.Provider value={value}>{children}</Demo.Provider>;
+  return <Demo.Provider value={value}>
+    <LibraryProvider key={value.profile?.userId ?? "guest"} owner={value.profile?.userId}>{children}</LibraryProvider>
+  </Demo.Provider>;
 }
 
 export function useFlatDemo() {

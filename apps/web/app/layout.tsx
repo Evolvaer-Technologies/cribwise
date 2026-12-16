@@ -21,14 +21,6 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en-GB" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: `
-          try {
-            const theme = localStorage.getItem("evolvaer-theme");
-            if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
-          } catch {}
-        ` }} />
-      </head>
       <body>
         <a className="skip" href="#main">Skip to content</a>
         <header className="shell masthead">
@@ -49,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <ThemeSwitch />
         </header>
         <main className="shell" id="main" tabIndex={-1}><FlatDemoProvider>{children}</FlatDemoProvider></main>
-        <footer className="shell footer">Kribwise by Evolvaer</footer>
+        <footer className="shell footer">Kribwise by Evolvaer · <Link href="/privacy">Privacy policy</Link> · <Link href="/terms">Terms of service</Link></footer>
       </body>
     </html>
   );

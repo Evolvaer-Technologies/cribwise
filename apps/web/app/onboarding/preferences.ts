@@ -1,4 +1,3 @@
-export const preferencesKey = "cribwise-onboarding-v1";
 export const years = ["First year", "Second year", "Final year", "Postgraduate", "Other"];
 export const defaults = { name: "", year: "", budget: 130, anonymous: true, shareBudget: false };
 

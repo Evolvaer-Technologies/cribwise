@@ -34,7 +34,7 @@ export type LocalComparison = {
   decision?: { side: string; note: string; savedAt: string };
 };
 
-const storageKey = "cribwise-local-comparisons";
+
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -90,32 +90,4 @@ export function normalizeLocalComparisons(stored: unknown): LocalComparison[] {
         : undefined;
       return [{ id: item.id, title: item.title.slice(0, 160), destination: typeof item.destination === "string" ? item.destination.slice(0, 100) : "", createdAt: item.createdAt, options, decision }];
     });
-}
-
-export function readLocalComparisons(): LocalComparison[] {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-    return normalizeLocalComparisons(stored);
-  } catch {
-    return [];
-  }
-}
-
-export function saveLocalComparison(comparison: LocalComparison): void {
-  const existing = readLocalComparisons().filter((item) => item.id !== comparison.id);
-  localStorage.setItem(storageKey, JSON.stringify([comparison, ...existing]));
-}
-
-export function deleteLocalComparison(id: string): void {
-  const remaining = readLocalComparisons().filter((item) => item.id !== id);
-  localStorage.setItem(storageKey, JSON.stringify(remaining));
-}
-
-export function restoreLocalComparisons(items: LocalComparison[]): void {
-  const copies = items.map((item) => ({
-    ...item,
-    id: crypto.randomUUID(),
-    createdAt: new Date().toISOString(),
-  }));
-  localStorage.setItem(storageKey, JSON.stringify([...copies, ...readLocalComparisons()]));
 }

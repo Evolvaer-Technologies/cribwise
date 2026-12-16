@@ -1,15 +1,17 @@
 "use client";
 
+import { useLibrary } from "./library";
+
 import type { Feed } from "../lib/server/listings";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { catalog as samples, sources, type Listing } from "./houses/catalog";
 import { ListingEntry } from "./listing-entry";
 import { money, people, total, useFlatDemo } from "./flat-demo";
 import { SiteHeader, SiteFooter } from "./site-frame";
 import Image from "next/image";
 import Link from "next/link";
-import { readLocalComparisons } from "../lib/local-comparisons";
+
 
 const listingSites = ["Rightmove", "SpareRoom", "Amber", "StuRents", "OpenRent"] as const;
 
@@ -106,24 +108,11 @@ function CostPreview({ catalog, sample }: { catalog: Listing[]; sample: boolean 
 }
 
 function RecentComparison() {
-  const [recent, setRecent] = useState<{ id: string; count: number } | null>(null);
-  useEffect(() => {
-    function refresh() {
-      const items = readLocalComparisons();
-      setRecent(items.length ? { id: items[0].id, count: items.length } : null);
-    }
-    refresh();
-    window.addEventListener("storage", refresh);
-    window.addEventListener("pageshow", refresh);
-    return () => {
-      window.removeEventListener("storage", refresh);
-      window.removeEventListener("pageshow", refresh);
-    };
-  }, []);
-
+  const { comparisons, signedIn } = useLibrary();
+  const recent = comparisons.length ? { id: comparisons[0].id, count: comparisons.length } : null;
   if (!recent) return null;
   return <div className="cw-wrap cw-resume">
-    <span>{recent.count} {recent.count === 1 ? "comparison" : "comparisons"} saved in this browser</span>
+    <span>{recent.count} {recent.count === 1 ? "comparison" : "comparisons"} {signedIn ? "in your account" : "in this tab"}</span>
     <Link href={`/my-comparisons/${encodeURIComponent(recent.id)}`}>Open latest →</Link>
     <Link href="/my-comparisons">My comparisons</Link>
   </div>;
@@ -153,7 +142,7 @@ export function Homepage({ feed }: { feed: Feed }) {
               ? <Link href="/houses">Browse {catalog.length} {catalog.length === 1 ? "house" : "houses"} →</Link>
               : <Link href="/examples">Try an example →</Link>}
           </div>
-          <small>Free to compare. No account needed.</small>
+          <small>Compare free as a guest. Sign in to save or export.</small>
         </div>
         <div className="cw-photo">
           <Image src="/landing/housemates.png" width={874} height={653} alt="Four housemates comparing listings over pizza" sizes="(max-width: 850px) 80vw, 40vw" preload />
@@ -204,7 +193,7 @@ export function Homepage({ feed }: { feed: Feed }) {
           <h3 className="sr-only">3. Choose how to decide</h3>
           <Link className="cream" href="/my-comparisons">
             <h4>Choosing solo?</h4>
-            <p>Pick a favourite and save your reasons in this browser.</p>
+            <p>Pick a favourite. Sign in to keep your decision and notes.</p>
             <b>My comparisons →</b>
           </Link>
           <span className="cw-or">or</span>
@@ -267,7 +256,7 @@ export function Homepage({ feed }: { feed: Feed }) {
         </details>
         <details>
           <summary>Where are my comparisons saved?</summary>
-          <p>They stay in this browser. Download a backup from <Link href="/my-comparisons">My comparisons</Link> before switching devices or clearing browser data. Your saved choice stays private when you share a copy with a group.</p>
+          <p>Guest comparisons disappear when you close or refresh the tab. Sign in before starting to save comparisons to your account and export them from <Link href="/my-comparisons">My comparisons</Link>.</p>
         </details>
       </div>
     </section>

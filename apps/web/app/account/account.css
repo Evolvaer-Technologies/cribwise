@@ -153,3 +153,5 @@ main.shell:has(.signup) { width:100% }
   .signup-new .signup-intro>span { padding:.4rem .55rem }
   .signup-panel .provider-buttons button { padding-inline:.4rem; font-size:.875rem }
 }
+.signup-panel .signup-policies { font-size:.875rem; color:var(--secondary); line-height:1.5; margin:0 0 1.15rem }
+.signup-policies a { color:var(--brand); text-decoration:underline }

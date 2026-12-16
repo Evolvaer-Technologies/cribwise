@@ -1,5 +1,7 @@
 "use client";
 
+import { useLibrary } from "../library";
+
 import { SiteHeader, SiteFooter } from "../site-frame";
 import "../landing.css";
 import "./create.css";
@@ -8,7 +10,7 @@ import { usableListingUrl } from "../../lib/listing-url";
 import { ComparisonTable } from "../my-comparisons/comparison-table";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { optionSide, saveLocalComparison, type LocalComparison, type LocalOption } from "../../lib/local-comparisons";
+import { optionSide, type LocalComparison, type LocalOption } from "../../lib/local-comparisons";
 
 type OptionInput = {
   originalSide?: string;
@@ -121,7 +123,8 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
   const [step, setStep] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const [extracting, setExtracting] = useState(() => options.map(() => false));
-  const busy = extracting.some(Boolean);
+  const library = useLibrary();
+  const busy = extracting.some(Boolean) || library.busy || !library.ready;
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -298,7 +301,7 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
     void extractFromLink(0, url);
   }, [initial, pendingListing]);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     if (step === 0 && options.some(option => !option.name.trim())) {
@@ -324,10 +327,10 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
       decision: initial?.decision && chosenIndex >= 0 ? { ...initial.decision, side: optionSide(chosenIndex) } : undefined,
     };
     try {
-      saveLocalComparison(comparison);
+      await library.save(comparison);
       router.push(`/my-comparisons/${comparison.id}`);
     } catch {
-      setError("This browser could not save your comparison. Check that site storage is available.");
+      setError("Couldn’t save this comparison. Check your connection and try again.");
     }
   }
 
@@ -354,9 +357,9 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
       <section className="cw-wrap build-body">
       <div className="build-meta">
         <h2 aria-live="polite">{options.length} houses</h2>
-        <span>Saved in this browser only</span>
+        <span>{library.signedIn ? "Saved to your account when you finish" : "Guest comparisons disappear when you close or refresh this tab. Sign in before starting to save or export."}</span>
       </div>
-      <form className="create-form" onSubmit={submit}>
+      <form autoComplete="off" className="create-form" onSubmit={submit}>
         {step === 2 && <label className="create-title">Journey destination (optional)
           <input value={destination} onChange={(event) => {
             setDestination(event.target.value);
@@ -487,7 +490,7 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
         <div className="step-actions">
           {step > 0 && <button type="button" onClick={() => goTo(step - 1)}>← Back</button>}
           <button className="cw-pill blue" type="submit" disabled={busy}>
-            {busy ? "Reading listings…" : step < steps.length - 1 ? `Continue to ${steps[step + 1][0].toLowerCase()} →` : initial ? "Save changes" : "Create comparison"}
+            {busy ? library.busy ? "Saving…" : !library.ready ? "Waiting for library…" : "Reading listings…" : step < steps.length - 1 ? `Continue to ${steps[step + 1][0].toLowerCase()} →` : initial ? "Save changes" : "Create comparison"}
           </button>
         </div>
       </form>

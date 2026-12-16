@@ -3,10 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { useLibrary } from "../library";
 import { supabase } from "../../lib/supabase-browser";
 
 const providers = { google: "Google", facebook: "Facebook", apple: "Apple" };
 type Provider = keyof typeof providers;
+
+export function GuestWarning() {
+  const { signedIn, comparisons, house, example, tray } = useLibrary();
+  if (signedIn || !(comparisons.length || house.length || example.length || tray.length)) return null;
+  return <p role="status">Signing in ends your guest session. Your current comparisons and selections won’t transfer. <Link href="/my-comparisons">Return to comparisons</Link></p>;
+}
 
 export function AccountForm({ login, destination }: { login: boolean; destination: string }) {
   const router = useRouter();

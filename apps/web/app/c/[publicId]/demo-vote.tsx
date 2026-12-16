@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { illustrativeCounts } from "../../../lib/sample-poll";
 
@@ -18,35 +18,18 @@ const reasons = [
 type Vote = { side: "A" | "B"; reason: string; comment?: string };
 
 export function DemoVote({ publicId }: { publicId: string }) {
-  const storageKey = `cribwise-demo-vote-${publicId}`;
+
   const [side, setSide] = useState<"A" | "B" | "">("");
   const [reason, setReason] = useState("");
   const [comment, setComment] = useState("");
   const [vote, setVote] = useState<Vote | null>(null);
   const [editing, setEditing] = useState(false);
-  const [ready, setReady] = useState(false);
+
   const [sampleA, sampleB] = illustrativeCounts(publicId);
   const countA = sampleA + (vote?.side === "A" ? 1 : 0);
   const countB = sampleB + (vote?.side === "B" ? 1 : 0);
   const total = countA + countB;
   const percentA = Math.round((countA / total) * 100);
-
-  useEffect(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-      if (saved && typeof saved === "object" && "side" in saved && "reason" in saved &&
-        (saved.side === "A" || saved.side === "B") && typeof saved.reason === "string") {
-        setVote({
-          side: saved.side,
-          reason: saved.reason,
-          comment: "comment" in saved && typeof saved.comment === "string" ? saved.comment : undefined,
-        });
-      }
-    } catch {
-      // An unavailable browser store leaves the form usable for this visit.
-    }
-    setReady(true);
-  }, [storageKey]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -54,24 +37,19 @@ export function DemoVote({ publicId }: { publicId: string }) {
     const choice = { side, reason, comment: comment.trim().slice(0, 500) };
     setVote(choice);
     setEditing(false);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(choice));
-    } catch {
-      // Keep the choice visible for this visit.
-    }
   }
 
   return (
     <section className="vote-panel" aria-labelledby="vote-title">
       <p className="eyebrow">Your perspective</p>
       <h2 id="vote-title">Which place would you choose?</h2>
-      {ready && vote && !editing ? (
+      {vote && !editing ? (
         <>
           <div className="vote-confirmation" role="status">
             <strong>You chose Option {vote.side}</strong>
             <p>Reason: {reasons.find(([value]) => value === vote.reason)?.[1] ?? "Other"}</p>
             {vote.comment && <blockquote className="vote-comment">{vote.comment}</blockquote>}
-            <small>Saved on this device for this sample comparison.</small>
+            <small>This sample vote is temporary.</small>
           </div>
           <button className="vote-edit" type="button" onClick={() => {
             setSide(vote.side);
@@ -101,15 +79,15 @@ export function DemoVote({ publicId }: { publicId: string }) {
             <span className="character-count">{comment.length}/500 characters</span>
           </label>
           <div className="vote-form-actions">
-            <button className="button" type="submit" disabled={!ready}>{editing ? "Update my choice" : "Record my choice"}</button>
+            <button className="button" type="submit">{editing ? "Update my choice" : "Record my choice"}</button>
             {editing && <button type="button" onClick={() => setEditing(false)}>Cancel</button>}
           </div>
-          <p className="vote-note">Sample interaction. Choices are stored in this browser.</p>
+          <p className="vote-note">Sample interaction. Your vote lasts only on this page.</p>
         </form>
       )}
-      {ready && <div className="poll-results" aria-label="Illustrative poll results">
+      {<div className="poll-results" aria-label="Illustrative poll results">
         <h3>Illustrative poll results</h3>
-        <p>{sampleA + sampleB} fictional sample votes{vote ? " plus your choice saved in this browser" : ""}. These are demonstration figures, not community results.</p>
+        <p>{sampleA + sampleB} fictional sample votes{vote ? " plus your choice" : ""}. These are demonstration figures, not community results.</p>
         {(["A", "B"] as const).map((option) => {
           const percentage = option === "A" ? percentA : 100 - percentA;
           const count = option === "A" ? countA : countB;

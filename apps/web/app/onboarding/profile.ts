@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { areaStorageKey, normalizeAreas, type Area } from "../../lib/areas";
+import { normalizeAreas, type Area } from "../../lib/areas";
 import { supabase } from "../../lib/supabase-browser";
-import { defaults, normalizePreferences, preferencesKey } from "./preferences";
+import { defaults, normalizePreferences } from "./preferences";
 
 type Preferences = typeof defaults;
 export type Profile = {
@@ -12,14 +12,7 @@ export type Profile = {
 };
 
 function guestProfile(): Profile {
-  const guest: Profile = { userId: null, preferences: null, preferredAreas: [] };
-  try {
-    guest.preferences = normalizePreferences(JSON.parse(localStorage.getItem(preferencesKey) ?? "null"));
-    guest.preferredAreas = normalizeAreas(JSON.parse(localStorage.getItem(areaStorageKey) ?? "[]"));
-  } catch {
-    // Browsing works even if the browser blocks storage.
-  }
-  return guest;
+  return { userId: null, preferences: null, preferredAreas: [] };
 }
 
 function accountProfile(user: User): Profile {
@@ -80,8 +73,6 @@ export function useProfile() {
       setProfile(accountProfile(data.user));
     } else {
       if (owner.current) throw new Error("Session changed");
-      localStorage.setItem(preferencesKey, JSON.stringify(preferences));
-      localStorage.setItem(areaStorageKey, JSON.stringify(areas));
       setProfile(next);
     }
   }

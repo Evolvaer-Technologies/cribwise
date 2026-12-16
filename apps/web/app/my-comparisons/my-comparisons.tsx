@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useLibrary } from "../library";
+
+import { useRef, useState, type ChangeEvent } from "react";
 import { ComparisonTable } from "./comparison-table";
 import Link from "next/link";
-import { deleteLocalComparison, normalizeLocalComparisons, readLocalComparisons, restoreLocalComparisons, saveLocalComparison, optionSide, type LocalComparison } from "../../lib/local-comparisons";
+import { normalizeLocalComparisons, optionSide, type LocalComparison } from "../../lib/local-comparisons";
 
 export function MyComparisons() {
-  const [comparisons, setComparisons] = useState<LocalComparison[]>([]);
-  const [ready, setReady] = useState(false);
+  const library = useLibrary();
+  const { comparisons, ready, signedIn } = library;
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
@@ -15,12 +17,7 @@ export function MyComparisons() {
   const [reviewFilter, setReviewFilter] = useState<"all" | "needs-review" | "reviewed">("all");
   const importInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    setComparisons(readLocalComparisons());
-    setReady(true);
-  }, []);
-
-  function duplicate(comparison: LocalComparison) {
+  async function duplicate(comparison: LocalComparison) {
     try {
       const copy: LocalComparison = {
         ...comparison,
@@ -29,27 +26,28 @@ export function MyComparisons() {
         createdAt: new Date().toISOString(),
         decision: undefined,
       };
-      saveLocalComparison(copy);
-      setComparisons(readLocalComparisons());
+      await library.save(copy);
       setMessage("Comparison copied. The new copy has no saved decision.");
     } catch {
-      setMessage("This browser could not copy the comparison.");
+      setMessage("Could not copy the comparison.");
     }
   }
 
-  function remove(id: string) {
+  async function remove(id: string) {
     try {
-      deleteLocalComparison(id);
-      setComparisons(readLocalComparisons());
+      await library.remove(id);
       setConfirmDelete(null);
-      setMessage("Comparison removed from this browser.");
+      setMessage("Comparison removed.");
     } catch {
-      setMessage("This browser could not remove the comparison.");
+      setMessage("Could not remove the comparison.");
     }
   }
 
-  function downloadBackup() {
-    const data = JSON.stringify({ format: "cribwise-comparisons-v1", comparisons: readLocalComparisons() }, null, 2);
+  async function downloadBackup() {
+    if (!signedIn) return;
+    const records = await library.forExport().catch(() => null);
+    if (!records) return setMessage("Sign in again to export your comparisons.");
+    const data = JSON.stringify({ format: "cribwise-comparisons-v1", comparisons: records }, null, 2);
     const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
@@ -62,7 +60,7 @@ export function MyComparisons() {
   async function importBackup(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
+    if (!file || !signedIn) return;
     if (file.size > 1_000_000) {
       setMessage("This backup is too large. Choose a file under 1 MB.");
       return;
@@ -77,8 +75,7 @@ export function MyComparisons() {
       if (restored.length !== raw.comparisons.length || !restored.length) {
         throw new Error("The backup contains incomplete comparisons.");
       }
-      restoreLocalComparisons(restored);
-      setComparisons(readLocalComparisons());
+      await library.restore(restored);
       setMessage(`${restored.length} comparison${restored.length === 1 ? "" : "s"} restored as new copies.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "This backup could not be restored.");
@@ -109,15 +106,16 @@ export function MyComparisons() {
     <section className="content dashboard">
       <header className="dashboard-heading">
         <div>
-          <p className="eyebrow">Private to this browser</p>
+          <p className="eyebrow">{signedIn ? "Private to your account" : "Guest session"}</p>
           <h1>My comparisons</h1>
         </div>
         <Link className="button" href="/create">+ New comparison</Link>
       </header>
-      {!ready && <p role="status">Loading comparisons…</p>}
+      {ready && !signedIn && <p>Closing or refreshing this tab clears all guest comparisons. Only signed-in users can save or export comparisons. <Link href="/login">Log in</Link> or <Link href="/signup">create an account</Link> before starting.</p>}
+      {!ready && !library.failed && <p role="status">Loading comparisons…</p>}
       {ready && comparisons.length === 0 && <div className="welcome">
         <h2>Start with two or more places</h2>
-        <p>Paste the listing links or type in the names. You can save your shortlist now and fill in the rent, bills and journey times later.</p>
+        <p>Paste the listing links or type in the names. Add rent, bills and journey times to compare the homes.</p>
         <Link href="/c/demo">See a worked example →</Link>
       </div>}
       {comparisons.length > 0 && <div className="dashboard-counts" aria-label="Quick filters">
@@ -134,15 +132,15 @@ export function MyComparisons() {
           </button>
         ))}
       </div>}
-      <details className="backup-tools">
+      {signedIn && ready && <details className="backup-tools">
         <summary>Back up or restore comparisons</summary>
-        <p>Download a copy before clearing your browser data or switching devices. Restoring adds copies and keeps existing comparisons.</p>
+        <p>Download a private copy of your account comparisons. Restoring adds copies and keeps existing comparisons.</p>
       <div className="backup-actions">
         <button type="button" onClick={downloadBackup} disabled={!comparisons.length}>Download backup</button>
         <button type="button" onClick={() => importInput.current?.click()}>Restore backup</button>
         <input ref={importInput} type="file" accept=".json,application/json" onChange={importBackup} aria-label="Choose a Kribwise comparisons backup" />
       </div>
-      </details>
+      </details>}
       {message && <p role="status">{message}</p>}
       {comparisons.length > 0 && <div className="library-controls">
         <label>Search your comparisons
@@ -182,7 +180,7 @@ export function MyComparisons() {
               <Link href={`/my-comparisons/${comparison.id}/edit`}>Edit</Link>
               <button type="button" onClick={() => duplicate(comparison)}>Make a copy</button>
               {confirmDelete === comparison.id ? <>
-                <span>Remove this comparison from this browser?</span>
+                <span>Remove this comparison?</span>
                 <button type="button" onClick={() => remove(comparison.id)}>Yes, remove</button>
                 <button type="button" onClick={() => setConfirmDelete(null)}>Cancel</button>
               </> : <button type="button" onClick={() => setConfirmDelete(comparison.id)}>Remove</button>}

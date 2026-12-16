@@ -64,6 +64,8 @@ export function SiteFooter() {
   return (
     <footer><div className="cw-wrap"><div><Brand /><p>Home, figured out.</p></div>
       <Link href="/onboarding">Preferences</Link><Link href="/how-it-works">How it works</Link><Link href="/my-comparisons">My comparisons</Link><Link href="/saved">Saved</Link>
+      <Link href="/privacy">Privacy policy</Link>
+      <Link href="/terms">Terms of service</Link>
     </div></footer>
   );
 }

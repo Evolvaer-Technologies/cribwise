@@ -41,7 +41,7 @@ export function AreaPreferences() {
       <p className="eyebrow">Personalise Kribwise</p>
       <h1>Which areas do you know?</h1>
       <p>Choose up to five places. Houses and Examples will use your selected areas. Clear your choices to browse every sample area.</p>
-      <p className="preference-note">{profile?.userId ? "These choices are saved to your account." : "These choices are saved in this browser."}</p>
+      <p className="preference-note">{profile?.userId ? "These choices are saved to your account." : "Guest choices clear when you close or refresh this tab."}</p>
       <fieldset disabled={!profile || busy}>
         <legend>Choose areas <span>{selected.length} of 5 selected</span></legend>
         <div className="area-choices">

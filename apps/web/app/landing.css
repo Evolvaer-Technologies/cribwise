@@ -137,7 +137,7 @@ main.shell:has(.landing) { width:100% }
 .cw-end>.blue { display:grid; place-items:center; width:26%; aspect-ratio:1.3; transform:rotate(5deg); border-radius:2em }
 .cw-end strong { display:grid; place-items:center; width:74%; aspect-ratio:1; font-size:min(3vw,2.7rem); transform:translateY(20%) rotate(-11deg); border-radius:1em }
 .landing footer { background:#0c0c12; color:white; border-top:1px solid #999 }
-.landing footer .cw-wrap { padding-block:2.4em; align-items:start; gap:3em; font-size:1rem }
+.landing footer .cw-wrap { padding-block:2.4em; align-items:start; flex-wrap:wrap; gap:1.3em 2em; font-size:1rem }
 .landing footer .cw-wrap>div { margin-right:auto }
 .landing footer p { font-size:var(--caption-size); color:#b6bdd1 }
 @media(max-width:1100px) {

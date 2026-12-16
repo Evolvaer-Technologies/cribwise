@@ -1,6 +1,6 @@
 # Kribwise web
 
-Kribwise is the student housing app by Evolvaer. It includes fictional sample comparisons and a browser-local flow for creating your own.
+Kribwise is the student housing app by Evolvaer. It includes fictional sample comparisons and a guest and account flow for creating your own.
 
 Run with Node.js 22 or newer.
 
@@ -11,7 +11,7 @@ npm run dev
 
 Open [the local sample comparison](http://localhost:3000/c/demo). The home page and walkthrough are at `/` and `/how-it-works`. The appearance control offers System, Light and Dark.
 
-Use `/create` to enter two places and `/my-comparisons` to reopen drafts. On the creation form, paste a public listing URL and choose **Extract details** to fill details that the page exposes, such as its name, area, weekly rent, bills, room type, and contract length. Check and edit the extracted facts before saving. Starting prices and ambiguous rent figures remain blank. Drafts stay in the current browser and are not published through the public comparison route or API.
+Use `/create` to enter two or more places and `/my-comparisons` to reopen drafts. On the creation form, paste a public listing URL and choose **Extract details** to fill details that the page exposes, such as its name, area, weekly rent, bills, room type, and contract length. Check and edit the extracted facts before saving. Starting prices and ambiguous rent figures remain blank. Personal comparisons are never served by the public comparison route or API.
 
 Open a draft and choose **Edit comparison** to correct its details or retry extraction from a listing link. Saving updates that draft in place.
 
@@ -25,6 +25,12 @@ Each place has a user review checkbox. Changing its details, photos or shared jo
 
 `npm run typecheck` validates TypeScript and `npm run build` builds the production application. The workspace shares public comparison types and design tokens between packages.
 
+## Personal library
+
+Before deploying, run [003_account_library.sql](infra/migrations/003_account_library.sql) in the Supabase SQL editor. The migration enables row-level security and grants access only to authenticated owners. Each personal comparison holds its options, review flags, private decision and notes together. Houses, comparison tray entries and saved examples use separate rows. Account writes never fall back to local storage. Verify creation and export with a test account, then confirm a second account sees none of the first account’s records.
+
+Guest comparisons and preferences exist in memory only. Reloading, closing or changing identity clears them. Sign in before starting to save and export. Earlier browser records are neither deleted nor imported automatically. Before rollout, users of the previous version can export their existing comparisons and restore those files after signing in.
+
 ## Private groups
 
 The group UI lives at `/groups`. It requires a Supabase project before account creation, invitations, or shared group comparisons can operate.
@@ -36,7 +42,7 @@ The group UI lives at `/groups`. It requires a Supabase project before account c
 
 Group comparisons are stored in a separate table guarded by membership-based row-level security. They are not served by the public comparison route or public API. Group invitations are single use and expire after seven days. Owners can remove members, which revokes their database access to group comparisons.
 
-Once connected, a signed-in member can add a new comparison or choose a browser-saved draft to share with a group. Sharing copies the place facts, photos and notes into that group's private table. It does not share the user's saved decision. The creator can remove a shared comparison from the group. The browser draft remains separate.
+Once connected, a signed-in member can add a new comparison or choose a saved account comparison to share with a group. Sharing copies the place facts, photos and notes into that group's private table. It does not share the user's saved decision. The creator can remove a shared comparison from the group. The personal copy remains separate.
 
 ## Account pages
 
@@ -51,11 +57,11 @@ Visit `/login` or `/signup`. Both use the same Supabase project as private group
 
 ## Onboarding
 
-New signups without an invitation return to `/onboarding`. Invitation links keep the existing group acceptance flow. The Preferences link reopens setup. Guest preferences stay in the browser. Signed-in users save area choices, the weekly limit, display name, year and visibility defaults in Supabase Auth user metadata under `cribwise`. These editable fields are for personalisation only. A reload fetches the latest account preferences. Guest preferences are separate and are never copied automatically. The demo group and community use those settings without publishing them. Creating and joining real groups requires a signed-in Supabase session.
+New signups without an invitation return to `/onboarding`. Invitation links keep the existing group acceptance flow. The Preferences link reopens setup. Guest preferences last for the current visit only. Signed-in users save area choices, the weekly limit, display name, year and visibility defaults in Supabase Auth user metadata under `cribwise`. These editable fields are for personalisation only. A reload fetches the latest account preferences. Guest preferences are separate and are never copied automatically. The demo group and community use those settings without publishing them. Creating and joining real groups requires a signed-in Supabase session.
 
 ## Published homes on the homepage
 
-The homepage, Houses, Saved house count and selected-house comparisons read the same public Supabase catalogue. Saved IDs and personal comparisons still live in the visitor’s browser. The voting example is a demo.
+The homepage, Houses, Saved house count and selected-house comparisons read the same public Supabase catalogue. The voting example is a demo.
 
 1. Apply [002_published_listings.sql](infra/migrations/002_published_listings.sql) once in the Supabase SQL editor. It can run independently of the private groups migration.
 2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `apps/web/.env.local` and in the hosting project's environment. Use the project URL without a REST path and the publishable key. Restart development or rebuild for production. Keep privileged keys out of the app.

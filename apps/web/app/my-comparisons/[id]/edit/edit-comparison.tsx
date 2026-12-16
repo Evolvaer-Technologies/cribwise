@@ -1,24 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLibrary } from "../../../library";
+
+
 import Link from "next/link";
 import { CreateComparison } from "../../../create/create-comparison";
-import { readLocalComparisons, type LocalComparison } from "../../../../lib/local-comparisons";
+
 
 export function EditComparison({ id }: { id: string }) {
-  const [comparison, setComparison] = useState<LocalComparison | null>(null);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    setComparison(readLocalComparisons().find((item) => item.id === id) ?? null);
-    setReady(true);
-  }, [id]);
-
+  const { comparisons, ready } = useLibrary();
+  const comparison = comparisons.find(item => item.id === id);
   if (!ready) return <section className="content"><p>Loading comparison…</p></section>;
   if (!comparison) return (
     <section className="content">
       <h1>Comparison unavailable</h1>
-      <p>This comparison is not saved in this browser.</p>
+      <p>Check that you’re signed in to the right account. Guest comparisons expire when you close or reload the tab.</p>
       <Link href="/my-comparisons">My comparisons</Link>
     </section>
   );

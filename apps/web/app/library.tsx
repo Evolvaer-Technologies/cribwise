@@ -1,0 +1,124 @@
+"use client";
+
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { supabase } from "../lib/supabase-browser";
+import { normalizeLocalComparisons, type LocalComparison } from "../lib/local-comparisons";
+
+type Mark = "house" | "example" | "tray";
+type Row = { kind: Mark | "comparison"; item_id: string; payload: unknown };
+type Library = { comparisons: LocalComparison[]; house: string[]; example: string[]; tray: string[] };
+const empty: Library = { comparisons: [], house: [], example: [], tray: [] };
+
+async function load(owner: string): Promise<Library> {
+  if (!supabase) throw new Error("Sign in required");
+  const records: Row[] = [];
+  for (;;) {
+    const { data, error } = await supabase.from("cribwise_library")
+      .select("kind,item_id,payload").eq("user_id", owner)
+      .order("updated_at", { ascending: false }).order("kind").order("item_id")
+      .range(records.length, records.length + 499);
+    if (error) throw error;
+    records.push(...data);
+    if (data.length < 500) break;
+  }
+  const keys = (kind: Mark) => records.filter(r => r.kind === kind).map(r => r.item_id);
+  const drafts = records.filter(r => r.kind === "comparison");
+  const comparisons = normalizeLocalComparisons(drafts.map(r => r.payload));
+  if (comparisons.length !== drafts.length) throw new Error("Some comparisons could not be read");
+  return { comparisons, house: keys("house"), example: keys("example"), tray: keys("tray") };
+}
+
+function useLibraryState(owner: string | null | undefined) {
+  const [items, setItems] = useState(empty);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const writing = useRef(false);
+
+  useEffect(() => {
+    if (owner === undefined) return;
+    let active = true;
+    setFailed(false);
+    if (owner === null) setReady(true);
+    else load(owner).then(result => {
+      if (active) { setItems(result); setReady(true); }
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [owner, attempt]);
+
+  useEffect(() => {
+    // A page restored from the back-forward cache may contain a previous session.
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) window.location.reload();
+    }
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
+
+  async function write(kind: Row["kind"], ids: string[], remove: boolean, payloads: LocalComparison[] = []) {
+    if (!ready || writing.current) throw new Error("Please wait and try again.");
+    writing.current = true;
+    setBusy(true);
+    try {
+      if (owner) {
+        if (!supabase) throw new Error("Sign in required");
+        const table = supabase.from("cribwise_library");
+        const result = remove
+          ? await table.delete().eq("user_id", owner).eq("kind", kind).in("item_id", ids)
+          : await table.upsert(ids.map((item_id, index) => ({
+            user_id: owner, kind, item_id, payload: payloads[index] ?? {}, updated_at: new Date().toISOString(),
+          })));
+        if (result.error) throw new Error("Couldn’t update your account. Please try again.");
+      }
+      setItems(current => {
+        if (kind === "comparison") return {
+          ...current, comparisons: [...payloads, ...current.comparisons.filter(c => !ids.includes(c.id))],
+        };
+        const rest = current[kind].filter(id => !ids.includes(id));
+        return { ...current, [kind]: remove ? rest : [...rest, ...ids] };
+      });
+    } finally {
+      writing.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function forExport() {
+    if (!owner || !ready || !supabase) throw new Error("Sign in to export.");
+    const { data, error } = await supabase.auth.getUser();
+    if (error || data.user?.id !== owner) throw new Error("Sign in again to export.");
+    return (await load(owner)).comparisons;
+  }
+
+  return {
+    ...items, ready, busy, failed, signedIn: !!owner, forExport,
+    save: (item: LocalComparison) => write("comparison", [item.id], false, [item]),
+    remove: (id: string) => write("comparison", [id], true),
+    restore: (items: LocalComparison[]) => {
+      const copies = items.map(item => ({ ...item, id: crypto.randomUUID(), createdAt: new Date().toISOString() }));
+      return write("comparison", copies.map(item => item.id), false, copies);
+    },
+    toggle: (kind: Mark, id: string) => write(kind, [id], items[kind].includes(id)),
+    clearTray: () => write("tray", items.tray, true),
+    retry: () => retry(n => n + 1),
+  };
+}
+
+const Context = createContext<ReturnType<typeof useLibraryState> | null>(null);
+
+export function LibraryProvider({ owner, children }: { owner: string | null | undefined; children: ReactNode }) {
+  const library = useLibraryState(owner);
+  return <Context.Provider value={library}>
+    {library.failed && <div className="shell" role="alert">Couldn’t load your account library. Saving is paused.{" "}
+      <button type="button" onClick={library.retry}>Retry</button>
+    </div>}
+    {children}
+  </Context.Provider>;
+}
+
+export function useLibrary() {
+  const value = useContext(Context);
+  if (!value) throw new Error("Library unavailable");
+  return value;
+}

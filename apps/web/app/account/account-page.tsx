@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ThemeSwitch } from "../theme-switch";
-import { AccountForm } from "./account-form";
+import { AccountForm, GuestWarning } from "./account-form";
 import "./account.css";
 
 export type AccountProps = { searchParams: Promise<{ invite?: string }> };
@@ -36,6 +36,8 @@ export function AccountPage({ mode, invite }: { mode: "login" | "signup"; invite
         <h1 id="signup-title">{login ? "Welcome back" : "Create your account"}</h1>
         <p>{query ? `${action} to accept your group invitation.` :
           login ? "Log in to pick up where you left off." : "Free for students. No card needed."}</p>
+        {!login && <p className="signup-policies">By creating an account you agree to our <Link href="/terms">Terms of service</Link>. Read our <Link href="/privacy">Privacy policy</Link> to learn how we use your data.</p>}
+        <GuestWarning />
         <AccountForm login={login} destination={destination} />
       </section>
     </div>

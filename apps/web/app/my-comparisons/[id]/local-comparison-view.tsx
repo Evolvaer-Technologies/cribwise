@@ -1,9 +1,11 @@
 "use client";
 
+import { useLibrary } from "../../library";
+
 import { useEffect, useState } from "react";
 import { ComparisonTable, contractRent } from "../comparison-table";
 import Link from "next/link";
-import { optionSide, readLocalComparisons, saveLocalComparison, type LocalComparison, type LocalOption } from "../../../lib/local-comparisons";
+import { optionSide, type LocalComparison, type LocalOption } from "../../../lib/local-comparisons";
 import { PhotoGallery } from "../../c/[publicId]/photo-gallery";
 import { sampleComparisons } from "../../../lib/demo-comparison";
 
@@ -160,7 +162,7 @@ function FactSummary({ options, destination }: { options: LocalOption[]; destina
       <ul className="fact-list">{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
       <p className="cost-note">Contract rent is weekly rent multiplied by contract weeks. It excludes any bills, deposits and other charges.</p>
       {missing.length > 0 && <div className="missing-facts"><strong>Still to check</strong><ul>{missing.map((item) => <li key={item}>{item}</li>)}</ul></div>}
-      <small>Based on the details saved in this browser. Verify them against the original listings.</small>
+      <small>Based on the details you entered. Verify them against the original listings.</small>
     </section>
   );
 }
@@ -205,64 +207,67 @@ function CostPlanner({ options }: { options: LocalOption[] }) {
 }
 
 export function LocalComparisonView({ id }: { id: string }) {
-  const [comparison, setComparison] = useState<LocalComparison | null>(null);
-  const [ready, setReady] = useState(false);
+  const library = useLibrary();
+  const { ready, comparisons, signedIn } = library;
+  const comparison = comparisons.find(item => item.id === id);
+  const others = comparisons.filter(item => item.id !== id).slice(0, 3);
   const [selected, setSelected] = useState("");
   const [note, setNote] = useState("");
   const [decisionMessage, setDecisionMessage] = useState("");
-  const [others, setOthers] = useState<LocalComparison[]>([]);
+
   const [reviewMessage, setReviewMessage] = useState("");
 
   useEffect(() => {
-    const all = readLocalComparisons();
-    const saved = all.find((item) => item.id === id) ?? null;
-    setComparison(saved);
-    setOthers(all.filter((item) => item.id !== id).slice(0, 3));
-    setSelected(saved?.decision?.side ?? "");
-    setNote(saved?.decision?.note ?? "");
-    setReady(true);
-  }, [id]);
+    setSelected(comparison?.decision?.side ?? "");
+    setNote(comparison?.decision?.note ?? "");
+  }, [id, comparison?.decision]);
 
-  function saveDecision() {
+  async function printComparison() {
+    try {
+      const records = await library.forExport();
+      if (records.some(record => record.id === id)) window.print();
+    } catch {
+      setDecisionMessage("Sign in again to print this comparison.");
+    }
+  }
+
+  async function saveDecision() {
     if (!comparison || !selected) return;
     try {
       const updated: LocalComparison = {
         ...comparison,
         decision: { side: selected, note: note.trim(), savedAt: new Date().toISOString() },
       };
-      saveLocalComparison(updated);
-      setComparison(updated);
-      setDecisionMessage("Your decision was saved in this browser.");
+      await library.save(updated);
+      setDecisionMessage("Your choice was updated.");
     } catch {
-      setDecisionMessage("This browser could not save your decision.");
+      setDecisionMessage("Could not save your decision.");
     }
   }
 
-  function clearDecision() {
+  async function clearDecision() {
     if (!comparison) return;
     try {
       const updated = { ...comparison, decision: undefined };
-      saveLocalComparison(updated);
-      setComparison(updated);
+      await library.save(updated);
       setSelected("");
       setNote("");
       setDecisionMessage("Your saved decision was cleared.");
     } catch {
-      setDecisionMessage("This browser could not clear your decision.");
+      setDecisionMessage("Could not clear your decision.");
     }
   }
 
-  function changeReview(index: number, reviewedByUser: boolean) {
+  async function changeReview(index: number, reviewedByUser: boolean) {
     if (!comparison) return;
     const options = comparison.options.map(option => ({ ...option }));
     options[index].reviewedByUser = reviewedByUser;
     const updated = { ...comparison, options };
     try {
-      saveLocalComparison(updated);
-      setComparison(updated);
+      await library.save(updated);
       setReviewMessage(`Option ${optionSide(index)} ${reviewedByUser ? "marked reviewed by you" : "marked as needing review"}.`);
     } catch {
-      setReviewMessage("This browser could not save the review status.");
+      setReviewMessage("Could not save the review status.");
     }
   }
 
@@ -270,7 +275,7 @@ export function LocalComparisonView({ id }: { id: string }) {
   if (!comparison) return (
     <section className="content">
       <h1>Comparison unavailable</h1>
-      <p>This comparison may be saved in another browser or may have been removed.</p>
+      <p>Check your account or start again. Guest comparisons expire when you close or refresh the tab.</p>
       <Link href="/my-comparisons">My comparisons</Link>
     </section>
   );
@@ -284,7 +289,7 @@ export function LocalComparisonView({ id }: { id: string }) {
     <section className="content">
       <Link className="back-dashboard" href="/my-comparisons">← My comparisons</Link>
       <h1>{comparison.title}</h1>
-      <p>Only this browser has this comparison. Confirm any missing details before deciding.</p>
+      <p>{signedIn ? "Saved privately to your account." : "Guest comparison. Closing or refreshing this tab clears it. Sign in before starting to save or export."}</p>
       <div className="comparison-jumps">
         <Link href={`/my-comparisons/${comparison.id}/edit`}>Edit details</Link>
         <a href="#cost-planner-title">Plan costs</a>
@@ -319,14 +324,14 @@ export function LocalComparisonView({ id }: { id: string }) {
           {comparison.decision && <button type="button" onClick={clearDecision}>Clear decision</button>}
         </div>
         {decisionMessage && <p role="status">{decisionMessage}</p>}
-        <small>Only this browser stores your choice and note.</small>
+        <small>{signedIn ? "Your choice and note are private to your account." : "Your choice and note last only for this visit."}</small>
       </section>
       {comparison.decision && <div className="print-decision">
         <h2>My decision</h2>
         <p>Option {comparison.decision.side}: {comparison.options.find((_, i) => optionSide(i) === comparison.decision?.side)?.name}</p>
         {comparison.decision.note && <p>Reason: {comparison.decision.note}</p>}
       </div>}
-      <div className="actions"><Link className="button" href={`/my-comparisons/${comparison.id}/edit`}>Edit comparison</Link><button type="button" className="print-button" onClick={() => window.print()}>Print comparison</button><Link href="/my-comparisons">My comparisons</Link><Link href="/create">Create another</Link></div>
+      <div className="actions"><Link className="button" href={`/my-comparisons/${comparison.id}/edit`}>Edit comparison</Link>{signedIn && <button type="button" className="print-button" onClick={printComparison}>Print comparison</button>}<Link href="/my-comparisons">My comparisons</Link><Link href="/create">Create another</Link></div>
     </section>
     <aside className="comparison-sidebar" aria-label="More about this comparison">
       <section className="sidebar-panel">

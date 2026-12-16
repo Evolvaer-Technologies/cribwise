@@ -68,7 +68,7 @@ export function BudgetBoard() {
     try {
       await savePreferences({ ...(preferences ?? defaults), budget }, profile.preferredAreas);
       setBudget(null);
-      setStatus(profile.userId ? "Saved to your account." : "Saved in this browser.");
+      setStatus(profile.userId ? "Saved to your account." : "Set for this visit only.");
     } catch {
       setStatus("Couldn’t save your budget. Please try again.");
     }
