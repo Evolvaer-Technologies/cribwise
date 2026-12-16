@@ -1,12 +1,26 @@
 "use client";
 
+import Image from "next/image";
 import { useFlatDemo } from "../flat-demo";
 import { useEffect, useRef, useState } from "react";
 import { examples, rooms, topics, type Question } from "./questions";
 
-const filters = ["Latest", "Popular", "Unanswered", "My questions"];
+const filters = ["Latest", "Popular", "Unanswered", "My posts", "Saved"] as const;
 const audiences = ["Everyone", "My group", "Other groups", "Rooms"];
 const online = [128, 64, 41, 96];
+
+const paths = {
+  Latest: "M3 10 12 3l9 7v11h-6v-7H9v7H3Z",
+  Popular: "M3 18 10 11l4 4 7-9m-7 0h7v7",
+  Unanswered: "M21 11a9 9 0 0 1-12 9l-6 1 1-5a9 9 0 1 1 17-5Z",
+  "My posts": "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0Z",
+  Saved: "M5 3h14v18l-7-5-7 5Z",
+  Like: "M12 21 3 12C-2 5 7 0 12 6c5-6 14-1 9 6Z",
+  Search: "M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0Zm-2 5 6 6",
+};
+function Icon({ name }: { name: keyof typeof paths }) {
+  return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={paths[name]} /></svg>;
+}
 
 function QuestionCard({ question: q, update }: { question: Question; update: (changes: Partial<Question>) => void }) {
   const [open, setOpen] = useState(false);
@@ -21,19 +35,20 @@ function QuestionCard({ question: q, update }: { question: Question; update: (ch
   const answers = q.answers + (q.replies?.length ?? 0);
   const scope = q.rooms.length ? `${q.rooms.length} room${q.rooms.length === 1 ? "" : "s"}` : q.audience;
   return <article id={`question-${q.id}`} tabIndex={-1} className="question">
-    <header>
-      <span className="initial" data-anonymous={q.author === "Anonymous" ? "" : undefined}>{q.author === "Anonymous" ? "?" : q.author[0]}</span>
-      <div><strong>{q.author}</strong><small>{q.context}</small></div>
-      <b className={q.rooms.length ? "pink" : q.audience === "Everyone" ? "yellow" : "blue"}>{scope}</b>
-    </header>
-    <h2>{q.title}</h2>
-    {q.description && <p>{q.description}</p>}
-    <div className="question-actions">
-      <button aria-pressed={!!q.liked} aria-label={`Upvote, ${q.votes} votes`}
-        onClick={() => update({ liked: !q.liked, votes: q.votes + (q.liked ? -1 : 1) })}>▲ {q.votes}</button>
-      <button aria-expanded={open} onClick={() => setOpen(!open)}>{answers} {answers === 1 ? "answer" : "answers"}</button>
-      <button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close" : "Answer"}</button>
-    </div>
+    <span className="initial" data-anonymous={q.author === "Anonymous"}>{q.author === "Anonymous" ? <Icon name="My posts" /> : q.author[0]}</span>
+    <div>
+      <header><strong>{q.author}</strong><small>{q.context}</small>
+        {scope !== "Everyone" && <small className="scope">{scope}</small>}
+      </header>
+      <h2>{q.title}</h2>
+      {q.description && <p>{q.description}</p>}
+      {q.id === 2 && <Image src="/houses/0.png" alt="Oak House exterior" width={720} height={420} sizes="(max-width:600px) 85vw, 560px" />}
+      <div className="question-actions">
+        <button aria-label={answers + " replies"} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="Unanswered" /> {answers}</button>
+        <button aria-pressed={!!q.liked} aria-label={`Like, ${q.votes} likes`}
+          onClick={() => update({ liked: !q.liked, votes: q.votes + (q.liked ? -1 : 1) })}><Icon name="Like" /> {q.votes}</button>
+        <button aria-label="Save post" aria-pressed={!!q.bookmarked} onClick={() => update({ bookmarked: !q.bookmarked })}><Icon name="Saved" /></button>
+      </div>
     {open && <div className="responses">
       {q.rooms.length > 0 && <small>{q.rooms.join(" · ")}</small>}
       {q.sample && <p><b>Sample answer</b> {q.sample}</p>}
@@ -46,16 +61,18 @@ function QuestionCard({ question: q, update }: { question: Question; update: (ch
         update({ replies: [...(q.replies ?? []), reply] });
         form.reset();
       }}>
-        <textarea aria-label="Your answer" name="reply" placeholder="Write an answer…" maxLength={1200} required />
-        <button className="cw-pill blue">Add answer</button>
+        <textarea aria-label="Your answer" name="reply" placeholder="Post your reply…" maxLength={1200} required />
+        <button className="cw-pill blue">Reply</button>
       </form>
     </div>}
+    </div>
   </article>;
 }
 
 export function CommunityFeed() {
   const [questions, setQuestions] = useState(examples);
   const [filter, setFilter] = useState("Latest");
+  const [search, setSearch] = useState("");
   const [topic, setTopic] = useState("");
   const [audience, setAudience] = useState("Everyone");
   const [selected, setSelected] = useState<string[]>([]);
@@ -68,8 +85,10 @@ export function CommunityFeed() {
   const input = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLDialogElement>(null);
   const visible = questions.filter(q => {
+    if (![q.title, q.description, q.author, q.context, ...q.topics, ...q.rooms].join(" ").toLowerCase().includes(search.trim().toLowerCase())) return false;
+    if (filter === "Saved" && !q.bookmarked) return false;
     if (topic && !q.topics.includes(topic)) return false;
-    if (filter === "My questions") return q.mine;
+    if (filter === "My posts") return q.mine;
     if (filter === "Unanswered") return !q.answers && !q.replies?.length;
     return true;
   });
@@ -86,13 +105,14 @@ export function CommunityFeed() {
     const title = text.trim();
     if (!title) return input.current?.focus();
     const targets = audience === "Rooms" ? selected : [];
-    const keywords = [/deposit/i, /guarantor/i, /44|51|contract/i, /bill|broadband/i, /commute|bus|travel/i];
+    const keywords = [/deposit/i, /guarantor/i, /44|51|contract/i, /bill|broadband/i, /commute|bus|travel/i, /mov(e|ing)|dates/i];
     const question: Question = {
       id: questions.length + 1, title, description: "", mine: true, audience, rooms: targets,
       author: anonymous ? "Anonymous" : name, context: [preferences?.year, "Just now"].filter(Boolean).join(" · "),
       votes: 0, answers: 0, topics: topics.filter((_, i) => keywords[i].test(title)),
     };
     setQuestions([question, ...questions]);
+    setSearch("");
     setText("");
     setFilter("Latest");
     setTopic("");
@@ -100,77 +120,69 @@ export function CommunityFeed() {
   }
 
   return <>
-    <section className="community-intro">
-      <div className="cw-wrap">
-        <p className="cw-kicker">Community</p>
-        <h1>Ask the house-hunting crowd.</h1>
-        <p>Explore sample conversations about homes, neighbourhoods and moving costs. Posts in this demo stay private.</p>
-      </div>
-    </section>
-    <div className="cw-wrap">
-      <form id="ask" className="composer" onSubmit={event => { event.preventDefault(); post(); }}>
-        <header><span className="initial">{anonymous ? "?" : name[0]}</span><div><small>Posting as</small><strong>{anonymous ? "Anonymous" : name}</strong></div>
-          <small>Demo · Nothing is shared or saved</small>
-        </header>
-        <textarea ref={input} aria-label="Your question" required maxLength={600} value={text}
-          onChange={event => { setText(event.target.value); setNotice(""); }}
-          placeholder="Is it worth paying £600 deposit for a house with a 44-week contract?" />
-        <div className="post-options">
-          <fieldset>
-            <legend>Who can see this</legend>
-            {audiences.map(name => <button type="button" key={name} aria-pressed={audience === name}
-              onClick={() => name === "Rooms" ? picker.current?.showModal() : setAudience(name)}>
-              {name === "Rooms" ? selected.length ? `Rooms (${selected.length})…` : "Pick rooms…" : name === "My group" ? "My group · Flat 4B" : name}
-            </button>)}
-          </fieldset>
-          <div className="identity" role="group" aria-label="Display name">
-            <button type="button" aria-pressed={anonymous} onClick={() => setAnonymous(true)}>Anonymous</button>
-            <button type="button" aria-pressed={!anonymous} onClick={() => setAnonymous(false)}>My name</button>
-          </div>
-          <button className="cw-pill blue">Post question</button>
+    <div className="community-grid">
+      <nav className="feed-tabs" aria-label="Community feeds">
+        {filters.map(label => <button key={label} aria-pressed={filter === label}
+          onClick={() => { setFilter(label); setTopic(""); setSearch(""); }}>
+          <Icon name={label} />{label}</button>)}
+        <button className="cw-pill blue" onClick={() => input.current?.focus()}>Post</button>
+      </nav>
+      <div className="timeline">
+        <div className="timeline-title">
+          <h1>Community</h1><small>Demo · Posts stay private</small>
         </div>
-        <div role="status">{notice}</div>
-      </form>
-      <div id="discussions" className="feed-tabs">
-        {filters.map(name => <button key={name} aria-pressed={filter === name}
-          onClick={() => { setFilter(name); setTopic(""); }}>{name}</button>)}
-        {topic && <button onClick={() => setTopic("")}>#{topic} ×</button>}
-      </div>
-      <div className="community-grid">
+        <form id="ask" className="composer" onSubmit={event => { event.preventDefault(); post(); }}>
+          <span className="initial" data-anonymous={anonymous}>{anonymous ? <Icon name="My posts" /> : name[0]}</span>
+          <div>
+            <textarea ref={input} aria-label="Your question" required maxLength={600} value={text}
+              onChange={event => { setText(event.target.value); setNotice(""); }}
+              placeholder="What’s on your mind?" />
+            <div className="post-options">
+              <select aria-label="Post as" value={anonymous ? "Anonymous" : name} onChange={e => setAnonymous(e.target.value === "Anonymous")}>
+                <option>Anonymous</option><option>{name}</option>
+              </select>
+              <select aria-label="Audience" value={audience} onChange={e => e.target.value === "Rooms" ? picker.current?.showModal() : setAudience(e.target.value)}>
+                {audiences.map(label => <option key={label} value={label}>{label === "My group" ? "Flat 4B" : label}</option>)}
+              </select>
+              <button className="cw-pill blue" disabled={!text.trim()}>Post</button>
+            </div>
+            {audience === "Rooms" && <button className="edit-rooms" type="button" onClick={() => picker.current?.showModal()}>Edit rooms · {selected.join(", ")}</button>}
+            <div role="status">{notice}</div>
+          </div>
+        </form>
+        <div id="discussions">
+          {topic && <button onClick={() => setTopic("")}>#{topic} ×</button>}
+        </div>
         <section aria-label="Questions">
           {visible.map(q => <QuestionCard key={q.id} question={q} update={changes =>
             setQuestions(items => items.map(item => item.id === q.id ? {...item, ...changes} : item))} />)}
-          {!visible.length && <div className="question empty"><h2>{filter === "My questions" ? "No questions of your own yet." : "No unanswered questions."}</h2>
-            <button className="cw-pill blue" onClick={() => input.current?.focus()}>Ask a question</button></div>}
+          {!visible.length && <div className="empty"><h2>{search || topic ? "No matching posts" : filter === "Saved" ? "No saved posts yet" : filter === "My posts" ? "You haven’t posted yet" : "No unanswered questions"}</h2>
+            <button onClick={() => { setFilter("Latest"); setTopic(""); setSearch(""); }}>See latest posts</button></div>}
         </section>
-        <aside>
-          <section className="rooms">
-            <p className="cw-kicker">Group rooms</p>
-            <h2>Ask people outside your group.</h2>
-            {rooms.map((room,i) => <button key={room} onClick={() => chooseRooms([room])}>
-              <span />{room}<small>{online[i]} online · sample</small>
-            </button>)}
-          </section>
-          <section className="yellow">
-            <h3>How posting works</h3>
-            <p>Anonymous hides your name and group on your question.</p>
-            <p>My name shows {name}. This demo previews your audience without sending anything.</p>
-          </section>
-          <section className="trending">
-            <h3>Trending topics</h3>
-            {topics.map(name => <button key={name} aria-pressed={topic === name} onClick={() => {
-              setFilter("Latest");
-              setTopic(name === topic ? "" : name);
-              document.querySelector(".feed-tabs")?.scrollIntoView();
-            }}>#{name}</button>)}
-          </section>
-        </aside>
       </div>
+      <label className="feed-search"><Icon name="Search" /><input type="search" aria-label="Search posts" placeholder="Search posts" value={search} onChange={e => setSearch(e.target.value)} /></label>
+      <aside>
+        <section className="trending">
+          <h2>Trending topics</h2>
+          {topics.map((label,i) => <button key={label} aria-pressed={topic === label} onClick={() => {
+            setFilter("Latest");
+            setSearch("");
+            setTopic(label === topic ? "" : label);
+            document.getElementById("discussions")?.scrollIntoView();
+          }}><small>{i + 1}</small> #{label.replaceAll(" ", "")}</button>)}
+        </section>
+        <section className="rooms">
+          <h2>Group rooms</h2>
+          {rooms.map((room,i) => <button key={room} onClick={() => chooseRooms([room])}>
+            <span className="initial">{room[0]}</span><span>{room}<small>{online[i]} online · sample</small></span>
+          </button>)}
+        </section>
+        <details><summary>How posting works</summary>
+          <p>Anonymous hides your name and group. Choose {name} to show your name instead.</p>
+          <p>This demo previews your audience. Posts, replies, likes and bookmarks disappear on refresh.</p>
+        </details>
+      </aside>
     </div>
-    <section className="blue community-end"><div className="cw-wrap">
-      <h2>Got a question? Someone’s been there.</h2>
-      <button className="cw-pill yellow" onClick={() => input.current?.focus()}>Ask the community</button>
-    </div></section>
     <dialog onClose={event => event.currentTarget.querySelector("form")?.reset()} ref={picker} aria-labelledby="room-title">
       <h2 id="room-title">Pick one or more rooms</h2>
       <form key={selected.join()} onSubmit={event => {

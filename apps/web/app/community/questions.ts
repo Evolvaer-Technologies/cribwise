@@ -15,6 +15,7 @@ export type Question = {
   topics: string[];
   mine?: boolean;
   liked?: boolean;
+  bookmarked?: boolean;
   replies?: string[];
 };
 
