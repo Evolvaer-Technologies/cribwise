@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { ComparisonInsight, weeklyTotal } from "./comparison-insight";
 import { useLibrary } from "../library";
 import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
 
@@ -17,7 +18,7 @@ const rows: [string, (house: House) => string][] = [
   ["Contract total", h => money(total(h))],
 ];
 
-export function CompareBoard() {
+export function CompareBoard({ enabled }: { enabled: boolean }) {
   const { houses, setHouses, choice, setChoice, votes, counts, reset } = useFlatDemo();
   const { work } = useLibrary();
   const add = useRef<HTMLDialogElement>(null);
@@ -48,7 +49,7 @@ export function CompareBoard() {
         </a>
       </div>
     </section>
-    <HouseBreakdown houses={houses} favourite={favourite} />
+    <HouseBreakdown enabled={enabled} houses={houses} favourite={favourite} />
     <section className="cream" id="votes">
       <div className="cw-wrap vote-board">
         <div>
@@ -106,10 +107,6 @@ export function CompareBoard() {
 
 const views = ["Bar chart", "Pie chart", "Table"] as const;
 
-function weeklyTotal(house: House) {
-  return (Math.round(house.rent * 100) + Math.round(house.bills * 100)) / 100;
-}
-
 function CostCharts({ houses, pie, weekly }: { houses: House[]; pie: boolean; weekly: boolean }) {
   const cost = weekly ? weeklyTotal : total;
   const maximum = Math.max(...houses.map(cost));
@@ -152,30 +149,13 @@ function homePhoto(home: ComparedHome) {
   return index < 0 ? null : `/houses/${index}.png`;
 }
 
-export function HouseBreakdown({ houses, favourite }: { houses: ComparedHome[]; favourite?: House | null }) {
+export function HouseBreakdown({ houses, favourite, enabled }: { enabled: boolean; houses: ComparedHome[]; favourite?: House | null }) {
   const [view, setView] = useState<typeof views[number]>("Bar chart");
   const [weekly, setWeekly] = useState(false);
   const cost = weekly ? weeklyTotal : total;
-  const ranked = [...houses].sort((a, b) => cost(a) - cost(b));
-  const lowest = cost(ranked[0]);
-  const next = ranked.find(h => cost(h) > lowest);
-  const tied = ranked.filter(h => cost(h) === lowest);
-  const period = weekly ? "per week" : "over the contract";
   return (
     <div className="cw-wrap compare-body">
-      <section className="compare-summary" aria-label="Cost summary">
-        <div role="group" aria-label="Cost period" className="cost-switch">
-          <button aria-pressed={weekly} onClick={() => setWeekly(true)}>Weekly</button>
-          <button aria-pressed={!weekly} onClick={() => setWeekly(false)}>Full contract</button>
-        </div>
-        <div aria-live="polite">
-          <h2>{!next ? "All homes have the same total" :
-            tied.length > 1 ? `${tied.length} homes share the lowest total` : `${ranked[0].name} costs the least`}</h2>
-          <p><strong>{money(lowest)} {period}</strong> per person{next && <> · {money(cost(next) - lowest)} less than {next.name}</>}.</p>
-        </div>
-        <p>Includes rent and bills. Deposits are separate.{houses.some(h => h.weeks !== ranked[0].weeks) && " Contract lengths differ."}</p>
-        <a href="#breakdown">See the breakdown ↓</a>
-      </section>
+      <ComparisonInsight enabled={enabled} houses={houses} weekly={weekly} setWeekly={setWeekly} />
       <section className="house-cards" aria-label="Homes under consideration">
         {houses.map((h, i) => {
           const photo = homePhoto(h);

@@ -26,6 +26,9 @@ export default function PrivacyPage() {
         <p>Supabase stores private group names, membership, invitations and shared comparisons. Sharing copies the selected homes’ details, links, photos, notes and any included journey information to the group. Members can see that copy. Your saved decision and the reason for it stay private to your account.</p>
         <p>Deleting a personal comparison leaves the group copy in place. If you created the shared comparison, remove it separately in <Link href="/groups?private=1">your private group</Link>. Invitation links expire after seven days.</p>
       </>],
+      ["questions", "Comparison questions", <>
+        <p>The comparison controls and suggested questions run in your browser. If you submit a written question to Kribwise AI, our server checks your account and sends the question to OpenAI to identify a comparison topic and any weekly limit. We do not attach your listings, account details or notes to the question. Leave personal details out of your message.</p>
+      </>],
       ["processing", "Why we use data and who receives it", <>
         <p>We rely on performance of our agreement with you to provide requested account, comparison and group features. Providing account details is optional, but we need them for sign-in and private groups.</p>
         <p>We rely on our legitimate interests in keeping the service secure and reliable to investigate errors and prevent misuse. Vercel hosts the site and Supabase provides authentication and database services. Even when you browse as a guest, they may process technical information such as IP addresses, request times and device information.</p>

@@ -1,0 +1,165 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { isQuestion, type Topic } from "../../lib/comparison-question";
+import { supabase } from "../../lib/supabase-browser";
+import { useLibrary } from "../library";
+import { money, total, type House } from "../flat-demo";
+
+export function weeklyTotal(house: House) {
+  return (Math.round(house.rent * 100) + Math.round(house.bills * 100)) / 100;
+}
+
+const labels = {
+  contract: "Full contract", weekly: "Weekly", deposit: "Deposit",
+  bills: "Bills", journey: "Journey", checks: "Viewing checks",
+};
+type Focus = Exclude<Topic, "unsupported">;
+const names = (items: House[]) => new Intl.ListFormat("en-GB").format(items.map(h => h.name));
+
+function explain(homes: House[], focus: Focus) {
+  const missing = homes.filter(h => h.deposit === null);
+  if (focus === "checks") {
+    const questions = [
+      missing.length ? `What deposit does ${names(missing)} require?` : "When is the deposit due and when can I expect it back?",
+      homes.some(h => h.bills) ? "Which bills are estimates, and what did the last tenants pay?" : "Are there usage caps on the included bills?",
+      homes.some(h => !h.commute) ? "How long is the journey to my destination at rush hour?" : "Can I check the route at my usual travel time?",
+    ];
+    return { title: "Take these questions to your viewing", text: <ul>{questions.map(q => <li key={q}>{q}</li>)}</ul> };
+  }
+  if (focus === "journey") {
+    return { title: "Compare the routes", text: <><ul>{homes.map((h,i) =>
+      <li key={i}>{h.name} · {h.commute || "Journey time missing"}</li>)}</ul>
+      Check the destination, transport and time of day before comparing travel times.</> };
+  }
+  if (focus === "bills") {
+    const included = homes.filter(h => !h.bills);
+    const extra = homes.filter(h => h.bills);
+    return {
+      title: included.length === homes.length ? "All include bills" : included.length ? "Bills included at " + names(included) : "All have extra bills",
+      text: extra.length ? <ul>{extra.map((h,i) => <li key={i}>{h.name} · {money(h.bills)} extra per week, {money(weeklyTotal(h))} including rent.</li>)}</ul>
+        : "Ask which utilities are covered and whether there’s a usage cap.",
+    };
+  }
+  const cost = focus === "contract" ? total : focus === "weekly" ? weeklyTotal : (h: House) => h.deposit ?? Infinity;
+  const ranked = homes.filter(h => Number.isFinite(cost(h))).sort((a,b) => cost(a) - cost(b));
+  if (!ranked.length) return { title: "No deposits listed", text: "Ask for the amount and payment date for each home." };
+  const first = ranked[0];
+  const lowest = cost(first);
+  const winners = ranked.filter(h => cost(h) === lowest);
+  const next = ranked.find(h => cost(h) > lowest);
+  const period = focus === "contract" ? "over the contract" : focus === "weekly" ? "per week" : "deposit";
+  const title = winners.length > 1 ? `${names(winners)} tie at ${money(lowest)} ${period}`
+    : focus === "deposit" ? `${first.name} has the lowest known deposit`
+    : homes.length === 1 ? `${first.name} fits your limit` : `${first.name} costs the least`;
+  const alternate = focus === "weekly" ? total : weeklyTotal;
+  const other = ranked.reduce((best,h) => alternate(h) < alternate(best) ? h : best);
+  const difference = alternate(first) - alternate(other);
+  const weeks = Math.abs(first.weeks - other.weeks);
+  const duration = weeks && focus !== "deposit"
+    ? `, but its contract is ${weeks} ${weeks === 1 ? "week" : "weeks"} ${other.weeks > first.weeks ? "longer" : "shorter"}`
+    : "";
+  const trade = focus === "deposit" && missing.length ? `Deposit unknown for ${names(missing)}. Check before deciding.`
+    : difference > 0 && winners.length === 1
+      ? `${other.name} costs ${money(difference)} less ${focus === "weekly" ? "over the full contract" : "per week"}${duration}.`
+      : focus !== "deposit" && homes.some(h => h.weeks !== first.weeks)
+        ? "Contract lengths differ. Check that the dates cover your whole stay." : "";
+  return { title, text: <>
+    {winners.length === 1 && <strong>{money(lowest)} {period}{focus !== "deposit" && " per person"}. </strong>}
+    {next && <>That’s {money(cost(next) - lowest)} less than {next.name}. </>}
+    {trade}
+  </> };
+}
+
+export function ComparisonInsight({ houses, weekly, setWeekly, enabled }: {
+  houses: House[]; weekly: boolean; setWeekly: (value: boolean) => void; enabled: boolean;
+}) {
+  const { signedIn } = useLibrary();
+  const [focus, setFocus] = useState<Focus>(weekly ? "weekly" : "contract");
+  const [limit, setLimit] = useState("");
+  const [question, setQuestion] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const valid = limit === "" || (Number(limit) >= 0 && Number(limit) <= 200000);
+  const eligible = houses.filter(h => !limit || weeklyTotal(h) <= Number(limit));
+  const result = !valid ? { title: "Check your weekly limit", text: "Enter an amount from £0 to £200,000." }
+    : eligible.length ? explain(eligible, focus)
+    : { title: "No homes fit this weekly limit", text: `The lowest weekly cost including bills is ${money(Math.min(...houses.map(weeklyTotal)))}.` };
+
+  function select(topic: Focus) {
+    setFocus(topic);
+    setStatus("");
+    if (topic === "weekly" || topic === "contract") setWeekly(topic === "weekly");
+  }
+
+  async function ask(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || busy || !question.trim()) return;
+    setBusy(true);
+    setStatus("");
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) throw new Error();
+      const response = await fetch("/api/comparison-question", {
+        method: "POST", signal: AbortSignal.timeout(16000),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
+        body: JSON.stringify({ question }),
+      });
+      if (response.status === 429) return setStatus("Please wait a minute before asking again.");
+      const answer = await response.json();
+      if (!response.ok || !isQuestion(answer)) throw new Error();
+      if (answer.topic === "unsupported") return setStatus("Try asking about weekly cost, the full contract, deposits, journeys, bills or viewing checks.");
+      select(answer.topic);
+      if (answer.weeklyLimit !== null) setLimit(String(answer.weeklyLimit));
+      setStatus("AI selected " + labels[answer.topic] + ". Check the focus and limit above.");
+    } catch {
+      setStatus("AI questions are unavailable. You can still use the controls above.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="compare-summary" aria-label="Comparison assistant">
+    <div className="insight-heading">
+      <div className="insight-brand"><span aria-hidden="true">✦</span> Kribwise AI <small>{enabled && signedIn ? "Local calculations" : "Local preview"}</small></div>
+      <div className="cost-switch" role="group" aria-label="Cost period">
+        <button disabled={busy} aria-pressed={weekly} onClick={() => select("weekly")}>Weekly</button>
+        <button disabled={busy} aria-pressed={!weekly} onClick={() => select("contract")}>Full contract</button>
+      </div>
+    </div>
+    <div aria-live="polite" className="insight-result">
+      <h2>{result.title}</h2>
+      <div>{result.text}</div>
+      {limit && valid && <p>{eligible.length} of {houses.length} homes within £{limit}/week. All homes are still shown below.</p>}
+    </div>
+    <div className="insight-tools" role="group" aria-label="Explore the comparison">
+      {(["deposit","bills","journey","checks"] as const).map(topic =>
+        <button key={topic} disabled={busy} aria-pressed={focus === topic} onClick={() => select(topic)}>{labels[topic]}</button>)}
+    </div>
+    <div className="insight-limit">
+      <label>Weekly limit (£) <input type="number" min="0" max="200000" step="0.01" placeholder="Any" value={limit}
+        disabled={busy} onChange={e => { setLimit(e.target.value); setStatus(""); }} /></label>
+      {(limit || focus !== (weekly ? "weekly" : "contract")) && <button disabled={busy} onClick={() => { setLimit(""); select(weekly ? "weekly" : "contract"); }}>Reset</button>}
+      <a href="#breakdown">See the breakdown ↓</a>
+    </div>
+    <details className="insight-ask">
+      <summary>Ask a follow-up question</summary>
+      {enabled && signedIn ? <form onSubmit={ask}>
+        <label>What would you like to compare?
+          <input value={question} maxLength={300} required disabled={busy} onChange={e => setQuestion(e.target.value)}
+            placeholder="Which homes include bills?" />
+        </label>
+        <p>Only the question above goes to OpenAI. Leave out personal details. Your current limit stays active unless you specify a new one.</p>
+        <button className="cw-pill blue" disabled={busy || !question.trim()}>{busy ? "Reading question…" : "Ask Kribwise AI"}</button>
+      </form> : <p>{enabled ? <><Link href="/login">Sign in</Link> to ask in your own words.</> :
+        "This preview calculates answers on your device. Free-text AI questions aren’t connected yet."} Try one of these questions.</p>}
+      <div className="suggestions">
+        <button disabled={busy} onClick={() => select("deposit")}>Which deposit is lowest?</button>
+        <button disabled={busy} onClick={() => select("bills")}>Where are bills included?</button>
+        <button disabled={busy} onClick={() => select("checks")}>What should I ask at a viewing?</button>
+      </div>
+      <div role="status">{status}</div>
+    </details>
+  </section>;
+}

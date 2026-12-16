@@ -6,7 +6,7 @@ import type { Feed } from "../../lib/server/listings";
 import { catalog as samples } from "../houses/catalog";
 import { HouseBreakdown } from "./compare-board";
 
-export function Selection({ ids, feed }: { ids: string; feed: Feed }) {
+export function Selection({ ids, feed, enabled }: { enabled: boolean; ids: string; feed: Feed }) {
   const catalog = feed.mode === "sample" ? samples : feed.listings;
   const requested = new Set(ids.split(","));
   const houses = catalog.filter(h => requested.has(h.id));
@@ -27,6 +27,6 @@ export function Selection({ ids, feed }: { ids: string; feed: Feed }) {
           sizes="(max-width:760px) 92vw, 490px" preload />
       </div>
     </section>
-    {houses.length >= 2 && <HouseBreakdown houses={houses} />}
+    {houses.length >= 2 && <HouseBreakdown enabled={enabled} houses={houses} />}
   </>;
 }

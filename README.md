@@ -71,3 +71,11 @@ The homepage, Houses, Saved house count and selected-house comparisons read the 
 Without either setting the app runs with sample data. With a configured project, Houses reports empty or unavailable results separately. The homepage labels its example comparison whenever fewer than two listings are available.
 
 For deployment, use a Next.js server with Node 22 or newer. Run `npm ci` at the repository root, then `npm run build` and `npm start`. For a Vercel Git import choose `apps/web` as the project root and enable access to workspace files outside that directory. Set the public variables before the deployment build.
+
+## Comparison assistant
+
+On `/compare`, the local preview ranks homes using the listed rent and bills. A weekly limit applies to the assistant only. The complete shortlist and charts stay visible. Deposits are separate, and unknown deposits remain unknown. Suggested questions work without a key or sign-in.
+
+For optional free-text questions, configure the public Supabase settings and set `OPENAI_API_KEY` in the server environment (never use a public prefix). Restart the server. Signed-in users can submit a question of up to 300 characters. The server verifies the Supabase session, then sends only the question and classification instructions to the OpenAI Responses API with storage disabled. The model selects a comparison topic and optional weekly ceiling. The browser calculates all prices and rankings. Check the chosen topic and ceiling against the question.
+
+The endpoint limits each account to eight requests per minute per server instance. Before a wider release, configure shared rate limits and API spend monitoring. Test with a signed-in account and a question such as “Which home has the lowest deposit with a weekly limit of £145?”.
