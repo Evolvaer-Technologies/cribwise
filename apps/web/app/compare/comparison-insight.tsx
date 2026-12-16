@@ -120,7 +120,7 @@ export function ComparisonInsight({ houses, weekly, setWeekly, enabled }: {
     }
   }
 
-  return <section className="compare-summary" aria-label="Comparison assistant">
+  return <section id="insight" className="compare-summary" aria-label="Comparison assistant">
     <div className="insight-heading">
       <div className="insight-brand"><span aria-hidden="true">✦</span> Kribwise AI <small>{enabled && signedIn ? "Local calculations" : "Local preview"}</small></div>
       <div className="cost-switch" role="group" aria-label="Cost period">

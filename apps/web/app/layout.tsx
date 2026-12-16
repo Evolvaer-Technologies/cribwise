@@ -1,3 +1,4 @@
+import { MobileNav } from "./mobile-nav";
 import { FlatDemoProvider } from "./flat-demo";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </header>
         <main className="shell" id="main" tabIndex={-1}><FlatDemoProvider>{children}</FlatDemoProvider></main>
         <footer className="shell footer">Kribwise by Evolvaer · <Link href="/privacy">Privacy policy</Link> · <Link href="/terms">Terms of service</Link></footer>
+        <MobileNav />
       </body>
     </html>
   );

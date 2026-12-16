@@ -43,9 +43,11 @@ export function SiteHeader({ active }: { active?: "houses" | "compare" | "group"
         </svg>
       </button>
       <nav id="cw-nav" aria-label="Main navigation" onClick={() => setOpen(false)}>
-        <Link href="/houses" aria-current={active === "houses" ? "page" : undefined}>Houses</Link><Link href="/compare" aria-current={active === "compare" ? "page" : undefined}>Compare</Link>
-        <Link href="/groups" aria-current={active === "group" ? "page" : undefined}>My group</Link><Link href="/budget" aria-current={active === "budget" ? "page" : undefined}>Budget</Link>
+        <Link href="/compare" aria-current={active === "compare" ? "page" : undefined}>Compare</Link>
         <Link href="/community" aria-current={active === "community" ? "page" : undefined}>Community</Link>
+        <Link href="/groups" aria-current={active === "group" ? "page" : undefined}>Groups</Link>
+        <Link href="/budget" aria-current={active === "budget" ? "page" : undefined}>Budget</Link>
+        <Link href="/houses" aria-current={active === "houses" ? "page" : undefined}>Houses</Link>
         {profile?.userId
           ? <button className="cw-mobile-login" disabled={signingOut} onClick={signOut}>Log out</button>
           : <Link className="cw-mobile-login" href="/login">Log in</Link>}

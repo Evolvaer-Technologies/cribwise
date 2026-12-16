@@ -1,7 +1,7 @@
 "use client";
 
 import { useFlatDemo } from "../flat-demo";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { examples, rooms, topics, type Question } from "./questions";
 
 const filters = ["Latest", "Popular", "Unanswered", "My questions"];
@@ -10,9 +10,17 @@ const online = [128, 64, 41, 96];
 
 function QuestionCard({ question: q, update }: { question: Question; update: (changes: Partial<Question>) => void }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    function reveal() {
+      if (location.hash === `#question-${q.id}`) setOpen(true);
+    }
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, [q.id]);
   const answers = q.answers + (q.replies?.length ?? 0);
   const scope = q.rooms.length ? `${q.rooms.length} room${q.rooms.length === 1 ? "" : "s"}` : q.audience;
-  return <article className="question">
+  return <article id={`question-${q.id}`} tabIndex={-1} className="question">
     <header>
       <span className="initial" data-anonymous={q.author === "Anonymous" ? "" : undefined}>{q.author === "Anonymous" ? "?" : q.author[0]}</span>
       <div><strong>{q.author}</strong><small>{q.context}</small></div>
@@ -96,11 +104,11 @@ export function CommunityFeed() {
       <div className="cw-wrap">
         <p className="cw-kicker">Community</p>
         <h1>Ask the house-hunting crowd.</h1>
-        <p>Ask other renters about a home, a neighbourhood or the cost of moving.</p>
+        <p>Explore sample conversations about homes, neighbourhoods and moving costs. Posts in this demo stay private.</p>
       </div>
     </section>
     <div className="cw-wrap">
-      <form className="composer" onSubmit={event => { event.preventDefault(); post(); }}>
+      <form id="ask" className="composer" onSubmit={event => { event.preventDefault(); post(); }}>
         <header><span className="initial">{anonymous ? "?" : name[0]}</span><div><small>Posting as</small><strong>{anonymous ? "Anonymous" : name}</strong></div>
           <small>Demo · Nothing is shared or saved</small>
         </header>
@@ -123,7 +131,7 @@ export function CommunityFeed() {
         </div>
         <div role="status">{notice}</div>
       </form>
-      <div className="feed-tabs">
+      <div id="discussions" className="feed-tabs">
         {filters.map(name => <button key={name} aria-pressed={filter === name}
           onClick={() => { setFilter(name); setTopic(""); }}>{name}</button>)}
         {topic && <button onClick={() => setTopic("")}>#{topic} ×</button>}

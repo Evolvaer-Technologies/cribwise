@@ -6,6 +6,7 @@ import type { Feed } from "../lib/server/listings";
 
 import { useState } from "react";
 import { catalog as samples, sources, type Listing } from "./houses/catalog";
+import { examples as discussions } from "./community/questions";
 import { ListingEntry } from "./listing-entry";
 import { money, people, total, useFlatDemo } from "./flat-demo";
 import { SiteHeader, SiteFooter } from "./site-frame";
@@ -25,18 +26,62 @@ const features = [
     text: "Compare 44 and 48 weeks. Adjust the bills to see which room costs less.",
   },
   {
-    title: "My group", href: "/groups#shortlist", photo: "group",
-    text: "Try a group vote and see which house your flatmates would pick.",
-  },
-  {
-    title: "Community", href: "/community", photo: "community",
-    text: "Read renters’ questions about deposits, landlords and life in a shared house.",
-  },
-  {
     title: "Browse houses", href: "/houses", photo: "houses",
     text: "Search by city or area, filter by rent and bedrooms, and shortlist homes to compare.",
   },
 ];
+
+const paths = [
+  { title: "Compare homes", photo: "examples", href: "#budget", text: "See how bills and contract length change the total." },
+  { title: "Community", photo: "community", href: "#community", text: "Explore questions about renting, moving and sharing a home." },
+  { title: "Decide together", photo: "group", href: "/groups#shortlist", text: "Try a group vote and see which home your housemates prefer." },
+];
+
+function HomeCards({ items }: { items: typeof features }) {
+  return <div className="cw-features">
+    {items.map(({ title, href, photo, text }) =>
+      <Link href={href} key={href}>
+        <div className="plan-photo">
+          <Image src={`/landing/plan-${photo}.webp`} alt="" fill
+            sizes="(max-width: 600px) 92vw, (max-width: 1250px) 30vw, 360px" />
+        </div>
+        <div className="plan-copy">
+          <h3>{title}
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 12h16m-7-7 7 7-7 7" />
+            </svg>
+          </h3>
+          <p>{text}</p>
+        </div>
+      </Link>)}
+  </div>;
+}
+
+function CommunityPreview() {
+  return <section className="cream" id="community" aria-labelledby="community-heading">
+    <div className="cw-wrap cw-section home-discussions">
+      <div>
+        <p className="cw-kicker">Community · Demo</p>
+        <h2 id="community-heading">What renters are asking</h2>
+        <p>Explore sample discussions or try posting a question. Only you can see your demo posts.</p>
+        <div className="home-discussion-links">
+          <Link className="cw-pill blue" href="/community#ask">Ask a question</Link>
+          <Link href="/community#discussions">Browse discussions →</Link>
+        </div>
+      </div>
+      <ul>
+        {discussions.filter(q => q.audience === "Everyone").slice(0, 3).map(q =>
+          <li key={q.id}>
+            <Link href={`/community#question-${q.id}`}>
+              <span>{q.topics[0]} · Sample discussion</span>
+              <strong>{q.title}</strong>
+            </Link>
+          </li>)}
+      </ul>
+    </div>
+  </section>;
+}
 
 function CostPreview({ catalog, sample }: { catalog: Listing[]; sample: boolean }) {
   const [ids, setIds] = useState(() => catalog.slice(0, 2).map(h => h.id));
@@ -127,34 +172,66 @@ export function Homepage({ feed }: { feed: Feed }) {
       <Image className="rental-scene" src="/landing/housemates.png" alt="" fill sizes="(max-width: 640px) 640px, 100vw" preload />
       <SiteHeader />
       <div className="rental-content">
-        <h1 id="hero-heading">Find your next home.<br />Compare the full cost.</h1>
-        <ListingEntry search />
-        <div className="rental-links">
-          <Link href="/create">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M17 4l3 3M9 15l1-4 9-9 3 3-9 9z" /></svg>
-            {draft ? `Resume · Step ${draft.step + 1} of 4` : "Enter manually"}
-          </Link>
-          <Link href={feed.mode === "published" && catalog.length ? "/houses" : "/examples"}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v11h-7v-7h-4v7H3z" /></svg>
-            {feed.mode === "published" && catalog.length ? "Browse homes" : "Try an example"}
-          </Link>
-          <Link href={draft ? "/my-comparisons" : "/how-it-works"}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-9v.5" /></svg>
-            {draft ? "My comparisons" : "How it works"}
-          </Link>
+        <h1 id="hero-heading">Compare homes.<br />Decide together.</h1>
+        <p>Compare rent, bills and travel time across listing sites. Explore common renting questions in the community.</p>
+        <div className="rental-actions">
+          <Link className="cw-pill blue" href="/create">{draft ? `Resume · Step ${draft.step + 1} of 4` : "Compare homes"}</Link>
+          <Link className="cw-pill" href="/community">Explore community</Link>
         </div>
+        <details className="hero-import">
+          <summary>{draft ? "Add a listing to your draft" : "Already have a listing link?"}</summary>
+          <ListingEntry />
+        </details>
       </div>
     </section>
     {!signedIn && <p className="rental-note">Compare free as a guest. <Link href="/login">Sign in</Link> to save or export.</p>}
     <RecentComparison />
-    <nav className="cw-wrap cw-journey" aria-label="Homepage sections">
-      <a href="#find">Find a home</a>
-      <a href="#budget">Compare costs</a>
-      <a href="#decide">Decide</a>
-    </nav>
+    <section className="cw-wrap home-paths" aria-label="Explore Kribwise">
+      <HomeCards items={paths} />
+      <div className="home-shortcuts">
+        <a href="#find">Find a listing ↓</a>
+        <Link href={draft ? "/my-comparisons" : "/how-it-works"}>{draft ? "My comparisons" : "How it works"} →</Link>
+      </div>
+    </section>
+    <CommunityPreview />
+    <div className="cw-wrap cw-highlights">
+      <a href="#budget">
+        <strong>{sample && "Example · "}{lower.name} · {money(lower.rent + lower.bills)}/wk</strong>
+        <span>{lower.weeks} weeks with bills · {saving === 0 ? "Same total as" : "Saves " + money(saving) + " vs"} {higher.name}</span>
+      </a>
+      <Link href="/groups#shortlist">
+        <strong>{voted} of {votes.length} housemates have voted</strong>
+        <span>Try the voting demo</span>
+      </Link>
+    </div>
+    <section className="blue" id="budget">
+      <CostPreview catalog={preview} sample={sample} />
+    </section>
+    <section className="cw-wrap home-insight" aria-labelledby="insight-title">
+      <div>
+        <p className="cw-kicker">✦ Kribwise AI · Preview</p>
+        <h2 id="insight-title">Which home fits your budget?</h2>
+        <p>Set a weekly limit and see which homes fit. The preview uses the listed costs to explain trade-offs and suggest questions for your viewing.</p>
+      </div>
+      <Link className="cw-pill blue" href={`/compare?homes=${preview.slice(0, 2).map(h => h.id).join(",")}${sample ? "&sample=1" : ""}#insight`}>Try the comparison assistant →</Link>
+    </section>
+    <section className="yellow">
+      <div className="cw-wrap cw-section cw-group">
+        <Image src="/landing/vote.png" width={653} height={874} sizes="(max-width: 850px) 90vw, 34vw" alt="Three people looking at a phone together" />
+        <div><p className="cw-kicker">Group decisions · example</p>
+          <h2>See where everyone stands.</h2>
+          <ul>{people.map((name, i) => {
+            const vote = votes[i];
+            return <li key={name}><i />{name}<span>{vote === null ? "Waiting…" : houses[vote].name}</span></li>;
+          })}</ul>
+          <Link className="cw-pill dark" href="/groups#shortlist">{votes[3] === null ? "Try voting as Sam" : "Change Sam’s vote"}</Link>
+        </div>
+      </div>
+    </section>
     <section id="find" className="cw-wrap listing-banner" aria-labelledby="listing-title">
       <Image src="/houses/2.png" alt="" fill sizes="(max-width: 850px) 92vw, 1088px" />
       <h2 id="listing-title">Find a listing</h2>
+      <div className="listing-search"><ListingEntry search /></div>
       <div className="listing-options">
         <Link className="listing-local" href="/houses">Browse Kribwise homes <span aria-hidden="true">→</span></Link>
         <details onKeyDown={event => {
@@ -234,54 +311,9 @@ export function Homepage({ feed }: { feed: Feed }) {
         </li>
       </ol>
     </section>
-    <div className="cw-wrap cw-highlights">
-      <a href="#budget">
-        <strong>{sample && "Example · "}{lower.name} · {money(lower.rent + lower.bills)}/wk</strong>
-        <span>{lower.weeks} weeks with bills · {saving === 0 ? "Same total as" : "Saves " + money(saving) + " vs"} {higher.name}</span>
-      </a>
-      <Link href="/groups#shortlist">
-        <strong>{voted} of {votes.length} housemates have voted</strong>
-        <span>Try the voting demo</span>
-      </Link>
-    </div>
-    <section className="blue" id="budget">
-      <CostPreview catalog={preview} sample={sample} />
-    </section>
-    <section className="yellow">
-      <div className="cw-wrap cw-section cw-group">
-        <Image src="/landing/vote.png" width={653} height={874} sizes="(max-width: 850px) 90vw, 34vw" alt="Three people looking at a phone together" />
-        <div><p className="cw-kicker">Group decisions · example</p>
-          <h2>See where everyone stands.</h2>
-          <ul>{people.map((name, i) => {
-            const vote = votes[i];
-            return <li key={name}><i />{name}<span>{vote === null ? "Waiting…" : houses[vote].name}</span></li>;
-          })}</ul>
-          <Link className="cw-pill dark" href="/groups#shortlist">{votes[3] === null ? "Try voting as Sam" : "Change Sam’s vote"}</Link>
-        </div>
-      </div>
-    </section>
     <section className="cw-wrap cw-section">
       <h2>More ways to plan your move</h2>
-      <div className="cw-features">
-        {features.map(({ title, href, photo, text }) =>
-          <Link href={href} key={href}>
-            <div className="plan-photo">
-              <Image src={`/landing/plan-${photo}.webp`} alt="" fill
-                sizes={photo === "houses"
-                  ? "(max-width: 600px) 92vw, (max-width: 850px) 90vw, (max-width: 1250px) 58vw, 720px"
-                  : "(max-width: 600px) 92vw, (max-width: 850px) 45vw, (max-width: 1250px) 29vw, 360px"} />
-            </div>
-            <div className="plan-copy">
-              <h3>{title}
-                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 12h16m-7-7 7 7-7 7" />
-                </svg>
-              </h3>
-              <p>{text}</p>
-            </div>
-          </Link>)}
-      </div>
+      <HomeCards items={features} />
     </section>
     <section className="cw-wrap cw-questions" aria-labelledby="help-title">
       <h2 id="help-title">Before you compare</h2>
@@ -306,7 +338,7 @@ export function Homepage({ feed }: { feed: Feed }) {
     </section>
     <section className="dark">
       <div className="cw-wrap cw-section cw-end">
-        <div><h2>Ready to compare<br />your homes?</h2><Link className="cw-pill yellow" href="/create">{draft ? "Resume comparison" : "Compare homes"}</Link></div>
+        <div><h2>Find anywhere.<br />Compare here.<br />Decide together.</h2><Link className="cw-pill yellow" href="/create">{draft ? "Resume comparison" : "Compare homes"}</Link></div>
         <div aria-hidden="true" className="cw-end-photo">
           <Image src="/demo/kitchen.png" alt="" width={640} height={360} sizes="(max-width: 600px) 92vw, 42vw" />
           <strong className="pink">Sorted.</strong>

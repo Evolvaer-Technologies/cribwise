@@ -1,5 +1,5 @@
 export const rooms = ["Manchester renters", "Leeds renters", "Guarantor help", "Budget hacks"];
-export const topics = ["Deposits", "Guarantors", "51 vs 44 weeks", "Bills included", "Commute times"];
+export const topics = ["Deposits", "Guarantors", "51 vs 44 weeks", "Bills included", "Commute times", "Moving dates"];
 
 export type Question = {
   id: number;
@@ -37,7 +37,7 @@ export const examples: Question[] = [
     id: 3, author: "Anonymous", context: "Final year · Leeds · Yesterday", audience: "Everyone", rooms: [],
     title: "How early is too early to start looking for next year?",
     description: "Everyone says to sign by October. Is that true or just panic?",
-    votes: 33, answers: 31, topics: [topics[1], topics[2]],
+    votes: 33, answers: 31, topics: [topics[5]],
     sample: "Our group started with a shortlist in October, then waited until we had all seen the houses.",
   },
   {
@@ -47,5 +47,12 @@ export const examples: Question[] = [
     description: "Looking at The Mill and the bus times look optimistic.",
     votes: 69, answers: 9, topics: [topics[4]],
     sample: "My morning bus took longer than the trip home. Try the journey at the time of your first lecture.",
+  },
+  {
+    id: 5, author: "Alex", context: "Bristol · Yesterday", audience: "Everyone", rooms: [],
+    title: "Would you pay more rent for a shorter commute?",
+    description: "One flat is a ten-minute walk from work. The other costs £25 less a week but needs two buses.",
+    votes: 17, answers: 8, topics: [topics[4]],
+    sample: "I added up my weekly fares and tried the bus route at rush hour before deciding.",
   },
 ];
