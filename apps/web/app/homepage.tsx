@@ -17,29 +17,24 @@ const listingSites = ["Rightmove", "SpareRoom", "Amber", "StuRents", "OpenRent"]
 
 const features = [
   {
-    title: "Budget check", href: "/budget", colour: "dark",
+    title: "Budget check", href: "/budget", photo: "budget",
     text: "Set a weekly limit and see which homes still fit once you add bills.",
-    icon: "M20 8H5a2 2 0 0 1 0-4h13v4 M3 6v12a2 2 0 0 0 2 2h15V8 M20 12h-4a2 2 0 0 0 0 4h4",
   },
   {
-    title: "Examples", href: "/examples", colour: "pink",
+    title: "Examples", href: "/examples", photo: "examples",
     text: "Compare 44 and 48 weeks. Adjust the bills to see which room costs less.",
-    icon: "M4 4h6v16H4z M14 4h6v16h-6z M6 8h2 M16 8h2 M6 12h2 M16 12h2",
   },
   {
-    title: "My group", href: "/groups#shortlist", colour: "cream",
+    title: "My group", href: "/groups#shortlist", photo: "group",
     text: "Try a group vote and see which house your flatmates would pick.",
-    icon: "M15 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M17 4a4 4 0 0 1 0 7 M18 14q4 1 4 6",
   },
   {
-    title: "Community", href: "/community", colour: "yellow",
+    title: "Community", href: "/community", photo: "community",
     text: "Read renters’ questions about deposits, landlords and life in a shared house.",
-    icon: "M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z M8 9h8 M8 13h5",
   },
   {
-    title: "Browse houses", href: "/houses", colour: "blue",
+    title: "Browse houses", href: "/houses", photo: "houses",
     text: "Explore homes in Manchester and Salford. Filter by rent, bedrooms and travel time to campus.",
-    icon: "M2 11 12 3l10 8 M5 9v12h5v-7h4v7h5V9",
   },
 ];
 
@@ -157,14 +152,31 @@ export function Homepage({ feed }: { feed: Feed }) {
       <a href="#budget">Compare costs</a>
       <a href="#decide">Decide</a>
     </nav>
-    <div id="find" className="cw-wrap cw-sites">
-      <span>Find a listing</span>
-      {listingSites.map(site =>
-        <a key={site} href={sources[site]} target="_blank" rel="noopener noreferrer">
-          <b>{site}</b> <span aria-hidden="true">↗</span>
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>)}
-    </div>
+    <section id="find" className="cw-wrap listing-banner" aria-labelledby="listing-title">
+      <Image src="/houses/2.png" alt="" fill sizes="(max-width: 850px) 92vw, 1088px" />
+      <h2 id="listing-title">Find a listing</h2>
+      <div className="listing-options">
+        <Link className="listing-local" href="/houses">Browse Kribwise homes <span aria-hidden="true">→</span></Link>
+        <details onKeyDown={event => {
+          if (event.key === "Escape" && event.currentTarget.open) {
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+          }
+        }}>
+          <summary>Other listing sites</summary>
+          <div>
+            {listingSites.map(site =>
+              <a key={site} href={sources[site]} target="_blank" rel="noopener noreferrer">
+                {site}
+                <span className="sr-only"> (opens in a new tab)</span>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 19 19 5M6 5h13v13" />
+                </svg>
+              </a>)}
+          </div>
+        </details>
+      </div>
+    </section>
     <section className="cw-wrap cw-section" id="how" aria-labelledby="how-title">
       <div className="cw-how-heading">
         <div>
@@ -251,17 +263,23 @@ export function Homepage({ feed }: { feed: Feed }) {
     <section className="cw-wrap cw-section">
       <h2>More ways to plan your move</h2>
       <div className="cw-features">
-        {features.map(({ title, href, colour, text, icon }) =>
-          <Link className={colour} href={href} key={href}>
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d={icon} />
-            </svg>
-            <h3>{title}</h3>
-            <p>{text}</p>
-            {href === "/houses" && <div className="cw-snapshots" aria-hidden="true">
-              {[0, 3].map(photo => <Image key={photo} src={`/houses/${photo}.png`} width={180} height={150} alt="" />)}
-            </div>}
+        {features.map(({ title, href, photo, text }) =>
+          <Link href={href} key={href}>
+            <div className="plan-photo">
+              <Image src={`/landing/plan-${photo}.webp`} alt="" fill
+                sizes={photo === "houses"
+                  ? "(max-width: 600px) 92vw, (max-width: 850px) 90vw, (max-width: 1250px) 58vw, 720px"
+                  : "(max-width: 600px) 92vw, (max-width: 850px) 45vw, (max-width: 1250px) 29vw, 360px"} />
+            </div>
+            <div className="plan-copy">
+              <h3>{title}
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 12h16m-7-7 7 7-7 7" />
+                </svg>
+              </h3>
+              <p>{text}</p>
+            </div>
           </Link>)}
       </div>
     </section>
