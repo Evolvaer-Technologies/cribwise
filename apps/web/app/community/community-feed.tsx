@@ -10,6 +10,7 @@ const audiences = ["Everyone", "My group", "Other groups", "Rooms"];
 const online = [128, 64, 41, 96];
 
 const paths = {
+  Photo: "M3 4h18v16H3ZM3 17l6-6 4 4 3-3 5 5M17 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0",
   Latest: "M3 10 12 3l9 7v11h-6v-7H9v7H3Z",
   Popular: "M3 18 10 11l4 4 7-9m-7 0h7v7",
   Unanswered: "M21 11a9 9 0 0 1-12 9l-6 1 1-5a9 9 0 1 1 17-5Z",
@@ -20,6 +21,31 @@ const paths = {
 };
 function Icon({ name }: { name: keyof typeof paths }) {
   return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={paths[name]} /></svg>;
+}
+
+const photoTypes = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+const maxPhotos = 4;
+
+function PhotoTile({ file, index, remove }: { file: File; index: number; remove?: () => void }) {
+  const [url, setUrl] = useState("");
+  const viewer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const src = URL.createObjectURL(file);
+    setUrl(src);
+    return () => URL.revokeObjectURL(src);
+  }, [file]);
+  const label = "Photo " + (index + 1);
+  if (!url) return null;
+  return <div className="photo-tile">
+    <button type="button" aria-label={`View photo ${index + 1}`} onClick={() => viewer.current?.showModal()}>
+      <Image unoptimized src={url} width={600} height={400} alt={label} />
+    </button>
+    {remove && <button type="button" className="photo-close" aria-label={`Remove photo ${index + 1}`} onClick={remove}>×</button>}
+    <dialog ref={viewer} className="photo-viewer" aria-label={label}>
+      <button type="button" className="photo-close" aria-label="Close photo" onClick={() => viewer.current?.close()}>×</button>
+      <Image unoptimized src={url} width={1200} height={900} alt={label} />
+    </dialog>
+  </div>;
 }
 
 function QuestionCard({ question: q, update }: { question: Question; update: (changes: Partial<Question>) => void }) {
@@ -40,8 +66,11 @@ function QuestionCard({ question: q, update }: { question: Question; update: (ch
       <header><strong>{q.author}</strong><small>{q.context}</small>
         {scope !== "Everyone" && <small className="scope">{scope}</small>}
       </header>
-      <h2>{q.title}</h2>
+      {q.title && <h2>{q.title}</h2>}
       {q.description && <p>{q.description}</p>}
+      {q.photos?.length ? <div className="post-photos">
+        {q.photos.map((file,i) => <PhotoTile key={i} file={file} index={i} />)}
+      </div> : null}
       {q.id === 2 && <Image src="/houses/0.png" alt="Oak House exterior" width={720} height={420} sizes="(max-width:600px) 85vw, 560px" />}
       <div className="question-actions">
         <button aria-label={answers + " replies"} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="Unanswered" /> {answers}</button>
@@ -101,22 +130,59 @@ export function CommunityFeed() {
     input.current?.focus();
   }
 
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [checking, setChecking] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+
+  async function attach(files: File[]) {
+    if (!files.length) return;
+    setPhotoError("");
+    if (photos.length + files.length > maxPhotos) {
+      setPhotoError("Choose up to four photos per post.");
+      return;
+    }
+    setChecking(true);
+    try {
+      for (const file of files) {
+        if (!photoTypes.includes(file.type) || file.size > 10 * 1024 * 1024) {
+          setPhotoError("Choose JPEG, PNG, WebP or AVIF photos up to 10 MB each.");
+          return;
+        }
+        const image = new window.Image();
+        image.src = URL.createObjectURL(file);
+        try {
+          await image.decode();
+        } finally {
+          URL.revokeObjectURL(image.src);
+        }
+      }
+      setPhotos(current => [...current, ...files]);
+    } catch {
+      setPhotoError("Couldn’t open one of those photos. Try another file.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
   function post() {
     const title = text.trim();
-    if (!title) return input.current?.focus();
+    if (checking || (!title && !photos.length)) return input.current?.focus();
     const targets = audience === "Rooms" ? selected : [];
     const keywords = [/deposit/i, /guarantor/i, /44|51|contract/i, /bill|broadband/i, /commute|bus|travel/i, /mov(e|ing)|dates/i];
     const question: Question = {
-      id: questions.length + 1, title, description: "", mine: true, audience, rooms: targets,
+      id: questions.length + 1, title, photos, description: "", mine: true, audience, rooms: targets,
       author: anonymous ? "Anonymous" : name, context: [preferences?.year, "Just now"].filter(Boolean).join(" · "),
       votes: 0, answers: 0, topics: topics.filter((_, i) => keywords[i].test(title)),
     };
     setQuestions([question, ...questions]);
     setSearch("");
+    setPhotos([]);
+    setPhotoError("");
     setText("");
     setFilter("Latest");
     setTopic("");
-    setNotice("Question added to the demo feed. Only you can see it.");
+    setNotice("Post added to the demo feed. Only you can see it.");
   }
 
   return <>
@@ -134,17 +200,32 @@ export function CommunityFeed() {
         <form id="ask" className="composer" onSubmit={event => { event.preventDefault(); post(); }}>
           <span className="initial" data-anonymous={anonymous}>{anonymous ? <Icon name="My posts" /> : name[0]}</span>
           <div>
-            <textarea ref={input} aria-label="Your question" required maxLength={600} value={text}
+            <textarea ref={input} aria-label="Your post" maxLength={600} value={text}
               onChange={event => { setText(event.target.value); setNotice(""); }}
               placeholder="What’s on your mind?" />
+            <input type="file" hidden multiple ref={photoInput} accept={photoTypes.join(",")} onChange={event => {
+              const files = Array.from(event.target.files ?? []);
+              event.target.value = "";
+              setNotice("");
+              void attach(files);
+            }} />
+            {photos.length > 0 && <div className="post-photos">
+              {photos.map((file,i) => <PhotoTile key={i} file={file} index={i} remove={() => {
+                setPhotos(current => current.filter((_,index) => index !== i));
+                setPhotoError("");
+              }} />)}
+            </div>}
+            {photoError && <small role="alert">{photoError}</small>}
+            {checking && <small role="status">Checking photos…</small>}
             <div className="post-options">
+              <button type="button" className="add-photo" aria-label="Add photos" title="Add up to four photos" disabled={checking || photos.length >= maxPhotos} onClick={() => photoInput.current?.click()}><Icon name="Photo" /></button>
               <select aria-label="Post as" value={anonymous ? "Anonymous" : name} onChange={e => setAnonymous(e.target.value === "Anonymous")}>
                 <option>Anonymous</option><option>{name}</option>
               </select>
               <select aria-label="Audience" value={audience} onChange={e => e.target.value === "Rooms" ? picker.current?.showModal() : setAudience(e.target.value)}>
                 {audiences.map(label => <option key={label} value={label}>{label === "My group" ? "Flat 4B" : label}</option>)}
               </select>
-              <button className="cw-pill blue" disabled={!text.trim()}>Post</button>
+              <button className="cw-pill blue" disabled={checking || (!text.trim() && !photos.length)}>Post</button>
             </div>
             {audience === "Rooms" && <button className="edit-rooms" type="button" onClick={() => picker.current?.showModal()}>Edit rooms · {selected.join(", ")}</button>}
             <div role="status">{notice}</div>

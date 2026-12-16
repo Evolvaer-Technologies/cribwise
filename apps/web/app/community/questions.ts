@@ -14,6 +14,7 @@ export type Question = {
   sample?: string;
   topics: string[];
   mine?: boolean;
+  photos?: File[];
   liked?: boolean;
   bookmarked?: boolean;
   replies?: string[];

@@ -110,3 +110,25 @@
   .post-options .cw-pill.blue { padding:.4rem .8rem; font-size:.8125rem }
   .community-grid .feed-search input { font-size:1rem }
 }
+.post-options .add-photo { display:grid; place-items:center; width:44px; color:var(--accent) }
+.post-photos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; margin:.6rem 0; border-radius:1rem; overflow:hidden }
+.photo-tile { position:relative }
+.photo-tile:only-child { grid-column:1/-1 }
+.photo-tile:first-child:nth-last-child(3) { grid-row:span 2 }
+.photo-tile > button:first-child { display:block; width:100%; height:100%; padding:0 }
+.photo-tile > button:focus-visible { outline-offset:-4px }
+.photo-tile button img { display:block; width:100%; height:100%; aspect-ratio:1.5; object-fit:cover; margin:0; border-radius:0 }
+.photo-tile:only-child button img { aspect-ratio:2; object-fit:contain; background:var(--soft) }
+.photo-tile:first-child:nth-last-child(3) button img { aspect-ratio:.75 }
+.composer .post-photos { max-width:22rem }
+.community-grid .photo-close { position:absolute; top:.25rem; right:.25rem; background:#10111cdd; color:white; border-radius:50%; width:44px; font-size:1.5rem }
+.community dialog.photo-viewer { padding:0; width:fit-content; max-width:96vw; background:#10111c }
+.photo-viewer button.photo-close { margin:0 }
+.photo-viewer img { display:block; width:auto; height:auto; max-width:95vw; max-height:85dvh; object-fit:contain; aspect-ratio:auto; margin:0 }
+@media(max-width:410px) {
+  .composer .post-options { display:grid; grid-template-columns:44px 1fr auto }
+  .composer .post-options select { max-width:100%; min-width:0 }
+  .composer .post-options select:first-of-type { grid-area:1/1/2/3; justify-self:start }
+  .composer .post-options .add-photo { grid-area:2/1 }
+  .composer .post-options .cw-pill { grid-area:2/3 }
+}
