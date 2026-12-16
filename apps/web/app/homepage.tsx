@@ -128,12 +128,11 @@ export function Homepage({ feed }: { feed: Feed }) {
   const voted = votes.filter(vote => vote !== null).length;
   return <div className="landing cw-home">
     <SiteHeader />
-    <RecentComparison />
     <section className="cream">
       <div className="cw-wrap cw-hero">
         <div>
           <h1>Compare homes.<br />See the full cost.</h1>
-          <p>Check rent, bills and travel time side by side, whether you’re renting alone or sharing.</p>
+          <p>Check rent, bills and travel time.</p>
           <ListingEntry />
           <div className="cw-hero-links">
             <Link href="/create">Enter manually</Link>
@@ -144,12 +143,21 @@ export function Homepage({ feed }: { feed: Feed }) {
           <small>Compare free as a guest. Sign in to save or export.</small>
         </div>
         <div className="cw-photo">
-          <Image src="/landing/housemates.png" width={874} height={653} alt="Four housemates comparing listings over pizza" sizes="(max-width: 850px) 80vw, 40vw" preload />
-          <Link href="/groups#shortlist" className="cw-sticker yellow">{voted} of {votes.length} housemates<br />have voted · try demo →</Link>
-          <a href="#budget" className="cw-sticker white">{sample && "Example · "}{lower.name} · {lower.weeks} weeks<strong>{money(lower.rent + lower.bills)}/wk</strong><b>With bills · {saving === 0 ? "same total as" : "saves " + money(saving) + " vs"} {higher.name}</b></a>
+          <Image src="/landing/housemates.png" width={874} height={653} alt="Four housemates comparing listings over pizza" sizes="(max-width: 850px) 92vw, 40vw" preload />
         </div>
       </div>
     </section>
+    <RecentComparison />
+    <div className="cw-wrap cw-highlights">
+      <a href="#budget">
+        <strong>{sample && "Example · "}{lower.name} · {money(lower.rent + lower.bills)}/wk</strong>
+        <span>{lower.weeks} weeks with bills · {saving === 0 ? "Same total as" : "Saves " + money(saving) + " vs"} {higher.name}</span>
+      </a>
+      <Link href="/groups#shortlist">
+        <strong>{voted} of {votes.length} housemates have voted</strong>
+        <span>Try the voting demo</span>
+      </Link>
+    </div>
     <div className="cw-wrap cw-sites">
       <span>Find a listing</span>
       {listingSites.map(site =>
@@ -178,7 +186,16 @@ export function Homepage({ feed }: { feed: Feed }) {
           <h3><span>2</span> Compare the costs</h3>
           <p>See how weekly rent, bills and contract length change what you’ll pay in total.</p>
           <Link href={`/compare?homes=${higher.id},${lower.id}${sample ? "&sample=1" : ""}`} className="white">
-            {[higher, lower].map(home => <span key={home.id}>{home.name} · {home.weeks} wks <b>{money(total(home))}</b></span>)}
+            <div className="cw-home-pair">
+              {[higher, lower].map(home => <div key={home.id}>
+                <Image unoptimized={!!home.imageUrl} referrerPolicy="no-referrer"
+                  src={home.imageUrl ?? `/houses/${home.image}.png`} alt="" width={360} height={240}
+                  sizes="(max-width: 950px) 40vw, 150px" />
+                <b>{home.name}</b>
+                <span>{home.weeks} wks</span>
+                <b>{money(total(home))}</b>
+              </div>)}
+            </div>
             <strong>{saving === 0 ? "Same total cost" : lower.name + " saves " + money(saving)}</strong>
             <span>See the {sample && "example "}comparison →</span>
           </Link>
@@ -260,7 +277,10 @@ export function Homepage({ feed }: { feed: Feed }) {
     <section className="dark">
       <div className="cw-wrap cw-section cw-end">
         <div><h2>Your next house is<br />one paste away.</h2><Link className="cw-pill yellow" href="/create">Compare houses</Link></div>
-        <div aria-hidden="true" className="blue"><strong className="pink">Sorted.</strong></div>
+        <div aria-hidden="true" className="cw-end-photo">
+          <Image src="/demo/kitchen.png" alt="" width={640} height={360} sizes="(max-width: 600px) 92vw, 42vw" />
+          <strong className="pink">Sorted.</strong>
+        </div>
       </div>
     </section>
     <SiteFooter />

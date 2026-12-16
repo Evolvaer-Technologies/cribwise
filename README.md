@@ -46,14 +46,14 @@ Once connected, a signed-in member can add a new comparison or choose a saved ac
 
 ## Account pages
 
-Visit `/login` or `/signup`. Both use the same Supabase project as private groups. Set the two public variables in `apps/web/.env.local` and restart or rebuild the web app. Without them the forms show a preview with submission disabled.
+Visit `/login` to log in or switch to sign up. The `/signup` link opens the same screen with sign up selected. Both modes use the same Supabase project as private groups. Set the two public variables in `apps/web/.env.local` and restart or rebuild the web app. Without them the forms show a preview with submission disabled.
 
 ### Social sign-in
 
 1. In Google Cloud, create a Web application OAuth client. In Apple Developer, enable Sign in with Apple on an App ID and link a Services ID for web sign-in. Register `https://<project-ref>.supabase.co/auth/v1/callback` as the redirect URI for both providers.
 2. Enable each provider under Supabase Authentication → Providers. Enter the Google client ID and secret and the Apple Services ID and generated client secret (rotate every six months) there. Keep provider secrets out of the browser app.
 3. In Supabase Authentication → URL Configuration, allow `http://localhost:3001/auth/return` and the matching path on the production origin. Adjust the port to match development. Also allow `/onboarding` and `/groups?invite=…` on those origins for email confirmation.
-4. Refresh signup. Google and Apple buttons activate when Supabase reports each provider enabled. Test each provider with a regular visit and a private group invitation. The browser keeps the invitation in session storage during the redirect.
+4. Refresh signup. Google and Apple buttons appear when Supabase reports each provider enabled. Test each provider with a regular visit and a private group invitation. The browser keeps the invitation in session storage during the redirect.
 
 ## Onboarding
 

@@ -330,7 +330,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
   }
 
   if (supabase && checking) return <p role="status">Loading your groups…</p>;
-  if (!user) return <AccountPage mode="login" invite={invite} />;
+  if (!user) return <AccountPage login invite={invite} />;
 
   return (
     <section className="content groups-page">

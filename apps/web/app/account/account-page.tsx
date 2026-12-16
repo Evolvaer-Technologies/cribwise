@@ -1,44 +1,37 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ThemeSwitch } from "../theme-switch";
 import { AccountForm, GuestWarning } from "./account-form";
 import "./account.css";
 
-export type AccountProps = { searchParams: Promise<{ invite?: string }> };
+export type AccountProps = { searchParams: Promise<{ invite?: string; mode?: string }> };
 
-export function AccountPage({ mode, invite }: { mode: "login" | "signup"; invite?: string }) {
-  const login = mode === "login";
-  const query = typeof invite === "string" && invite ? `?invite=${encodeURIComponent(invite)}` : "";
-  const destination = query ? "/groups" + query : login ? "/groups?private=1" : "/onboarding";
-  const action = login ? "Log in" : "Sign up";
+export function accountUrl(login: boolean, invite?: string) {
+  const params = new URLSearchParams();
+  if (!login) params.set("mode", "signup");
+  if (typeof invite === "string" && invite) params.set("invite", invite);
+  return params.size ? "/login?" + params : "/login";
+}
+
+export function AccountPage({ login, invite }: { login: boolean; invite?: string }) {
+  const invitation = typeof invite === "string" && invite;
+  const destination = invitation ? "/groups?invite=" + encodeURIComponent(invitation)
+    : login ? "/groups?private=1" : "/onboarding";
   return (
-    <div className={login ? "signup" : "signup signup-new"}>
-      <div className="signup-intro">
-        <Link href="/" className="signup-brand display">Kribwise</Link>
-        <p className="display">{login ? <>Back to the hunt.<br />Back to your<br />housemates.</> : <>Your house hunt,<br /><em>together.</em></>}</p>
-        {!login && <div className="signup-description">Save your budget, choose your areas and invite your housemates to vote.</div>}
-        <Image src="/landing/housemates.png" alt="Four people comparing homes together over pizza"
-          width={874} height={653} sizes="(max-width: 800px) 0px, 36vw" preload />
-        <span>Free to use</span>
-        {!login && <div className="signup-vote" aria-hidden="true">
-          <div><b>M</b><b>J</b><b>P</b><b>S</b></div>
-          <strong>4 votes. One home.</strong>
-        </div>}
-      </div>
+    <div className="signup">
       <section className="signup-panel" aria-labelledby="signup-title">
         <div className="signup-top">
-          <span>{login ? "New to Kribwise?" : "Already joined?"}{" "}
-            <Link href={(login ? "/signup" : "/login") + query}>{login ? "Join free" : "Log in"}</Link>
-          </span>
+          <Link href="/" className="signup-brand display">Kribwise</Link>
           <ThemeSwitch />
         </div>
-        {!login && <div className="signup-kicker">Join Kribwise</div>}
+        <nav aria-label="Account access">
+          <Link scroll={false} href={accountUrl(true, invite)} aria-current={login ? "page" : undefined}>Log in</Link>
+          <Link scroll={false} href={accountUrl(false, invite)} aria-current={!login ? "page" : undefined}>Sign up</Link>
+        </nav>
         <h1 id="signup-title">{login ? "Welcome back" : "Create your account"}</h1>
-        <p>{query ? `${action} to accept your group invitation.` :
-          login ? "Log in to pick up where you left off." : "Free to use. No card needed."}</p>
-        {!login && <p className="signup-policies">By creating an account you agree to our <Link href="/terms">Terms of service</Link>. Read our <Link href="/privacy">Privacy policy</Link> to learn how we use your data.</p>}
+        {invitation && <p>{login ? "Log in" : "Sign up"} to accept your group invitation.</p>}
         <GuestWarning />
-        <AccountForm login={login} destination={destination} />
+        <AccountForm key={login ? "login" : "signup"} login={login} destination={destination} />
+        {!login && <p>By signing up, you agree to our <Link href="/terms">Terms</Link>. See our <Link href="/privacy">Privacy Policy</Link>.</p>}
       </section>
     </div>
   );
