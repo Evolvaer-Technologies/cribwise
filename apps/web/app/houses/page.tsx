@@ -7,7 +7,7 @@ import { loadListings } from "../../lib/server/listings";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Homes to rent in Manchester and Salford" };
+export const metadata = { title: "Browse homes to rent" };
 
 export default async function Houses({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q } = await searchParams;

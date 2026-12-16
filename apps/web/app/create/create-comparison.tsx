@@ -376,7 +376,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
           <input value={destination} onChange={(event) => {
             setDestination(event.target.value);
             setOptions((current) => current.map(item => ({ ...item, reviewedByUser: false })));
-          }} maxLength={100} placeholder="e.g. Manchester Piccadilly" />
+          }} maxLength={100} placeholder="e.g. your workplace or station" />
         </label>}
         {step === 3 && <>
           <label className="create-title">Comparison question (optional)
@@ -409,7 +409,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                 {extractMessages[index] && <p role="status">{extractMessages[index]}</p>}
               </div>
               <label>Place name<input value={option.name} onChange={(event) => updateOption(index, "name", event.target.value)} maxLength={100} required placeholder="Accommodation name" /></label>
-              <label>Area<input value={option.area} onChange={(event) => updateOption(index, "area", event.target.value)} maxLength={100} placeholder="e.g. Fallowfield" /></label>
+              <label>Area<input value={option.area} onChange={(event) => updateOption(index, "area", event.target.value)} maxLength={100} placeholder="Neighbourhood, town or city" /></label>
               <details className="build-photos" open={!!photoLinks[index] || undefined}>
                 <summary>Add a photo link</summary>
                 <div className="photo-link-entry">

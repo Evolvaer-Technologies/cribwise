@@ -1,0 +1,5 @@
+.add-area { display:flex; gap:.6rem; margin-block:1rem }
+.add-area input { flex:1; min-width:0; font-size:1rem; padding:.6rem .8rem; border:1px solid currentColor; border-radius:.8rem }
+.add-area button { min-height:44px; padding:0 1.2rem; color:white; background:var(--blue); border-radius:2rem; font-weight:600 }
+.add-area button:disabled { opacity:.55 }
+.setup-areas button,.area-choices span { overflow-wrap:anywhere; max-width:100% }

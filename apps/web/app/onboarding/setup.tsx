@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { AddArea } from "../add-area";
 import { areas, type Area } from "../../lib/areas";
 import { useFlatDemo } from "../flat-demo";
 import { ThemeSwitch } from "../theme-switch";
@@ -79,7 +80,8 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
         {step === 1 && <>
           <h2>Choose your areas</h2>
           <p>{selected.length} of 5 selected</p>
-          <div className="setup-areas">{areas.map(area => {
+          <AddArea selected={selected} onChange={setSelected} />
+          <div className="setup-areas">{Array.from(new Set([...areas, ...selected])).map(area => {
             const chosen = selected.includes(area);
             return <button key={area} aria-pressed={chosen} disabled={!chosen && selected.length >= 5}
               onClick={() => setSelected(chosen ? selected.filter(value => value !== area) : [...selected, area])}>{area}</button>;

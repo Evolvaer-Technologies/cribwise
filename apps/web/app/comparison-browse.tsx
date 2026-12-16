@@ -77,7 +77,7 @@ export function ComparisonBrowse() {
     <section className="feed-results" id="comparisons" aria-labelledby="browse-title">
       <div className="cw-wrap">
         <div className="examples-heading">
-          <div><p className="cw-kicker">Manchester & Salford</p><h2 id="browse-title">Explore comparisons</h2></div>
+          <div><p className="cw-kicker">Sample homes</p><h2 id="browse-title">Explore comparisons</h2></div>
           <Link className="cw-pill white" href="/register?from=examples">{selected?.length ? "Edit my areas" : "Choose my areas"}</Link>
         </div>
         <p>These homes, photos and poll results are illustrative. Filter by the features you need in at least one home.</p>
@@ -104,7 +104,7 @@ export function ComparisonBrowse() {
         </div>
         {selected === null ? <p role="status">Loading comparisons…</p> : selected.length && !allAreas ? selected.map(area =>
           <SampleGrid key={area + filterKey} title={area} items={results.filter(item =>
-            item.options.some(option => option.area?.split(",")[0].trim() === area && matches(option)))} />
+            item.options.some(option => option.area?.toLowerCase().includes(area.toLowerCase()) && matches(option)))} />
         ) : <SampleGrid key={filterKey} title="All areas" items={results} />}
       </div>
     </section>

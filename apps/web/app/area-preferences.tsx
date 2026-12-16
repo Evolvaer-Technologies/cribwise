@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AddArea } from "./add-area";
 import { areas, type Area } from "../lib/areas";
 
 import { useFlatDemo } from "./flat-demo";
@@ -39,13 +40,14 @@ export function AreaPreferences() {
   return (
     <section className="content preferences">
       <p className="eyebrow">Personalise Kribwise</p>
-      <h1>Which areas do you know?</h1>
+      <h1>Where are you looking?</h1>
       <p>Choose up to five places. Houses and Examples will use your selected areas. Clear your choices to browse every sample area.</p>
       <p className="preference-note">{profile?.userId ? "These choices are saved to your account." : "Guest choices clear when you close or refresh this tab."}</p>
       <fieldset disabled={!profile || busy}>
         <legend>Choose areas <span>{selected.length} of 5 selected</span></legend>
+        <AddArea selected={selected} onChange={setSelected} />
         <div className="area-choices">
-          {areas.map((area) => (
+          {Array.from(new Set([...areas, ...selected])).map((area) => (
             <label key={area} className="area-choice">
               <input type="checkbox" checked={selected.includes(area)} disabled={selected.length === 5 && !selected.includes(area)} onChange={() => toggle(area)} />
               <span>{area}</span>

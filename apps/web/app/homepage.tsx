@@ -34,7 +34,7 @@ const features = [
   },
   {
     title: "Browse houses", href: "/houses", photo: "houses",
-    text: "Explore homes in Manchester and Salford. Filter by rent, bedrooms and travel time to campus.",
+    text: "Search by city or area, filter by rent and bedrooms, and shortlist homes to compare.",
   },
 ];
 

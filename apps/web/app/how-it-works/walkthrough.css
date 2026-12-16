@@ -1,0 +1,66 @@
+.walkthrough .walk-intro,.walk-example > div {
+  display:grid; grid-template-columns:1fr 1fr; gap:clamp(2rem,5vw,5rem);
+  align-items:center; padding-block:clamp(2.5rem,5vw,5rem);
+}
+.walkthrough .walk-intro img {
+  order:1; width:100%; height:clamp(22rem,31vw,28rem); object-fit:cover;
+  border-radius:1.5rem; box-shadow:.65rem .65rem var(--yellow);
+}
+.walkthrough .cw-kicker { margin:0 0 1rem }
+.walkthrough .walk-intro h1 { font-size:clamp(2rem,3.7vw,3.5rem); letter-spacing:-.045em; line-height:1.09 }
+.walkthrough :is(.walk-intro,.walk-example) p:not(.cw-kicker) {
+  margin:1rem 0; font-size:1rem; color:var(--muted); line-height:1.6;
+}
+.walk-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1.4rem; margin-top:1.5rem }
+.walk-actions > a,.walk-steps a,.walk-calculator a {
+  display:inline-flex; align-items:center; min-height:44px; font-weight:600; color:var(--accent);
+}
+.walk-actions small { display:block; flex-basis:100%; line-height:1.6; color:var(--muted) }
+.walk-actions small a { text-decoration:underline; font-weight:600 }
+.walk-steps,.walk-finish { padding-block:clamp(2.5rem,5vw,5rem) }
+.walkthrough section h2 { line-height:1.2; text-wrap:balance }
+.walk-steps ol {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:0; margin:1.75rem 0 0;
+  gap:1.25rem; list-style:none;
+}
+.walk-steps li {
+  display:grid; grid-template-columns:100%; grid-template-rows:auto 1fr; overflow:hidden;
+  border:1px solid var(--border); border-radius:1.25rem; background:var(--card);
+}
+.walk-steps img { width:100%; height:clamp(9rem,20vw,14rem); object-fit:cover; object-position:50% 40% }
+.walk-steps li > div { display:flex; flex-direction:column; align-items:start; padding:1.3rem 1.3rem .85rem }
+.walk-steps h3 { display:flex; gap:.65rem; align-items:center; line-height:1.25 }
+.walk-steps h3 span {
+  display:grid; place-items:center; width:2rem; height:2rem; flex:none;
+  font-size:1rem; color:var(--ink); background:var(--yellow); border-radius:50%;
+}
+.walk-steps li p { color:var(--muted); margin:.85rem 0 .35rem; line-height:1.6 }
+.walk-steps a { margin-top:auto }
+.walk-example { background:light-dark(#f3f5fc,#191c2c) }
+.walk-calculator {
+  background:var(--card); border:1px solid var(--border); border-radius:1.4rem;
+  padding:clamp(1rem,2.5vw,2rem); box-shadow:0 .75rem 2rem #10112a09;
+}
+.walk-calculator [role=group] { display:flex; padding:.25rem; background:light-dark(#eff1fa,#181a2a); border-radius:2rem }
+.walk-calculator button { flex:1; min-height:44px; border-radius:2rem; font-weight:600 }
+.walk-calculator button[aria-pressed=true] { background:var(--blue); color:white }
+.walk-row { display:flex; align-items:center; justify-content:space-between; padding:1rem 0; border-bottom:1px solid var(--border) }
+.walk-row small { display:block; color:var(--muted); margin-top:.25rem }
+.walk-row b { font-size:1.4rem }
+.walkthrough .walk-calculator p[aria-live] { color:var(--copy); font-weight:600; margin-bottom:.25rem }
+.walk-finish { text-align:center }
+.walk-finish .walk-actions { justify-content:center }
+@media(max-width:760px) {
+  .walkthrough .walk-intro,.walk-example > div { grid-template-columns:100%; gap:1.5rem; padding-block:2rem }
+  .walkthrough .walk-intro img { order:0; height:clamp(11rem,52vw,17rem); box-shadow:.35rem .35rem var(--yellow); width:98% }
+  .walkthrough .walk-intro h1 { font-size:clamp(1.8rem,7.8vw,2.5rem) }
+  .walk-steps ol { gap:1rem }
+  .walk-steps li > div { padding:1rem 1rem .6rem }
+  .walk-actions { margin-top:1rem; gap:.4rem 1.25rem }
+}
+@media(max-width:540px) {
+  .walk-steps ol { grid-template-columns:100%; margin-top:1.25rem }
+  .walk-steps img { height:clamp(8.5rem,41vw,12rem) }
+  .walk-actions > a { justify-content:center; width:100% }
+  .walk-actions small { text-align:center }
+}

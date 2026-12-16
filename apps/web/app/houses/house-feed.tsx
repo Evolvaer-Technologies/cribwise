@@ -74,9 +74,8 @@ export function HouseFeed({ feed, where }: { feed: Feed; where: string }) {
 
   const search = query.where.trim().toLowerCase();
   const matches = catalog.filter(h => {
-    const location = h.area.startsWith("Salford") ? "Salford" : "Manchester";
-    return (!preferred.length || preferred.some(area => h.area.split(",")[0] === area)) &&
-      (!search || `${h.name} ${h.area} ${location}`.toLowerCase().includes(search)) &&
+    return (!preferred.length || preferred.some(area => h.area.toLowerCase().includes(area.toLowerCase()))) &&
+      (!search || `${h.name} ${h.area}`.toLowerCase().includes(search)) &&
       (!query.move || h.move === query.move) && h.beds >= Number(query.beds) &&
       (!query.rent || h.rent <= Number(query.rent)) && (!source || source === h.source) &&
       (!onlySaved || saved.includes(h.id)) &&
@@ -92,7 +91,7 @@ export function HouseFeed({ feed, where }: { feed: Feed; where: string }) {
   return <>
     <section className="cream">
       <div className="cw-wrap feed-search">
-        <p className="cw-kicker">Houses · Manchester & Salford</p>
+        <p className="cw-kicker">Houses · {feed.mode === "sample" ? "Sample listings" : "Kribwise"}</p>
         <h1>Find a home to rent</h1>
         <form onSubmit={e => {
           e.preventDefault();
@@ -148,7 +147,7 @@ export function HouseFeed({ feed, where }: { feed: Feed; where: string }) {
     <section className="feed-results" ref={results} tabIndex={-1} id="comparisons" aria-label="House results">
       <div className="cw-wrap">
         <div className="feed-heading">
-          <h2 aria-live="polite">{matches.length} {feed.mode === "sample" && "sample "}{matches.length === 1 ? "house" : "houses"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : "in Manchester & Salford"}</h2>
+          <h2 aria-live="polite">{matches.length} {feed.mode === "sample" && "sample "}{matches.length === 1 ? "house" : "houses"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : ""}</h2>
           <label>Sort <select value={order} onChange={e => setOrder(e.target.value)}>
             {["Best match","Lowest rent","Lowest total","Shortest commute"].map(label => <option key={label}>{label}</option>)}
           </select></label>
@@ -156,6 +155,7 @@ export function HouseFeed({ feed, where }: { feed: Feed; where: string }) {
         {message && <p role="status">{message}</p>}
         {!matches.length && <div className="feed-empty">
           <p>{feed.mode === "unavailable" ? "Listings are temporarily unavailable. Please try again later." : !catalog.length ? "No homes have been published yet." : onlySaved ? "No saved homes match this view. Use a heart to save a house." : "Try a different area or a higher rent limit."}</p>
+          <p>Looking elsewhere? <Link href="/create">Compare your own listings from any location →</Link></p>
           <button className="cw-pill dark" onClick={reset}>Show all houses</button>
         </div>}
         <div className="feed-grid">
@@ -172,7 +172,7 @@ export function HouseFeed({ feed, where }: { feed: Feed; where: string }) {
               </div>
               <div className="feed-details">
                 <h3>{h.name}</h3>
-                <p>{h.area.split(",")[0]} · {h.beds === 1 ? "studio" : h.beds+" bed"}</p>
+                <p>{h.area} · {h.beds === 1 ? "studio" : h.beds+" bed"}</p>
                 <div><strong className="display">{money(h.rent)}</strong> per person / wk</div>
                 <div className="feed-tags"><span data-extra={!!h.bills}>{h.bills ? `+ ${money(h.bills)} bills` : "Bills included"}</span><span>{h.commute}</span></div>
                 <p>{h.move} · {h.weeks} weeks{h.garden ? " · Garden" : ""}</p>
