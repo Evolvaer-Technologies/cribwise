@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { GroupHero } from "./group-hero";
+import { SiteHeader, SiteFooter } from "../site-frame";
 import { useLibrary } from "../library";
 
 import { AccountPage } from "../account/account-page";
@@ -333,21 +336,27 @@ export function GroupsClient({ invite }: { invite?: string }) {
   if (!user) return <AccountPage login invite={invite} />;
 
   return (
-    <section className="content groups-page">
-      <p className="eyebrow">Private space</p>
-      <h1>Groups</h1>
-      <p>Create a group and share comparisons with invited members.</p>
+    <div className="landing cw-home flat">
+      <SiteHeader active="group" />
+      <GroupHero label="Private groups" title="Find a home together"
+        description="Invite the people you’re moving with and share your favourite homes in one private space.">
+        <div className="flat-actions">
+          <a className="cw-pill blue" href={groups.length ? "#your-groups" : "#new-group"}>{groups.length ? "View your groups" : "Create a group"} ↓</a>
+          <Link href="/groups">View the demo</Link>
+        </div>
+      </GroupHero>
+      <section className="cw-wrap groups-page" aria-label="Manage your groups">
       {message && <p className="group-message" role="status">{message}</p>}
-          <div className="group-account"><span>Signed in as {user.email}</span><button type="button" onClick={() => supabase?.auth.signOut()}>Sign out</button></div>
-          <form className="group-form" onSubmit={createGroup}>
+          <p className="group-account">Signed in as {user.email}</p>
+          <form className="group-form" id="new-group" onSubmit={createGroup}>
             <h2>Create a group</h2>
-            <label>Group name<input value={groupName} onChange={(event) => setGroupName(event.target.value)} minLength={2} maxLength={80} required placeholder="e.g. Manchester house hunt" /></label>
+            <label>Group name<input value={groupName} onChange={(event) => setGroupName(event.target.value)} minLength={2} maxLength={80} required placeholder="e.g. Our next home" /></label>
             <button className="button" disabled={busy} type="submit">Create group</button>
           </form>
-          <div className="group-grid">
+          <div className="group-grid" id="your-groups">
             <section className="group-panel">
               <h2>Your groups</h2>
-              {groups.length === 0 && <p>No groups yet.</p>}
+              {groups.length === 0 && <p>Create your first group above or open an invitation from a friend.</p>}
               <ul className="group-list">
                 {groups.map((group) => <li key={group.id}><button type="button" aria-current={selected?.id === group.id ? "true" : undefined} onClick={() => { setSelected(group); setInviteLink(""); }}>{group.name}</button></li>)}
               </ul>
@@ -385,7 +394,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
                     </select>
                   </label>
                   {draft && draft.options.length > 2 && <>
-                    <p>Private group votes compare two houses at a time. Choose which pair to share.</p>
+                    <p>Each shared comparison includes two homes. Choose which pair to share.</p>
                     {pair.map((value, slot) => <label key={slot}>House {slot + 1}
                       <select value={value} onChange={event => setPair(pair.map((n, i) => i === slot ? Number(event.target.value) : n))}>
                         {draft.options.map((option, i) => <option key={i} value={i} disabled={i === pair[1-slot]}>{option.name}</option>)}
@@ -428,6 +437,8 @@ export function GroupsClient({ invite }: { invite?: string }) {
               </section>
             )}
           </div>
-    </section>
+      </section>
+      <SiteFooter />
+    </div>
   );
 }
