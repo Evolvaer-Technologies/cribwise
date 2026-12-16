@@ -62,7 +62,7 @@ function CommunityPreview() {
   return <section className="cream" id="community" aria-labelledby="community-heading">
     <div className="cw-wrap cw-section home-discussions">
       <div>
-        <p className="cw-kicker">Community · Demo</p>
+        <p className="cw-kicker">Community</p>
         <h2 id="community-heading">What renters are asking</h2>
         <p>Explore sample discussions or try posting a question. Only you can see your demo posts.</p>
         <div className="home-discussion-links">
@@ -201,7 +201,7 @@ export function Homepage({ feed }: { feed: Feed }) {
       </a>
       <Link href="/groups#shortlist">
         <strong>{voted} of {votes.length} housemates have voted</strong>
-        <span>Try the voting demo</span>
+        <span>Try the voting</span>
       </Link>
     </div>
     <section className="blue" id="budget">

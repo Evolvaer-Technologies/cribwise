@@ -74,7 +74,7 @@
   .cost-bars b { font-size:1.125rem }
 }
 
-.compare-intro,.vote-board {
+.vote-board {
   display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); align-items:center;
   gap:clamp(2rem,5vw,5rem); padding-block:clamp(2rem,4vw,4rem);
 }
@@ -87,13 +87,23 @@
 .compare-page button,.compare-actions a { font-weight:600; min-height:44px }
 .compare-actions a:not(.cw-pill),.compare-actions button:not(.cw-pill) { display:inline-flex; align-items:center; color:var(--accent) }
 .compare-page button:enabled:hover { text-decoration:underline }
-.compare-photo {
-  width:100%; height:clamp(14rem,20vw,18rem); object-fit:cover; object-position:50% 40%;
-  border-radius:1.4rem; box-shadow:.5rem .5rem var(--yellow);
+.compare-intro,.board-tools {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;
 }
-.group-progress { position:relative }
-.group-progress span,.house-picture b {
-  position:absolute; left:1rem; bottom:1rem; padding:.55rem .9rem; background:#131423ed;
+.compare-intro { padding-block:clamp(1.5rem,3vw,3rem) }
+.compare-intro h1+p,.board-tools p { margin:.5rem 0 0; max-width:none; color:var(--muted) }
+.board-tools { margin:1.75rem 0 1rem }
+.compare-page .board-tools h2 { font-size:clamp(1.1rem,2vw,1.45rem) }
+.board-tools p,.demo-actions { font-size:.925rem }
+.board-tools .cost-switch { margin:0 }
+.demo-actions { margin-top:.75rem }
+.group-progress { margin-left:auto }
+.card-nav { display:none }
+.price-gap { font-weight:600; color:var(--muted); font-size:.9rem; margin-top:.4rem }
+.price-gap[data-low=true] { color:light-dark(#04684d,#89ebc8) }
+.house-cards article:has([data-low=true]) { border-color:light-dark(#55a68c,#68bda2) }
+.house-picture b {
+  position:absolute; padding:.55rem .9rem; background:#131423ed;
   color:white; border-radius:2rem; font-size:.875rem; font-weight:600;
 }
 .compare-page section h2 { line-height:1.2; text-wrap:balance }
@@ -111,7 +121,7 @@
 .house-copy p { margin:.35rem 0 1rem; color:var(--muted) }
 .house-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:.25rem .5rem; color:var(--muted) }
 .house-price strong { font-size:1.7rem; color:var(--accent) }
-.house-copy dl { margin:1rem 0 0; padding-top:1rem; border-top:1px solid var(--rule); display:grid; gap:.5rem }
+.house-copy dl { margin:1rem 0 0; display:grid }
 .house-copy dl div { display:flex; justify-content:space-between; gap:.75rem }
 .house-copy dt { color:var(--muted); flex:none }
 .house-copy dd { text-align:right; font-weight:600; margin:0 }
@@ -125,25 +135,49 @@
 .vote-board strong { text-align:right }
 .vote-board strong[data-leader=true] { color:var(--accent) }
 @media(max-width:900px) {
-  .house-cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem }
+  .house-cards {
+    overflow-x:auto; scroll-snap-type:x mandatory; grid-auto-flow:column;
+    grid-template-columns:none; grid-auto-columns:calc(50% - 6px); gap:12px;
+    grid-template-rows:auto auto auto auto auto auto;
+  }
+  .house-cards article,.house-copy { display:grid; grid-template-rows:subgrid; row-gap:0 }
+  .house-cards article { grid-row:1/-1; scroll-snap-align:start }
+  .house-copy { grid-row:2/-1 }
+  .card-nav { display:flex; gap:.25rem }
+  .card-nav button { width:44px; border:1px solid var(--rule); border-radius:50%; font-size:1.25rem }
+  .board-tools > div:first-child { width:100% }
+  .board-tools { gap:.5rem }
   .cost-scroll tr>:first-child { min-width:7rem; box-shadow:1px 0 var(--rule) }
   .cost-scroll :is(th,td) { min-width:8rem; padding:.9em .5em }
 }
 @media(max-width:760px) {
-  .compare-intro,.vote-board { grid-template-columns:100%; gap:1.5rem }
-  .compare-photo { height:clamp(10rem,44vw,16rem); box-shadow:.3rem .3rem var(--yellow) }
-  .compare-intro > :last-child { order:-1; width:99% }
-  .compare-intro { padding-block:1rem 1.65rem }
-  .compare-intro h1+p { margin:.7rem 0 1rem }
+  .vote-board { grid-template-columns:100%; gap:1.5rem }
   .house-copy { padding:1rem }
   .compare-actions { gap:.4rem .9rem }
   .compare-actions .cw-pill { padding-inline:1rem }
 }
 @media(max-width:600px) {
-  .compare-page .house-cards,.compare-page dialog form { grid-template-columns:100% }
+  .compare-page dialog form { grid-template-columns:100% }
   .compare-page .cost-switch { display:flex }
   .compare-page .cost-switch button { flex:1; padding-inline:.25rem }
-  .house-picture { height:clamp(9rem,41vw,13rem) }
+  .house-picture { height:30vw }
+  .house-picture b { left:.3rem; top:.4rem; padding:.35rem .45rem; font-size:.72rem }
+  .compare-page .house-copy h3 { font-size:1rem }
+  .house-copy { padding:.75rem; font-size:.85rem }
+  .house-copy p { margin-bottom:.5rem }
+  .house-price { flex-direction:column }
+  .house-price strong { font-size:1.35rem }
+  .house-copy dl div { display:grid; grid-template-columns:100%; gap:.1rem }
+  .house-copy dd { text-align:left }
+  .compare-intro .compare-actions { font-size:.875rem }
+  .compare-page .board-tools .cost-switch { flex:auto }
+  .compare-page .board-tools .cost-switch button { flex:auto; font-size:.8rem }
+  .board-tools { margin-top:1rem }
+  .group-progress { margin-left:0 }
+  .board-tools p { font-size:.85rem }
+  .compare-intro { padding-block:1rem; gap:.5rem }
+  .compare-intro h1+p { font-size:.925rem }
+  .compare-actions .cw-pill { font-size:.875rem }
   .vote-board li { padding:.75rem }
   .compare-page dialog h2 { font-size:1.35rem }
 }

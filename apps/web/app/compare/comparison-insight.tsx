@@ -15,7 +15,7 @@ const labels = {
   contract: "Full contract", weekly: "Weekly", deposit: "Deposit",
   bills: "Bills", journey: "Journey", checks: "Viewing checks",
 };
-type Focus = Exclude<Topic, "unsupported">;
+export type Focus = Exclude<Topic, "unsupported">;
 const names = (items: House[]) => new Intl.ListFormat("en-GB").format(items.map(h => h.name));
 
 function explain(homes: House[], focus: Focus) {
@@ -72,11 +72,10 @@ function explain(homes: House[], focus: Focus) {
   </> };
 }
 
-export function ComparisonInsight({ houses, weekly, setWeekly, enabled }: {
-  houses: House[]; weekly: boolean; setWeekly: (value: boolean) => void; enabled: boolean;
+export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled }: {
+  houses: House[]; weekly: boolean; focus: Focus; onSelect: (topic: Focus) => void; enabled: boolean;
 }) {
   const { signedIn } = useLibrary();
-  const [focus, setFocus] = useState<Focus>(weekly ? "weekly" : "contract");
   const [limit, setLimit] = useState("");
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
@@ -88,9 +87,8 @@ export function ComparisonInsight({ houses, weekly, setWeekly, enabled }: {
     : { title: "No homes fit this weekly limit", text: `The lowest weekly cost including bills is ${money(Math.min(...houses.map(weeklyTotal)))}.` };
 
   function select(topic: Focus) {
-    setFocus(topic);
+    onSelect(topic);
     setStatus("");
-    if (topic === "weekly" || topic === "contract") setWeekly(topic === "weekly");
   }
 
   async function ask(event: FormEvent) {
@@ -131,7 +129,7 @@ export function ComparisonInsight({ houses, weekly, setWeekly, enabled }: {
     <div aria-live="polite" className="insight-result">
       <h2>{result.title}</h2>
       <div>{result.text}</div>
-      {limit && valid && <p>{eligible.length} of {houses.length} homes within £{limit}/week. All homes are still shown below.</p>}
+      {limit && valid && <p>{eligible.length} of {houses.length} homes within £{limit}/week. All homes are still shown above.</p>}
     </div>
     <div className="insight-tools" role="group" aria-label="Explore the comparison">
       {(["deposit","bills","journey","checks"] as const).map(topic =>

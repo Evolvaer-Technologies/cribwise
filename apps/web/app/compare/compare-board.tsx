@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { ComparisonInsight, weeklyTotal } from "./comparison-insight";
+import { ComparisonInsight, weeklyTotal, type Focus } from "./comparison-insight";
 import { useLibrary } from "../library";
 import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
 
@@ -33,23 +33,20 @@ export function CompareBoard({ enabled }: { enabled: boolean }) {
     <section className="cream">
       <div className="cw-wrap compare-intro">
         <div>
-          <p className="cw-kicker">Example comparison</p>
-          <h1>Compare {houses.length} homes</h1>
-          <p>Check what you’ll pay each week and over the full contract. Then see which home your group prefers.</p>
-          <div className="compare-actions">
-            <Link className="cw-pill blue" href="/create">{work.draft ? "Resume comparison" : "Compare my homes"}</Link>
-            <button onClick={() => add.current?.showModal()}>Add to demo</button>
-            {(extras || choice !== null) && <button onClick={reset}>Reset demo</button>}
-          </div>
+          <h1>Compare homes</h1>
+          <p>See what each home costs with bills, then vote with your group.</p>
         </div>
-        <a className="group-progress" href="#votes">
-          <Image className="compare-photo" src="/landing/plan-group.webp" alt="" width={960} height={540}
-            sizes="(max-width:760px) 92vw, 490px" preload />
-          <span>{choice === null ? "3 of 4 voted · Sam’s turn" : "Everyone has voted"} ↓</span>
-        </a>
+        <div className="compare-actions">
+          <Link className="cw-pill blue" href="/create">{work.draft ? "Resume comparison" : "Compare my homes"} →</Link>
+          <Link href="/my-comparisons">Saved comparisons</Link>
+        </div>
       </div>
     </section>
-    <HouseBreakdown enabled={enabled} houses={houses} favourite={favourite} />
+    <HouseBreakdown enabled={enabled} houses={houses} favourite={favourite}>
+      <button onClick={() => add.current?.showModal()}>+ Add to demo</button>
+      {(extras || choice !== null) && <button onClick={reset}>Reset demo</button>}
+      <a className="group-progress" href="#votes">{choice === null ? "3 of 4 voted · Sam’s turn" : "Everyone has voted"} ↓</a>
+    </HouseBreakdown>
     <section className="cream" id="votes">
       <div className="cw-wrap vote-board">
         <div>
@@ -149,20 +146,44 @@ function homePhoto(home: ComparedHome) {
   return index < 0 ? null : `/houses/${index}.png`;
 }
 
-export function HouseBreakdown({ houses, favourite, enabled }: { enabled: boolean; houses: ComparedHome[]; favourite?: House | null }) {
+export function HouseBreakdown({ houses, favourite, enabled, children }: { children?: React.ReactNode; enabled: boolean; houses: ComparedHome[]; favourite?: House | null }) {
   const [view, setView] = useState<typeof views[number]>("Bar chart");
   const [weekly, setWeekly] = useState(false);
+  const [focus, setFocus] = useState<Focus>("contract");
+  const cards = useRef<HTMLElement>(null);
+  function select(topic: Focus) {
+    setFocus(topic);
+    if (topic === "weekly" || topic === "contract") setWeekly(topic === "weekly");
+  }
+  function slide(direction: number) {
+    const rail = cards.current;
+    if (rail) rail.scrollBy({ left: direction * (rail.clientWidth + 12) / 2 });
+  }
   const cost = weekly ? weeklyTotal : total;
+  const lowest = Math.min(...houses.map(cost));
   return (
     <div className="cw-wrap compare-body">
-      <ComparisonInsight enabled={enabled} houses={houses} weekly={weekly} setWeekly={setWeekly} />
-      <section className="house-cards" aria-label="Homes under consideration">
+      <div className="board-tools">
+        <div>
+          <h2>{children ? "Example comparison" : "Your selection"} · {houses.length} homes</h2>
+          <p>Rent and bills per person, excluding deposits.</p>
+        </div>
+        <div className="cost-switch" role="group" aria-label="Cost period">
+          <button aria-pressed={weekly} onClick={() => select("weekly")}>Weekly</button>
+          <button aria-pressed={!weekly} onClick={() => select("contract")}>Full contract</button>
+        </div>
+        {houses.length > 2 && <div className="card-nav">
+          <button aria-label="Previous home" onClick={() => slide(-1)}>←</button>
+          <button aria-label="Next home" onClick={() => slide(1)}>→</button>
+        </div>}
+      </div>
+      <section ref={cards} className="house-cards" aria-label="Homes under consideration">
         {houses.map((h, i) => {
           const photo = homePhoto(h);
           return <article key={i}>
             <div className="house-picture">
               {photo ? <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={photo} alt=""
-                width={720} height={420} sizes="(max-width: 600px) 92vw, (max-width: 900px) 45vw, 540px" />
+                width={720} height={420} sizes="(max-width: 600px) 46vw, (max-width: 900px) 45vw, 540px" />
                 : <span className="display">Added to demo</span>}
               {favourite === h && <b>Group favourite</b>}
             </div>
@@ -170,6 +191,9 @@ export function HouseBreakdown({ houses, favourite, enabled }: { enabled: boolea
               <h3>{h.name}</h3>
               <p>{h.area}</p>
               <div className="house-price"><strong className="display">{money(cost(h))}</strong> {weekly ? "per week" : "for " + h.weeks + " weeks"}</div>
+              <div className="price-gap" data-low={cost(h) === lowest}>
+                {cost(h) === lowest ? "Lowest cost" : money(cost(h) - lowest) + " more"}
+              </div>
               <dl>
                 <div><dt>Weekly rent</dt><dd>{money(h.rent)}</dd></div>
                 <div><dt>Weekly bills</dt><dd>{h.bills ? money(h.bills) : "Included"}</dd></div>
@@ -181,6 +205,8 @@ export function HouseBreakdown({ houses, favourite, enabled }: { enabled: boolea
           </article>;
         })}
       </section>
+      {children && <div className="compare-actions demo-actions">{children}</div>}
+      <ComparisonInsight enabled={enabled} houses={houses} weekly={weekly} focus={focus} onSelect={select} />
       <section id="breakdown" className="line-items">
         <h2>{view === "Table" ? "All costs by home" : weekly ? "Weekly rent and bills" : "Full contract rent and bills"}</h2>
         <div className="cost-switch" role="group" aria-label="Cost breakdown view">

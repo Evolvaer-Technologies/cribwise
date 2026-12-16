@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import type { Feed } from "../../lib/server/listings";
 import { catalog as samples } from "../houses/catalog";
@@ -18,13 +17,11 @@ export function Selection({ ids, feed, enabled }: { enabled: boolean; ids: strin
           <h1>{feed.mode === "unavailable" ? "Listings temporarily unavailable" : houses.length >= 2 ? "Your shortlist" : "Select at least two available houses"}</h1>
           <p>{houses.length >= 2 ? "See how rent, bills and contract length change what you’ll pay." :
             "Browse homes or add your own listings from any location."}</p>
-          <div className="compare-actions">
-            <Link className="cw-pill blue" href="/houses">{houses.length >= 2 ? "Edit selection" : "Browse homes"} →</Link>
-            <Link href="/create">Compare my homes</Link>
-          </div>
         </div>
-        <Image className="compare-photo" src="/landing/plan-examples.webp" alt="" width={960} height={540}
-          sizes="(max-width:760px) 92vw, 490px" preload />
+        <div className="compare-actions">
+          <Link className="cw-pill blue" href="/houses">{houses.length >= 2 ? "Edit selection" : "Browse homes"} →</Link>
+          <Link href="/create">Compare my homes</Link>
+        </div>
       </div>
     </section>
     {houses.length >= 2 && <HouseBreakdown enabled={enabled} houses={houses} />}
