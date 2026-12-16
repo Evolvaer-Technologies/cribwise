@@ -84,3 +84,16 @@
   .feed-tray { padding:1.1em }
   .feed-search label { letter-spacing:0 }
 }
+
+.feed-toggle { display:none }
+@media (max-width:640px) {
+  .feed-search { padding-block:1.25rem .5rem }
+  .feed-search h1 { font-size:1.8rem }
+  .feed-search form { margin-top:1rem; padding:1rem; gap:.75rem }
+  .feed-search form :is(input,select) { font-size:1rem }
+  .feed-toggle { display:block; min-height:44px; color:var(--accent); font-weight:600 }
+  .feed-toggle[aria-expanded=false] + .feed-filters { display:none }
+  .feed-filters { margin-top:0; gap:.5rem }
+  .feed-tray[data-empty=true] { padding:.5rem 1rem; justify-content:space-between }
+  .feed-tray[data-empty=true] > div, .feed-tray[data-empty=true] > button:first-of-type { display:none }
+}

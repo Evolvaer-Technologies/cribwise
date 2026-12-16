@@ -1,4 +1,4 @@
-export const rooms = ["Manchester first-years", "Leeds finalists", "Guarantor help", "Budget hacks"];
+export const rooms = ["Manchester renters", "Leeds renters", "Guarantor help", "Budget hacks"];
 export const topics = ["Deposits", "Guarantors", "51 vs 44 weeks", "Bills included", "Commute times"];
 
 export type Question = {

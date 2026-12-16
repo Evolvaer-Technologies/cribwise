@@ -7,7 +7,7 @@ import { loadListings } from "../../lib/server/listings";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Student houses in Manchester and Salford" };
+export const metadata = { title: "Homes to rent in Manchester and Salford" };
 
 export default async function Houses() {
   return <div className="landing house-feed">

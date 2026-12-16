@@ -3,7 +3,7 @@ import { areas } from "./areas";
 
 export const demoComparison: PublicComparison = {
   publicId: "demo",
-  title: "Which student home would you choose?",
+  title: "Which home would you choose?",
   options: [
     {
       side: "A",
@@ -14,7 +14,7 @@ export const demoComparison: PublicComparison = {
       roomType: "En-suite room",
       contractWeeks: 44,
       gallery: [
-        { url: "/demo/bedroom.png", alt: "Illustrative student bedroom with desk and window", caption: "Illustrative bedroom" },
+        { url: "/demo/bedroom.png", alt: "Illustrative bedroom with desk and window", caption: "Illustrative bedroom" },
         { url: "/demo/kitchen.png", alt: "Illustrative shared kitchen and dining area", caption: "Illustrative kitchen" },
       ],
     },
@@ -90,9 +90,9 @@ const exampleNames = [
 ] as const;
 
 const samplePhotos = [
-  { url: "/demo/ensuite-v2.png", alt: "Illustrative student en-suite room" },
-  { url: "/demo/studio-v2.png", alt: "Illustrative private student studio" },
-  { url: "/demo/bedroom.png", alt: "Illustrative student bedroom" },
+  { url: "/demo/ensuite-v2.png", alt: "Illustrative en-suite room" },
+  { url: "/demo/studio-v2.png", alt: "Illustrative private studio" },
+  { url: "/demo/bedroom.png", alt: "Illustrative bedroom" },
   { url: "/demo/kitchen.png", alt: "Illustrative shared kitchen" },
 ] as const;
 

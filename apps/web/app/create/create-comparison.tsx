@@ -97,7 +97,7 @@ const toOption = (input: OptionInput): LocalOption => ({
 const steps = [
   ["Places", "Build your shortlist.", "Start with two or more homes. Paste listing links to import details or just enter the names."],
   ["Costs", "What does each home cost?", "Check the weekly rent and contract length. Leave unknown costs blank."],
-  ["Journey", "How far is campus?", "Compare journeys to the same destination and add viewing notes. You can skip this step."],
+  ["Journey", "How long is the journey?", "Compare journeys to the same destination and add viewing notes. You can skip this step."],
   ["Review", "Check your shortlist.", "Review the details before saving. You can edit your comparison later."],
 ];
 
@@ -364,7 +364,7 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
           <input value={destination} onChange={(event) => {
             setDestination(event.target.value);
             setOptions((current) => current.map(item => ({ ...item, reviewedByUser: false })));
-          }} maxLength={100} placeholder="e.g. University of Manchester" />
+          }} maxLength={100} placeholder="e.g. Manchester Piccadilly" />
         </label>}
         {step === 3 && <>
           <label className="create-title">Comparison question (optional)
@@ -465,7 +465,7 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
                   <option value="drive">Driving</option>
                 </select>
               </label>
-              <label>What you like about this place<textarea rows={3} maxLength={600} value={option.pros} onChange={(event) => updateOption(index, "pros", event.target.value)} placeholder="e.g. Closer to campus, good kitchen" /></label>
+              <label>What you like about this place<textarea rows={3} maxLength={600} value={option.pros} onChange={(event) => updateOption(index, "pros", event.target.value)} placeholder="e.g. Closer to work, good kitchen" /></label>
               <label>Concerns to check<textarea rows={3} maxLength={600} value={option.concerns} onChange={(event) => updateOption(index, "concerns", event.target.value)} placeholder="e.g. No deposit information yet" /></label>
               </>}
               {step === 3 && <>

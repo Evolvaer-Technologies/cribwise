@@ -5,7 +5,7 @@ export const metadata = { title: "Terms of service", description: "How to use Kr
 
 export default function TermsPage() {
   return <LegalPage
-    summary="Kribwise helps you compare student homes and decide with your housemates. You arrange viewings, agree rental terms and make payments directly with your chosen provider."
+    summary="Kribwise helps you compare rental homes on your own or with others. You arrange viewings, agree rental terms and make payments directly with your chosen provider."
     sections={[
       ["service", "Using Kribwise", <>
         <p>The {operator} provides Kribwise. These terms apply when you use our website, including as a guest. Contact us at <Contact /> if you have questions or need help.</p>

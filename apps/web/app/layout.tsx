@@ -15,7 +15,7 @@ import "./type.css";
 export const metadata: Metadata = {
   applicationName: "Kribwise",
   title: { default: "Kribwise", template: "%s | Kribwise" },
-  description: "Compare student homes side by side.",
+  description: "Compare rental homes side by side.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

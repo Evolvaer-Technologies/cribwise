@@ -54,7 +54,7 @@ export function CommunityFeed() {
   const { preferences } = useFlatDemo();
   const [override, setAnonymous] = useState<boolean | null>(null);
   const anonymous = override ?? preferences?.anonymous ?? true;
-  const name = preferences?.name || (preferences ? "Student" : "Maya Patel");
+  const name = preferences?.name || (preferences ? "Renter" : "Maya Patel");
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
@@ -96,7 +96,7 @@ export function CommunityFeed() {
       <div className="cw-wrap">
         <p className="cw-kicker">Community</p>
         <h1>Ask the house-hunting crowd.</h1>
-        <p>Questions from students everywhere. Ask your whole group, a room of strangers, or just the ones you trust.</p>
+        <p>Ask other renters about a home, a neighbourhood or the cost of moving.</p>
       </div>
     </section>
     <div className="cw-wrap">

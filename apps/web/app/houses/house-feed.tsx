@@ -26,6 +26,7 @@ export function HouseFeed({ feed }: { feed: Feed }) {
   const catalog = feed.mode === "sample" ? samples : feed.listings;
   const [fields, setFields] = useState(initial);
   const [query, setQuery] = useState(initial);
+  const [showFilters, setShowFilters] = useState(false);
   const [source, setSource] = useState("");
   const [active, setActive] = useState<string[]>([]);
   const [order, setOrder] = useState("Best match");
@@ -92,7 +93,7 @@ export function HouseFeed({ feed }: { feed: Feed }) {
     <section className="cream">
       <div className="cw-wrap feed-search">
         <p className="cw-kicker">Houses · Manchester & Salford</p>
-        <h1>Every student house, one feed.</h1>
+        <h1>Find a home to rent</h1>
         <form onSubmit={e => {
           e.preventDefault();
           setQuery(fields);
@@ -106,14 +107,18 @@ export function HouseFeed({ feed }: { feed: Feed }) {
             <option value="">Any date</option>
             {Array.from(new Set(catalog.map(home => home.move))).map(month => <option key={month}>{month}</option>)}
           </select></label>
-          <label>Housemates<select value={fields.beds} onChange={e => setFields({...fields, beds:e.target.value})}>
+          <label>Min. bedrooms<select value={fields.beds} onChange={e => setFields({...fields, beds:e.target.value})}>
             <option value="">Any size</option>
-            {[1,2,3,4,5,6].map(n => <option key={n} value={n}>{n === 1 ? "1 person" : n+" people"}</option>)}
+            {[1,2,3,4,5,6].map(n => <option key={n} value={n}>{n+"+"}</option>)}
           </select></label>
           <label>Max rent (£/wk)<input type="number" min="0" step="any" value={fields.rent} placeholder="Any rent" onChange={e => setFields({...fields, rent:e.target.value})} /></label>
           <button className="cw-pill blue">Search</button>
         </form>
-        <div className="feed-filters">
+        <button className="feed-toggle" aria-controls="extra-filters" aria-expanded={showFilters}
+          onClick={() => setShowFilters(!showFilters)}>
+          {showFilters ? "Hide filters" : "More filters"}{(source || active.length > 0 || onlySaved) && " (" + (Number(!!source) + active.length + Number(onlySaved)) + ")"}
+        </button>
+        <div id="extra-filters" className="feed-filters">
           <select aria-label="Listing source" value={source} onChange={e => {setSource(e.target.value); setLimit(6);}}>
             <option value="">All sources</option>
             {Object.keys(sources).map(name => <option key={name}>{name}</option>)}
@@ -125,9 +130,9 @@ export function HouseFeed({ feed }: { feed: Feed }) {
         </div>
       </div>
     </section>
-    <div className="cw-wrap feed-tray yellow">
+    <div className="cw-wrap feed-tray yellow" data-empty={!selected.length}>
       <div aria-live="polite">
-        <h2>{selected.length ? `${selected.length} selected for comparison` : "Found one you like? You choose what happens next."}</h2>
+        <h2>{selected.length ? `${selected.length} selected for comparison` : "Compare your shortlist"}</h2>
         <p>{selected.length ? selected.map(h => h.name).join(" · ") : feed.mode !== "sample" ? "Select two or more houses to see their full contract costs." : "Compare sample houses here or visit the listing sites to look for live properties."}</p>
       </div>
       {selected.length >= 2 ? <Link className="cw-pill dark" href={compareHref}>Compare ({selected.length})</Link> :

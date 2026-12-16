@@ -33,7 +33,7 @@ const features = [
   },
   {
     title: "Community", href: "/community", colour: "yellow",
-    text: "Read student questions about deposits, landlords and life in a shared house.",
+    text: "Read renters’ questions about deposits, landlords and life in a shared house.",
     icon: "M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z M8 9h8 M8 13h5",
   },
   {
@@ -132,12 +132,11 @@ export function Homepage({ feed }: { feed: Feed }) {
     <section className="cream">
       <div className="cw-wrap cw-hero">
         <div>
-          <p className="cw-kicker">For students, by students</p>
-          <h1>Find the house.<br />Split the bills.<br />Skip the drama.</h1>
-          <p>Compare two or more student homes by rent, bills and travel time. See what each costs for the whole contract.</p>
+          <h1>Compare homes.<br />See the full cost.</h1>
+          <p>Check rent, bills and travel time side by side, whether you’re renting alone or sharing.</p>
           <ListingEntry />
           <div className="cw-hero-links">
-            <Link href="/create">Enter details manually</Link>
+            <Link href="/create">Enter manually</Link>
             {feed.mode === "published" && catalog.length > 0
               ? <Link href="/houses">Browse {catalog.length} {catalog.length === 1 ? "house" : "houses"} →</Link>
               : <Link href="/examples">Try an example →</Link>}
@@ -162,8 +161,7 @@ export function Homepage({ feed }: { feed: Feed }) {
     <section className="cw-wrap cw-section" id="how" aria-labelledby="how-title">
       <div className="cw-how-heading">
         <div>
-          <p className="cw-kicker">How it works</p>
-          <h2 id="how-title">From 40 browser tabs to one decision.</h2>
+          <h2 id="how-title">How to compare homes</h2>
         </div>
         <Link className="cw-guide-link" href="/how-it-works">Read the guide →</Link>
       </div>
@@ -210,7 +208,7 @@ export function Homepage({ feed }: { feed: Feed }) {
     </section>
     <section className="yellow">
       <div className="cw-wrap cw-section cw-group">
-        <Image src="/landing/vote.png" width={653} height={874} sizes="(max-width: 850px) 90vw, 34vw" alt="Three students looking at a phone together" />
+        <Image src="/landing/vote.png" width={653} height={874} sizes="(max-width: 850px) 90vw, 34vw" alt="Three people looking at a phone together" />
         <div><p className="cw-kicker">Group decisions · example</p>
           <h2>See where everyone stands.</h2>
           <ul>{people.map((name, i) => {
@@ -222,8 +220,7 @@ export function Homepage({ feed }: { feed: Feed }) {
       </div>
     </section>
     <section className="cw-wrap cw-section">
-      <p className="cw-kicker">Built for student life</p>
-      <h2>Everything your house hunt needs.</h2>
+      <h2>More ways to plan your move</h2>
       <div className="cw-features">
         {features.map(({ title, href, colour, text, icon }) =>
           <Link className={colour} href={href} key={href}>

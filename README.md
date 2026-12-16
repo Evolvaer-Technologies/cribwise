@@ -1,6 +1,6 @@
 # Kribwise web
 
-Kribwise is the student housing app by Evolvaer. It includes fictional sample comparisons and a guest and account flow for creating your own.
+Kribwise is a rental comparison app by Evolvaer. It includes fictional sample comparisons and a guest and account flow for creating your own.
 
 Run with Node.js 22 or newer.
 
@@ -50,14 +50,14 @@ Visit `/login` or `/signup`. Both use the same Supabase project as private group
 
 ### Social sign-in
 
-1. In Google Cloud, create a Web application OAuth client. In Meta for Developers, set up Facebook Login. Register `https://<project-ref>.supabase.co/auth/v1/callback` as the redirect URI for both providers.
-2. Enable each provider under Supabase Authentication → Providers. Enter the Google client ID and secret and the Facebook app ID and secret there. Keep provider secrets out of the browser app.
+1. In Google Cloud, create a Web application OAuth client. In Apple Developer, enable Sign in with Apple on an App ID and link a Services ID for web sign-in. Register `https://<project-ref>.supabase.co/auth/v1/callback` as the redirect URI for both providers.
+2. Enable each provider under Supabase Authentication → Providers. Enter the Google client ID and secret and the Apple Services ID and generated client secret (rotate every six months) there. Keep provider secrets out of the browser app.
 3. In Supabase Authentication → URL Configuration, allow `http://localhost:3001/auth/return` and the matching path on the production origin. Adjust the port to match development. Also allow `/onboarding` and `/groups?invite=…` on those origins for email confirmation.
-4. Refresh signup. Google and Facebook buttons activate when Supabase reports each provider enabled. Apple appears when configured. Test each provider with a regular visit and a private group invitation. The browser keeps the invitation in session storage during the redirect.
+4. Refresh signup. Google and Apple buttons activate when Supabase reports each provider enabled. Test each provider with a regular visit and a private group invitation. The browser keeps the invitation in session storage during the redirect.
 
 ## Onboarding
 
-New signups without an invitation return to `/onboarding`. Invitation links keep the existing group acceptance flow. The Preferences link reopens setup. Guest preferences last for the current visit only. Signed-in users save area choices, the weekly limit, display name, year and visibility defaults in Supabase Auth user metadata under `cribwise`. These editable fields are for personalisation only. A reload fetches the latest account preferences. Guest preferences are separate and are never copied automatically. The demo group and community use those settings without publishing them. Creating and joining real groups requires a signed-in Supabase session.
+New signups without an invitation return to `/onboarding`. Invitation links keep the existing group acceptance flow. The Preferences link reopens setup. Guest preferences last for the current visit only. Signed-in users save area choices, the weekly limit, display name, optional profile label and visibility defaults in Supabase Auth user metadata under `cribwise`. These editable fields are for personalisation only. A reload fetches the latest account preferences. Guest preferences are separate and are never copied automatically. The demo group and community use those settings without publishing them. Creating and joining real groups requires a signed-in Supabase session.
 
 ## Published homes on the homepage
 

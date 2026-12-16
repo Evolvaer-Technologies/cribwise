@@ -6,7 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useLibrary } from "../library";
 import { supabase } from "../../lib/supabase-browser";
 
-const providers = { google: "Google", facebook: "Facebook", apple: "Apple" };
+const providers = { google: "Google", apple: "Apple" };
 type Provider = keyof typeof providers;
 
 export function GuestWarning() {
@@ -40,7 +40,7 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
     return () => { clearTimeout(timeout); controller.abort(); };
   }, []);
 
-  const choices = (Object.keys(providers) as Provider[]).filter(provider => provider !== "apple" || enabled?.apple);
+  const choices = Object.keys(providers) as Provider[];
   const unavailable = choices.filter(provider => enabled && !enabled[provider]);
 
   async function connect(provider: Provider) {
@@ -54,7 +54,6 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
         provider,
         options: {
           redirectTo: window.location.origin + "/auth/return",
-          scopes: provider === "facebook" ? "email,public_profile" : undefined,
         },
       });
       if (error) setError(error.message);
@@ -114,7 +113,7 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
       </p>}
       <div className="signup-or">{unavailable.length === choices.length ? "Continue with email" : "or use email"}</div>
       <label>Email address
-        <input name="email" type="email" autoComplete="email" placeholder="you@university.ac.uk" required />
+        <input name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
       </label>
       <div className="signup-password">
         <label htmlFor="account-password">Password</label>
@@ -143,10 +142,6 @@ function ProviderIcon({ provider }: { provider: Provider }) {
         <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8L20.1 3A12 12 0 0 0 1.1 6.7l4.1 3.1c1-3 3.7-5 6.8-5Z" />
       </>}
       {provider === "apple" && <path fill="currentColor" d="M16.9.6c.1 1.4-.5 2.8-1.4 3.8-.9 1-2.2 1.7-3.6 1.6-.2-1.4.5-2.8 1.3-3.7.9-1 2.4-1.7 3.7-1.7ZM21 8.2c-3.9 2.3-3.2 7.2.5 8.7-.5 1.5-1.1 2.7-2 4-1.1 1.4-2.1 2.7-3.7 2.6-1.4 0-2.1-.9-3.8-.9s-2.4.9-3.8.9c-1.5.1-2.6-1.3-3.7-2.7C1.4 16.3.7 10.2 4 7.4c1.2-1 2.5-1.5 3.9-1.5 1.5 0 3.1 1 4.1 1 1 0 2.9-1.2 4.7-1.1 1.7.1 3.3.8 4.3 2.4Z" />}
-      {provider === "facebook" && <>
-        <circle cx="12" cy="12" r="12" fill="#0866ff" />
-        <path fill="white" d="M14 24V14h3.3l.5-3.8H14V8c0-1.1.4-1.9 2-1.9h2V2.8c-.7-.1-1.7-.2-3-.2-3.2 0-5.1 1.9-5.1 5.2v2.4H6.5V14h3.4v10Z" />
-      </>}
     </svg>
   );
 }

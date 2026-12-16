@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { areas, type Area } from "../../lib/areas";
 import { useFlatDemo } from "../flat-demo";
 import { ThemeSwitch } from "../theme-switch";
-import { defaults, years } from "./preferences";
+import { defaults, profileLabels } from "./preferences";
 import type { Profile } from "./profile";
 import { GroupStep } from "./group-step";
 
@@ -32,7 +32,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const display = profile.name.trim() || "Student";
+  const display = profile.name.trim() || "Renter";
   const identity = profile.anonymous ? "Anonymous" : display;
 
   useEffect(() => {
@@ -68,7 +68,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
       {step === 4 && <div className="setup-preview">
         <strong>Preview</strong>
         <div><b>{profile.anonymous ? "?" : display[0].toUpperCase()}</b>
-          <div>{identity}<small>{profile.year || "Student"}</small></div>
+          <div>{identity}<small>{profile.year || "Renter"}</small></div>
         </div>
         Is it worth paying £600 deposit with a 44-week contract?
       </div>}
@@ -84,10 +84,10 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
             return <button key={area} aria-pressed={chosen} disabled={!chosen && selected.length >= 5}
               onClick={() => setSelected(chosen ? selected.filter(value => value !== area) : [...selected, area])}>{area}</button>;
           })}</div>
-          <label>Year of study (optional)
+          <label>Profile label (optional)
             <select value={profile.year} onChange={e => setProfile({...profile, year:e.target.value})}>
               <option value="">Prefer not to say</option>
-              {years.map(year => <option key={year}>{year}</option>)}
+              {profileLabels.map(year => <option key={year}>{year}</option>)}
             </select>
           </label>
           <p>{saved.userId ? "Preferences will be saved to your account." : "Guest preferences clear when you close or refresh this tab."}</p>
@@ -107,7 +107,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
                 onClick={() => setProfile({...profile, anonymous})}>
                 <b>{anonymous ? "?" : display[0].toUpperCase()}</b>
                 <strong className="display">{anonymous ? "Stay anonymous" : "Show my name"}</strong>
-                <span>{anonymous ? "Others see “Anonymous” and your year, if provided." : `Others see ${display} and your year, if provided.`}</span>
+                <span>{anonymous ? "Others see “Anonymous” and your profile label, if provided." : `Others see ${display} and your profile label, if provided.`}</span>
               </button>)}
             </div>
           </fieldset>

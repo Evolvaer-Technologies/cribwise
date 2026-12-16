@@ -401,3 +401,28 @@ main.shell:has(.landing) { width:100% }
 .cw-home .cw-sticker.white { max-width:95%; overflow-wrap:anywhere }
 .cw-home .cw-bars span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .cw-home .cw-steps strong,.cw-home .cw-result { overflow-wrap:anywhere }
+
+@media (max-width: 640px) {
+  .cw-header { gap:.5rem; padding-block:.75rem }
+  .cw-header .cw-pill { padding-inline:.75rem }
+  .cw-home .cw-hero { padding-block:2rem; gap:1.5rem }
+  .cw-home .cw-hero h1 { font-size:clamp(1.8rem,9vw,3.1rem); line-height:1.1 }
+  .cw-home .cw-hero h1+p { margin:1rem 0 1.25rem; font-size:1rem; line-height:1.5 }
+  .cw-home .cw-entry input { font-size:1rem; min-height:44px }
+  .cw-home .cw-hero-links { font-size:.9rem; justify-content:space-between; gap:0 .5rem }
+  .cw-home .cw-photo { margin:0 }
+  .cw-home .cw-photo img { aspect-ratio:2; box-shadow:none }
+  .cw-home .cw-sticker, .cw-home .cw-sites, .cw-home .cw-steps,
+  .cw-home .cw-group img, .cw-home .cw-snapshots, .cw-home .cw-end > [aria-hidden] { display:none }
+  .cw-home .cw-section { padding-block:2rem }
+  .cw-home .cw-section h2 { font-size:1.65rem; line-height:1.2 }
+  .cw-home #how { padding-block:1rem }
+  .cw-home #how h2 { font-size:1.1rem }
+  .cw-home .cw-how-heading { align-items:center; justify-content:space-between; gap:.25rem }
+  .cw-home .cw-features { display:flex; flex-direction:column; gap:.6rem; margin-top:1rem }
+  .cw-home .cw-features > a { display:flex; align-items:center; gap:.8rem; padding:1rem 3rem 1rem 1rem; border-radius:1rem }
+  .cw-home .cw-features > a::after { top:50%; transform:translateY(-50%); border:0; right:.6rem }
+  .cw-home .cw-features svg { width:24px; height:24px }
+  .cw-home .cw-features h3 { margin:0; font-size:1.1rem }
+  .cw-home .cw-features p { display:none }
+}

@@ -6,8 +6,8 @@ import { loadListings } from "../lib/server/listings";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: { absolute: "Kribwise | Compare student housing costs with your housemates" },
-  description: "Compare rent, bills, deposits and travel times for two or more student homes. Check the full contract cost and sign in to save your comparison.",
+  title: { absolute: "Kribwise | Compare rental homes and costs" },
+  description: "Compare rent, bills, deposits and travel times for two or more homes. Check the full contract cost and sign in to save your comparison.",
 };
 
 export default async function Home() {
