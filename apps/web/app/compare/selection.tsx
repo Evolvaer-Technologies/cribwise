@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import type { Feed } from "../../lib/server/listings";
 import { catalog as samples } from "../houses/catalog";
@@ -15,9 +16,15 @@ export function Selection({ ids, feed }: { ids: string; feed: Feed }) {
         <div>
           <p className="cw-kicker">Houses · {feed.mode === "sample" ? "Sample listings" : "Compare listings"}</p>
           <h1>{feed.mode === "unavailable" ? "Listings temporarily unavailable" : houses.length >= 2 ? "Your shortlist" : "Select at least two available houses"}</h1>
-          <p>Compare the full cost per person over each contract.</p>
-          <Link className="cw-pill blue" href="/houses">Edit selection</Link>
+          <p>{houses.length >= 2 ? "See how rent, bills and contract length change what you’ll pay." :
+            "Browse homes or add your own listings from any location."}</p>
+          <div className="compare-actions">
+            <Link className="cw-pill blue" href="/houses">{houses.length >= 2 ? "Edit selection" : "Browse homes"} →</Link>
+            <Link href="/create">Compare my homes</Link>
+          </div>
         </div>
+        <Image className="compare-photo" src="/landing/plan-examples.webp" alt="" width={960} height={540}
+          sizes="(max-width:760px) 92vw, 490px" preload />
       </div>
     </section>
     {houses.length >= 2 && <HouseBreakdown houses={houses} />}

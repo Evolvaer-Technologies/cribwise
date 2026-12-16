@@ -9,7 +9,7 @@ export const metadata = { title: "Compare houses" };
 
 export default async function ComparePage({ searchParams }: { searchParams: Promise<{ homes?: string; sample?: string }> }) {
   const { homes, sample } = await searchParams;
-  return <div className="landing compare-page">
+  return <div className="landing cw-home compare-page">
     <SiteHeader active="compare" />
     {typeof homes === "string" ? <Selection ids={homes} feed={sample === "1" ? { mode: "sample", listings: [] } : await loadListings()} /> : <CompareBoard />}
     <SiteFooter />
