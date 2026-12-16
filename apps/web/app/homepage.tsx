@@ -138,7 +138,7 @@ export function Homepage({ feed }: { feed: Feed }) {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v11h-7v-7h-4v7H3z" /></svg>
             {feed.mode === "published" && catalog.length ? "Browse homes" : "Try an example"}
           </Link>
-          <Link href={draft ? "/my-comparisons" : "#how"}>
+          <Link href={draft ? "/my-comparisons" : "/how-it-works"}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-9v.5" /></svg>
             {draft ? "My comparisons" : "How it works"}
           </Link>
