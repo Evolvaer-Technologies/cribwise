@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { useLibrary } from "../library";
 import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
 
 const rows: [string, (house: House) => string][] = [
@@ -16,6 +18,7 @@ const rows: [string, (house: House) => string][] = [
 
 export function CompareBoard() {
   const { houses, setHouses, choice, setChoice, votes, counts, reset } = useFlatDemo();
+  const { work } = useLibrary();
   const add = useRef<HTMLDialogElement>(null);
   const vote = useRef<HTMLDialogElement>(null);
   const highest = Math.max(...counts);
@@ -28,11 +31,12 @@ export function CompareBoard() {
     <section className="cream">
       <div className="cw-wrap compare-intro">
         <div>
-          <p className="cw-kicker">Compare · Flat 4B · Demo</p>
-          <h1>{extras ? houses.length : "Three"} houses.<br />One honest answer.</h1>
-          <p>Real cost per person across the whole contract, not just the weekly rent on the listing.</p>
+          <p className="cw-kicker">Example comparison · Flat 4B</p>
+          <h1>Compare {houses.length} homes</h1>
+          <p>See rent and bills for the full contract, per person.</p>
           <div className="compare-actions">
-            <button className="cw-pill white" onClick={() => add.current?.showModal()}>+ Add a listing</button>
+            <Link className="cw-pill blue" href="/create">{work.draft ? "Resume comparison" : "Compare my homes"}</Link>
+            <button onClick={() => add.current?.showModal()}>Add to demo</button>
             {(extras || choice !== null) && <button onClick={reset}>Reset demo</button>}
           </div>
         </div>
@@ -135,24 +139,38 @@ function CostCharts({ houses, pie }: { houses: House[]; pie: boolean }) {
 
 export function HouseBreakdown({ houses, favourite }: { houses: House[]; favourite?: House | null }) {
   const [view, setView] = useState<typeof views[number]>("Bar chart");
+  const ranked = [...houses].sort((a, b) => total(a) - total(b));
+  const lowest = total(ranked[0]);
+  const next = ranked.find(h => total(h) > lowest);
+  const tied = ranked.filter(h => total(h) === lowest);
   return (
     <div className="cw-wrap compare-body">
+      <section className="compare-summary" aria-label="Contract cost summary">
+        <h2>{!next ? "All homes have the same total" :
+          tied.length > 1 ? `${tied.length} homes share the lowest total` : `${ranked[0].name} has the lowest total`}</h2>
+        <p>{money(lowest)} per person for rent and bills{next && <> · {money(total(next) - lowest)} less than {next.name}</>}. Deposits are separate.</p>
+        {houses.some(h => h.weeks !== ranked[0].weeks) && <p>Contract lengths differ. Check the weeks before deciding.</p>}
+        <a href="#breakdown">See the breakdown ↓</a>
+      </section>
       <section className="house-cards" aria-label="Homes under consideration">
-        {houses.map((h, i) => <article className={["blue","yellow","pink"][i % 3]} key={i}>
-          <div className="skyline"><span /><span /><span />
+        {houses.map((h: House & { image?: number; imageUrl?: string }, i) => <article key={i}>
+          <div className="skyline">
+            {h.imageUrl || h.image !== undefined
+              ? <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={h.imageUrl ?? `/houses/${h.image}.png`} alt="" width={480} height={220} />
+              : <><span /><span /><span /></>}
             {favourite === h && <b>Group favourite</b>}
           </div>
           <h2>{h.name}</h2>
           <div>{h.area}</div>
           <strong className="display">{money(total(h))}</strong>
-          <small>true cost per person · {money(h.rent)}/wk rent</small>
+          <small>{h.weeks} weeks · {money(h.rent)}/wk rent</small>
           <b>{h.commute || "Commute unknown"}</b>
           <small>{h.bills ? `Bills +${money(h.bills)}/wk` : "Bills included"}</small>
         </article>)}
       </section>
-      <section className="line-items">
+      <section id="breakdown" className="line-items">
         <p className="cw-kicker">Line by line</p>
-        <h2>Where the money actually goes.</h2>
+        <h2>Rent and bills by home</h2>
         <div className="cost-switch" role="group" aria-label="Cost breakdown view">
           {views.map(label => <button key={label} aria-pressed={view === label}
             onClick={() => setView(label)}>{label}</button>)}

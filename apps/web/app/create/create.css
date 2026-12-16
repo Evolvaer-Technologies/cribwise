@@ -81,3 +81,26 @@
   .cw-builder .listing-extract { grid-template-columns:minmax(0,1fr) }
   .cw-builder .listing-extract button { width:100% }
 }
+
+.build-track { position:sticky; top:0; z-index:3; background:var(--paper); border-bottom:1px solid var(--line) }
+.build-track .build-progress { max-width:40rem; width:100%; margin:auto; padding:.4rem; background:transparent }
+.build-track li { flex:1; min-width:0 }
+.build-track button { width:100%; min-height:44px; flex-direction:row; padding:.35rem; gap:.4rem }
+.build-track button span { width:1.5rem; height:1.5rem; font-size:.8rem }
+.cw-builder .build-intro { padding-block:1.5rem }
+.cw-builder .build-intro h1+p { max-width:48rem; margin-top:.65rem }
+.cw-builder .build-body { padding-top:1rem }
+.build-body :is(input,select,textarea,button,summary) { scroll-margin-top:6rem }
+.draft-settings,.guest-limit { font-size:.875rem; line-height:1.5; color:var(--muted) }
+.draft-settings summary,.draft-settings button { cursor:pointer; color:var(--accent); font-weight:600; padding-block:.75rem }
+.draft-settings label { display:flex; align-items:baseline; gap:.6rem; max-width:42rem }
+.draft-settings input { flex:none; width:1rem; height:1rem }
+.cw-builder .guest-limit { margin:0; color:var(--muted) }
+.build-photos label + label { margin-top:.8rem }
+@media (max-width:540px) {
+  .build-track button { flex-direction:column; font-size:.8rem; gap:.2rem }
+  .build-track .build-progress { gap:0 }
+}
+@media (max-height:420px) {
+  .build-track { position:static }
+}

@@ -109,9 +109,9 @@ export function MyComparisons() {
           <p className="eyebrow">{signedIn ? "Private to your account" : "Guest session"}</p>
           <h1>My comparisons</h1>
         </div>
-        <Link className="button" href="/create">+ New comparison</Link>
+        <Link className="button" href="/create">{library.work.draft ? "Resume comparison" : "+ New comparison"}</Link>
       </header>
-      {ready && !signedIn && <p>Closing or refreshing this tab clears all guest comparisons. Only signed-in users can save or export comparisons. <Link href="/login">Log in</Link> or <Link href="/signup">create an account</Link> before starting.</p>}
+      {ready && !signedIn && <p>Closing or refreshing this tab clears completed guest comparisons. Only signed-in users can save or export comparisons. <Link href="/login">Log in</Link> or <Link href="/signup">create an account</Link> before starting.</p>}
       {!ready && !library.failed && <p role="status">Loading comparisons…</p>}
       {ready && comparisons.length === 0 && <div className="welcome">
         <h2>Start with two or more places</h2>

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useDraft } from "./create/draft";
 import { supabase } from "../lib/supabase-browser";
 import { normalizeLocalComparisons, type LocalComparison } from "../lib/local-comparisons";
 
@@ -29,6 +30,7 @@ async function load(owner: string): Promise<Library> {
 }
 
 function useLibraryState(owner: string | null | undefined) {
+  const work = useDraft(owner);
   const [items, setItems] = useState(empty);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -92,7 +94,7 @@ function useLibraryState(owner: string | null | undefined) {
   }
 
   return {
-    ...items, ready, busy, failed, signedIn: !!owner, forExport,
+    ...items, work, ready, busy, failed, signedIn: !!owner, forExport,
     save: (item: LocalComparison) => write("comparison", [item.id], false, [item]),
     remove: (id: string) => write("comparison", [id], true),
     restore: (items: LocalComparison[]) => {

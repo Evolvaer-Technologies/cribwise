@@ -12,46 +12,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { optionSide, type LocalComparison, type LocalOption } from "../../lib/local-comparisons";
 
-type OptionInput = {
-  originalSide?: string;
-  key: number;
-  name: string;
-  area: string;
-  weeklyRent: string;
-  deposit: string;
-  bills: LocalOption["bills"];
-  internet: LocalOption["internet"];
-  roomType: string;
-  contractWeeks: string;
-  commuteMinutes: string;
-  commuteMode: LocalOption["commuteMode"];
-  pros: string;
-  concerns: string;
-  reviewedByUser: boolean;
-  listingUrl: string;
-  sourceUrl: string;
-  images: string[];
-};
-
-const emptyOption: OptionInput = {
-  key: 0,
-  name: "",
-  area: "",
-  weeklyRent: "",
-  deposit: "",
-  bills: "unknown",
-  internet: "unknown",
-  roomType: "",
-  contractWeeks: "",
-  commuteMinutes: "",
-  commuteMode: "unknown",
-  pros: "",
-  concerns: "",
-  reviewedByUser: false,
-  listingUrl: "",
-  sourceUrl: "",
-  images: [],
-};
+import { emptyOption, type OptionInput } from "./draft";
 
 function inputFromOption(option: LocalOption, index: number): OptionInput {
   return {
@@ -106,12 +67,23 @@ function defaultTitle(options: { name: string }[]) {
 }
 
 export function CreateComparison({ initial }: { initial?: LocalComparison }) {
+  const { work } = useLibrary();
+  const [revision, setRevision] = useState(0);
+  if (!work.ready) return <p role="status">Loading your workspace…</p>;
+  return <Builder key={revision} initial={initial} restart={() => setRevision(n => n + 1)} />;
+}
+
+function Builder({ initial, restart }: { initial?: LocalComparison; restart: () => void }) {
   const router = useRouter();
-  const [title, setTitle] = useState(initial && initial.title !== defaultTitle(initial.options) ? initial.title : "");
-  const [destination, setDestination] = useState(initial?.destination ?? "");
+  const library = useLibrary();
+  const { draft, setDraft, recover, setRecover, warning } = library.work;
+  const [resume] = useState(initial ? null : draft);
+  const finished = useRef(false);
+  const [title, setTitle] = useState(resume?.title ?? (initial && initial.title !== defaultTitle(initial.options) ? initial.title : ""));
+  const [destination, setDestination] = useState(resume?.destination ?? initial?.destination ?? "");
   const [options, setOptions] = useState<OptionInput[]>(() =>
-    initial?.options.map(inputFromOption) ?? [{ ...emptyOption }, { ...emptyOption, key: 1 }]);
-  const nextKey = useRef(options.length);
+    resume?.options ?? initial?.options.map(inputFromOption) ?? [{ ...emptyOption }, { ...emptyOption, key: 1 }]);
+  const nextKey = useRef(Math.max(...options.map(option => option.key)) + 1);
   const added = useRef(false);
   useEffect(() => {
     if (added.current) {
@@ -120,10 +92,9 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
     }
   }, [options.length]);
   const [error, setError] = useState("");
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(resume?.step ?? 0);
   const heading = useRef<HTMLHeadingElement>(null);
   const [extracting, setExtracting] = useState(() => options.map(() => false));
-  const library = useLibrary();
   const busy = extracting.some(Boolean) || library.busy || !library.ready;
 
   useEffect(() => {
@@ -136,10 +107,25 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
     setStep(next);
   }
   const [extractMessages, setExtractMessages] = useState(() => options.map(() => ""));
-  const [photoLinks, setPhotoLinks] = useState(() => options.map(() => ""));
+  const [photoLinks, setPhotoLinks] = useState(() => resume?.photoLinks ?? options.map(() => ""));
   const [photoMessages, setPhotoMessages] = useState(() => options.map(() => ""));
   const listingUrls = useRef(options.map(option => option.listingUrl));
   const latestExtractRequest = useRef(options.map(() => 0));
+
+  useEffect(() => {
+    if (initial || finished.current) return;
+    const started = step || title || destination || photoLinks.some(Boolean) || options.length > 2 ||
+      options.some(o => o.name || o.area || o.listingUrl || o.images.length);
+    setDraft(started ? { options, title, destination, step, photoLinks } : null);
+  }, [initial, options, title, destination, step, photoLinks, setDraft]);
+
+  function clearDraft() {
+    if (!window.confirm("Discard this unfinished comparison and start again?")) return;
+    finished.current = true;
+    setDraft(null);
+    setRecover(false);
+    restart();
+  }
 
   function addHouse() {
     const key = nextKey.current++;
@@ -297,8 +283,15 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
     if (initial || !pendingListing.current) return;
     const url = pendingListing.current;
     pendingListing.current = "";
-    updateOption(0, "listingUrl", url);
-    void extractFromLink(0, url);
+    // A link pasted elsewhere must never overwrite an existing home.
+    const index = options.findIndex((o, i) => !photoLinks[i] && !o.images.length &&
+      Object.keys(emptyOption).every(key => key === "key" || key === "images" ||
+        o[key as keyof OptionInput] === emptyOption[key as keyof OptionInput]));
+    if (index < 0) addHouse();
+    const target = index < 0 ? options.length : index;
+    setStep(0);
+    updateOption(target, "listingUrl", url);
+    void extractFromLink(target, url);
   }, [initial, pendingListing]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -328,6 +321,11 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
     };
     try {
       await library.save(comparison);
+      if (!initial) {
+        finished.current = true;
+        setDraft(null);
+        setRecover(false);
+      }
       router.push(`/my-comparisons/${comparison.id}`);
     } catch {
       setError("Couldn’t save this comparison. Check your connection and try again.");
@@ -344,6 +342,10 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
             <h1 ref={heading} tabIndex={-1}>{steps[step][1]}</h1>
             <p>{steps[step][2]}</p>
           </div>
+
+        </div>
+      </section>
+      <div className="build-track">
           <ol className="build-progress" aria-label="Comparison steps">
             {steps.map(([name], index) => <li key={name}>
               <button type="button" aria-current={step === index ? "step" : undefined}
@@ -352,13 +354,23 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
               </button>
             </li>)}
           </ol>
-        </div>
-      </section>
+      </div>
       <section className="cw-wrap build-body">
       <div className="build-meta">
         <h2 aria-live="polite">{options.length} houses</h2>
-        <span>{library.signedIn ? "Saved to your account when you finish" : "Guest comparisons disappear when you close or refresh this tab. Sign in before starting to save or export."}</span>
+        <span>{initial ? "Save changes when you finish." : draft ? "Draft kept in this tab" : "Progress stays in this tab"}</span>
       </div>
+      {!initial && <details className="draft-settings">
+        <summary>Draft settings · {recover && !warning ? "Refresh recovery on" : "Keep progress after refresh"}</summary>
+        <label><input type="checkbox" checked={recover} onChange={event => setRecover(event.target.checked)} />
+          Store this unfinished comparison, including links and notes, in this browser tab until I finish or discard it.
+        </label>
+        <p>Avoid this on shared devices. Turn it off to clear the browser copy.</p>
+        {draft && <button type="button" disabled={busy} onClick={clearDraft}>Discard draft</button>}
+      </details>}
+      {!initial && warning && <p role="alert">{warning}</p>}
+      {!initial && <p className="guest-limit">{library.signedIn ? "Finish to save to your account." :
+        "Completed guest comparisons clear on refresh. Sign in before starting to save or export."}</p>}
       <form autoComplete="off" className="create-form" onSubmit={submit}>
         {step === 2 && <label className="create-title">Journey destination (optional)
           <input value={destination} onChange={(event) => {
@@ -398,7 +410,7 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
               </div>
               <label>Place name<input value={option.name} onChange={(event) => updateOption(index, "name", event.target.value)} maxLength={100} required placeholder="Accommodation name" /></label>
               <label>Area<input value={option.area} onChange={(event) => updateOption(index, "area", event.target.value)} maxLength={100} placeholder="e.g. Fallowfield" /></label>
-              <details className="build-photos">
+              <details className="build-photos" open={!!photoLinks[index] || undefined}>
                 <summary>Add a photo link</summary>
                 <div className="photo-link-entry">
                   <label>Photo URL<input type="url" value={photoLinks[index]} onChange={(event) => setPhotoLinks((current) => {
@@ -436,6 +448,8 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
                   <option value="partial">Partially included</option>
                 </select>
               </label>
+              <details className="build-photos">
+              <summary>Internet and room type{option.internet !== "unknown" || option.roomType ? " · Added" : ""}</summary>
               <label>Internet
                 <select value={option.internet} onChange={(event) => updateOption(index, "internet", event.target.value)}>
                   <option value="unknown">Not provided</option>
@@ -445,6 +459,7 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
                 </select>
               </label>
               <label>Room type<input value={option.roomType} onChange={(event) => updateOption(index, "roomType", event.target.value)} maxLength={100} placeholder="Not provided" /></label>
+              </details>
               <label>Contract length (weeks)<input type="number" min="1" max="104" step="1" value={option.contractWeeks} onChange={(event) => updateOption(index, "contractWeeks", event.target.value)} placeholder="Not provided" /></label>
               <div className="rent-total" aria-live="polite">
                 Contract rent

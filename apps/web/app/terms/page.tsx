@@ -18,7 +18,7 @@ export default function TermsPage() {
       </>],
       ["account", "Your account and device", <>
         <p>Use accurate information and keep your password and sign-in links private. Contact us if someone else may have gained access. Only use accounts you are authorised to use.</p>
-        <p>Guest comparisons are temporary. Closing or refreshing this tab clears them. Signing in or creating an account can end the visit and does not transfer guest work. Sign in before starting if you want to keep your comparisons.</p>
+        <p>Completed guest comparisons clear on closing or refreshing this tab. You can enable refresh recovery for an unfinished comparison. Signing in or creating an account can end the visit and does not transfer guest work. Sign in before starting if you want to keep your comparisons.</p>
         <p>When signed in, saved houses, preferences, comparisons and decisions are tied to your account. Only signed-in users can export or print personal comparisons through Kribwise. Download backups from <Link href="/my-comparisons">My comparisons</Link> and keep them private.</p>
       </>],
       ["groups", "Sharing with housemates", <>

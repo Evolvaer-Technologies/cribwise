@@ -29,7 +29,7 @@ Each place has a user review checkbox. Changing its details, photos or shared jo
 
 Before deploying, run [003_account_library.sql](infra/migrations/003_account_library.sql) in the Supabase SQL editor. The migration enables row-level security and grants access only to authenticated owners. Each personal comparison holds its options, review flags, private decision and notes together. Houses, comparison tray entries and saved examples use separate rows. Account writes never fall back to local storage. Verify creation and export with a test account, then confirm a second account sees none of the first account’s records.
 
-Guest comparisons and preferences exist in memory only. Reloading, closing or changing identity clears them. Sign in before starting to save and export. Earlier browser records are neither deleted nor imported automatically. Before rollout, users of the previous version can export their existing comparisons and restore those files after signing in.
+A new comparison in progress resumes automatically during navigation. “Keep progress after refresh” optionally stores one unfinished comparison, including links and notes, in session storage for the current identity. Finishing, discarding, disabling recovery or switching identity clears that snapshot. Edits to existing comparisons require an explicit save. Completed guest comparisons and preferences exist in memory only. Reloading, closing or changing identity clears them. Sign in before starting to save and export. Earlier browser records are neither deleted nor imported automatically. Before rollout, users of the previous version can export their existing comparisons and restore those files after signing in.
 
 ## Private groups
 

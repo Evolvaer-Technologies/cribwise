@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy policy", description: "How Kribwise us
 
 export default function PrivacyPage() {
   return <LegalPage privacy
-    summary="As a guest, you can compare homes without an account. We don’t save your comparisons. Closing or refreshing this tab clears them. Sign in before you start to save comparisons to your account and export them."
+    summary="As a guest, you can compare homes without an account. Completed guest comparisons clear when you close or refresh this tab. You can opt into refresh recovery for an unfinished comparison. Sign in before you start to save comparisons to your account and export them."
     sections={[
       ["contact", "Who handles your data", <>
         <p>The {operator} operates Kribwise and is the controller of the personal information used to provide the service. For privacy questions or requests, contact <Contact />.</p>
@@ -16,7 +16,8 @@ export default function PrivacyPage() {
         <p>When you save preferences while signed in, Supabase stores your chosen areas, weekly budget, display name, optional profile label and visibility choices with your account. You can change them in <Link href="/onboarding">Preferences</Link>.</p>
       </>],
       ["browser", "Guest visits and account storage", <>
-        <p><strong>Browsing as a guest.</strong> Kribwise keeps your comparisons, notes, choices, shortlist and preferences in memory during your visit. We don’t write them to browser storage or your account. Closing the tab, reloading the page or leaving for sign-in can end your session. Guest work does not transfer to an account.</p>
+        <p><strong>Browsing as a guest.</strong> Kribwise keeps your comparisons, notes, choices, shortlist and preferences in memory during your visit. By default, we don’t write them to browser storage or your account. Closing the tab, reloading the page or leaving for sign-in can end your session. Guest work does not transfer to an account.</p>
+        <p><strong>Optional refresh recovery.</strong> If you turn on “Keep progress after refresh”, this tab stores one unfinished new comparison in browser session storage, including entered details, notes, links and photo URLs. This works for guests and signed-in users. Turn it off, discard the draft, complete the comparison or switch accounts to clear the copy. Avoid enabling it on shared devices. Browsers may restore tabs after closing.</p>
         <p><strong>Signed in.</strong> Supabase stores your saved comparisons, photos or photo links, notes, decisions, saved homes and shortlisted IDs against your account. Sign in on another device to access them. Remove individual comparisons in <Link href="/my-comparisons">My comparisons</Link>. Only signed-in users can export or print comparisons through Kribwise. Files you download remain on your device until you delete them.</p>
         <p>We use browser storage to maintain your sign-in and temporarily remember your return destination and any group invitation during social sign-in. Demo votes and community posts are temporary. Older versions may have left records on your device. These are not automatically uploaded. Clearing site data removes these local records and signs you out.</p>
       </>],

@@ -119,6 +119,7 @@ function RecentComparison() {
 }
 
 export function Homepage({ feed }: { feed: Feed }) {
+  const { work: { draft }, signedIn } = useLibrary();
   const catalog = feed.mode === "sample" ? samples : feed.listings;
   const sample = feed.mode !== "published" || catalog.length < 2;
   const preview = sample ? samples : catalog;
@@ -133,14 +134,20 @@ export function Homepage({ feed }: { feed: Feed }) {
         <div>
           <h1>Compare homes.<br />See the full cost.</h1>
           <p>Check rent, bills and travel time.</p>
-          <ListingEntry />
+          {draft ? <>
+            <Link className="cw-pill blue" href="/create">Resume comparison · Step {draft.step + 1} of 4 →</Link>
+            <details className="cw-add-link">
+              <summary>Add a listing to this draft</summary>
+              <ListingEntry />
+            </details>
+          </> : <ListingEntry />}
           <div className="cw-hero-links">
-            <Link href="/create">Enter manually</Link>
+            {draft ? <Link href="/my-comparisons">My comparisons</Link> : <Link href="/create">Enter manually</Link>}
             {feed.mode === "published" && catalog.length > 0
               ? <Link href="/houses">Browse {catalog.length} {catalog.length === 1 ? "house" : "houses"} →</Link>
               : <Link href="/examples">Try an example →</Link>}
           </div>
-          <small>Compare free as a guest. Sign in to save or export.</small>
+          {!signedIn && <small>Compare free as a guest. Sign in to save or export.</small>}
         </div>
         <div className="cw-photo">
           <Image src="/landing/housemates.png" width={874} height={653} alt="Four housemates comparing listings over pizza" sizes="(max-width: 850px) 92vw, 40vw" preload />
@@ -148,17 +155,12 @@ export function Homepage({ feed }: { feed: Feed }) {
       </div>
     </section>
     <RecentComparison />
-    <div className="cw-wrap cw-highlights">
-      <a href="#budget">
-        <strong>{sample && "Example · "}{lower.name} · {money(lower.rent + lower.bills)}/wk</strong>
-        <span>{lower.weeks} weeks with bills · {saving === 0 ? "Same total as" : "Saves " + money(saving) + " vs"} {higher.name}</span>
-      </a>
-      <Link href="/groups#shortlist">
-        <strong>{voted} of {votes.length} housemates have voted</strong>
-        <span>Try the voting demo</span>
-      </Link>
-    </div>
-    <div className="cw-wrap cw-sites">
+    <nav className="cw-wrap cw-journey" aria-label="Homepage sections">
+      <a href="#find">Find a home</a>
+      <a href="#budget">Compare costs</a>
+      <a href="#decide">Decide</a>
+    </nav>
+    <div id="find" className="cw-wrap cw-sites">
       <span>Find a listing</span>
       {listingSites.map(site =>
         <a key={site} href={sources[site]} target="_blank" rel="noopener noreferrer">
@@ -177,7 +179,10 @@ export function Homepage({ feed }: { feed: Feed }) {
         <li className="blue">
           <h3><span>1</span> Paste a listing</h3>
           <p>Kribwise fills in the details it can find. Check them, fill any gaps and add another home.</p>
-          <ListingEntry />
+          <details className="cw-add-link">
+            <summary>Paste a listing here</summary>
+            <ListingEntry />
+          </details>
           <svg className="cw-flow-arrow" viewBox="0 0 60 24" aria-hidden="true">
             <path d="M2 12H56M46 2l10 10-10 10" />
           </svg>
@@ -204,7 +209,7 @@ export function Homepage({ feed }: { feed: Feed }) {
             <path d="M48 -6L57 1 48 8M48 192L57 199 48 206" />
           </svg>
         </li>
-        <li className="cw-outcomes">
+        <li className="cw-outcomes" id="decide">
           <h3 className="sr-only">3. Choose how to decide</h3>
           <Link className="cream" href="/my-comparisons">
             <h4>Choosing solo?</h4>
@@ -220,6 +225,16 @@ export function Homepage({ feed }: { feed: Feed }) {
         </li>
       </ol>
     </section>
+    <div className="cw-wrap cw-highlights">
+      <a href="#budget">
+        <strong>{sample && "Example · "}{lower.name} · {money(lower.rent + lower.bills)}/wk</strong>
+        <span>{lower.weeks} weeks with bills · {saving === 0 ? "Same total as" : "Saves " + money(saving) + " vs"} {higher.name}</span>
+      </a>
+      <Link href="/groups#shortlist">
+        <strong>{voted} of {votes.length} housemates have voted</strong>
+        <span>Try the voting demo</span>
+      </Link>
+    </div>
     <section className="blue" id="budget">
       <CostPreview catalog={preview} sample={sample} />
     </section>
@@ -270,13 +285,13 @@ export function Homepage({ feed }: { feed: Feed }) {
         </details>
         <details>
           <summary>Where are my comparisons saved?</summary>
-          <p>Guest comparisons disappear when you close or refresh the tab. Sign in before starting to save comparisons to your account and export them from <Link href="/my-comparisons">My comparisons</Link>.</p>
+          <p>Completed guest comparisons clear on refresh. You can turn on refresh recovery while building a comparison. Sign in before starting to save comparisons to your account and export them from <Link href="/my-comparisons">My comparisons</Link>.</p>
         </details>
       </div>
     </section>
     <section className="dark">
       <div className="cw-wrap cw-section cw-end">
-        <div><h2>Your next house is<br />one paste away.</h2><Link className="cw-pill yellow" href="/create">Compare houses</Link></div>
+        <div><h2>Ready to compare<br />your homes?</h2><Link className="cw-pill yellow" href="/create">{draft ? "Resume comparison" : "Compare homes"}</Link></div>
         <div aria-hidden="true" className="cw-end-photo">
           <Image src="/demo/kitchen.png" alt="" width={640} height={360} sizes="(max-width: 600px) 92vw, 42vw" />
           <strong className="pink">Sorted.</strong>
