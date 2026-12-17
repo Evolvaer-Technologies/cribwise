@@ -6,7 +6,7 @@ import "./budget.css";
 export const metadata = { title: "Budget" };
 
 export default function BudgetPage() {
-  return <div className="landing budget-page">
+  return <div className="landing cw-home budget-page">
     <SiteHeader active="budget" />
     <BudgetBoard />
     <SiteFooter />

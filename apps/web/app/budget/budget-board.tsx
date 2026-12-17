@@ -1,22 +1,25 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { defaults } from "../onboarding/preferences";
 import { useState, type CSSProperties } from "react";
-import { money, people, useFlatDemo, type House } from "../flat-demo";
+import { examples, money, people, useFlatDemo, type House } from "../flat-demo";
 
 const minimum = 80;
 const maximum = 200;
 const position = (value: number) => `${100 * (value - minimum) / (maximum - minimum)}%`;
 const weekly = (house: House) => (Math.round(house.rent * 100) + Math.round(house.bills * 100)) / 100;
 
-function SpendingChart({ house }: { house: House }) {
+function SpendingChart({ houses }: { houses: House[] }) {
+  const [index, setIndex] = useState(1);
+  const house = houses[index] ?? houses[1];
   const items = [
     { name: "Rent", amount: house.rent, colour: "var(--blue)" },
     { name: "Bills", amount: house.bills, colour: "var(--yellow)" },
     { name: "Food", amount: 35, colour: "var(--pink)" },
     { name: "Going out", amount: 20, colour: "var(--green)" },
-    { name: "Travel", amount: 10, colour: "white" },
+    { name: "Travel", amount: 10, colour: "#9b79e3" },
   ];
   const sum = items.reduce((sum, item) => sum + item.amount, 0);
   let offset = 0;
@@ -24,36 +27,27 @@ function SpendingChart({ house }: { house: House }) {
     const start = offset;
     const share = item.amount / sum;
     offset += share;
-    const angle = (start + share / 2) * 2 * Math.PI;
     return {
       ...item, percent: (share * 100).toFixed(1),
       stop: `${item.colour} ${start * 100}% ${offset * 100}%`,
-      left: `${50 + 59 * Math.sin(angle)}%`, top: `${50 - 59 * Math.cos(angle)}%`,
     };
   });
 
-  return <section className="dark">
-    <div className="cw-wrap spend-detail">
-      <div>
-        <p className="cw-kicker">Where it goes</p>
-        <h2>Your {money(weekly(house))} a week,<br />broken down.</h2>
-        <p>Rent and bills at {house.name} cost {money(weekly(house))} per person. Add £35 for food, £20 for going out and £10 for travel.</p>
+  return <section className="spend-detail">
+    <h2>Estimated weekly spending</h2>
+    <select aria-label="Home for spending breakdown" value={houses.indexOf(house)} onChange={e => setIndex(Number(e.target.value))}>
+      {houses.map((h,i) => <option key={i} value={i}>{h.name}</option>)}
+    </select>
+    <figure>
+      <div className="spend-ring" style={{background: `conic-gradient(${slices.map(slice => slice.stop).join(", ")})`}}>
+        <strong className="display" aria-live="polite">{money(sum)}<small>per week</small></strong>
       </div>
-      <figure>
-        <figcaption>Weekly spend (sample)</figcaption>
-        <ul>{slices.map(slice => <li key={slice.name}>
-          <span style={{ background: slice.colour }} />{slice.name}
-          <span className="sr-only">{money(slice.amount)}, {slice.percent}%</span>
-          <span className="mobile-share" aria-hidden="true">{slice.percent}%</span>
-        </li>)}</ul>
-        <div className="spend-ring" style={{background: `conic-gradient(${slices.map(slice => slice.stop).join(", ")})`}}>
-          <strong className="display">{money(sum)}<small>per week</small></strong>
-          {slices.map(slice => <span key={slice.name} aria-hidden="true" style={{left:slice.left, top:slice.top}}>
-            {slice.name}<br />{slice.percent}%
-          </span>)}
-        </div>
-      </figure>
-    </div>
+      <ul>{slices.map(slice => <li key={slice.name}>
+        <span style={{ background: slice.colour }} />{slice.name}
+        <b>{money(slice.amount)}</b><small>{slice.percent}%</small>
+      </li>)}</ul>
+    </figure>
+    <p>Includes £65 in sample living costs for food, going out and travel. Your housing limit covers rent and bills only.</p>
   </section>;
 }
 
@@ -74,67 +68,67 @@ export function BudgetBoard() {
     }
   }
   const fits = houses.filter(h => weekly(h) <= budget).length;
-  const count = houses.length === 3 ? "three" : houses.length;
-  const summary = fits === 0 ? `All ${count} are a stretch` : fits === houses.length
-    ? `All ${count} fit` : `${fits} of ${houses.length} houses fit`;
   const hidden = preferences && !preferences.shareBudget;
   const lowest = Math.min(...budgets.slice(hidden ? 1 : 0));
   const lowestMembers = people.filter((_, i) => (!hidden || i !== 0) && budgets[i] === lowest);
   const cheapest = Math.min(...houses.map(weekly));
   const order = [1, 0, ...houses.slice(2).map((_, i) => i + 2)];
 
-  return <>
-    <section className="cream">
-      <div className="cw-wrap budget-intro">
-        <div>
-          <p className="cw-kicker">Budget · Flat 4B · Demo</p>
-          <h1>What can you<br />actually afford?</h1>
-          <p>Set your weekly limit. We’ll show which houses fit, and what’s left for the fun stuff.</p>
-        </div>
-        <div className="budget-control white">
-          <label htmlFor="weekly-limit" className="cw-kicker">Your weekly budget</label>
-          <div><output htmlFor="weekly-limit" className="display">{money(budget)}</output> per week</div>
-          <input id="weekly-limit" type="range" min={minimum} max={maximum} value={budget}
-            aria-valuetext={`${money(budget)} per week`} style={{ "--fill": position(budget) } as CSSProperties}
-            disabled={saving} onChange={event => { setStatus(""); setBudget(event.currentTarget.valueAsNumber); }} />
-          <div className="limit-ends"><span>£{minimum}</span><span>£{maximum}</span></div>
-          <button className="cw-pill blue" disabled={!profile || saving} onClick={saveBudget}>Save budget</button>
-          {status && <p role="status">{status}</p>}
-        </div>
-      </div>
+  return <div className="cw-wrap budget-workspace">
+    <section className="budget-intro">
+      <Image src="/landing/plan-budget.webp" alt="" width={960} height={540} sizes="(max-width: 1400px) 92vw, 1248px" preload />
+      <p className="cw-kicker">Flat 4B · Demo</p>
+      <h1>Weekly budget</h1>
+      <p>Set a rent and bills limit to see which homes fit.</p>
     </section>
-    <section className="cw-wrap budget-fit">
-      <p className="cw-kicker">What fits</p>
-      <h2 aria-live="polite">{summary} at {money(budget)}.</h2>
-      <ul>{order.map(i => {
-        const house = houses[i];
-        const cost = weekly(house);
-        const gap = Math.round((budget - cost) * 100) / 100;
-        return <li key={i} className={["blue","yellow","pink"][i % 3]}>
-          <h3>{house.name}</h3>
-          <p>{money(house.rent)} rent · {house.bills ? `${money(house.bills)} bills` : "bills included"}</p>
-          <strong className="display">{money(cost)}</strong>
-          per week
-          <b data-over={gap < 0}>{gap === 0 ? "On budget" : `${money(Math.abs(gap))} ${gap < 0 ? "over" : "left"}`}</b>
-        </li>;
-      })}</ul>
-    </section>
-    <SpendingChart house={houses[1]} />
-    <section className="cw-wrap budget-limits">
-      <p className="cw-kicker">The group</p>
-      <h2>Everyone’s limit, side by side.</h2>
-      <ul>{people.map((name,i) => <li key={name}>
-        <span />{name}
-        <div><span style={{width:hidden && i === 0 ? 0 : position(budgets[i])}} /></div>
-        <strong className="display">{hidden && i === 0 ? "Private" : money(budgets[i]) + "/wk"}</strong>
-      </li>)}</ul>
-      <p>You’re adjusting Maya’s limit in this demo. {lowestMembers.join(" and ")} {lowestMembers.length === 1 ? "has" : "share"} the lowest shared limit at {money(lowest)}/wk.
-        {" "}{cheapest > lowest ? `The cheapest house is ${money(cheapest - lowest)} over that.` : "At least one house fits all shared budgets."}</p>
-    </section>
-    <section className="blue budget-next">
-      <div className="cw-wrap"><h2>Budget set? Time to vote.</h2>
-        <Link className="cw-pill yellow" href="/groups">Back to my group</Link>
-      </div>
-    </section>
-  </>;
+    <div className="budget-grid">
+    <section className="budget-control cream">
+        <label htmlFor="weekly-limit">Your housing limit</label>
+        <div><output htmlFor="weekly-limit" className="display">{money(budget)}</output> per week</div>
+        <input id="weekly-limit" type="range" min={minimum} max={maximum} value={budget}
+          aria-valuetext={`${money(budget)} per week`} style={{ "--fill": position(budget) } as CSSProperties}
+          disabled={saving} onChange={event => { setStatus(""); setBudget(event.currentTarget.valueAsNumber); }} />
+        <div className="limit-ends"><span>£{minimum}</span><span>£{maximum}</span></div>
+        <button className="cw-pill blue" disabled={!profile || saving} onClick={saveBudget}>Save budget</button>
+        {status && <p role="status">{status}</p>}
+        {!status && !profile?.userId && <small>Guests can save for this visit only.</small>}
+      </section>
+      <section className="budget-fit">
+        <h2 aria-live="polite">{fits} of {houses.length} homes within budget</h2>
+        <ul>{order.map(i => {
+          const house = houses[i];
+          const cost = weekly(house);
+          const gap = Math.round((budget - cost) * 100) / 100;
+          const photo = examples.indexOf(house);
+          return <li key={i}>
+            {photo >= 0 ? <Image src={`/houses/${photo}.png`} alt="" width={240} height={160} sizes="112px" />
+              : <span className="budget-placeholder">Demo</span>}
+            <div>
+              <h3>{house.name}</h3>
+              <p>{money(house.rent)} rent · {house.bills ? `${money(house.bills)} bills` : "bills included"}</p>
+            </div>
+            <div className="budget-price">
+              <strong className="display">{money(cost)}<small>/wk</small></strong>
+              <b data-over={gap < 0}>{gap === 0 ? "On budget" : `${money(Math.abs(gap))} ${gap < 0 ? "over" : "left"}`}</b>
+            </div>
+          </li>;
+        })}</ul>
+        <Link href="/compare">Compare homes →</Link>
+      </section>
+    </div>
+    <div className="budget-grid budget-details">
+      <SpendingChart houses={houses} />
+      <section className="budget-limits">
+        <h2>Housemates’ weekly limits</h2>
+        <ul>{people.map((name,i) => <li key={name}>
+          <span aria-hidden="true">{name[0]}</span>{name}
+          <div><span style={{width:hidden && i === 0 ? 0 : `${100 * budgets[i] / maximum}%`}} /></div>
+          <strong className="display">{hidden && i === 0 ? "Private" : money(budgets[i]) + "/wk"}</strong>
+        </li>)}</ul>
+        <p>You’re adjusting Maya’s limit in this demo. {lowestMembers.join(" and ")} {lowestMembers.length === 1 ? "has" : "share"} the lowest shared limit at {money(lowest)}/wk.
+          {" "}{cheapest > lowest ? `The cheapest house is ${money(cheapest - lowest)} over that.` : "At least one house fits all shared budgets."}</p>
+        <Link href="/groups">Vote with your group →</Link>
+      </section>
+    </div>
+  </div>;
 }
