@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { ComparisonInsight, weeklyTotal, type Focus } from "./comparison-insight";
+import { listingPhoto } from "../houses/catalog";
 import { useLibrary } from "../library";
 import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
 
@@ -140,7 +141,7 @@ type ComparedHome = House & { image?: number; imageUrl?: string };
 
 function homePhoto(home: ComparedHome) {
   if (home.imageUrl) return home.imageUrl;
-  if (home.image !== undefined) return `/houses/${home.image}.png`;
+  if (home.image !== undefined) return listingPhoto(home.image);
   // Only the supplied demo homes have illustrative photos.
   const index = examples.indexOf(home);
   return index < 0 ? null : `/houses/${index}.png`;

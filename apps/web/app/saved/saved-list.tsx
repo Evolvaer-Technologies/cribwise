@@ -14,6 +14,7 @@ export function SavedList({ feed }: { feed: Feed }) {
   const catalog = feed.mode === "sample" ? samples : feed.listings;
   const { example: ids, house, ready, signedIn } = useLibrary();
   const houseCount = catalog.filter(item => house.includes(item.id)).length;
+  const demoCount = feed.mode === "sample" ? 0 : samples.filter(item => house.includes(item.id)).length;
   const items = sampleComparisons.filter((comparison) => ids.includes(comparison.publicId));
 
   return (
@@ -21,6 +22,7 @@ export function SavedList({ feed }: { feed: Feed }) {
       <p className="eyebrow">Kribwise</p>
       <h1>Saved comparisons</h1>
       {houseCount > 0 && <Link className="button" href="/houses?saved=1">Saved houses ({houseCount}) →</Link>}
+      {demoCount > 0 && <Link className="button" href="/houses?sample=1&saved=1">Saved demo homes ({demoCount}) →</Link>}
       <p>{signedIn ? "Saved examples are tied to your account." : "Guest selections clear when you close or refresh this tab."}</p>
       {ready && items.length === 0 && (
         <div className="empty-area"><h2>No saved comparisons yet</h2><p>Open a sample comparison and choose “Save comparison” to keep it here.</p><Link href="/examples#comparisons">Browse comparisons</Link></div>

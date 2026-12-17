@@ -19,7 +19,7 @@ export function Selection({ ids, feed, enabled }: { enabled: boolean; ids: strin
             "Browse homes or add your own listings from any location."}</p>
         </div>
         <div className="compare-actions">
-          <Link className="cw-pill blue" href="/houses">{houses.length >= 2 ? "Edit selection" : "Browse homes"} →</Link>
+          <Link className="cw-pill blue" href={feed.mode === "sample" ? "/houses?sample=1" : "/houses"}>{houses.length >= 2 ? "Edit selection" : "Browse homes"} →</Link>
           <Link href="/create">Compare my homes</Link>
         </div>
       </div>

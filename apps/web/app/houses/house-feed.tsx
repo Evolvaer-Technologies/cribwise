@@ -10,18 +10,18 @@ import { useEffect, useRef, useState } from "react";
 
 import { money, total, useFlatDemo } from "../flat-demo";
 import { ListingEntry } from "../listing-entry";
-import { catalog as samples, sources, type Listing } from "./catalog";
+import { catalog as samples, listingPhoto, sources, type Listing } from "./catalog";
 
 const filters = {
   "Bills included": (h: Listing) => !h.bills,
   "Garden": (h: Listing) => h.garden,
-  "Under 15 min to campus": (h: Listing) => parseInt(h.commute) < 15,
+  "Under 15 min commute": (h: Listing) => parseInt(h.commute) < 15,
   "51 weeks": (h: Listing) => h.weeks === 51,
 };
 const initial = { where: "", move: "", beds: "", rent: "" };
-const tones = ["blue", "yellow", "pink", "emerald", "dark", "blue"];
 
-export function HouseFeed({ feed, where }: { feed: Feed; where: string }) {
+
+export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: string; demoSelected: boolean }) {
   const { profile } = useFlatDemo();
   const catalog = feed.mode === "sample" ? samples : feed.listings;
   const [fields, setFields] = useState({ ...initial, where });
@@ -85,59 +85,57 @@ export function HouseFeed({ feed, where }: { feed: Feed; where: string }) {
   if (order === "Lowest total") matches.sort((a,b) => total(a) - total(b));
   if (order === "Shortest commute") matches.sort((a,b) => parseInt(a.commute) - parseInt(b.commute));
   const selected = catalog.filter(h => tray.includes(h.id));
-  const compareHref = "/compare?homes=" + tray.join(",");
+  const compareHref = "/compare?homes=" + tray.join(",") + (feed.mode === "sample" ? "&sample=1" : "");
+  const filterCount = active.length + [source, query.move, query.beds, query.rent].filter(Boolean).length;
   const filtered = preferred.length || source || active.length || onlySaved || Object.values(query).some(Boolean);
 
   return <>
-    <section className="cream">
-      <div className="cw-wrap feed-search">
-        <p className="cw-kicker">Houses · {feed.mode === "sample" ? "Sample listings" : "Kribwise"}</p>
-        <h1>Find a home to rent</h1>
-        <form onSubmit={e => {
-          e.preventDefault();
-          setQuery(fields);
-          if (fields.where.trim()) setPreferred([]);
-          setLimit(6);
-          results.current?.focus();
-          results.current?.scrollIntoView();
-        }}>
-          <label>Where<input type="search" value={fields.where} placeholder={preferred.length ? "My areas" : "City, area or house"} onChange={e => setFields({...fields, where:e.target.value})} /></label>
-          <label>Move in<select value={fields.move} onChange={e => setFields({...fields, move:e.target.value})}>
-            <option value="">Any date</option>
-            {Array.from(new Set(catalog.map(home => home.move))).map(month => <option key={month}>{month}</option>)}
-          </select></label>
-          <label>Min. bedrooms<select value={fields.beds} onChange={e => setFields({...fields, beds:e.target.value})}>
-            <option value="">Any size</option>
-            {[1,2,3,4,5,6].map(n => <option key={n} value={n}>{n+"+"}</option>)}
-          </select></label>
-          <label>Max rent (£/wk)<input type="number" min="0" step="any" value={fields.rent} placeholder="Any rent" onChange={e => setFields({...fields, rent:e.target.value})} /></label>
-          <button className="cw-pill blue">Search</button>
-        </form>
+    <section className="cw-wrap house-search" data-expanded={showFilters}>
+      <div className="house-cover">
+        <Image src="/landing/plan-houses.webp" alt="" width={960} height={540} sizes="(max-width:1400px) 92vw, 1248px" preload />
+        <p className="cw-kicker">Houses · {feed.mode === "sample" ? "Demo listings" : "Kribwise"}</p>
+        <h1>Homes to rent</h1>
+        <p>{feed.mode === "sample" ? "Try comparing homes with sample prices and illustrative photos." : "Choose two or more homes to compare rent, bills and contract costs."}</p>
+      </div>
+      <form onSubmit={e => {
+        e.preventDefault();
+        setQuery(fields);
+        if (fields.where.trim()) setPreferred([]);
+        setLimit(6);
+        results.current?.focus();
+        results.current?.scrollIntoView();
+      }}>
+        <label>Location<input type="search" value={fields.where} placeholder={preferred.length ? "My areas" : "City, area or house"} onChange={e => setFields({...fields, where:e.target.value})} /></label>
+        <label>Move in<select value={fields.move} onChange={e => setFields({...fields, move:e.target.value})}>
+          <option value="">Any date</option>
+          {Array.from(new Set(catalog.map(home => home.move))).sort((a,b) => Date.parse(a) - Date.parse(b)).map(month => <option key={month}>{month}</option>)}
+        </select></label>
+        <label>Min. bedrooms<select value={fields.beds} onChange={e => setFields({...fields, beds:e.target.value})}>
+          <option value="">Any size</option>
+          {[1,2,3,4,5,6].map(n => <option key={n} value={n}>{n+"+"}</option>)}
+        </select></label>
+        <label>Max rent (£/wk)<input type="number" min="0" step="any" value={fields.rent} placeholder="Any rent" onChange={e => setFields({...fields, rent:e.target.value})} /></label>
+        <button className="cw-pill blue">Search</button>
+      </form>
+      <div className="house-tools">
         <button className="feed-toggle" aria-controls="extra-filters" aria-expanded={showFilters}
           onClick={() => setShowFilters(!showFilters)}>
-          {showFilters ? "Hide filters" : "More filters"}{(source || active.length > 0 || onlySaved) && " (" + (Number(!!source) + active.length + Number(onlySaved)) + ")"}
+          {showFilters ? "Hide filters" : "Filters"}{filterCount > 0 && ` (${filterCount})`}
         </button>
-        <div id="extra-filters" className="feed-filters">
-          <select aria-label="Listing source" value={source} onChange={e => {setSource(e.target.value); setLimit(6);}}>
-            <option value="">All sources</option>
-            {Object.keys(sources).map(name => <option key={name}>{name}</option>)}
-          </select>
-          {Object.keys(filters).map(label => <button key={label} aria-pressed={active.includes(label)}
-            onClick={() => {setLimit(6); setActive(active.includes(label) ? active.filter(item => item !== label) : [...active,label]);}}>{label}</button>)}
-          <button aria-pressed={onlySaved} onClick={() => {setOnlySaved(!onlySaved); setLimit(6);}}>Saved ({saved.length})</button>
-          {!!filtered && <button onClick={reset}>Clear all</button>}
-        </div>
+        <button aria-pressed={onlySaved} onClick={() => {setOnlySaved(!onlySaved); setLimit(6);}}>Saved ({saved.length})</button>
+        {!!filtered && <button onClick={reset}>Clear all</button>}
+        <button onClick={() => providers.current?.showModal()}>View sites ↗</button>
+        {feed.mode !== "sample" ? <Link href="/houses?sample=1">Demo homes</Link> : demoSelected && <Link href="/houses">All listings</Link>}
+      </div>
+      <div id="extra-filters" className="feed-filters">
+        <select aria-label="Listing source" value={source} onChange={e => {setSource(e.target.value); setLimit(6);}}>
+          <option value="">All sources</option>
+          {Object.keys(sources).map(name => <option key={name}>{name}</option>)}
+        </select>
+        {Object.keys(filters).map(label => <button key={label} aria-pressed={active.includes(label)}
+          onClick={() => {setLimit(6); setActive(active.includes(label) ? active.filter(item => item !== label) : [...active,label]);}}>{label}</button>)}
       </div>
     </section>
-    <div className="cw-wrap feed-tray yellow" data-empty={!selected.length}>
-      <div aria-live="polite">
-        <h2>{selected.length ? `${selected.length} selected for comparison` : "Compare your shortlist"}</h2>
-        <p>{selected.length ? selected.map(h => h.name).join(" · ") : feed.mode !== "sample" ? "Select two or more houses to see their full contract costs." : "Compare sample houses here or visit the listing sites to look for live properties."}</p>
-      </div>
-      {selected.length >= 2 ? <Link className="cw-pill dark" href={compareHref}>Compare ({selected.length})</Link> :
-        <button className="cw-pill dark" onClick={() => {setMessage("Choose at least two houses using Add to compare."); results.current?.scrollIntoView();}}>Compare</button>}
-      <button className="cw-pill white" onClick={() => providers.current?.showModal()}>View sites ↗</button>
-    </div>
     <dialog ref={providers} className="white" aria-labelledby="source-heading">
       <h2 id="source-heading">Listing sites</h2>
       <p>Browse current listings directly on each site.</p>
@@ -147,7 +145,7 @@ export function HouseFeed({ feed, where }: { feed: Feed; where: string }) {
     <section className="feed-results" ref={results} tabIndex={-1} id="comparisons" aria-label="House results">
       <div className="cw-wrap">
         <div className="feed-heading">
-          <h2 aria-live="polite">{matches.length} {feed.mode === "sample" && "sample "}{matches.length === 1 ? "house" : "houses"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : ""}</h2>
+          <h2 aria-live="polite">{matches.length} {feed.mode === "sample" && "demo "}{matches.length === 1 ? "house" : "houses"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : ""}</h2>
           <label>Sort <select value={order} onChange={e => setOrder(e.target.value)}>
             {["Best match","Lowest rent","Lowest total","Shortest commute"].map(label => <option key={label}>{label}</option>)}
           </select></label>
@@ -164,20 +162,24 @@ export function HouseFeed({ feed, where }: { feed: Feed; where: string }) {
             const added = tray.includes(h.id);
             return <article key={h.id}>
               <div className="feed-photo">
-                <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={h.imageUrl ?? `/houses/${h.image}.png`} alt="" width={583} height={436} sizes="(max-width:600px) 91vw, (max-width:1000px) 44vw, 28vw" />
-                <span>via {h.source}</span>
+                <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={h.imageUrl ?? listingPhoto(h.image)} alt="" width={583} height={436} sizes="(max-width:600px) 91vw, (max-width:1000px) 44vw, 28vw" />
+                <span>{feed.mode === "sample" ? "Demo" : h.source}</span>
                 <button disabled={!ready} aria-label={`Save ${h.name}`} aria-pressed={favourite} onClick={() => toggle(h.id,"house")}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="2" fill={favourite ? "currentColor" : "none"}><path d="M12 21 3.5 12.3C-2 6.5 6.3-.5 12 6c5.7-6.5 14 .5 8.5 6.3Z" /></svg>
                 </button>
               </div>
               <div className="feed-details">
-                <h3>{h.name}</h3>
+                <div className="house-title">
+                  <h3>{h.name}</h3>
+                  <span><strong className="display">{money(h.rent)}</strong>/wk <small>per person</small></span>
+                </div>
                 <p>{h.area} · {h.beds === 1 ? "studio" : h.beds+" bed"}</p>
-                <div><strong className="display">{money(h.rent)}</strong> per person / wk</div>
                 <div className="feed-tags"><span data-extra={!!h.bills}>{h.bills ? `+ ${money(h.bills)} bills` : "Bills included"}</span><span>{h.commute}</span></div>
                 <p>{h.move} · {h.weeks} weeks{h.garden ? " · Garden" : ""}</p>
-                <button className={`cw-pill ${tones[h.image]}`} disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,"tray")}>{added ? "✓ Added to compare" : "Add to compare"}</button>
-                <a href={h.listingUrl ?? sources[h.source]} target="_blank" rel="noopener noreferrer">Visit {h.source} ↗</a>
+                <div className="house-actions">
+                  <button className="cw-pill blue" disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,"tray")}>{added ? "✓ Added" : "Add to compare"}</button>
+                  <a href={h.listingUrl ?? sources[h.source]} target="_blank" rel="noopener noreferrer">{h.source} ↗</a>
+                </div>
               </div>
             </article>;
           })}
@@ -185,7 +187,7 @@ export function HouseFeed({ feed, where }: { feed: Feed; where: string }) {
         {limit < matches.length && <button className="cw-pill dark load-houses" onClick={() => setLimit(limit+6)}>Load more houses</button>}
         <Link className="feed-examples" href="/examples">Browse example comparisons →</Link>
         {selected.length > 0 && <div className="feed-selection">
-          <span>{selected.length} selected</span>
+          <details><summary>{selected.length} selected</summary><p>{selected.map(h => h.name).join(" · ")}</p></details>
           {selected.length > 1 ? <Link className="cw-pill yellow" href={compareHref}>Compare ({selected.length})</Link> : <span>Pick another house</span>}
           <button disabled={!ready} onClick={() => library.clearTray().catch(() => setMessage("Couldn’t clear the selection."))}>Clear</button>
         </div>}
