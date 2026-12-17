@@ -20,8 +20,8 @@ function Chat() {
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages]);
-  return <section className="flat-chat cream" aria-label="Housemate chat">
-    <h3>Housemate chat · Demo</h3>
+  return <section id="chat" className="flat-chat cream" aria-label="Housemate chat">
+    <h2>Housemate chat</h2>
     <div role="log" ref={log}>
       <p>Oak House has a garden</p>
       <p className="blue">But The Mill is £818 cheaper</p>
@@ -61,82 +61,95 @@ export function GroupBoard() {
   }
 
   return <>
-    <GroupHero label="My group · Demo" title="Meet Flat 4B"
-      description={`Four friends are choosing between ${houses.length} homes. Try voting as Sam or start a private group with your own housemates.`}>
+    <GroupHero label="Groups · Demo" title="Flat 4B"
+      description={`${people.length} housemates · ${houses.length} homes · Vote and chat together`}>
       <div className="flat-actions">
-        <Link className="cw-pill blue" href="/groups?private=1">Open private groups →</Link>
-        <a href="#shortlist">Try the vote ↓</a>
+        <Link className="cw-pill blue" href="/groups?private=1">My private groups →</Link>
       </div>
     </GroupHero>
-    <section className="cw-wrap flat-members" aria-labelledby="member-heading">
-      <div className="flat-heading">
-        <h2 id="member-heading">Housemates</h2>
-        <div className="flat-actions">
-          <button className="cw-pill white" onClick={() => invite.current?.showModal()}>Invite a friend</button>
-          <button onClick={copyDemo}>Copy demo link</button>
-        </div>
-      </div>
-      <div role="status">{copyStatus}</div>
-      <ul>{people.map((person, i) => {
-        const vote = votes[i];
-        return <li key={person}>
-          <span aria-hidden="true" className={colours[i]}>{person[0]}</span>
-          <h3>{person}</h3>
-          <p>{i === 0 && preferences && !preferences.shareBudget ? "Budget private" : `Budget £${budgets[i]}/wk`}</p>
-          <div>
-            <small>{vote === null ? "Status" : "Voting for"}</small>
-            <strong className={vote === null ? "pending" : ""}>{vote === null ? "Not voted yet" : houses[vote].name}</strong>
-          </div>
-        </li>;
-      })}</ul>
-      <p>Sample budgets. Your votes and chat stay in this tab until you reload.</p>
-    </section>
-    <section id="shortlist" aria-labelledby="shortlist-title">
-      <div className="cw-wrap flat-shortlist">
-        <div className="flat-heading">
-          <div>
-            <p className="cw-kicker">Vote as Sam · Demo</p>
-            <h2 id="shortlist-title">Which home would you pick?</h2>
-          </div>
-          <div className="flat-progress">
-            <strong aria-live="polite">{voted} of {people.length} housemates voted</strong>
-            <progress aria-label="Housemates who voted" max={people.length} value={voted} />
-          </div>
-        </div>
-        <ul>{shortlist.map(i => {
-          const house = houses[i];
-          const photo = examples.indexOf(house);
-          return <li key={i} data-selected={choice === i}>
-            <Link href="/compare">
-              <div className="flat-picture">
-                {photo >= 0 ? <Image src={`/houses/${photo}.png`} alt="" width={720} height={420}
-                  sizes="(max-width: 600px) 92vw, (max-width: 880px) 45vw, 360px" /> : <span>Added to demo</span>}
-                {total(house) === cheapest && <b>Lowest total</b>}
-              </div>
-              <h3>{house.name}</h3>
-              <p>{house.area}{house.commute && ` · ${house.commute}`}</p>
-            </Link>
-            <div className="flat-price"><strong className="display">{money(total(house))}</strong> per person · {house.weeks} weeks</div>
-            <div className="flat-vote">
-              <b>{counts[i]} {counts[i] === 1 ? "vote" : "votes"}</b>
-              <button className="cw-pill" aria-label={choice === i ? `Remove Sam’s vote for ${house.name}` : `Vote for ${house.name} as Sam`} aria-pressed={choice === i}
-                onClick={() => setChoice(choice === i ? null : i)}>{choice === i ? "Voted ✓" : "Vote"}</button>
-            </div>
-          </li>;
-        })}</ul>
-        <Link className="flat-compare" href="/compare">Compare rent and bills →</Link>
-      </div>
-    </section>
-    <section className="cw-wrap flat-latest">
-      <h2>Group activity</h2>
+    <nav className="cw-wrap flat-jumps" aria-label="Group sections">
+      <a href="#shortlist">Shortlist</a>
+      <a href="#chat">Chat</a>
+      <a href="#members">Members</a>
+      <a href="#activity">Activity</a>
+    </nav>
+    <div className="cw-wrap flat-board">
       <div>
-        <ul aria-live="polite">
-          {choice !== null && <li><span className="green" aria-hidden="true">S</span><div>Sam voted for {houses[choice].name}<small>This session</small></div></li>}
-          {activity.map(([id, text, time]) => <li key={id}><span className={colours[id]} aria-hidden="true">{people[id][0]}</span><div>{text}<small>{time}</small></div></li>)}
-        </ul>
-        <Chat />
+        <section id="shortlist" aria-labelledby="shortlist-title">
+          <div className="flat-shortlist">
+            <div className="flat-heading">
+              <div>
+                <p className="cw-kicker">Voting as Sam</p>
+                <h2 id="shortlist-title">Your shortlist</h2>
+              </div>
+              <div className="flat-progress">
+                <strong aria-live="polite">{voted} of {people.length} voted</strong>
+                <progress aria-label="Housemates who voted" max={people.length} value={voted} />
+              </div>
+            </div>
+            <ul>{shortlist.map(i => {
+              const house = houses[i];
+              const photo = examples.indexOf(house);
+              return <li key={i} data-selected={choice === i}>
+                <Link href="/compare" aria-label={`Compare ${house.name}`}>
+                  <div className="flat-picture">
+                    {photo >= 0 ? <Image src={`/houses/${photo}.png`} alt="" width={720} height={420}
+                      sizes="(max-width: 600px) 32vw, 200px" /> : <span>Added to demo</span>}
+                    {total(house) === cheapest && <b>Lowest total</b>}
+                  </div>
+                </Link>
+                <div className="flat-details">
+                  <h3><Link href="/compare">{house.name}</Link></h3>
+                  <p>{house.area}{house.commute && ` · ${house.commute}`}</p>
+                  <div className="flat-price"><strong className="display">{money(total(house))}</strong> per person · {house.weeks} weeks</div>
+                </div>
+                <div className="flat-vote">
+                  <b>{counts[i]} {counts[i] === 1 ? "vote" : "votes"}</b>
+                  <button className="cw-pill" aria-label={choice === i ? `Remove Sam’s vote for ${house.name}` : `Vote for ${house.name} as Sam`} aria-pressed={choice === i}
+                    onClick={() => setChoice(choice === i ? null : i)}>{choice === i ? "Voted ✓" : "Vote"}</button>
+                </div>
+              </li>;
+            })}</ul>
+            <Link className="flat-compare" href="/compare">Compare rent and bills →</Link>
+          </div>
+        </section>
+        <section id="activity" className="flat-latest">
+          <h2>Group activity</h2>
+          <div>
+            <ul aria-live="polite">
+              {choice !== null && <li><span className="green" aria-hidden="true">S</span><div>Sam voted for {houses[choice].name}<small>This session</small></div></li>}
+              {activity.map(([id, text, time]) => <li key={id}><span className={colours[id]} aria-hidden="true">{people[id][0]}</span><div>{text}<small>{time}</small></div></li>)}
+            </ul>
+          </div>
+        </section>
       </div>
-    </section>
+      <div>
+        <Chat />
+        <section className="flat-members" id="members" aria-labelledby="member-heading">
+          <div className="flat-heading">
+            <h2 id="member-heading">Housemates</h2>
+          </div>
+          <div role="status">{copyStatus}</div>
+          <ul>{people.map((person, i) => {
+            const vote = votes[i];
+            return <li key={person}>
+              <span aria-hidden="true" className={colours[i]}>{person[0]}</span>
+              <h3>{person}</h3>
+              <p>{i === 0 && preferences && !preferences.shareBudget ? "Budget private" : `Budget £${budgets[i]}/wk`}</p>
+              <div>
+                <small>{vote === null ? "Status" : "Voting for"}</small>
+                <strong className={vote === null ? "pending" : ""}>{vote === null ? "Not voted yet" : houses[vote].name}</strong>
+              </div>
+            </li>;
+          })}</ul>
+          <div className="flat-actions">
+            <button className="cw-pill white" onClick={() => invite.current?.showModal()}>Invite a friend</button>
+            <button onClick={copyDemo}>Copy demo link</button>
+          </div>
+          <p>Sample budgets. Your votes and chat stay in this tab until you reload.</p>
+        </section>
+      </div>
+    </div>
     <dialog ref={invite} className="white" aria-labelledby="invite-heading">
       <h2 id="invite-heading">Invite a friend</h2>
       <p>Flat 4B is a demo. Use Copy demo link to show a friend the example. For a private invitation, open a group you own and create a single-use link.</p>

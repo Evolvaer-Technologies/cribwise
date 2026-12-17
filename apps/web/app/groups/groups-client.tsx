@@ -338,8 +338,8 @@ export function GroupsClient({ invite }: { invite?: string }) {
   return (
     <div className="landing cw-home flat">
       <SiteHeader active="group" />
-      <GroupHero label="Private groups" title="Find a home together"
-        description="Invite the people you’re moving with and share your favourite homes in one private space.">
+      <GroupHero label="Groups · Private" title="My groups"
+        description="Invite housemates and compare your favourite homes together.">
         <div className="flat-actions">
           <a className="cw-pill blue" href={groups.length ? "#your-groups" : "#new-group"}>{groups.length ? "View your groups" : "Create a group"} ↓</a>
           <Link href="/groups">View the demo</Link>

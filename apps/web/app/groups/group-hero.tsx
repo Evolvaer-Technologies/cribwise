@@ -7,16 +7,16 @@ export function GroupHero({ label, title, description, children }: {
   description: string;
   children: ReactNode;
 }) {
-  return <section className="cream">
-    <div className="cw-wrap flat-hero">
+  return <section className="cw-wrap flat-cover">
+    <div className="flat-hero">
       <Image src="/landing/moving-day.webp" width={960} height={540} alt=""
-        sizes="(max-width: 760px) 92vw, 510px" preload />
+        sizes="(max-width: 1400px) 92vw, 1248px" preload />
       <div>
         <p className="cw-kicker">{label}</p>
         <h1>{title}</h1>
         <p>{description}</p>
-        {children}
       </div>
+      {children}
     </div>
   </section>;
 }
