@@ -1,0 +1,15 @@
+.area-map { width:100%; margin:0; position:relative; flex:1; min-height:17rem; border-radius:1.3rem; isolation:isolate; overflow:hidden; box-shadow:0 5px 24px #12121b14 }
+.area-map>div { position:absolute; inset:0; background:#e3e8db }
+.area-map .area-pin { display:grid; place-items:center; background:#304ffe; color:white; font:bold 14px Inter,sans-serif; border:2px solid white; border-radius:50%; box-shadow:0 2px 8px #161b3655 }
+.area-map figcaption { position:absolute; bottom:1.5rem; left:5%; width:90%; z-index:1000; background:var(--surface); font-size:.8rem; border-radius:.75rem; padding:.55rem }
+.area-map .leaflet-control-attribution { font-size:10px }
+
+.area-map figcaption button { min-height:44px; padding:0 .6rem; text-decoration:underline; font-weight:600 }
+.area-preferences { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:2rem; padding:2rem 0 }
+.area-preferences .preferences { padding:0; min-width:0 }
+.area-preferences .area-map { position:sticky; top:1rem; height:clamp(20rem,65svh,40rem) }
+@media(max-width:800px) {
+  .area-map { min-height:clamp(9rem,22svh,13rem) }
+  .area-preferences { grid-template-columns:100%; gap:1rem; padding:1rem 0 }
+  .area-preferences .area-map { position:relative; top:0; height:clamp(10rem,25svh,15rem) }
+}

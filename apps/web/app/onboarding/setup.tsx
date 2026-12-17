@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { AreaMap } from "./area-map";
+import { shortcuts, type Place } from "../../lib/area-search";
 import { AddArea } from "../add-area";
 import { areas, type Area } from "../../lib/areas";
 import { useFlatDemo } from "../flat-demo";
@@ -12,7 +14,7 @@ import type { Profile } from "./profile";
 import { GroupStep } from "./group-step";
 
 const steps = [
-  ["Where are you looking?", "Choose up to five areas to personalise the houses you see. Leave them blank to explore every area."],
+  ["Where are you looking?", "Choose up to five areas or leave this blank to explore everywhere."],
   ["What can you actually afford?", "Set a weekly limit per person, including rent and bills. You can change it in Budget."],
   ["House hunting is better with friends.", "Add your housemates to share shortlists, compare costs and vote together."],
   ["How do you want to show up?", "Use this identity in the community. You can change it on each question or revisit Preferences."],
@@ -29,6 +31,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
   const { budgets, setBudget, savePreferences } = useFlatDemo();
   const [step, setStep] = useState(start);
   const [selected, setSelected] = useState<Area[]>(saved.preferredAreas);
+  const [places, setPlaces] = useState<Place[]>(shortcuts);
   const [profile, setProfile] = useState({ ...defaults, ...saved.preferences, budget: budgets[0] });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -62,6 +65,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
       <strong>Step {step} of 4</strong>
       <h1 ref={heading} tabIndex={-1}>{steps[step - 1][0]}</h1>
       <p>{steps[step - 1][1]}</p>
+      {step === 1 && <AreaMap selected={selected} places={places} />}
       {step === 3 && <div className="setup-friends">
         <div aria-hidden="true"><span /><span /><span /><span /></div>
         Your group is only visible to people you invite.
@@ -78,14 +82,21 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
       <ThemeSwitch />
       <div className="setup-content">
         {step === 1 && <>
-          <h2>Choose your areas</h2>
-          <p>{selected.length} of 5 selected</p>
-          <AddArea selected={selected} onChange={setSelected} />
-          <div className="setup-areas">{Array.from(new Set([...areas, ...selected])).map(area => {
-            const chosen = selected.includes(area);
-            return <button key={area} aria-pressed={chosen} disabled={!chosen && selected.length >= 5}
-              onClick={() => setSelected(chosen ? selected.filter(value => value !== area) : [...selected, area])}>{area}</button>;
-          })}</div>
+          <div className="area-heading">
+            <h2>Choose your areas</h2>
+            <span aria-live="polite">{selected.length} / 5</span>
+          </div>
+          <AddArea selected={selected} onChange={setSelected} onPlace={place =>
+            setPlaces(previous => [place, ...previous.filter(p => p.name !== place.name)])} />
+          {selected.length > 0 && <div className="setup-areas" aria-label="Selected areas">
+            {selected.map((area,i) => <button key={area} aria-label={`Remove ${area}`} aria-pressed="true"
+              onClick={() => setSelected(selected.filter(value => value !== area))}>{i+1} · {area} ×</button>)}
+          </div>}
+          {selected.length < 5 && <details className="area-shortcuts">
+            <summary>Manchester &amp; Salford suggestions</summary>
+            <div className="setup-areas">{areas.filter(area => !selected.includes(area)).map(area =>
+              <button key={area} onClick={() => setSelected([...selected, area])}>{area}</button>)}</div>
+          </details>}
           <label>Profile label (optional)
             <select value={profile.year} onChange={e => setProfile({...profile, year:e.target.value})}>
               <option value="">Prefer not to say</option>

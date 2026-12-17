@@ -13,6 +13,7 @@ export default function PrivacyPage() {
       ["account", "Accounts and Google sign-in", <>
         <p>If you register by email, Supabase Auth handles your email address and password. If you choose Google, Google sends Supabase an account identifier, your email address and basic profile information such as your name and profile photo, where available.</p>
         <p>We use this information to identify your account, sign you in and maintain your session. Supabase stores your account record. We don’t request access to your Gmail messages or Google Drive files, sell your Google data or use it for advertising.</p>
+        <p>Area suggestions use Photon. Your browser sends the place name you type after a short pause and may look up selected names to position map pins. OpenStreetMap receives requests for the map tiles you view. Both services receive your IP address. Search for a city or neighbourhood rather than a private address.</p>
         <p>When you save preferences while signed in, Supabase stores your chosen areas, weekly budget, display name, optional profile label and visibility choices with your account. You can change them in <Link href="/onboarding">Preferences</Link>.</p>
       </>],
       ["browser", "Guest visits and account storage", <>

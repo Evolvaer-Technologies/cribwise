@@ -3,3 +3,13 @@
 .add-area button { min-height:44px; padding:0 1.2rem; color:white; background:var(--blue); border-radius:2rem; font-weight:600 }
 .add-area button:disabled { opacity:.55 }
 .setup-areas button,.area-choices span { overflow-wrap:anywhere; max-width:100% }
+.add-area { position:relative }
+.area-menu {
+  position:absolute; z-index:10; top:calc(100% + .35rem); left:0; width:100%; max-height:min(40svh,20rem); overflow:auto;
+  background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:1rem;
+  padding:.3rem; box-shadow:0 12px 36px #10112226; font-size:.92rem;
+}
+.area-menu [role=option] { cursor:pointer; padding:.5rem .75rem; border-radius:.7rem; overflow-wrap:anywhere }
+.area-menu [role=option]:is(:hover,[aria-selected=true]) { background:var(--subtle) }
+.area-menu small { display:block; color:var(--secondary); font-size:.78rem }
+.area-menu>small { padding:.45rem .75rem }
