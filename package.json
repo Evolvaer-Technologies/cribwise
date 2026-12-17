@@ -4,6 +4,7 @@
   "workspaces": ["apps/*", "packages/*"],
   "engines": { "node": ">=22" },
   "scripts": {
+    "check:apple": "node --env-file-if-exists=apps/web/.env.local scripts/check-apple.mjs",
     "dev": "npm run dev -w @evolvaer/web",
     "build": "npm run build -w @evolvaer/web",
     "start": "npm run start -w @evolvaer/web",

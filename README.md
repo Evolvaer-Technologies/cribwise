@@ -53,7 +53,11 @@ Visit `/login` to log in or switch to sign up. The `/signup` link opens the same
 1. In Google Cloud, create a Web application OAuth client. In Apple Developer, enable Sign in with Apple on an App ID and link a Services ID for web sign-in. Register `https://<project-ref>.supabase.co/auth/v1/callback` as the redirect URI for both providers.
 2. Enable each provider under Supabase Authentication → Providers. Enter the Google client ID and secret and the Apple Services ID and generated client secret (rotate every six months) there. Keep provider secrets out of the browser app.
 3. In Supabase Authentication → URL Configuration, allow `http://localhost:3001/auth/return` and the matching path on the production origin. Adjust the port to match development. Also allow `/onboarding` and `/groups?invite=…` on those origins for email confirmation.
-4. Refresh signup. Google and Apple buttons appear when Supabase reports each provider enabled. Test each provider with a regular visit and a private group invitation. The browser keeps the invitation in session storage during the redirect.
+4. Refresh signup. Google appears when enabled. Apple remains visible and marked unavailable until Supabase enables it. Test each provider with a regular visit and a private group invitation. The browser keeps the invitation in session storage during the redirect.
+
+Run `npm run check:apple` from the repository root to see the Apple web domain and return URL for the configured Supabase project. This checks public settings only. Follow the [Supabase Apple setup guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple) with an Apple Developer team. Put the web Services ID first in Supabase’s Apple client IDs. Keep the signing key outside the repository.
+
+After enabling Apple, test both account tabs with an Apple ID. Check that sign-up returns to onboarding, login opens private groups, and either mode preserves a group invitation. Cancel once to verify the retry link.
 
 ## Onboarding
 

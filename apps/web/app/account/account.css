@@ -49,6 +49,7 @@ main.shell:has(.signup) { width:100% }
 .signup-panel p a,.signup-confirm button { color:var(--brand); text-decoration:underline }
 .signup-panel [role=alert] { color:light-dark(#ae2042,#ffa4b7) }
 .provider-buttons button { border:1px solid var(--border) }
+.provider-buttons small { display:block; font-size:.72rem; font-weight:500; line-height:1.2 }
 .provider-buttons svg { width:20px; height:20px }
 .signup-or { gap:.8rem }
 .signup-or::before,.signup-or::after { content:""; flex:1; height:1px; background:var(--border) }

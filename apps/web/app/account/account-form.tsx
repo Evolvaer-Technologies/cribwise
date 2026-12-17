@@ -41,7 +41,7 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
   }, []);
 
   const choices = Object.keys(providers) as Provider[];
-  const available = choices.filter(provider => enabled?.[provider]);
+  const displayed = choices.filter(provider => provider === "apple" || enabled?.[provider]);
 
   async function connect(provider: Provider) {
     if (!supabase || busy || !enabled?.[provider]) return;
@@ -100,17 +100,18 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
 
   return (
     <form onSubmit={submit} method="post" aria-busy={busy !== null}>
-      {available.length > 0 && <>
-        <div className="provider-buttons">
-          {available.map(provider =>
-            <button key={provider} type="button" disabled={!!busy} onClick={() => connect(provider)}>
-              <ProviderIcon provider={provider} />
+      <div className="provider-buttons">
+        {displayed.map(provider =>
+          <button key={provider} type="button" disabled={!!busy || !enabled?.[provider]} onClick={() => connect(provider)}>
+            <ProviderIcon provider={provider} />
+            <span>
               {busy === provider ? "Connecting…" : providers[provider]}
-            </button>
-          )}
-        </div>
-        <div className="signup-or">or use email</div>
-      </>}
+              {!enabled?.[provider] && <small>{supabase && !enabled ? "Checking…" : "Unavailable"}</small>}
+            </span>
+          </button>
+        )}
+      </div>
+      <div className="signup-or">or use email</div>
       <label>Email address
         <input name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
       </label>
