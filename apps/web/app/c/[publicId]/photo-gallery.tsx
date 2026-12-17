@@ -21,7 +21,7 @@ export function PhotoGallery({ photos }: { photos: Photo[] }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photo.url} alt={photo.alt} referrerPolicy="no-referrer" />
         </button>
-        <figcaption>{photo.caption ?? "Accommodation photo"} · {selected + 1} of {photos.length}</figcaption>
+        <figcaption>{selected + 1} / {photos.length}</figcaption>
       </figure>
       {photos.length > 1 && (
         <div className="gallery-thumbnails" aria-label="Choose a photo">

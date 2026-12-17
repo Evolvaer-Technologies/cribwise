@@ -1,3 +1,6 @@
+import { SiteHeader, SiteFooter } from "../../site-frame";
+import "../../landing.css";
+import "./sample.css";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -25,65 +28,56 @@ export async function generateMetadata({ params }: { params: Promise<{ publicId:
 const billLabels = { included: "Included", excluded: "Excluded", partial: "Partially included" };
 const areaKey = (area?: string) => area?.split(",")[0].trim().toLowerCase() ?? "";
 
+function price(amount: number, currency: string) {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount);
+}
+
 function ComparisonSummary({ comparison }: { comparison: PublicComparison }) {
   const [a, b] = comparison.options;
-  const comparableRent = a.rent && b.rent && a.rent.currency === b.rent.currency && a.rent.period === b.rent.period;
-  const cheaper = comparableRent && a.rent!.amount !== b.rent!.amount
-    ? a.rent!.amount < b.rent!.amount ? a : b
-    : null;
-  const difference = comparableRent && cheaper
-    ? new Intl.NumberFormat("en-GB", { style: "currency", currency: a.rent!.currency, maximumFractionDigits: 0 }).format(Math.abs(a.rent!.amount - b.rent!.amount))
-    : null;
-
-  return (
-    <section className="summary-panel" aria-labelledby="summary-title">
-      <p className="eyebrow">At a glance</p>
-      <h2 id="summary-title">Comparison summary</h2>
-      <p>{cheaper && difference
-        ? `Option ${cheaper.side} is ${difference} less per ${cheaper.rent!.period} in the supplied figures.`
-        : "Comparable rent figures are not available for both options."}</p>
-      <p>{a.bills === "included" && b.bills !== "included"
-        ? "Option A lists bills as included. Confirm the full cost of Option B."
-        : b.bills === "included" && a.bills !== "included"
-          ? "Option B lists bills as included. Confirm the full cost of Option A."
-          : "Check what each rent figure covers before deciding."}</p>
-      <small>Based on the example details shown here. Automated AI analysis will be added when the service is connected.</small>
-    </section>
-  );
+  let summary = "Check the rent period for each home before comparing costs.";
+  if (a.rent && b.rent && a.rent.currency === b.rent.currency && a.rent.period === b.rent.period) {
+    const gap = Math.abs(a.rent.amount - b.rent.amount);
+    const lower = a.rent.amount < b.rent.amount ? a : b;
+    summary = gap ? `${lower.displayName} costs ${price(gap, a.rent.currency)} less per ${a.rent.period} in rent.`
+      : "Both homes have the same rent.";
+  }
+  const included = comparison.options.filter(option => option.bills === "included");
+  return <section className="sample-summary cream" aria-label="Rent comparison">
+    <div>
+      <h2>{summary}</h2>
+      <p>{included.length === 1 ? `Only ${included[0].displayName} lists bills as included.`
+        : "Check which bills each rent covers."} Confirm extra costs before choosing.</p>
+    </div>
+    <a className="cw-pill blue" href="#vote">Vote now ↓</a>
+  </section>;
 }
 
 function OptionCard({ option }: { option: PublicOption }) {
   const sourceUrl = option.sourceUrl && /^https?:\/\//i.test(option.sourceUrl) ? option.sourceUrl : undefined;
   const photos = (option.gallery ?? []).filter((photo) => photo.url.startsWith("/demo/"));
-  const rent = option.rent
-    ? `${new Intl.NumberFormat("en-GB", {
-        style: "currency",
-        currency: option.rent.currency,
-        maximumFractionDigits: 2,
-        minimumFractionDigits: 0,
-      }).format(option.rent.amount)} per ${option.rent.period}`
-    : "Not provided";
+  const { rent, contractWeeks } = option;
 
-  return (
-    <article className="option" data-side={option.side}>
+  return <article className="sample-home" aria-label={option.displayName}>
+    <div className="sample-photos">
       <PhotoGallery photos={photos} />
-      <div className="option-heading">
-        <div><p className="option-badge">Option {option.side}</p><h2>{option.displayName}</h2><p>{option.area ?? "Not provided"}</p></div>
-        <div className="rent-highlight"><strong>{option.rent ? new Intl.NumberFormat("en-GB", { style: "currency", currency: option.rent.currency, maximumFractionDigits: 0 }).format(option.rent.amount) : "—"}</strong><span>per {option.rent?.period ?? "period"}</span></div>
-      </div>
-      <dl>
-        <div><dt>Rent</dt><dd>{rent}</dd></div>
-        <div><dt>Bills</dt><dd>{option.bills ? billLabels[option.bills] : "Not provided"}</dd></div>
-        <div><dt>Room</dt><dd>{option.roomType ?? "Not provided"}</dd></div>
-        <div><dt>Contract</dt><dd>{option.contractWeeks ? `${option.contractWeeks} weeks` : "Not provided"}</dd></div>
-      </dl>
-      {sourceUrl && (
-        <a className="source-link" href={sourceUrl} target="_blank" rel="noopener noreferrer">
-          View original listing
-        </a>
-      )}
-    </article>
-  );
+      <span>Option {option.side}</span>
+    </div>
+    <div className="sample-name">
+      <h2>{option.displayName}</h2>
+      <p>{option.area ?? "Area unconfirmed"}</p>
+    </div>
+    <div className="sample-price">
+      {rent ? <><strong className="display">{price(rent.amount, rent.currency)}</strong> per {rent.period}</> : "Rent unconfirmed"}
+    </div>
+    <dl>
+      <div><dt>Bills</dt><dd>{option.bills ? billLabels[option.bills] : "Unconfirmed"}</dd></div>
+      <div><dt>Room</dt><dd>{option.roomType ?? "Unconfirmed"}</dd></div>
+      <div><dt>Contract</dt><dd>{contractWeeks ? `${contractWeeks} weeks` : "Unconfirmed"}</dd></div>
+      <div><dt>Contract rent</dt><dd>{contractWeeks && rent?.period === "week"
+        ? price(rent.amount * contractWeeks, rent.currency) : "Unknown"}</dd></div>
+    </dl>
+    {sourceUrl && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">Original listing ↗</a>}
+  </article>;
 }
 
 export default async function ComparisonPage({ params }: { params: Promise<{ publicId: string }> }) {
@@ -103,56 +97,39 @@ export default async function ComparisonPage({ params }: { params: Promise<{ pub
     .slice(0, 3)
     .map(({ item }) => item);
 
-  return (
-    <div className="comparison-layout">
-      <section className="content">
-        <p className="eyebrow">Sample comparison</p>
-        <h1>{comparison.title}</h1>
-        <p>These fictional listings show how rent, bills and room details appear side by side.</p>
+  return <div className="landing cw-home sample-page">
+    <SiteHeader active="compare" />
+    <div className="cw-wrap sample-body">
+      <div className="sample-top">
+        <div>
+          <p className="cw-kicker">Sample comparison</p>
+          <h1>{comparison.title}</h1>
+          <p>Two fictional homes with illustrative photos.</p>
+        </div>
         <ShareComparison title={comparison.title} publicId={comparison.publicId} />
-        <div className="comparison-summary" aria-label="Comparison overview">
-          <div><span>Comparing</span><strong>2 places</strong></div>
-          <div><span>Weekly rent gap</span><strong>{comparison.options.every((option) => option.rent?.period === "week") ? new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 }).format(Math.abs(comparison.options[0].rent!.amount - comparison.options[1].rent!.amount)) : "Not provided"}</strong></div>
-          <div><span>Listing sources</span><strong>Not provided</strong></div>
-        </div>
-        <div className="comparison">
-          {comparison.options.map((option) => <OptionCard key={option.side} option={option} />)}
-        </div>
-        <ComparisonSummary comparison={comparison} />
-        <DemoVote publicId={comparison.publicId} />
-        <div className="decision-note"><strong>Before you decide</strong><p>Confirm missing details with the accommodation provider. Rent alone does not show the full cost of a tenancy.</p></div>
+      </div>
+      <div className="sample-pair">
+        {comparison.options.map(option => <OptionCard key={option.side} option={option} />)}
+      </div>
+      <ComparisonSummary comparison={comparison} />
+      <DemoVote key={publicId} publicId={publicId} names={{ A: comparison.options[0].displayName, B: comparison.options[1].displayName }} />
+      <details className="sample-checks">
+        <summary>Before you choose</summary>
+        <ul>
+          <li>Check total costs, including bills and the deposit.</li>
+          <li>Confirm contract dates and cancellation terms.</li>
+          <li>Check the original listing and confirm missing details with the provider.</li>
+        </ul>
+        <Link href="/how-it-works">How it works →</Link>
+      </details>
+      <section className="sample-related">
+        <h2>More sample comparisons</h2>
+        <div>{related.map(item => <Link key={item.publicId} href={`/c/${item.publicId}`}>
+          <strong>{item.title} ↗</strong>
+          <span>{item.options[0].displayName} vs {item.options[1].displayName}</span>
+        </Link>)}</div>
       </section>
-      <aside className="comparison-sidebar" aria-label="More from Kribwise">
-        <section className="sidebar-panel">
-          <h2>At a glance</h2>
-          <ul className="sidebar-facts">
-            <li><span>Places</span><strong>2</strong></li>
-            <li><span>Area A</span><strong>{comparison.options[0].area ?? "Not provided"}</strong></li>
-            <li><span>Area B</span><strong>{comparison.options[1].area ?? "Not provided"}</strong></li>
-          </ul>
-        </section>
-        <section className="sidebar-panel">
-          <h2>Other comparisons</h2>
-          <p>Explore fictional examples from the same areas when available.</p>
-          <ul className="sidebar-links">
-            {related.map((item) => (
-              <li key={item.publicId}>
-                <Link href={`/c/${item.publicId}`}>{item.title}</Link>
-                <span>{item.options[0].displayName} vs {item.options[1].displayName}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="sidebar-panel">
-          <h2>Before you choose</h2>
-          <ul className="sidebar-checklist">
-            <li>Check total costs, including bills and deposit.</li>
-            <li>Confirm contract dates and cancellation terms.</li>
-            <li>Open the original listing when a source is available.</li>
-          </ul>
-          <Link href="/how-it-works">How it works</Link>
-        </section>
-      </aside>
     </div>
-  );
+    <SiteFooter />
+  </div>;
 }
