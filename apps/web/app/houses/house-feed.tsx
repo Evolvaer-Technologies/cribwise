@@ -36,6 +36,10 @@ export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: st
   const saved = library.house.filter(id => catalog.some(home => home.id === id));
   const tray = library.tray.filter(id => catalog.some(home => home.id === id));
   const [message, setMessage] = useState("");
+  const [withinBudget, setWithinBudget] = useState(false);
+  const budget = profile?.preferences?.budget;
+  const weeklyCost = (home: Listing) => (Math.round(home.rent * 100) + Math.round(home.bills * 100)) / 100;
+  const fits = (home: Listing) => budget === undefined || weeklyCost(home) <= budget;
   const [onlySaved, setOnlySaved] = useState(false);
   const ready = library.ready && !library.busy;
   const results = useRef<HTMLElement>(null);
@@ -68,6 +72,7 @@ export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: st
     setSource("");
     setActive([]);
     setOnlySaved(false);
+    setWithinBudget(false);
     setLimit(6);
     setOrder("Best match");
   }
@@ -78,16 +83,17 @@ export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: st
       (!search || `${h.name} ${h.area}`.toLowerCase().includes(search)) &&
       (!query.move || h.move === query.move) && h.beds >= Number(query.beds) &&
       (!query.rent || h.rent <= Number(query.rent)) && (!source || source === h.source) &&
-      (!onlySaved || saved.includes(h.id)) &&
+      (!onlySaved || saved.includes(h.id)) && (!withinBudget || fits(h)) &&
       Object.entries(filters).every(([label, test]) => !active.includes(label) || test(h));
   });
+  if (order === "Best match" && budget !== undefined) matches.sort((a,b) => Number(fits(b)) - Number(fits(a)));
   if (order === "Lowest rent") matches.sort((a,b) => a.rent - b.rent);
   if (order === "Lowest total") matches.sort((a,b) => total(a) - total(b));
   if (order === "Shortest commute") matches.sort((a,b) => parseInt(a.commute) - parseInt(b.commute));
   const selected = catalog.filter(h => tray.includes(h.id));
   const compareHref = "/compare?homes=" + tray.join(",") + (feed.mode === "sample" ? "&sample=1" : "");
   const filterCount = active.length + [source, query.move, query.beds, query.rent].filter(Boolean).length;
-  const filtered = preferred.length || source || active.length || onlySaved || Object.values(query).some(Boolean);
+  const filtered = withinBudget || preferred.length || source || active.length || onlySaved || Object.values(query).some(Boolean);
 
   return <>
     <section className="cw-wrap house-search" data-expanded={showFilters}>
@@ -144,6 +150,12 @@ export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: st
     </dialog>
     <section className="feed-results" ref={results} tabIndex={-1} id="comparisons" aria-label="House results">
       <div className="cw-wrap">
+        {budget !== undefined && <div className="house-budget">
+          <button aria-pressed={withinBudget} onClick={() => { setWithinBudget(!withinBudget); setLimit(6); }}>
+            {withinBudget ? "✓ " : ""}Within {money(budget)}/wk incl. bills
+          </button>
+          <Link href="/profile?edit=budget">Edit budget</Link>
+        </div>}
         <div className="feed-heading">
           <h2 aria-live="polite">{matches.length} {feed.mode === "sample" && "demo "}{matches.length === 1 ? "house" : "houses"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : ""}</h2>
           <label>Sort <select value={order} onChange={e => setOrder(e.target.value)}>
@@ -175,6 +187,9 @@ export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: st
                 </div>
                 <p>{h.area} · {h.beds === 1 ? "studio" : h.beds+" bed"}</p>
                 <div className="feed-tags"><span data-extra={!!h.bills}>{h.bills ? `+ ${money(h.bills)} bills` : "Bills included"}</span><span>{h.commute}</span></div>
+                {budget !== undefined && <span className="house-gap" data-over={!fits(h)}>
+                  {money(weeklyCost(h))}/wk with bills · {fits(h) ? "Within budget" : money(weeklyCost(h) - budget) + " over"}
+                </span>}
                 <p>{h.move} · {h.weeks} weeks{h.garden ? " · Garden" : ""}</p>
                 <div className="house-actions">
                   <button className="cw-pill blue" disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,"tray")}>{added ? "✓ Added" : "Add to compare"}</button>

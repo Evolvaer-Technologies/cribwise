@@ -7,6 +7,7 @@ import { defaults, normalizePreferences } from "./preferences";
 type Preferences = typeof defaults;
 export type Profile = {
   userId: string | null;
+  email?: string;
   preferences: Preferences | null;
   preferredAreas: Area[];
 };
@@ -19,6 +20,7 @@ function accountProfile(user: User): Profile {
   const data = user.user_metadata.cribwise;
   return {
     userId: user.id,
+    email: user.email,
     preferences: normalizePreferences(data),
     preferredAreas: normalizeAreas(data?.areas),
   };

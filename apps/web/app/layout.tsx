@@ -33,6 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             Kribwise</Link>
           <nav aria-label="Main navigation">
             <Link href="/how-it-works">How it works</Link>
+            <Link href="/profile">Profile</Link>
             <Link href="/register">My areas</Link>
             <Link href="/saved">Saved</Link>
             <Link href="/my-comparisons">My comparisons</Link>

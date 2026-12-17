@@ -144,3 +144,9 @@ main.shell:has(.setup) { width:100% }
   .setup[data-step="1"] .setup-actions { margin-top:.75rem }
   .setup[data-step="1"] .area-menu { max-height:32svh }
 }
+.setup-limit .setup-amount { margin:1.25rem 0 .5rem }
+.setup-limit .setup-amount input { background:var(--surface); font:700 1.5rem Poppins,sans-serif; padding:.5rem .75rem; min-height:48px }
+.setup-limit p { font-size:.9rem }
+.setup-review { background:var(--field); padding:.5rem 1rem; border-radius:1rem; margin-bottom:1.2rem }
+.setup-review button { display:flex; align-items:center; justify-content:space-between; gap:.6rem; width:100%; font-size:.86rem; color:var(--brand); white-space:nowrap }
+.setup-review span { color:var(--text); text-align:left; white-space:normal; overflow-wrap:anywhere }

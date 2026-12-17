@@ -6,10 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { AreaMap } from "./area-map";
 import { shortcuts, type Place } from "../../lib/area-search";
 import { AddArea } from "../add-area";
-import { areas, type Area } from "../../lib/areas";
+import { areas, normalizeAreas, type Area } from "../../lib/areas";
 import { useFlatDemo } from "../flat-demo";
 import { ThemeSwitch } from "../theme-switch";
-import { defaults, profileLabels } from "./preferences";
+import { defaults, profileLabels, minimum, maximum } from "./preferences";
 import type { Profile } from "./profile";
 import { GroupStep } from "./group-step";
 
@@ -31,8 +31,12 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
   const { budgets, setBudget, savePreferences } = useFlatDemo();
   const [step, setStep] = useState(start);
   const [selected, setSelected] = useState<Area[]>(saved.preferredAreas);
+  const [draftArea, setDraftArea] = useState("");
   const [places, setPlaces] = useState<Place[]>(shortcuts);
   const [profile, setProfile] = useState({ ...defaults, ...saved.preferences, budget: budgets[0] });
+  const [amount, setAmount] = useState(String(profile.budget));
+  const validAmount = Number.isInteger(Number(amount)) && Number(amount) >= minimum && Number(amount) <= maximum;
+  const [groupReady, setGroupReady] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -44,13 +48,27 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
     window.scrollTo(0, 0);
   }, [step]);
 
+  function advance() {
+    setError("");
+    if (step === 1) {
+      setSelected(normalizeAreas([...selected, draftArea]));
+      setDraftArea("");
+    }
+    if (step === 2) {
+      if (!validAmount) return;
+      setProfile({ ...profile, budget: Number(amount) });
+    }
+    if (step === 4) void finish();
+    else setStep(step + 1);
+  }
+
   async function finish() {
     setBusy(true);
     setError("");
     try {
       await savePreferences({ ...profile, name: profile.name.trim() }, selected);
       setBudget(null);
-      router.push("/houses");
+      router.replace("/profile");
     } catch {
       setError(saved.userId ? "Couldn’t save to your account. Check your connection and try again." :
         "Couldn’t save your preferences. Allow site storage and try again.");
@@ -86,7 +104,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
             <h2>Choose your areas</h2>
             <span aria-live="polite">{selected.length} / 5</span>
           </div>
-          <AddArea selected={selected} onChange={setSelected} onPlace={place =>
+          <AddArea key={selected.length === 5 ? "full" : "open"} selected={selected} onDraft={setDraftArea} onChange={setSelected} onPlace={place =>
             setPlaces(previous => [place, ...previous.filter(p => p.name !== place.name)])} />
           {selected.length > 0 && <div className="setup-areas" aria-label="Selected areas">
             {selected.map((area,i) => <button key={area} aria-label={`Remove ${area}`} aria-pressed="true"
@@ -95,7 +113,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
           {selected.length < 5 && <details className="area-shortcuts">
             <summary>Manchester &amp; Salford suggestions</summary>
             <div className="setup-areas">{areas.filter(area => !selected.includes(area)).map(area =>
-              <button key={area} onClick={() => setSelected([...selected, area])}>{area}</button>)}</div>
+              <button key={area} onClick={() => { if (selected.length === 4) setDraftArea(""); setSelected([...selected, area]); }}>{area}</button>)}</div>
           </details>}
           <label>Profile label (optional)
             <select value={profile.year} onChange={e => setProfile({...profile, year:e.target.value})}>
@@ -107,13 +125,22 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
         </>}
         {step === 2 && <div className="setup-limit">
           <h2>Your weekly budget</h2>
-          <output className="display">£{profile.budget}</output> per week
-          <input type="range" aria-label="Weekly budget in pounds" min="80" max="200" value={profile.budget}
-            onChange={e => setProfile({...profile, budget:e.target.valueAsNumber})} />
-          <div><span>£80</span><span>£200</span></div>
+          <label className="setup-amount">Rent and bills per person (£)
+            <input type="number" inputMode="numeric" min={minimum} max={maximum} step={1} value={amount}
+              aria-invalid={!validAmount} onChange={e => setAmount(e.target.value)} />
+          </label>
+          <input type="range" aria-label="Weekly budget in pounds" min={minimum} max={maximum}
+            value={validAmount ? amount : profile.budget} onChange={e => setAmount(e.target.value)} />
+          <div><span>£{minimum}</span><span>£{maximum}</span></div>
+          {validAmount ? <p>About £{Math.round(Number(amount) * 52 / 12)} per month. Homes within your weekly limit appear first under Best match.</p>
+            : <p role="alert">Enter a whole number from £{minimum} to £{maximum}.</p>}
         </div>}
-        <div hidden={step !== 3}><GroupStep busy={busy} setBusy={setBusy} /></div>
+        <div hidden={step !== 3}><GroupStep busy={busy} setBusy={setBusy} onReady={() => setGroupReady(true)} /></div>
         {step === 4 && <>
+          <section className="setup-review" aria-label="Review your search">
+            <button disabled={busy} onClick={() => setStep(1)}><span>{selected.join(" · ") || "All areas"}</span> Edit areas</button>
+            <button disabled={busy} onClick={() => setStep(2)}><span>£{profile.budget} per week</span> Edit budget</button>
+          </section>
           <fieldset><legend>Default for community posts</legend>
             <div className="setup-identities">
               {[false,true].map(anonymous => <button key={String(anonymous)} aria-pressed={anonymous === profile.anonymous}
@@ -124,7 +151,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
               </button>)}
             </div>
           </fieldset>
-          <label>Display name
+          <label>Display name (defaults to Renter)
             <input placeholder="Maya P." maxLength={50} value={profile.name} onChange={e => setProfile({...profile,name:e.target.value})} />
           </label>
           <fieldset><legend>Budget visibility</legend>
@@ -137,7 +164,9 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
       </div>
       <div className="setup-actions">
         <button disabled={busy} onClick={() => step === 1 ? router.push("/") : setStep(step-1)}>Back</button>
-        <button disabled={busy} onClick={() => step === 4 ? finish() : setStep(step+1)}>{step === 4 ? "Finish and find houses" : "Continue"}</button>
+        <button disabled={busy || (step === 2 && !validAmount)} onClick={advance}>
+          {step === 4 ? busy ? "Saving…" : "Save and view profile" : step === 3 && !groupReady ? "Skip for now" : "Continue"}
+        </button>
       </div>
     </section>
   </div>;

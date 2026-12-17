@@ -55,7 +55,7 @@ export function SiteHeader({ active }: { active?: "houses" | "compare" | "group"
       <ThemeSwitch />
       {profile?.userId ? <>
         <button className="cw-desktop-logout" disabled={signingOut} onClick={signOut}>Log out</button>
-        <Link className="cw-pill dark" href="/onboarding">Profile</Link>
+        <Link className="cw-pill dark" href="/profile">Profile</Link>
       </> : <><Link href="/login">Log in</Link><Link className="cw-pill dark" href="/signup">Join free</Link></>}
       {failed && <span role="alert">Couldn’t log out. Please retry.</span>}
     </header>
@@ -65,7 +65,7 @@ export function SiteHeader({ active }: { active?: "houses" | "compare" | "group"
 export function SiteFooter() {
   return (
     <footer><div className="cw-wrap"><div><Brand /><p>Home, figured out.</p></div>
-      <Link href="/onboarding">Preferences</Link><Link href="/how-it-works">How it works</Link><Link href="/my-comparisons">My comparisons</Link><Link href="/saved">Saved</Link>
+      <Link href="/profile">Preferences</Link><Link href="/how-it-works">How it works</Link><Link href="/my-comparisons">My comparisons</Link><Link href="/saved">Saved</Link>
       <Link href="/privacy">Privacy policy</Link>
       <Link href="/terms">Terms of service</Link>
     </div></footer>

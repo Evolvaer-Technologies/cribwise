@@ -61,7 +61,7 @@ After enabling Apple, test both account tabs with an Apple ID. Check that sign-u
 
 ## Onboarding
 
-New signups without an invitation return to `/onboarding`. Invitation links keep the existing group acceptance flow. The Preferences link reopens setup. Guest preferences last for the current visit only. Signed-in users save area choices, the weekly limit, display name, optional profile label and visibility defaults in Supabase Auth user metadata under `cribwise`. These editable fields are for personalisation only. A reload fetches the latest account preferences. Guest preferences are separate and are never copied automatically. The demo group and community use those settings without publishing them. Creating and joining real groups requires a signed-in Supabase session.
+New signups without an invitation return to `/onboarding`. Invitation links keep the existing group acceptance flow. Finishing setup opens `/profile`. The Profile and Preferences links open the same overview, where users can edit individual settings. Guest preferences last for the current visit only. Signed-in users save area choices, the weekly limit, display name, optional profile label and visibility defaults in Supabase Auth user metadata under `cribwise`. These editable fields are for personalisation only. A reload fetches the latest account preferences. Guest preferences are separate and are never copied automatically. The demo group and community use those settings without publishing them. Creating and joining real groups requires a signed-in Supabase session.
 
 ## Published homes on the homepage
 

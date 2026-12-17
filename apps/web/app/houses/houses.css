@@ -103,3 +103,9 @@
   .feed-heading h2 { font-size:1rem }
   .feed-heading label { font-size:.8rem }
 }
+.house-budget { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; font-size:.84rem; margin-bottom:.65rem }
+.house-budget button { padding:.5rem .85rem; min-height:44px; border:1px solid var(--line); border-radius:2rem; font-weight:600 }
+.house-budget button[aria-pressed=true] { background:var(--blue); color:white }
+.house-budget a { color:var(--accent); font-weight:600 }
+.house-gap { font-size:.83rem; font-weight:600; color:light-dark(#09634b,#94edd0) }
+.house-gap[data-over=true] { color:light-dark(#92371a,#ffc19c) }

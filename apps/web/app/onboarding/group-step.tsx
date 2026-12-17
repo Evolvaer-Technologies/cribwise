@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase-browser";
 
-export function GroupStep({ busy, setBusy }: { busy: boolean; setBusy: (value: boolean) => void }) {
+export function GroupStep({ busy, setBusy, onReady }: { onReady: () => void; busy: boolean; setBusy: (value: boolean) => void }) {
   const [name, setName] = useState("");
   const [groupId, setGroupId] = useState("");
   const [link, setLink] = useState("");
@@ -29,8 +29,9 @@ export function GroupStep({ busy, setBusy }: { busy: boolean; setBusy: (value: b
         setGroupId(id);
       }
       const { data, error } = await supabase.rpc("create_cribwise_group_invite", { p_group_id: id });
-      if (error) throw error;
+      if (error || !data) throw error;
       setLink(window.location.origin + "/groups?invite=" + encodeURIComponent(data));
+      onReady();
       setStatus("Single-use invite ready. It expires in seven days.");
     } catch {
       setStatus("Couldn’t create the invitation. Please try again.");
@@ -49,6 +50,7 @@ export function GroupStep({ busy, setBusy }: { busy: boolean; setBusy: (value: b
       const { error } = await supabase.rpc("accept_cribwise_group_invite", { p_token: token });
       if (error) throw error;
       setJoined(true);
+      onReady();
       setStatus("You joined the group.");
     } catch {
       setStatus("Couldn’t join. Check that you’re signed in and the invite is still valid.");
@@ -79,7 +81,7 @@ export function GroupStep({ busy, setBusy }: { busy: boolean; setBusy: (value: b
     <section className="setup-join">
       <h2>Got an invite code?</h2>
       <div>
-        <input aria-label="Invitation code" placeholder="Enter code" value={code} onChange={e => setCode(e.target.value)} />
+        <input aria-label="Invitation code" placeholder="Paste an invite link or code" value={code} onChange={e => setCode(e.target.value)} />
         <button disabled={busy || joined || !code.trim()} onClick={() => supabase ? join() : setStatus("Joining a private group requires a connected account.")}>Join group</button>
       </div>
     </section>

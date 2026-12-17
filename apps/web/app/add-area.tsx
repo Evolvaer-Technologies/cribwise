@@ -5,8 +5,8 @@ import { normalizeAreas } from "../lib/areas";
 import { findPlaces, shortcuts, type Place } from "../lib/area-search";
 import "./add-area.css";
 
-export function AddArea({ selected, onChange, onPlace }: {
-  selected: string[]; onChange: (areas: string[]) => void; onPlace?: (place: Place) => void;
+export function AddArea({ selected, onChange, onPlace, onDraft }: {
+  selected: string[]; onChange: (areas: string[]) => void; onPlace?: (place: Place) => void; onDraft?: (text: string) => void;
 }) {
   const id = useId();
   const [value, setValue] = useState("");
@@ -48,6 +48,7 @@ export function AddArea({ selected, onChange, onPlace }: {
     if (place) onPlace?.(place);
     onChange(next);
     setValue("");
+    onDraft?.("");
     setOpen(false);
   }
 
@@ -56,7 +57,7 @@ export function AddArea({ selected, onChange, onPlace }: {
       role="combobox" aria-autocomplete="list" autoComplete="off" aria-expanded={visible}
       aria-controls={visible ? id : undefined} aria-activedescendant={visible && options[active] ? id + active : undefined}
       maxLength={100} disabled={selected.length >= 5} onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)} onChange={event => { setValue(event.target.value); setOpen(true); }}
+      onBlur={() => setOpen(false)} onChange={event => { setValue(event.target.value); onDraft?.(event.target.value); setOpen(true); }}
       onKeyDown={event => {
         if (event.nativeEvent.isComposing) return;
         if (event.key === "Escape") setOpen(false);

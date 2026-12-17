@@ -2,12 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { defaults } from "../onboarding/preferences";
+import { defaults, minimum, maximum } from "../onboarding/preferences";
 import { useState, type CSSProperties } from "react";
 import { examples, money, people, useFlatDemo, type House } from "../flat-demo";
 
-const minimum = 80;
-const maximum = 200;
 const position = (value: number) => `${100 * (value - minimum) / (maximum - minimum)}%`;
 const weekly = (house: House) => (Math.round(house.rent * 100) + Math.round(house.bills * 100)) / 100;
 
