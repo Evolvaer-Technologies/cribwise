@@ -434,3 +434,7 @@ button:not(:disabled), select, input[type=range] { cursor: pointer; }
   .mobile-nav a:focus-visible { outline-offset:-3px }
   .house-feed .feed-selection { bottom:calc(4.75rem + env(safe-area-inset-bottom)) }
 }
+
+.masthead nav { flex:1 1 42rem; justify-content:center; gap:0 var(--kw-md) }
+.masthead nav a { text-decoration:none }
+.mobile-nav a { min-width:0; text-align:center; overflow-wrap:anywhere }

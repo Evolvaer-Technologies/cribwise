@@ -12,7 +12,7 @@ Require all three job results on the current commit before merge. The names belo
 
 - [ ] Review implementation, lockfile, CI changes, new permissions and data handling. Confirm the deployment integration cannot release before approval.
 - [ ] Verify every gate completed for the intended SHA. A cancelled, timed-out, skipped or missing required job blocks release. Inspect the first failing step. Uploads run on failure where possible and can contain partial results. Reports expire after seven days. Store the run ID and release decision separately.
-- [ ] Review existing accessibility exceptions in the browser spec. A passing regression gate allows those documented findings.
+- [ ] Check the axe scans and visual baselines. Investigate any findings before accepting changes.
 - [ ] For schema changes, review the SQL and [compatibility plan](rollback-strategy.md). Include a populated fixture from the currently deployed version. Verify the old application and candidate against the upgraded staging schema.
 
 ## Staging and release

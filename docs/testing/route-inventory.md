@@ -27,7 +27,8 @@ Guest means public entry with transient state and optional signed-in persistence
 |/groups?private=1 or /groups?invite=…|Account group management or invite|Supabase Auth, tables and RPC|Session and membership lookup|No groups or sign-in prompt|Missing configuration, rejected or expired invite|
 |/community|Public demo discussions|Seeded questions, profile and local files|Render, attachment checks|No matching posts|Invalid image notice, no server publication|
 |/how-it-works|Public walkthrough|Static and local guide tools|Render|—|Illustrations only|
-|/style-guide|Public visual reference|Static CSS and local fonts|Render|—|No automated visual assertions|
+|/style-guide|Public visual reference|Static CSS and local fonts|Render|—|Links to the component gallery|
+|/style-guide/intelligence|Public demonstration components|Synthetic values and local fonts|Render|Unknown amounts, missing sources, stale and partial states|Axe and visual regression checks|
 |/privacy|Public disclosures|Static and outbound links|Render|—|External links independent|
 |/terms|Public terms|Static and outbound links|Render|—|Static copy|
 |/icon.svg|Public metadata icon|Local SVG|Asset request|—|Asset only|

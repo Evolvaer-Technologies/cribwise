@@ -4,6 +4,7 @@ const baseURL = "http://127.0.0.1:34821";
 export default defineConfig({
   testDir: "tests/e2e",
   workers: 1,
+  snapshotPathTemplate: "{testDir}/visual/{testFilePath}/{arg}{ext}",
   reporter: "list",
   use: { baseURL, serviceWorkers: "block", browserName: "chromium" },
   webServer: {

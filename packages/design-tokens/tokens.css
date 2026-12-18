@@ -41,3 +41,26 @@
   --secondary: #c5dedc;
   --border: #365969;
 }
+
+/* Kribwise interface roles follow the active color-scheme. */
+:root {
+  --kw-surface: light-dark(white, #26293c);
+  --kw-copy: light-dark(var(--ink), #f8f8ff);
+  --kw-muted: light-dark(#384055, #c9cde0);
+  --kw-link: light-dark(var(--blue), #a3b2ff);
+  --kw-line: color-mix(in srgb, var(--kw-copy) 20%, transparent);
+  --kw-overlay: color-mix(in srgb, var(--ink) 65%, transparent);
+  --kw-action: var(--blue);
+  --kw-on-action: white;
+  --kw-info: var(--blue);
+  --kw-financial: var(--green);
+  --kw-explanation: var(--pink);
+  --kw-caution: var(--yellow);
+  --kw-xs: .375rem;
+  --kw-sm: .75rem;
+  --kw-md: 1rem;
+  --kw-lg: 1.5rem;
+  --kw-padding: clamp(1rem, 3vw, 1.75rem);
+  --kw-radius: 1.5rem;
+  --kw-pill: 5rem;
+}

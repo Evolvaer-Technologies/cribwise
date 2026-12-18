@@ -1,5 +1,5 @@
-export type DataOrigin = "demo" | "user_private" | "user_shared" | "community_public"
-  | "published_listing" | "official_source" | "derived_intelligence";
+import type { DataOrigin } from "@evolvaer/contracts";
+export type { DataOrigin } from "@evolvaer/contracts";
 
 type Source = { origin?: DataOrigin };
 

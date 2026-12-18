@@ -1,0 +1,12 @@
+.kw-drawer {
+  margin: 0 0 0 auto;
+  width: min(100%, 32rem);
+  max-width: 100%;
+  max-height: 100dvh;
+  height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--kw-radius) 0 0 var(--kw-radius);
+}
+.kw-drawer::backdrop { background: var(--kw-overlay); }
+.kw-drawer .kw-stack > button:first-child { justify-self: end; }

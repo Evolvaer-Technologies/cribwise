@@ -10,7 +10,7 @@ test.beforeEach(async ({ context, baseURL }) => {
 
 test("homepage navigation reaches unavailable catalogue", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Houses", exact: true }).first().click();
+  await page.getByRole("link", { name: "Homes", exact: true }).first().click();
   await expect(page).toHaveURL(/\/houses$/);
   await expect(page.getByText(/Listings are temporarily unavailable/)).toBeVisible();
 });
@@ -78,11 +78,6 @@ test("mobile quick navigation", async ({ page }) => {
   await expect(page).toHaveURL(/\/community$/);
 });
 
-// Match individual nodes, never disable an axe rule for the rest of a page.
-const known: Record<string, [string, string][]> = {
-  "/": [["heading-order", 'a[href$="#budget"] > .plan-copy > h3']],
-  "/groups": [["label-content-name-mismatch", 'a[aria-label="Compare The Mill"]']],
-};
 for (const path of [
   "/",
   "/houses?sample=1",
@@ -99,18 +94,12 @@ for (const path of [
     await page.evaluate(() => document.fonts.ready.then(() => true));
     const { violations } = await new AxeBuilder({ page }).analyze();
     const findings = violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, target: n.target })));
-    const regressions = findings.filter(
-      ({ rule, target }) =>
-        !known[path]?.some(
-          ([id, selector]) => rule === id && target.length === 1 && target[0] === selector,
-        ),
-    );
     await testInfo.attach("axe.json", {
       body: JSON.stringify(violations),
       contentType: "application/json",
     });
     console.log(path, JSON.stringify(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])));
-    expect(regressions).toEqual([]);
+    expect(findings).toEqual([]);
   });
 }
 
@@ -183,3 +172,82 @@ test("release smoke checks pass against the isolated build", async ({ baseURL })
     timeout: 20000,
   });
 });
+
+test("mobile menu exposes the primary routes and Escape returns focus", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  const nav = page.locator("#cw-nav");
+  await expect(nav).toBeVisible();
+  for (const [label, href] of Object.entries({
+    Homes: "/houses", Compare: "/compare", Community: "/community", Budget: "/budget",
+    "Demo group": "/groups", "Private groups": "/groups?private=1", Account: "/profile",
+  })) {
+    await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
+  }
+  await page.keyboard.press("Tab");
+  await expect(nav.getByText("Homes")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(nav).toBeHidden();
+});
+
+for (const theme of ["light", "dark"] as const) {
+  for (const width of [375, 1280]) {
+    test(`demo components ${theme} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme: theme === "light" ? "dark" : "light" });
+      await page.goto("/style-guide/intelligence");
+      await page.getByRole("button", { name: /Appearance, currently/ }).click();
+      await page.getByRole("button", { name: new RegExp(theme, "i") }).click();
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const demo = page.locator('[data-origin="demo"]');
+      await expect(demo.getByText(/Demonstration only/)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const card = demo.getByRole("article").first();
+      await expect(card).toHaveCSS("background-color", theme === "light" ? "rgb(255, 255, 255)" : "rgb(38, 41, 60)");
+      await expect(card).toHaveScreenshot(`cost-${theme}-${width}.png`, {
+        animations: "disabled", maxDiffPixelRatio: 0.015,
+      });
+    });
+  }
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`keyboard, reduced motion and axe on ${theme} components`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.goto("/style-guide/intelligence");
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const help = page.locator(".kw-help summary");
+    await help.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/Money due before moving in/)).toBeVisible();
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({ width, height: 812 });
+      const scan = async () => {
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+      };
+      await scan();
+      for (const [label, title] of [
+        ["Review evidence", "Demo heating evidence"],
+        ["Explain included bills", "included bills"],
+      ]) {
+        const button = page.getByRole("button", { name: label });
+        await button.focus();
+        await page.keyboard.press("Enter");
+        const drawer = page.getByRole("dialog", { name: title });
+        await expect(drawer).toBeVisible();
+        await expect(drawer.getByRole("button", { name: "Close" })).toBeFocused();
+        await expect(drawer).toHaveCSS("animation-name", "none");
+        expect(await drawer.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await scan();
+        await page.keyboard.press(width === 375 ? "Escape" : "Enter");
+        await expect(drawer).toBeHidden();
+        await expect(button).toBeFocused();
+      }
+    }
+  });
+}
