@@ -1,3 +1,4 @@
+import { InterfaceState } from "./state";
 import type { ReactNode } from "react";
 import { Heading, type Level } from "./heading";
 import "./insights.css";
@@ -46,6 +47,6 @@ export function IntelligenceMetric({ label, value }: { label: string; value?: st
   </dl>;
 }
 
-export function IntelligenceLoadingState({ label = "Loading insights…" }: { label?: string }) {
-  return <div role="status" className="kw-panel">{label}</div>;
+export function IntelligenceLoadingState({ label = "Gathering insights" }: { label?: string }) {
+  return <InterfaceState state="loading" message={label} />;
 }
