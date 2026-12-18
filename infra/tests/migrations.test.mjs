@@ -20,7 +20,7 @@ async function snapshot(db, names) {
   return rows;
 }
 
-for (const version of [0, 1, 3, 4]) {
+for (const version of [0, 1, 2, 3, 4]) {
   test(version ? `upgrade populated 00${version} to head` : "initialize empty app schema", { timeout: 60000 }, async t => {
     assert.deepEqual(files.slice(0, baseline.length), baseline);
     assert.ok(!process.env.KW_SUPABASE_CI, "Upgrade fixtures require embedded PostgreSQL");
@@ -35,7 +35,16 @@ for (const version of [0, 1, 3, 4]) {
     await apply(files.slice(0, version));
     const existing = await schema();
     if (version) {
-      assert.deepEqual(existing, version === 1 ? tables.slice(0, 4) : tables);
+      const expected = version === 1 ? tables.slice(0, 4)
+        : version === 2 ? tables.filter(name => name !== "cribwise_library") : tables;
+      assert.deepEqual(existing, expected);
+      // The staging fixture's safety check references the library introduced in 003.
+      if (version === 2) await admin.query(`
+        insert into cribwise_listings(name,area,rent,bills,weeks,commute,beds,garden,move,
+          source,listing_url,image_url,published)
+        select 'Legacy home','Manchester',142.50,0,51,'12 min walk',2,false,'Sep 2027',
+          'OpenRent','https://example.invalid/home','https://example.invalid/photo',published
+        from (values (true),(false)) as fixture(published)`);
       if (version >= 3) await admin.query(sql("../staging/catalogue.sql"));
       await admin.query(sql("./upgrade.sql"));
       if (version >= 3) await admin.query(`

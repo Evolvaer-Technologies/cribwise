@@ -181,6 +181,39 @@ export async function propertyDatabase(t, admin, actor, anon) {
     await admin.query("update cribwise_property_features set enabled=true");
   });
 
+  await t.test("switching off immediately hides existing scopes, homes and offers on open sessions", async () => {
+    await visible(anon, "property_scopes", [open]);
+    await visible(alice, "property_scopes", [open, personal, shared]);
+    await visible(bob, "property_scopes", [open, other]);
+    await visible(alice, "rental_offers", [privateOffer, publicOffer]);
+    await admin.query("update cribwise_property_features set enabled=false");
+    try {
+      for (const client of [anon, alice, bob]) {
+        await visible(client, "property_scopes", []);
+        await visible(client, "properties", []);
+        await visible(client, "rental_offers", []);
+        // Legacy catalogue availability is independent of the canonical feature.
+        const result = await client.query("select id from cribwise_listings where id=$1", [listing]);
+        assert.equal(result.rowCount, 1);
+      }
+    } finally {
+      await admin.query("update cribwise_property_features set enabled=true");
+    }
+    await visible(alice, "rental_offers", [privateOffer, publicOffer]);
+  });
+
+  await t.test("expired public offers stay in history but disappear from client reads", async () => {
+    const expired = await insert(
+      `insert into cribwise_rental_offers(scope_id,visibility,property_id,listing_id,source,created_at,valid_until)
+       values ($1,'public',$2,$3,'advertised',now()-interval '2 days',now()-interval '1 day')`,
+      [open, published, listing],
+    );
+    await visible(anon, "rental_offers", [publicOffer]);
+    await visible(alice, "rental_offers", [privateOffer, publicOffer]);
+    const history = await admin.query("select id from cribwise_rental_offers where id=$1", [expired]);
+    assert.equal(history.rowCount, 1);
+  });
+
   await t.test(
     "owner, anonymous, restricted and group boundaries remain separate when enabled",
     async () => {
