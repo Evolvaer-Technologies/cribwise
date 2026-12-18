@@ -1,62 +1,68 @@
 import { createClient } from "@supabase/supabase-js";
-import { isQuestion, topics } from "../../../lib/comparison-question";
+import { aiConfig } from "../../../lib/server/ai/config";
+import { boundedJson, InvalidInput } from "../../../lib/server/ai/input";
+import { comparisonJob, validClassification } from "../../../lib/server/ai/comparison";
+import { openAI } from "../../../lib/server/ai/provider";
+import { classify, Unavailable } from "../../../lib/server/ai/service";
 
-const usage = new Map<string, number[]>();
-
+export const runtime = "nodejs";
+const headers = { "Cache-Control": "no-store" };
+function fail(status: number, code = "unavailable") {
+  return Response.json(
+    { error: "Question unavailable", code },
+    { status, headers: { ...headers, ...(status === 429 ? { "Retry-After": "60" } : {}) } },
+  );
+}
 export async function POST(request: Request) {
   const key = process.env.OPENAI_API_KEY;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  const fail = (status: number) => Response.json({ error: "Question unavailable" }, { status });
   if (!key || !url || !publicKey) return fail(503);
   const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
   if (!token) return fail(401);
-  if (Number(request.headers.get("content-length")) > 4096) return fail(413);
-  const body = await request.json().catch(() => null);
-  if (typeof body?.question !== "string" || !body.question.trim() || body.question.length > 300) return fail(400);
+  let config;
   try {
-    const client = createClient(url, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data, error } = await client.auth.getUser(token);
-    if (error || !data.user) return fail(401);
-    const now = Date.now();
-    for (const [id, times] of usage) {
-      if (times[times.length - 1] <= now - 60000) usage.delete(id);
-    }
-    const times = (usage.get(data.user.id) ?? []).filter(t => t > now - 60000);
-    if (times.length >= 8) return fail(429);
-    usage.set(data.user.id, [...times, now]);
-
-    // Only classify the request. The browser ranks homes and supplies all figures.
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(12000),
-      body: JSON.stringify({
-        model: "gpt-4.1-mini", store: false, max_output_tokens: 100,
-        instructions: `Classify a question comparing the entire shortlist of rental homes.
-weekly = lowest weekly rent plus bills or what fits a weekly budget.
-contract = lowest rent plus bills over the contract. deposit = lowest deposit.
-bills = which homes include bills. journey = compare listed journey times.
-checks = questions to ask at a viewing or missing information.
-weeklyLimit is null unless the user explicitly states an inclusive weekly limit in pounds.
-Do not convert amounts or infer limits. Use unsupported for other currencies, specific homes,
-monthly budgets, unrelated questions or constraints that cannot be represented exactly.`,
-        input: body.question.trim(),
-        text: { format: {
-          type: "json_schema", name: "comparison_question", strict: true,
-          schema: { type: "object", additionalProperties: false, required: ["topic", "weeklyLimit"],
-            properties: { topic: { type: "string", enum: topics }, weeklyLimit: { type: ["number", "null"] } } },
-        } },
-      }),
-    });
-    if (!response.ok) return fail(502);
-    const result = await response.json();
-    if (result.status !== "completed") return fail(502);
-    const message = result.output.find((part: { type: string }) => part.type === "message");
-    const answer = JSON.parse(message.content.find((part: { type: string }) => part.type === "output_text").text);
-    if (!isQuestion(answer)) return fail(502);
-    return Response.json({ topic: answer.topic, weeklyLimit: answer.weeklyLimit }, { headers: { "Cache-Control": "no-store" } });
+    config = aiConfig();
   } catch {
+    return fail(503);
+  }
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(config.timeout)]);
+  try {
+    const body = await boundedJson(request, config.maxBytes, signal);
+    if (
+      !body ||
+      typeof body !== "object" ||
+      !("question" in body) ||
+      Object.keys(body).length !== 1 ||
+      typeof body.question !== "string" ||
+      !body.question.trim() ||
+      body.question.length > config.maxChars
+    )
+      return fail(400);
+    const client = createClient(url, publicKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: {
+        fetch: (input, init) => fetch(input, { ...init, signal, redirect: "error", cache: "no-store" }),
+      },
+    });
+    const { data, error } = await client.auth.getUser(token);
+    if (error || !data.user?.id) return fail(401);
+    const result = await classify(
+      comparisonJob(body.question.trim()),
+      validClassification,
+      data.user.id,
+      openAI(key),
+      config,
+      signal,
+    );
+    return Response.json(result, { headers });
+  } catch (error) {
+    if (error instanceof InvalidInput) return fail(error.status);
+    if (error instanceof Unavailable) {
+      if (error.reason === "rate") return fail(429, "rate_limited");
+      if (error.reason === "budget") return fail(503, "budget_exhausted");
+      if (error.reason === "store") return fail(503);
+    }
     return fail(502);
   }
 }

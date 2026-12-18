@@ -3,7 +3,12 @@ import { fileURLToPath } from "node:url";
 
 export default defineConfig({
   envDir: false,
-  resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
+  resolve: {
+    alias: {
+      "server-only": "next/dist/compiled/server-only/empty.js",
+      "@": fileURLToPath(new URL(".", import.meta.url)),
+    },
+  },
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
     environment: "node",

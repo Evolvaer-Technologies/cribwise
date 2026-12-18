@@ -29,6 +29,7 @@ export default function PrivacyPage() {
       </>],
       ["questions", "Comparison questions", <>
         <p>The comparison controls and suggested questions run in your browser. If you submit a written question to Kribwise AI, our server checks your account and sends the question to OpenAI to identify a comparison topic and any weekly limit. We do not attach your listings, account details or notes to the question. Leave personal details out of your message.</p>
+        <p>We limit paid requests using a coded account identifier and request times. We record the model, response time, outcome and usage estimates without the text of your question. For up to 30 seconds, we can reuse a topic and weekly limit for the same question from the same account.</p>
       </>],
       ["processing", "Why we use data and who receives it", <>
         <p>We rely on performance of our agreement with you to provide requested account, comparison and group features. Providing account details is optional, but we need them for sign-in and private groups.</p>

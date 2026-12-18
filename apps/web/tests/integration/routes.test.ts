@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "../setup";
@@ -97,10 +100,15 @@ describe("POST /api/comparison-question", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://auth.invalid");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "fixture");
+    const dir = mkdtempSync(join(tmpdir(), "kw-ai-"));
+    for (const name of Object.keys(process.env))
+      if (name.startsWith("KRIBWISE_AI_")) vi.stubEnv(name, undefined);
+    vi.stubEnv("KRIBWISE_AI_DIR", dir);
     vi.stubEnv("OPENAI_API_KEY", "fixture");
     server.use(
       http.get(auth, () => HttpResponse.json({ id: "user-" + expect.getState().currentTestName })),
     );
+    return () => rmSync(dir, { recursive: true, force: true });
   });
   test("disabled without key", async () => {
     vi.stubEnv("OPENAI_API_KEY", "");
@@ -134,7 +142,7 @@ describe("POST /api/comparison-question", () => {
         });
       }),
     );
-    const result = await ask('{"question":"Compare these","notes":"private"}');
+    const result = await ask();
     expect(payload).toMatchObject({ store: false, input: "Compare these" });
     expect(JSON.stringify(payload)).not.toContain('"private"');
     expect(result.status).toBe(topic === "invented" ? 502 : 200);
@@ -157,10 +165,14 @@ describe("POST /api/comparison-question", () => {
     expect((await ask()).status).toBe(502);
   });
   test("aborted model request", async () => {
-    const timeout = vi
-      .spyOn(AbortSignal, "timeout")
-      .mockReturnValue(AbortSignal.abort(new DOMException("timeout", "TimeoutError")));
-    server.use(http.post(provider, () => HttpResponse.error()));
+    const controller = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+    server.use(
+      http.post(provider, () => {
+        controller.abort();
+        return HttpResponse.error();
+      }),
+    );
     expect((await ask()).status).toBe(502);
     expect(timeout).toHaveBeenCalledWith(12000);
   });

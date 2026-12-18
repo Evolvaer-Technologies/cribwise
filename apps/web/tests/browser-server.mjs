@@ -21,6 +21,8 @@ const markers = {
   SUPABASE_SERVICE_ROLE_KEY: "kw103-fake-service-canary",
   SUPABASE_SECRET_KEY: "kw103-fake-secret-canary",
   DATABASE_URL: "kw103-fake-db-canary",
+  KRIBWISE_AI_HASH_KEY: "kw105-fake-hash-canary",
+  KRIBWISE_AI_REDIS_TOKEN: "kw105-fake-ledger-canary",
   KRIBWISE_IMPORT_REDIS_TOKEN: "kw104-fake-quota-canary",
 };
 if (bundleOnly)
