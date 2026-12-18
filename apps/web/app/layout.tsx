@@ -12,6 +12,7 @@ import "@fontsource/inter/latin-700.css";
 import "@evolvaer/design-tokens";
 import "./styles.css";
 import "./type.css";
+import "./intelligence/base.css";
 
 export const metadata: Metadata = {
   applicationName: "Kribwise",
