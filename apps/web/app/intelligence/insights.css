@@ -1,0 +1,19 @@
+.kw-label {
+  display: flex;
+  align-items: center;
+  gap: var(--kw-xs);
+  font-weight: 700;
+  font-size: var(--caption-size);
+}
+.kw-label::before {
+  content: "";
+  width: .9rem;
+  height: .9rem;
+  border-radius: 50%;
+  background: var(--kw-info);
+}
+[data-tone="financial"] > .kw-label::before { background: var(--kw-financial); }
+[data-tone="explanation"] > .kw-label::before { background: var(--kw-explanation); }
+[data-tone="caution"] > .kw-label::before { background: var(--kw-caution); }
+.kw-summary { font-size: var(--lead-size); }
+.kw-value { font-size: var(--stat-size); line-height: 1.2; }
