@@ -1,8 +1,9 @@
+import { deduplication } from "./deduplication.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
 // Runs inside the isolated RLS suite, after its original six-table scenarios.
-export async function propertyDatabase(t, admin, actor, anon) {
+export async function propertyDatabase(t, admin, actor, anon, connect) {
   const a = randomUUID(),
     b = randomUUID();
   const alice = await actor(a),
@@ -271,6 +272,8 @@ export async function propertyDatabase(t, admin, actor, anon) {
       }
     },
   );
+
+  await deduplication(t, { admin, connect, alice, anon, personal, room, sibling, record, bobHome, flat, home, published });
 
   await t.test("account cleanup removes the private graph without deleting the catalogue", async () => {
     await admin.query("delete from auth.users where id=$1", [a]);

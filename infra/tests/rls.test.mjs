@@ -86,13 +86,15 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "add_cribwise_group_owner",
       "create_cribwise_group_invite",
       "cribwise_member_group_ids",
+      "cribwise_review_duplicate",
       "remove_cribwise_group_member",
     ]);
     for (const r of rows) {
-      assert.equal(r.prosecdef, true);
+      const review = r.proname === "cribwise_review_duplicate";
+      assert.equal(r.prosecdef, !review);
       assert.deepEqual(r.proconfig, ['search_path=""']);
       assert.equal(r.anon_exec, false, r.proname);
-      assert.equal(r.user_exec, r.proname !== "add_cribwise_group_owner", r.proname);
+      assert.equal(r.user_exec, !review && r.proname !== "add_cribwise_group_owner", r.proname);
       assert.ok(!["anon", "authenticated"].includes(r.owner));
     }
     for (const role of ["anon", "authenticated"]) {
@@ -363,5 +365,5 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await count(admin, "select * from cribwise_groups where id=$1", 0, [group]);
     await count(admin, "select * from cribwise_listings", 3);
   });
-  await propertyDatabase(t, admin, actor, anon);
+  await propertyDatabase(t, admin, actor, anon, connect);
 });
