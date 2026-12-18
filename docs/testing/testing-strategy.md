@@ -10,7 +10,7 @@ Use [KW-101](regression-baseline.md) and the [technical audit](../audits/kribwis
 | React Testing Library | Visible amounts, labels, controls, alerts and transitions | jsdom with component cleanup, real guest providers where possible, router and controlled library states where needed |
 | Route integration | Request parsing, HTTP status, output shapes, authorization and provider failures | Import the Next handlers directly. MSW intercepts Supabase Auth and OpenAI. Mock the Node listing fetcher before DNS and keep the real parser. |
 | Playwright | Rendered Next routes, guest state and navigation | Fresh Chromium context per test, one worker, no service workers, local requests only |
-| axe-core | Detect new rule and selector combinations | Scan rendered desktop pages and report existing exceptions individually |
+| axe-core | Detect new rule and selector combinations | Require zero findings on scanned pages and both themes of the component gallery, including open drawers |
 
 Vitest disables Vite dotenv loading and blanks the three service settings. The setup fails unexpected intercepted requests even if application code catches the network error. Mocked account IDs differ by test so the process-local quota cannot bleed across scenarios. Timeout cases simulate a rejected listing fetch and an aborted model signal. They do not measure real network deadlines.
 

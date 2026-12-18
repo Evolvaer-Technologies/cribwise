@@ -91,7 +91,7 @@ export function GroupBoard() {
               const house = houses[i];
               const photo = examples.indexOf(house);
               return <li key={i} data-selected={choice === i}>
-                <Link href="/compare" aria-label={`Compare ${house.name}`}>
+                <Link href="/compare" aria-label={`Compare ${house.name}${photo < 0 ? " · Added to demo" : ""}${total(house) === cheapest ? " · Lowest total" : ""}`}>
                   <div className="flat-picture">
                     {photo >= 0 ? <Image src={`/houses/${photo}.png`} alt="" width={720} height={420}
                       sizes="(max-width: 600px) 32vw, 200px" /> : <span>Added to demo</span>}

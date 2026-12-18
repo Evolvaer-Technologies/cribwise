@@ -35,3 +35,16 @@
 .kw-panel dl { margin: 0; }
 .kw-panel dt { color: var(--kw-muted); }
 .kw-panel dl > div { border-top: 0; }
+
+.kw-panel :focus-visible, .kw-action:focus-visible {
+  outline: 3px solid var(--kw-link);
+  outline-offset: 3px;
+}
+.kw-panel :is(a, button, summary) { scroll-margin-block: var(--kw-md); }
+@media (prefers-reduced-motion: reduce) {
+  .kw-panel, .kw-panel *, .kw-drawer::backdrop, .kw-action, .cw-header *, .mobile-nav * {
+    animation: none;
+    transition: none;
+    scroll-behavior: auto;
+  }
+}

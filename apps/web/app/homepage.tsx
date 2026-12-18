@@ -186,7 +186,8 @@ export function Homepage({ feed }: { feed: Feed }) {
     </section>
     {!signedIn && <p className="rental-note">Compare free as a guest. <Link href="/login">Sign in</Link> to save or export.</p>}
     <RecentComparison />
-    <section className="cw-wrap home-paths" aria-label="Explore Kribwise">
+    <section className="cw-wrap home-paths" aria-labelledby="explore-heading">
+      <h2 id="explore-heading" className="sr-only">Explore Kribwise</h2>
       <HomeCards items={paths} />
       <div className="home-shortcuts">
         <a href="#find">Find a listing ↓</a>

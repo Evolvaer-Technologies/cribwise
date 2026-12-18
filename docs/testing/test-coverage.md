@@ -16,7 +16,7 @@ Oak House costs £142 weekly and £7,242 over 51 weeks. The Mill costs £146 wee
 
 ## Accessibility findings
 
-The regression gate allows only the following exact route, rule and selector combinations. Both were present on the final run. A fix can remove either finding without breaking the test. Retire its exception when fixed.
+KW-102 recorded these two findings. KW-210 fixed both and removed the exceptions. See [current accessibility results](../design/intelligence-components.md).
 
 | Route | Existing rule and target | Recommendation |
 |---|---|---|
