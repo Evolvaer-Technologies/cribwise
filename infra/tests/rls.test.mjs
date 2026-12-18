@@ -1,0 +1,365 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readdirSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { database, sql } from "./database.mjs";
+
+const [a, b, c, d, group, other] = Array.from({ length: 6 }, () => randomUUID());
+const insertGroup = "insert into cribwise_groups(id,name,owner_id) values($1,'Test household',$2)";
+const invite = "select create_cribwise_group_invite($1) as token";
+const accept = "select accept_cribwise_group_invite($1) as joined";
+const remove = "select remove_cribwise_group_member($1,$2)";
+const share = `insert into cribwise_group_comparisons(group_id,creator_id,title,option_a,option_b)
+  values($1,$2,'Shared pair','{"displayName":"Oak","notes":"Synthetic"}','{"displayName":"Mill"}') returning id`;
+const denied = (client, query, args = []) =>
+  assert.rejects(client.query(query, args), { code: "42501" });
+const unavailable = { code: "P0001", message: "Invitation unavailable or expired" };
+async function count(client, query, n, args = []) {
+  assert.equal((await client.query(query, args)).rowCount, n, query);
+}
+
+test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
+  const { admin, connect } = await database(t);
+  const migrations = readdirSync(new URL("../migrations/", import.meta.url))
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  for (const file of migrations) await admin.query(sql("../migrations/" + file));
+  await admin.query(sql("../staging/catalogue.sql"));
+  const metadata = { role: "owner", owner_id: a, group_id: group, sub: a, cribwise: { admin: true } };
+  async function actor(id) {
+    const client = await connect();
+    const role = id ? "authenticated" : "anon";
+    if (id)
+      await admin.query("insert into auth.users(id,raw_user_meta_data) values($1,$2)", [id, metadata]);
+    await client.query("set role " + role);
+    await client.query("select set_config('request.jwt.claim.sub',$1,false)", [id ?? ""]);
+    await client.query("select set_config('request.jwt.claims',$1,false)", [
+      JSON.stringify({ role, sub: id, user_metadata: metadata }),
+    ]);
+    const result = await client.query(
+      "select current_user, auth.uid() as uid, rolsuper,rolbypassrls from pg_roles where rolname=current_user",
+    );
+    assert.deepEqual(result.rows[0], {
+      current_user: role,
+      uid: id ?? null,
+      rolsuper: false,
+      rolbypassrls: false,
+    });
+    return client;
+  }
+  const [anon, owner, member, outsider, racer] = [
+    await actor(),
+    await actor(a),
+    await actor(b),
+    await actor(c),
+    await actor(d),
+  ];
+  await t.test("owner can create a group and return it in the same statement", async () => {
+    await count(owner, insertGroup + " returning id,name,owner_id", 1, [group, a]);
+  });
+  await t.test("RLS enabled on all six tables and no client TRUNCATE grants", async () => {
+    const rows = (
+      await admin.query(`select relname,relrowsecurity,
+      has_table_privilege('authenticated',oid,'truncate') or has_table_privilege('anon',oid,'truncate') as truncate_grant
+      from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise%'`)
+    ).rows;
+    assert.equal(rows.length, 6);
+    for (const row of rows) {
+      assert.ok(row.relrowsecurity, row.relname);
+      assert.equal(row.truncate_grant, false, row.relname);
+    }
+  });
+
+  await t.test("fixed definer paths and narrowly granted execution", async () => {
+    const rows = (
+      await admin.query(`select p.proname,p.prosecdef,p.proconfig,
+      has_function_privilege('anon',p.oid,'execute') as anon_exec,
+      has_function_privilege('authenticated',p.oid,'execute') as user_exec,
+      pg_get_userbyid(p.proowner) as owner
+      from pg_proc p where p.pronamespace in ('public'::regnamespace,'private'::regnamespace)
+      and p.proname like '%cribwise%'`)
+    ).rows;
+    assert.deepEqual(rows.map((r) => r.proname).sort(), [
+      "accept_cribwise_group_invite",
+      "add_cribwise_group_owner",
+      "create_cribwise_group_invite",
+      "cribwise_member_group_ids",
+      "remove_cribwise_group_member",
+    ]);
+    for (const r of rows) {
+      assert.equal(r.prosecdef, true);
+      assert.deepEqual(r.proconfig, ['search_path=""']);
+      assert.equal(r.anon_exec, false, r.proname);
+      assert.equal(r.user_exec, r.proname !== "add_cribwise_group_owner", r.proname);
+      assert.ok(!["anon", "authenticated"].includes(r.owner));
+    }
+    for (const role of ["anon", "authenticated"]) {
+      await count(admin, "select 1 where has_schema_privilege($1,'private','CREATE')", 0, [role]);
+    }
+  });
+
+  await t.test(
+    "anonymous clients cannot read or mutate any private table or call user RPCs",
+    async () => {
+      for (const [table, field] of Object.entries({
+        groups: "name",
+        group_members: "role",
+        group_invites: "token",
+        group_comparisons: "title",
+        library: "payload",
+      })) {
+        for (const query of [
+          `select * from cribwise_${table}`,
+          `insert into cribwise_${table} default values`,
+          `update cribwise_${table} set ${field}=${field}`,
+          `delete from cribwise_${table}`,
+        ])
+          await denied(anon, query);
+      }
+      await denied(anon, invite, [group]);
+      await denied(anon, accept, [randomUUID()]);
+      await denied(anon, remove, [group, b]);
+    },
+  );
+
+  await t.test("only published listings are visible and clients have no catalogue writes", async () => {
+    for (const client of [anon, owner, outsider]) {
+      assert.deepEqual(
+        (await client.query("select name from cribwise_listings order by priority desc")).rows.map(
+          (r) => r.name,
+        ),
+        ["Oak House", "The Mill"],
+      );
+      await count(client, "select * from cribwise_listings where not published", 0);
+      await denied(client, "insert into cribwise_listings default values");
+      await denied(client, "update cribwise_listings set published=true");
+      await denied(client, "delete from cribwise_listings");
+    }
+    await count(admin, "select * from cribwise_listings where not published", 1);
+  });
+
+  const personal = "insert into cribwise_library(user_id,kind,item_id,payload) values($1,$2,'mine',$3)";
+  await t.test("personal CRUD across all kinds and no forged ownership or reassignment", async () => {
+    for (const [client, id] of [
+      [owner, a],
+      [member, b],
+    ]) {
+      for (const kind of ["house", "example", "tray", "comparison"]) {
+        await client.query(personal, [id, kind, { id: "mine", options: [{}, {}] }]);
+      }
+      await count(client, "select * from cribwise_library", 4);
+      await count(client, "update cribwise_library set updated_at=now()", 4);
+    }
+    await denied(outsider, personal, [a, "house", {}]);
+    await denied(owner, "update cribwise_library set user_id=$1", [c]);
+    await count(member, "select * from cribwise_library where user_id=$1", 0, [a]);
+    await count(member, "update cribwise_library set updated_at=now() where user_id=$1", 0, [a]);
+    await count(member, "delete from cribwise_library where user_id=$1", 0, [a]);
+    await count(owner, "delete from cribwise_library where kind='tray'", 1);
+    await count(admin, "select * from cribwise_library", 7);
+  });
+
+  await t.test(
+    "owner membership trigger, metadata cannot confer authority, direct roster and token writes denied",
+    async () => {
+      assert.deepEqual((await owner.query("select user_id,role from cribwise_group_members")).rows, [
+        { user_id: a, role: "owner" },
+      ]);
+      await denied(outsider, insertGroup, [other, a]);
+      await count(outsider, insertGroup + " returning id", 1, [other, c]);
+      await count(outsider, "select * from cribwise_groups where id=$1", 0, [group]);
+      for (const client of [owner, member, outsider]) {
+        for (const query of [
+          "update cribwise_groups set name='Changed'",
+          "delete from cribwise_groups",
+          "insert into cribwise_group_members default values",
+          "update cribwise_group_members set role='owner'",
+          "delete from cribwise_group_members",
+          "select * from cribwise_group_invites",
+          "insert into cribwise_group_invites default values",
+          "update cribwise_group_invites set accepted_at=null",
+          "delete from cribwise_group_invites",
+        ])
+          await denied(client, query);
+      }
+      await assert.rejects(outsider.query(invite, [group]), {
+        code: "P0001",
+        message: /Only the group owner/,
+      });
+    },
+  );
+
+  let redeemed;
+  const issue = async () => (await owner.query(invite, [group])).rows[0].token;
+  await t.test("seven day expiry, unknown tokens, acceptance and replay", async () => {
+    const expired = await issue();
+    await count(
+      admin,
+      "select 1 from cribwise_group_invites where token=$1 and expires_at-created_at=interval '7 days'",
+      1,
+      [expired],
+    );
+    await admin.query(
+      "update cribwise_group_invites set expires_at=now()-interval '1 second' where token=$1",
+      [expired],
+    );
+    for (const token of [expired, randomUUID()])
+      await assert.rejects(member.query(accept, [token]), unavailable);
+    await count(member, "select * from cribwise_group_members", 0);
+    const token = await issue();
+    redeemed = token;
+    assert.equal((await member.query(accept, [token])).rows[0].joined, group);
+    for (const client of [member, outsider])
+      await assert.rejects(client.query(accept, [token]), unavailable);
+    await count(member, "select * from cribwise_groups", 1);
+    await count(member, "select * from cribwise_group_members", 2);
+    await denied(member, "update cribwise_group_members set role='owner' where user_id=$1", [b]);
+    await denied(member, "select * from cribwise_group_invites");
+    await denied(member, "delete from cribwise_groups where id=$1", [group]);
+    await assert.rejects(member.query(invite, [group]), {
+      code: "P0001",
+      message: /Only the group owner/,
+    });
+    await assert.rejects(member.query(remove, [group, a]), {
+      code: "P0001",
+      message: /Only the group owner/,
+    });
+    await owner.query(remove, [group, a]);
+    await count(owner, "select * from cribwise_group_members where role='owner'", 1);
+  });
+
+  const pair = (client, id) => client.query(share, [group, id]).then((r) => r.rows[0].id);
+  const edit = "update cribwise_group_comparisons set title='Edited pair' where id=$1";
+  const erase = "delete from cribwise_group_comparisons where id=$1";
+  async function excluded(client, id) {
+    for (const table of ["groups", "group_members", "group_comparisons"]) {
+      await count(
+        client,
+        `select * from cribwise_${table} where ${table === "groups" ? "id" : "group_id"}=$1`,
+        0,
+        [group],
+      );
+    }
+    await denied(client, share, [group, id]);
+    await count(client, "update cribwise_group_comparisons set title='Forbidden' where group_id=$1", 0, [
+      group,
+    ]);
+    await count(client, "delete from cribwise_group_comparisons where group_id=$1", 0, [group]);
+  }
+  await t.test(
+    "members see shared pairs, only current creators write, personal copies stay separate",
+    async () => {
+      const first = await pair(owner, a);
+      const second = await pair(member, b);
+      await count(member, "select * from cribwise_group_comparisons", 2);
+      await count(owner, "select * from cribwise_group_comparisons", 2);
+      await excluded(outsider, c);
+      await denied(member, share, [group, a]);
+      await denied(member, "update cribwise_group_comparisons set creator_id=$1 where id=$2", [
+        a,
+        second,
+      ]);
+      await denied(member, "update cribwise_group_comparisons set group_id=$1 where id=$2", [
+        other,
+        second,
+      ]);
+      for (const [client, own, foreign] of [
+        [owner, first, second],
+        [member, second, first],
+      ]) {
+        await count(client, edit, 1, [own]);
+        await count(client, edit, 0, [foreign]);
+        await count(client, erase, 0, [foreign]);
+      }
+      await count(owner, "delete from cribwise_library where kind='comparison'", 1);
+      await count(member, "select * from cribwise_group_comparisons where id=$1", 1, [first]);
+      await count(owner, erase, 1, [first]);
+      await count(member, erase, 1, [await pair(member, b)]);
+      await count(member, "select * from cribwise_library where user_id=$1", 0, [a]);
+    },
+  );
+
+  await t.test(
+    "removal revokes future access on the same connection including the creator's own copy",
+    async () => {
+      await owner.query(remove, [group, b]);
+      await assert.rejects(member.query(accept, [redeemed]), unavailable);
+      await excluded(member, b);
+      await count(owner, "select * from cribwise_group_comparisons where creator_id=$1", 1, [b]);
+      await count(member, "select * from cribwise_library", 4);
+    },
+  );
+
+  await t.test("rolled-back acceptance restores token and removes uncommitted membership", async () => {
+    const token = await issue();
+    await racer.query("begin");
+    try {
+      assert.equal((await racer.query(accept, [token])).rows[0].joined, group);
+      await count(racer, "select * from cribwise_groups where id=$1", 1, [group]);
+      await count(owner, "select * from cribwise_group_members where user_id=$1", 0, [d]);
+    } finally {
+      await racer.query("rollback");
+    }
+    await excluded(racer, d);
+    await count(
+      admin,
+      "select * from cribwise_group_invites where token=$1 and accepted_at is null",
+      1,
+      [token],
+    );
+  });
+
+  await t.test(
+    "overlapping token redemption waits on the winning transaction and fails after commit",
+    async () => {
+      const token = await issue();
+      await outsider.query("begin");
+      let pending,
+        committed = false;
+      try {
+        assert.equal((await outsider.query(accept, [token])).rows[0].joined, group);
+        pending = assert.rejects(racer.query(accept, [token]), unavailable);
+        let blocked = false;
+        for (let i = 0; i < 100 && !blocked; i++) {
+          blocked = (
+            await admin.query("select $1::int=any(pg_blocking_pids($2::int)) as waiting", [
+              outsider.processID,
+              racer.processID,
+            ])
+          ).rows[0].waiting;
+          if (!blocked) await sleep(10);
+        }
+        assert.ok(blocked, "second session must overlap the first");
+        await outsider.query("commit");
+        committed = true;
+      } finally {
+        if (!committed) await outsider.query("rollback");
+        if (pending) await pending;
+      }
+      await count(
+        admin,
+        "select * from cribwise_group_members where group_id=$1 and user_id=any($2::uuid[])",
+        1,
+        [group, [c, d]],
+      );
+      await excluded(racer, d);
+    },
+  );
+
+  await t.test("member and owner deletion cascade only through dependent rows", async () => {
+    await admin.query("delete from auth.users where id=$1", [b]);
+    await count(admin, "select * from cribwise_group_comparisons where creator_id=$1", 0, [b]);
+    await count(admin, "select * from cribwise_library where user_id=$1", 0, [b]);
+    await count(admin, "select * from cribwise_groups", 2);
+    await pair(owner, a);
+    await admin.query("delete from auth.users where id=$1", [a]);
+    for (const table of ["group_members", "group_comparisons", "group_invites"]) {
+      await count(admin, `select * from cribwise_${table} where group_id=$1`, 0, [group]);
+    }
+    await count(admin, "select * from cribwise_library", 0);
+    await count(outsider, "select * from cribwise_groups where id=$1", 1, [other]);
+    await count(admin, "select * from cribwise_groups where id=$1", 0, [group]);
+    await count(admin, "select * from cribwise_listings", 3);
+  });
+});

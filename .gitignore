@@ -159,3 +159,8 @@ vite.config.ts.timestamp-*
 
 # Apple developer signing keys
 *.p8
+
+# Web browser test artifacts
+apps/web/test-results/
+apps/web/playwright-report/
+.kw-browser-*/

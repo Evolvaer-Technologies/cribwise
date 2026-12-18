@@ -1,0 +1,32 @@
+name: Database boundaries
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:db
+      - run: npm run test:bundle
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.39.2
+      - name: Repeat against a disposable Supabase CLI database
+        run: |
+          mkdir "$RUNNER_TEMP/kw103"
+          cd "$RUNNER_TEMP/kw103"
+          supabase init
+          trap 'supabase stop --no-backup' EXIT
+          supabase db start
+          export KW_DB_MARKER="$(openssl rand -hex 16)"
+          docker exec supabase_db_kw103 psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c "create table public.kw_disposable as select '$KW_DB_MARKER'::text as nonce"
+          KW_SUPABASE_CI=1 npm --prefix "$GITHUB_WORKSPACE" run test:db

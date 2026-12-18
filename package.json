@@ -4,10 +4,21 @@
   "workspaces": ["apps/*", "packages/*"],
   "engines": { "node": ">=22" },
   "scripts": {
+    "test": "npm run test -w @evolvaer/web --",
+    "test:unit": "npm run test:unit -w @evolvaer/web --",
+    "test:integration": "npm run test:integration -w @evolvaer/web --",
+    "test:e2e": "npm run test:e2e -w @evolvaer/web --",
+    "test:coverage": "npm run test:coverage -w @evolvaer/web --",
     "check:apple": "node --env-file-if-exists=apps/web/.env.local scripts/check-apple.mjs",
     "dev": "npm run dev -w @evolvaer/web",
     "build": "npm run build -w @evolvaer/web",
     "start": "npm run start -w @evolvaer/web",
-    "typecheck": "npm run typecheck -w @evolvaer/web"
+    "typecheck": "npm run typecheck -w @evolvaer/web",
+    "test:bundle": "cd apps/web && node tests/browser-server.mjs --bundle-only",
+    "test:db": "node --test infra/tests/rls.test.mjs"
+  },
+  "devDependencies": {
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "8.23.1"
   }
 }
