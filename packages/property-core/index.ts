@@ -50,3 +50,4 @@ export function createIdentityResolver(
     return { mode: "suggestion_only" as const, candidates, truncated };
   };
 }
+export * from "./address-resolution";
