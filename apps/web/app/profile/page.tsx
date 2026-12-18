@@ -8,7 +8,7 @@ export const metadata = { title: "My profile", robots: { index: false, follow: f
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
   const { edit } = await searchParams;
   return <div className="landing cw-home profile-page">
-    <SiteHeader />
+    <SiteHeader active="account" />
     <ProfileOverview editBudget={edit === "budget"} />
     <SiteFooter />
   </div>;

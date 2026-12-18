@@ -581,3 +581,15 @@ main.shell:has(.landing) { width:100% }
   .rental-actions .cw-pill { padding-inline:.65rem; font-size:.81rem }
   .home-paths .plan-copy { padding:.7rem }
 }
+
+/* Keep all destinations reachable at intermediate widths and enlarged text. */
+.cw-header { flex-wrap:wrap }
+.cw-header nav a[aria-current] { text-decoration:underline; text-underline-offset:.3em }
+@media(min-width:851px) {
+  .cw-header nav { font-size:1rem; gap:0 clamp(.7rem,1.1vw,1.2rem); margin-right:0 }
+  .cw-header nav a { display:inline-flex; align-items:center; min-height:44px }
+}
+@media(min-width:851px) and (max-width:1200px) {
+  .cw-header .cw-brand { margin-right:auto }
+  .cw-header nav { order:3; width:100%; justify-content:space-between }
+}
