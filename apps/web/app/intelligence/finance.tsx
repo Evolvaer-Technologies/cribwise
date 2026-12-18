@@ -18,7 +18,7 @@ function AmountText({ amount }: { amount: Amount }) {
 }
 
 export function PriceDisplay({ amount, period }: Price) {
-  return <span className="kw-number"><AmountText amount={amount} />{period && ` per ${period}`}</span>;
+  return <span className="kw-number"><AmountText amount={amount} />{known(amount) && period && ` per ${period}`}</span>;
 }
 
 export function CostRange({ low, high, period }: { low?: Amount; high?: Amount; period?: Period }) {

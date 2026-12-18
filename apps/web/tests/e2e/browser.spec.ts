@@ -204,3 +204,24 @@ test("mobile menu exposes the primary routes and Escape returns focus", async ({
   await expect(menu).toBeFocused();
   await expect(nav).toBeHidden();
 });
+
+for (const theme of ["light", "dark"] as const) {
+  for (const width of [375, 1280]) {
+    test(`demo components ${theme} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme: theme === "light" ? "dark" : "light" });
+      await page.goto("/style-guide/intelligence");
+      await page.getByRole("button", { name: /Appearance, currently/ }).click();
+      await page.getByRole("button", { name: new RegExp(theme, "i") }).click();
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const demo = page.locator('[data-origin="demo"]');
+      await expect(demo.getByText(/Demonstration only/)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const card = demo.getByRole("article").first();
+      await expect(card).toHaveCSS("background-color", theme === "light" ? "rgb(255, 255, 255)" : "rgb(38, 41, 60)");
+      await expect(card).toHaveScreenshot(`cost-${theme}-${width}.png`, {
+        animations: "disabled", maxDiffPixelRatio: 0.015,
+      });
+    });
+  }
+}

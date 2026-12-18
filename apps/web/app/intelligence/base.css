@@ -32,3 +32,6 @@
 }
 .kw-help summary { cursor: pointer; min-height: 44px; padding-block: var(--kw-sm); font-weight: 600; }
 .kw-questions { list-style: disc; padding-inline-start: var(--kw-lg); }
+.kw-panel dl { margin: 0; }
+.kw-panel dt { color: var(--kw-muted); }
+.kw-panel dl > div { border-top: 0; }
