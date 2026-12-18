@@ -1,12 +1,13 @@
 import { z } from "zod";
+import { CurrencySchema, PriceBasisSchema, RecurringPeriodSchema } from "./financial";
 import type { PublicOption } from "./public-comparison";
 import { DataOriginSchema, EntityIdSchema, fieldSchema, PropertyTargetSchema } from "./property";
 
 const rent = z.strictObject({
   amount: z.number().nonnegative(),
-  currency: z.string().regex(/^[A-Z]{3}$/),
-  period: z.enum(["week", "month", "year"]),
-  basis: z.enum(["property", "room", "person", "unknown"]),
+  currency: CurrencySchema,
+  period: RecurringPeriodSchema,
+  basis: PriceBasisSchema,
 });
 
 export const RentalOfferSchema = z.strictObject({
