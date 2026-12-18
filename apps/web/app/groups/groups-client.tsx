@@ -95,7 +95,7 @@ function groupComparison(value: unknown): GroupComparison | null {
   } : null;
 }
 
-function groupOptionFromLocal(option: LocalOption, destination: string): GroupOption {
+export function groupOptionFromLocal(option: LocalOption, destination: string): GroupOption {
   return {
     displayName: option.name,
     ...(option.weeklyRent !== null ? { rent: option.weeklyRent } : {}),

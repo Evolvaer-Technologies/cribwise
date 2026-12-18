@@ -1,0 +1,10 @@
+{
+  "authority": {
+    "scopeId": "00000000-0000-4000-8000-000000000010",
+    "visibility": { "scope": "guest" }
+  },
+  "records": [
+    { "kind": "manual", "id": "synthetic-a", "record": { "name": "Test Cottage", "area": "Exampletown", "weeklyRent": "180" } },
+    { "kind": "import", "id": "synthetic-b", "record": { "name": "Test Cottage", "area": "Exampletown", "weeklyRent": 185 } }
+  ]
+}
