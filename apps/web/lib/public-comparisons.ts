@@ -25,11 +25,12 @@ function publicOption(option: PublicOption): PublicOption {
   };
 }
 
-export function getPublicComparison(publicId: string): PublicComparison | null {
+export function getPublicComparison(publicId: string): (PublicComparison & { origin: "demo" }) | null {
   const comparison = sampleComparisons.find((item) => item.publicId === publicId);
-  if (!comparison) return null;
+  if (comparison?.origin !== "demo") return null;
 
   return {
+    origin: "demo",
     publicId: comparison.publicId,
     title: comparison.title,
     options: [

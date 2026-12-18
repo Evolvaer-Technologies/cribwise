@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { usableListingUrl } from "../lib/listing-url";
-import { useFlatDemo } from "./flat-demo";
+import { useAccount } from "./account-session";
 
 export function ListingEntry({ onStart, houses, search }: { search?: boolean; onStart?: () => void; houses?: boolean }) {
   const router = useRouter();
-  const { pendingListing } = useFlatDemo();
+  const { pendingListing } = useAccount();
   const [error, setError] = useState("");
   return <form className="white cw-entry" noValidate onSubmit={event => {
     event.preventDefault();

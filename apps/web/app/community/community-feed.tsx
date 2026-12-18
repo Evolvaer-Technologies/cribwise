@@ -105,10 +105,10 @@ export function CommunityFeed() {
   const [topic, setTopic] = useState("");
   const [audience, setAudience] = useState("Everyone");
   const [selected, setSelected] = useState<string[]>([]);
-  const { preferences } = useFlatDemo();
+  const { anonymous: defaultAnonymous } = useFlatDemo();
   const [override, setAnonymous] = useState<boolean | null>(null);
-  const anonymous = override ?? preferences?.anonymous ?? true;
-  const name = preferences?.name || (preferences ? "Renter" : "Maya Patel");
+  const anonymous = override ?? defaultAnonymous;
+  const name = "Maya Patel";
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
@@ -171,8 +171,8 @@ export function CommunityFeed() {
     const targets = audience === "Rooms" ? selected : [];
     const keywords = [/deposit/i, /guarantor/i, /44|51|contract/i, /bill|broadband/i, /commute|bus|travel/i, /mov(e|ing)|dates/i];
     const question: Question = {
-      id: questions.length + 1, title, photos, description: "", mine: true, audience, rooms: targets,
-      author: anonymous ? "Anonymous" : name, context: [preferences?.year, "Just now"].filter(Boolean).join(" · "),
+      origin: "demo", id: questions.length + 1, title, photos, description: "", mine: true, audience, rooms: targets,
+      author: anonymous ? "Anonymous" : name, context: "Just now",
       votes: 0, answers: 0, topics: topics.filter((_, i) => keywords[i].test(title)),
     };
     setQuestions([question, ...questions]);
@@ -195,7 +195,7 @@ export function CommunityFeed() {
       </nav>
       <div className="timeline">
         <div className="timeline-title">
-          <h1>Community</h1><small>Demo · Posts stay private</small>
+          <h1>Community</h1><small>Demo · Simulated posts, votes and replies. Your activity stays in this tab.</small>
         </div>
         <form id="ask" className="composer" onSubmit={event => { event.preventDefault(); post(); }}>
           <span className="initial" data-anonymous={anonymous}>{anonymous ? <Icon name="My posts" /> : name[0]}</span>
@@ -259,7 +259,7 @@ export function CommunityFeed() {
           </button>)}
         </section>
         <details><summary>How posting works</summary>
-          <p>Anonymous hides your name and group. Choose {name} to show your name instead.</p>
+          <p>Choose Anonymous or post as the fictional renter {name}.</p>
           <p>This demo previews your audience. Posts, replies, likes and bookmarks disappear on refresh.</p>
         </details>
       </aside>

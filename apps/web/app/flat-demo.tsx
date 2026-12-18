@@ -1,10 +1,9 @@
 "use client";
 
-import { LibraryProvider } from "./library";
-import { useProfile } from "./onboarding/profile";
-import { useEffect, useRef, createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 export type House = {
+  origin: "demo" | "published_listing";
   name: string;
   area: string;
   rent: number;
@@ -15,9 +14,9 @@ export type House = {
 };
 
 export const examples: House[] = [
-  { name: "Oak House", area: "Fallowfield, Manchester", rent: 142, bills: 0, deposit: 250, weeks: 51, commute: "12 min walk" },
-  { name: "The Mill", area: "Salford Quays", rent: 128, bills: 18, deposit: 600, weeks: 44, commute: "24 min bus" },
-  { name: "Victoria Court", area: "Headingley, Leeds", rent: 135, bills: 0, deposit: 300, weeks: 51, commute: "9 min walk" },
+  { origin: "demo", name: "Oak House", area: "Fallowfield, Manchester", rent: 142, bills: 0, deposit: 250, weeks: 51, commute: "12 min walk" },
+  { origin: "demo", name: "The Mill", area: "Salford Quays", rent: 128, bills: 18, deposit: 600, weeks: 44, commute: "24 min bus" },
+  { origin: "demo", name: "Victoria Court", area: "Headingley, Leeds", rent: 135, bills: 0, deposit: 300, weeks: 51, commute: "9 min walk" },
 ];
 export const people = ["Maya", "Jonas", "Priya", "Sam"];
 const initialBudgets = [130, 140, 150, 125];
@@ -25,17 +24,22 @@ const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP",
 export const money = (n: number) => gbp.format(n);
 export const total = (house: House) => (Math.round(house.rent * 100) + Math.round(house.bills * 100)) * house.weeks / 100;
 
-function useDemoState() {
-  const pendingListing = useRef("");
-  const { profile, savePreferences } = useProfile();
-  const preferences = profile?.preferences ?? null;
-  const [override, setOverride] = useState<{ owner: string | null; value: number } | null>(null);
-  const owner = profile?.userId;
-  function setBudget(value: number | null) {
-    setOverride(value === null || owner === undefined ? null : { owner, value });
+type DemoSettings = { sharedBudget?: number; hideBudget?: boolean; anonymous?: boolean };
+type Marks = Record<"example" | "tray" | "house", string[]>;
+
+function useDemoState({ sharedBudget, hideBudget, anonymous = true }: DemoSettings) {
+  const [marks, setMarks] = useState<Marks>({ example: [], tray: [], house: [] });
+  function toggle(kind: keyof Marks, id: string) {
+    setMarks(current => {
+      const ids = current[kind];
+      return { ...current, [kind]: ids.includes(id) ? ids.filter(key => key !== id) : [...ids, id] };
+    });
   }
-  useEffect(() => { setOverride(null); }, [owner]);
-  const budget = override && override.owner === owner ? override.value : preferences?.budget ?? initialBudgets[0];
+  function clearTray() {
+    setMarks(current => ({ ...current, tray: [] }));
+  }
+  const [override, setBudget] = useState<number | null>(null);
+  const budget = override ?? sharedBudget ?? initialBudgets[0];
   const budgets = [budget, ...initialBudgets.slice(1)];
   const [houses, setHouses] = useState(examples);
   const [choice, setChoice] = useState<number | null>(null);
@@ -48,16 +52,14 @@ function useDemoState() {
     setChoice(null);
     setMessages([]);
   }
-  return { pendingListing, preferences, profile, savePreferences, budgets, setBudget, houses, setHouses, choice, setChoice, votes, counts, messages, setMessages, reset };
+  return { origin: "demo" as const, marks, toggle, clearTray, hideBudget, anonymous, budgets, setBudget, houses, setHouses, choice, setChoice, votes, counts, messages, setMessages, reset };
 }
 
 const Demo = createContext<ReturnType<typeof useDemoState> | null>(null);
 
-export function FlatDemoProvider({ children }: { children: ReactNode }) {
-  const value = useDemoState();
-  return <Demo.Provider value={value}>
-    <LibraryProvider key={value.profile?.userId ?? "guest"} owner={value.profile?.userId}>{children}</LibraryProvider>
-  </Demo.Provider>;
+export function FlatDemoProvider({ children, ...settings }: DemoSettings & { children: ReactNode }) {
+  const value = useDemoState(settings);
+  return <Demo.Provider value={value}>{children}</Demo.Provider>;
 }
 
 export function useFlatDemo() {

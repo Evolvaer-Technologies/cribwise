@@ -5,10 +5,12 @@ import { useDraft } from "./create/draft";
 import { supabase } from "../lib/supabase-browser";
 import { normalizeLocalComparisons, type LocalComparison } from "../lib/local-comparisons";
 
-type Mark = "house" | "example" | "tray";
+import { publishedId } from "../lib/data-origin";
+
+type Mark = "house" | "tray";
 type Row = { kind: Mark | "comparison"; item_id: string; payload: unknown };
-type Library = { comparisons: LocalComparison[]; house: string[]; example: string[]; tray: string[] };
-const empty: Library = { comparisons: [], house: [], example: [], tray: [] };
+type Library = { comparisons: LocalComparison[]; house: string[]; tray: string[] };
+const empty: Library = { comparisons: [], house: [], tray: [] };
 
 async function load(owner: string): Promise<Library> {
   if (!supabase) throw new Error("Sign in required");
@@ -22,11 +24,11 @@ async function load(owner: string): Promise<Library> {
     records.push(...data);
     if (data.length < 500) break;
   }
-  const keys = (kind: Mark) => records.filter(r => r.kind === kind).map(r => r.item_id);
+  const keys = (kind: Mark) => records.filter(r => r.kind === kind && publishedId(r.item_id)).map(r => r.item_id);
   const drafts = records.filter(r => r.kind === "comparison");
   const comparisons = normalizeLocalComparisons(drafts.map(r => r.payload));
   if (comparisons.length !== drafts.length) throw new Error("Some comparisons could not be read");
-  return { comparisons, house: keys("house"), example: keys("example"), tray: keys("tray") };
+  return { comparisons, house: keys("house"), tray: keys("tray") };
 }
 
 function useLibraryState(owner: string | null | undefined) {
@@ -59,6 +61,13 @@ function useLibraryState(owner: string | null | undefined) {
   }, []);
 
   async function write(kind: Row["kind"], ids: string[], remove: boolean, payloads: LocalComparison[] = []) {
+    if (kind === "comparison" && !remove) {
+      const normalized = normalizeLocalComparisons(payloads);
+      if (payloads.some(item => item.origin !== "user_private") || normalized.length !== ids.length) {
+        throw new Error("Only personal comparisons can be saved.");
+      }
+      payloads = normalized;
+    }
     if (!ready || writing.current) throw new Error("Please wait and try again.");
     writing.current = true;
     setBusy(true);
@@ -101,7 +110,12 @@ function useLibraryState(owner: string | null | undefined) {
       const copies = items.map(item => ({ ...item, id: crypto.randomUUID(), createdAt: new Date().toISOString() }));
       return write("comparison", copies.map(item => item.id), false, copies);
     },
-    toggle: (kind: Mark, id: string) => write(kind, [id], items[kind].includes(id)),
+    toggle: async (kind: Mark, listing: { id: string; origin?: string }) => {
+      if ((kind !== "house" && kind !== "tray") || listing.origin !== "published_listing" || !publishedId(listing.id)) {
+        throw new Error("Only published listings can be saved.");
+      }
+      await write(kind, [listing.id], items[kind].includes(listing.id));
+    },
     clearTray: () => write("tray", items.tray, true),
     retry: () => retry(n => n + 1),
   };

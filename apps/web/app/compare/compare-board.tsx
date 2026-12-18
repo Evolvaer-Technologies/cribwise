@@ -6,7 +6,6 @@ import { useRef, useState } from "react";
 
 import { ComparisonInsight, weeklyTotal, type Focus } from "./comparison-insight";
 import { listingPhoto } from "../houses/catalog";
-import { useLibrary } from "../library";
 import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
 
 const rows: [string, (house: House) => string][] = [
@@ -19,9 +18,8 @@ const rows: [string, (house: House) => string][] = [
   ["Contract total", h => money(total(h))],
 ];
 
-export function CompareBoard({ enabled }: { enabled: boolean }) {
+export function CompareBoard() {
   const { houses, setHouses, choice, setChoice, votes, counts, reset } = useFlatDemo();
-  const { work } = useLibrary();
   const add = useRef<HTMLDialogElement>(null);
   const vote = useRef<HTMLDialogElement>(null);
   const highest = Math.max(...counts);
@@ -35,15 +33,15 @@ export function CompareBoard({ enabled }: { enabled: boolean }) {
       <div className="cw-wrap compare-intro">
         <div>
           <h1>Compare homes</h1>
-          <p>See what each home costs with bills, then vote with your group.</p>
+          <p>See what each home costs with bills, then vote with the demo group.</p>
         </div>
         <div className="compare-actions">
-          <Link className="cw-pill blue" href="/create">{work.draft ? "Resume comparison" : "Compare my homes"} →</Link>
+          <Link className="cw-pill blue" href="/create">Compare my homes →</Link>
           <Link href="/my-comparisons">Saved comparisons</Link>
         </div>
       </div>
     </section>
-    <HouseBreakdown enabled={enabled} houses={houses} favourite={favourite}>
+    <HouseBreakdown enabled={false} houses={houses} favourite={favourite}>
       <button onClick={() => add.current?.showModal()}>+ Add to demo</button>
       {(extras || choice !== null) && <button onClick={reset}>Reset demo</button>}
       <a className="group-progress" href="#votes">{choice === null ? "3 of 4 voted · Sam’s turn" : "Everyone has voted"} ↓</a>
@@ -82,7 +80,7 @@ export function CompareBoard({ enabled }: { enabled: boolean }) {
         const data = new FormData(form);
         const field = (key: string) => String(data.get(key) ?? "").trim();
         setHouses([...houses, {
-          name: field("name"), area: field("area"), rent: Number(field("rent")),
+          origin: "demo", name: field("name"), area: field("area"), rent: Number(field("rent")),
           weeks: Number(field("weeks")), bills: Number(field("bills")),
           deposit: field("deposit") ? Number(field("deposit")) : null, commute: field("commute"),
         }]);

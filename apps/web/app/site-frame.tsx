@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useFlatDemo } from "./flat-demo";
+import { useAccount } from "./account-session";
 import { supabase } from "../lib/supabase-browser";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -11,7 +11,7 @@ function Brand() {
 }
 
 export function SiteHeader({ active }: { active?: "houses" | "compare" | "group" | "budget" | "community" }) {
-  const { profile } = useFlatDemo();
+  const { profile } = useAccount();
   const [signingOut, setSigningOut] = useState(false);
   const [failed, setFailed] = useState(false);
   async function signOut() {
@@ -45,7 +45,8 @@ export function SiteHeader({ active }: { active?: "houses" | "compare" | "group"
       <nav id="cw-nav" aria-label="Main navigation" onClick={() => setOpen(false)}>
         <Link href="/compare" aria-current={active === "compare" ? "page" : undefined}>Compare</Link>
         <Link href="/community" aria-current={active === "community" ? "page" : undefined}>Community</Link>
-        <Link href="/groups" aria-current={active === "group" ? "page" : undefined}>Groups</Link>
+        <Link href="/groups" aria-current={active === "group" ? "page" : undefined}>Demo group</Link>
+        <Link href="/groups?private=1">Private groups</Link>
         <Link href="/budget" aria-current={active === "budget" ? "page" : undefined}>Budget</Link>
         <Link href="/houses" aria-current={active === "houses" ? "page" : undefined}>Houses</Link>
         {profile?.userId

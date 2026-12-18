@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useFlatDemo, money } from "../flat-demo";
+import { money } from "../flat-demo";
+import { useAccount } from "../account-session";
 import { defaults, minimum, maximum, profileLabels } from "../onboarding/preferences";
 import type { Profile } from "../onboarding/profile";
 import { AddArea } from "../add-area";
@@ -19,7 +20,7 @@ const sections = {
 type Section = keyof typeof sections;
 
 export function ProfileOverview({ editBudget }: { editBudget: boolean }) {
-  const { profile } = useFlatDemo();
+  const { profile } = useAccount();
   if (!profile) return <p className="cw-wrap" role="status">Loading profile…</p>;
   return <Overview key={profile.userId ?? "guest"} profile={profile} editBudget={editBudget} />;
 }
@@ -33,7 +34,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
     details: [name, prefs.year || "No profile label"],
     areas: profile.preferredAreas.length ? profile.preferredAreas : ["All areas"],
     budget: [money(prefs.budget) + " per person, including bills"],
-    privacy: [prefs.anonymous ? "Post anonymously by default" : "Post as " + name,
+    privacy: [prefs.anonymous ? "Post anonymously by default" : "Post as a fictional renter in the demo",
       prefs.shareBudget ? "Budget visible in the group demo" : "Budget private"],
   };
 
@@ -69,7 +70,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
     <div className="profile-links">
       <Link className="cw-pill blue" href="/compare">Compare homes →</Link>
       <Link href="/houses">Browse houses</Link>
-      <Link href={profile.userId ? "/groups?private=1" : "/groups"}>My groups</Link>
+      <Link href={profile.userId ? "/groups?private=1" : "/groups"}>{profile.userId ? "Private groups" : "Demo group"}</Link>
       <Link href="/saved">Saved</Link>
     </div>
     {editing && <Editor section={editing} profile={profile} close={close} />}
@@ -77,7 +78,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
 }
 
 function Editor({ section, profile, close }: { section: Section; profile: Profile; close: (saved: boolean) => void }) {
-  const { savePreferences, setBudget } = useFlatDemo();
+  const { savePreferences } = useAccount();
   const dialog = useRef<HTMLDialogElement>(null);
   const prefs = profile.preferences ?? defaults;
   const [selected, setSelected] = useState(profile.preferredAreas);
@@ -110,7 +111,6 @@ function Editor({ section, profile, close }: { section: Section; profile: Profil
     setError(false);
     try {
       await savePreferences(next, section === "areas" ? normalizeAreas([...selected, pending]) : profile.preferredAreas);
-      if (section === "budget") setBudget(null);
       close(true);
     } catch {
       setError(true);

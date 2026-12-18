@@ -5,6 +5,7 @@ import { useLibrary } from "../library";
 import { useRef, useState, type ChangeEvent } from "react";
 import { ComparisonTable } from "./comparison-table";
 import Link from "next/link";
+import { privateInput } from "../../lib/data-origin";
 import { normalizeLocalComparisons, optionSide, type LocalComparison } from "../../lib/local-comparisons";
 
 export function MyComparisons() {
@@ -47,7 +48,7 @@ export function MyComparisons() {
     if (!signedIn) return;
     const records = await library.forExport().catch(() => null);
     if (!records) return setMessage("Sign in again to export your comparisons.");
-    const data = JSON.stringify({ format: "cribwise-comparisons-v1", comparisons: records }, null, 2);
+    const data = JSON.stringify({ origin: "user_private", format: "cribwise-comparisons-v1", comparisons: records }, null, 2);
     const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
@@ -67,7 +68,7 @@ export function MyComparisons() {
     }
     try {
       const raw: unknown = JSON.parse(await file.text());
-      if (!raw || typeof raw !== "object" || !("format" in raw) || raw.format !== "cribwise-comparisons-v1" ||
+      if (!privateInput(raw) || !raw || typeof raw !== "object" || !("format" in raw) || raw.format !== "cribwise-comparisons-v1" ||
         !("comparisons" in raw) || !Array.isArray(raw.comparisons) || raw.comparisons.length > 200) {
         throw new Error("This is not a Kribwise comparisons backup.");
       }

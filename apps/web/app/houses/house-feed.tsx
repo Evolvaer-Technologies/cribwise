@@ -1,5 +1,6 @@
 "use client";
 
+import { useAccount } from "../account-session";
 import { useLibrary } from "../library";
 
 import type { Feed } from "../../lib/server/listings";
@@ -22,7 +23,9 @@ const initial = { where: "", move: "", beds: "", rent: "" };
 
 
 export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: string; demoSelected: boolean }) {
-  const { profile } = useFlatDemo();
+  const { profile } = useAccount();
+  const demo = useFlatDemo();
+  const sample = feed.mode === "sample";
   const catalog = feed.mode === "sample" ? samples : feed.listings;
   const [fields, setFields] = useState({ ...initial, where });
   const [query, setQuery] = useState({ ...initial, where });
@@ -33,15 +36,16 @@ export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: st
   const [limit, setLimit] = useState(6);
   const [preferred, setPreferred] = useState<string[]>([]);
   const library = useLibrary();
-  const saved = library.house.filter(id => catalog.some(home => home.id === id));
-  const tray = library.tray.filter(id => catalog.some(home => home.id === id));
+  const marks = sample ? demo.marks : library;
+  const saved = marks.house.filter(id => catalog.some(home => home.id === id));
+  const tray = marks.tray.filter(id => catalog.some(home => home.id === id));
   const [message, setMessage] = useState("");
   const [withinBudget, setWithinBudget] = useState(false);
   const budget = profile?.preferences?.budget;
   const weeklyCost = (home: Listing) => (Math.round(home.rent * 100) + Math.round(home.bills * 100)) / 100;
   const fits = (home: Listing) => budget === undefined || weeklyCost(home) <= budget;
   const [onlySaved, setOnlySaved] = useState(false);
-  const ready = library.ready && !library.busy;
+  const ready = sample || (library.ready && !library.busy);
   const results = useRef<HTMLElement>(null);
   const providers = useRef<HTMLDialogElement>(null);
 
@@ -58,7 +62,14 @@ export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: st
   async function toggle(id: string, kind: "house" | "tray") {
     setMessage("");
     try {
-      await library.toggle(kind, id);
+      if (sample) {
+        demo.toggle(kind, id);
+        setMessage("Demo selections last for this visit only.");
+        return;
+      }
+      const listing = catalog.find(item => item.id === id);
+      if (!listing || feed.mode !== "published") return;
+      await library.toggle(kind, listing);
       if (!library.signedIn) setMessage("Guest selections clear when you close or refresh this tab.");
     } catch {
       setMessage("Couldn’t update your selection. Please try again.");
@@ -204,7 +215,7 @@ export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: st
         {selected.length > 0 && <div className="feed-selection">
           <details><summary>{selected.length} selected</summary><p>{selected.map(h => h.name).join(" · ")}</p></details>
           {selected.length > 1 ? <Link className="cw-pill yellow" href={compareHref}>Compare ({selected.length})</Link> : <span>Pick another house</span>}
-          <button disabled={!ready} onClick={() => library.clearTray().catch(() => setMessage("Couldn’t clear the selection."))}>Clear</button>
+          <button disabled={!ready} onClick={() => sample ? demo.clearTray() : library.clearTray().catch(() => setMessage("Couldn’t clear the selection."))}>Clear</button>
         </div>}
       </div>
     </section>

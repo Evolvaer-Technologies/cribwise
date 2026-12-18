@@ -21,7 +21,7 @@ function Chat() {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages]);
   return <section id="chat" className="flat-chat cream" aria-label="Housemate chat">
-    <h2>Housemate chat</h2>
+    <h2>Housemate chat · Demo</h2>
     <div role="log" ref={log}>
       <p>Oak House has a garden</p>
       <p className="blue">But The Mill is £818 cheaper</p>
@@ -43,7 +43,7 @@ function Chat() {
 }
 
 export function GroupBoard() {
-  const { preferences, budgets, houses, choice, setChoice, votes, counts } = useFlatDemo();
+  const { hideBudget, budgets, houses, choice, setChoice, votes, counts } = useFlatDemo();
   const [copyStatus, setCopyStatus] = useState("");
   const invite = useRef<HTMLDialogElement>(null);
   const voted = votes.filter(vote => vote !== null).length;
@@ -62,7 +62,7 @@ export function GroupBoard() {
 
   return <>
     <GroupHero label="Groups · Demo" title="Flat 4B"
-      description={`${people.length} housemates · ${houses.length} homes · Vote and chat together`}>
+      description={`${people.length} housemates · ${houses.length} homes · Simulated votes and chat`}>
       <div className="flat-actions">
         <Link className="cw-pill blue" href="/groups?private=1">My private groups →</Link>
       </div>
@@ -135,7 +135,7 @@ export function GroupBoard() {
             return <li key={person}>
               <span aria-hidden="true" className={colours[i]}>{person[0]}</span>
               <h3>{person}</h3>
-              <p>{i === 0 && preferences && !preferences.shareBudget ? "Budget private" : `Budget £${budgets[i]}/wk`}</p>
+              <p>{i === 0 && hideBudget ? "Budget private" : `Budget £${budgets[i]}/wk`}</p>
               <div>
                 <small>{vote === null ? "Status" : "Voting for"}</small>
                 <strong className={vote === null ? "pending" : ""}>{vote === null ? "Not voted yet" : houses[vote].name}</strong>

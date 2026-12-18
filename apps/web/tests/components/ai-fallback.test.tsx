@@ -23,7 +23,7 @@ function Assistant() {
   const [focus, setFocus] = useState<Focus>("contract");
   return (
     <ComparisonInsight
-      houses={[oak, mill]}
+      houses={[oak, mill].map(home => ({ ...home, origin: "published_listing" as const }))}
       weekly={focus === "weekly"}
       focus={focus}
       onSelect={setFocus}

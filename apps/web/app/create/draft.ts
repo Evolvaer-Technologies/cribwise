@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { LocalOption } from "../../lib/local-comparisons";
+import { privateInput } from "../../lib/data-origin";
 import { usableListingUrl } from "../../lib/listing-url";
 
 export type OptionInput = {
@@ -54,12 +55,12 @@ type Draft = {
 const storageKey = "kribwise:new-comparison:v1";
 
 function validDraft(value: Draft): boolean {
-  return typeof value.title === "string" && typeof value.destination === "string"
+  return privateInput(value) && typeof value.title === "string" && typeof value.destination === "string"
     && Number.isInteger(value.step) && value.step >= 0 && value.step < 4
     && Array.isArray(value.options) && value.options.length >= 2
     && Array.isArray(value.photoLinks) && value.photoLinks.length === value.options.length
     && value.photoLinks.every(link => typeof link === "string")
-    && value.options.every(option =>
+    && value.options.every(option => privateInput(option) &&
       Object.entries(emptyOption).every(([field, example]) =>
         typeof option[field as keyof OptionInput] === typeof example)
       && Array.isArray(option.images) && option.images.length <= 8

@@ -161,3 +161,17 @@ test("manual entry survives a blocked listing and monthly candidates stay out of
   await expect(page.getByRole("table").first()).toContainText("Corrected");
   await expect(page.getByRole("table").first()).toContainText("Manual home");
 });
+
+test("group navigation distinguishes the demo from private groups", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.locator("#cw-nav");
+  await expect(nav.getByText("Private groups")).toHaveAttribute("href", "/groups?private=1");
+  await nav.getByText("Demo group").click();
+  await expect(page.getByText("Groups · Demo")).toBeVisible();
+  await page.getByText("My private groups →").click();
+  await expect(page).toHaveURL(/groups\?private=1$/);
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByLabel("Demo message")).toHaveCount(0);
+  await page.goto("/community");
+  await expect(page.getByText(/Simulated posts, votes and replies/)).toBeVisible();
+});

@@ -2,7 +2,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FlatDemoProvider } from "@/app/flat-demo";
+import { SessionProvider } from "@/app/account-session";
 import { ComparisonTable } from "@/app/my-comparisons/comparison-table";
 import { LocalComparisonView } from "@/app/my-comparisons/[id]/local-comparison-view";
 import { ComparisonInsight, type Focus } from "@/app/compare/comparison-insight";
@@ -27,7 +27,7 @@ afterEach(() => {
 
 test("listing card toggles a guest bookmark", async () => {
   render(<HouseFeed where="Manchester" demoSelected feed={{ mode: "sample", listings: [] }} />, {
-    wrapper: FlatDemoProvider,
+    wrapper: SessionProvider,
   });
   const save = screen.getByRole("button", { name: "Save Oak House" });
   await userEvent.click(save);
@@ -38,7 +38,7 @@ test("listing card toggles a guest bookmark", async () => {
 
 test("listing entry rejects unsafe schemes and routes valid links", async () => {
   const user = userEvent.setup();
-  render(<ListingEntry />, { wrapper: FlatDemoProvider });
+  render(<ListingEntry />, { wrapper: SessionProvider });
   const input = screen.getByLabelText("Public listing link");
   await user.type(input, "file:///tmp/room{Enter}");
   expect(screen.getByRole("alert").textContent).toContain("public listing");
@@ -58,7 +58,7 @@ test("private table distinguishes unknown deposit from known spend", () => {
 });
 
 test("budget includes exact weekly limit and counts extra bills", () => {
-  render(<BudgetBoard />, { wrapper: FlatDemoProvider });
+  render(<BudgetBoard />, { wrapper: SessionProvider });
   const slider = screen.getByRole("slider");
   for (const [value, count] of [
     [141, 1],
@@ -104,7 +104,7 @@ function insight(focus: Focus, houses = [oak, mill]) {
       enabled={false}
       onSelect={vi.fn()}
     />,
-    { wrapper: FlatDemoProvider },
+    { wrapper: SessionProvider },
   );
 }
 test.each([

@@ -7,7 +7,7 @@ import { shortcuts, type Place } from "../lib/area-search";
 import { AddArea } from "./add-area";
 import { areas, type Area } from "../lib/areas";
 
-import { useFlatDemo } from "./flat-demo";
+import { useAccount } from "./account-session";
 import { defaults } from "./onboarding/preferences";
 
 export function AreaPreferences() {
@@ -15,7 +15,7 @@ export function AreaPreferences() {
   const [selected, setSelected] = useState<Area[]>([]);
   const [places, setPlaces] = useState<Place[]>(shortcuts);
   const [error, setError] = useState("");
-  const { profile, savePreferences } = useFlatDemo();
+  const { profile, savePreferences } = useAccount();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     setSelected(profile?.preferredAreas ?? []);

@@ -10,8 +10,8 @@ const providers = { google: "Google", apple: "Apple" };
 type Provider = keyof typeof providers;
 
 export function GuestWarning() {
-  const { signedIn, comparisons, house, example, tray, work } = useLibrary();
-  if (signedIn || !(work.draft || comparisons.length || house.length || example.length || tray.length)) return null;
+  const { signedIn, comparisons, house, tray, work } = useLibrary();
+  if (signedIn || !(work.draft || comparisons.length || house.length || tray.length)) return null;
   return <p role="status">Signing in ends your guest session. Your current comparisons and selections won’t transfer. <Link href={work.draft ? "/create" : "/my-comparisons"}>Return to comparisons</Link></p>;
 }
 

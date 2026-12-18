@@ -24,6 +24,6 @@ export function Selection({ ids, feed, enabled }: { enabled: boolean; ids: strin
         </div>
       </div>
     </section>
-    {houses.length >= 2 && <HouseBreakdown enabled={enabled} houses={houses} />}
+    {houses.length >= 2 && <HouseBreakdown enabled={enabled && feed.mode === "published"} houses={houses} />}
   </>;
 }

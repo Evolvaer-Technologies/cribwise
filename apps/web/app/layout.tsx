@@ -1,5 +1,5 @@
 import { MobileNav } from "./mobile-nav";
-import { FlatDemoProvider } from "./flat-demo";
+import { SessionProvider } from "./account-session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -37,12 +37,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/register">My areas</Link>
             <Link href="/saved">Saved</Link>
             <Link href="/my-comparisons">My comparisons</Link>
-            <Link href="/groups?private=1">Groups</Link>
+            <Link href="/groups?private=1">Private groups</Link>
+            <Link href="/groups">Demo group</Link>
             <Link href="/community">Community</Link>
           </nav>
           <ThemeSwitch />
         </header>
-        <main className="shell" id="main" tabIndex={-1}><FlatDemoProvider>{children}</FlatDemoProvider></main>
+        <main className="shell" id="main" tabIndex={-1}><SessionProvider>{children}</SessionProvider></main>
         <footer className="shell footer">Kribwise by Evolvaer · <Link href="/privacy">Privacy policy</Link> · <Link href="/terms">Terms of service</Link></footer>
         <MobileNav />
       </body>

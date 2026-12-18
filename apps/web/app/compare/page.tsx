@@ -12,7 +12,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
   const { homes, sample } = await searchParams;
   return <div className="landing cw-home compare-page">
     <SiteHeader active="compare" />
-    {typeof homes === "string" ? <Selection enabled={enabled} ids={homes} feed={sample === "1" ? { mode: "sample", listings: [] } : await loadListings()} /> : <CompareBoard enabled={enabled} />}
+    {typeof homes === "string" ? <Selection enabled={enabled} ids={homes} feed={sample === "1" ? { mode: "sample", listings: [] } : await loadListings()} /> : <CompareBoard />}
     <SiteFooter />
   </div>;
 }

@@ -6,9 +6,13 @@ import { SaveComparison } from "./save-comparison";
 export function ShareComparison({ title, publicId }: { title: string; publicId: string }) {
   const [message, setMessage] = useState("");
 
+  function exampleUrl() {
+    return new URL("/c/" + encodeURIComponent(publicId), window.location.origin).href;
+  }
+
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(exampleUrl());
       setMessage("Link copied");
     } catch {
       setMessage("Copy was unavailable. Use your browser’s address bar.");
@@ -21,7 +25,7 @@ export function ShareComparison({ title, publicId }: { title: string; publicId: 
       return;
     }
     try {
-      await navigator.share({ title: `${title} | Kribwise`, url: window.location.href });
+      await navigator.share({ title: `${title} | Kribwise`, url: exampleUrl() });
       setMessage("");
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;

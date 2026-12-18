@@ -1,5 +1,7 @@
 "use client";
 
+import { allowIntelligence } from "../../lib/data-origin";
+
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { isQuestion, type Topic } from "../../lib/comparison-question";
@@ -72,9 +74,10 @@ function explain(homes: House[], focus: Focus) {
   </> };
 }
 
-export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled }: {
+export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: configured }: {
   houses: House[]; weekly: boolean; focus: Focus; onSelect: (topic: Focus) => void; enabled: boolean;
 }) {
+  const enabled = configured && allowIntelligence(houses);
   const { signedIn } = useLibrary();
   const [limit, setLimit] = useState("");
   const [question, setQuestion] = useState("");
@@ -93,7 +96,7 @@ export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled }: 
 
   async function ask(event: FormEvent) {
     event.preventDefault();
-    if (!supabase || busy || !question.trim()) return;
+    if (!enabled || !signedIn || !supabase || busy || !question.trim()) return;
     setBusy(true);
     setStatus("");
     try {

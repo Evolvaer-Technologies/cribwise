@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { defaults, minimum, maximum } from "../onboarding/preferences";
+import { minimum, maximum } from "../onboarding/preferences";
 import { useState, type CSSProperties } from "react";
 import { examples, money, people, useFlatDemo, type House } from "../flat-demo";
 
@@ -50,23 +50,10 @@ function SpendingChart({ houses }: { houses: House[] }) {
 }
 
 export function BudgetBoard() {
-  const { preferences, budgets, setBudget, houses, profile, savePreferences } = useFlatDemo();
+  const { hideBudget: hidden, budgets, setBudget, houses } = useFlatDemo();
   const budget = budgets[0];
   const [status, setStatus] = useState("");
-  const saving = status === "Saving…";
-  async function saveBudget() {
-    if (!profile || saving) return;
-    setStatus("Saving…");
-    try {
-      await savePreferences({ ...(preferences ?? defaults), budget }, profile.preferredAreas);
-      setBudget(null);
-      setStatus(profile.userId ? "Saved to your account." : "Set for this visit only.");
-    } catch {
-      setStatus("Couldn’t save your budget. Please try again.");
-    }
-  }
   const fits = houses.filter(h => weekly(h) <= budget).length;
-  const hidden = preferences && !preferences.shareBudget;
   const lowest = Math.min(...budgets.slice(hidden ? 1 : 0));
   const lowestMembers = people.filter((_, i) => (!hidden || i !== 0) && budgets[i] === lowest);
   const cheapest = Math.min(...houses.map(weekly));
@@ -85,11 +72,11 @@ export function BudgetBoard() {
         <div><output htmlFor="weekly-limit" className="display">{money(budget)}</output> per week</div>
         <input id="weekly-limit" type="range" min={minimum} max={maximum} value={budget}
           aria-valuetext={`${money(budget)} per week`} style={{ "--fill": position(budget) } as CSSProperties}
-          disabled={saving} onChange={event => { setStatus(""); setBudget(event.currentTarget.valueAsNumber); }} />
+          onChange={event => { setStatus(""); setBudget(event.currentTarget.valueAsNumber); }} />
         <div className="limit-ends"><span>£{minimum}</span><span>£{maximum}</span></div>
-        <button className="cw-pill blue" disabled={!profile || saving} onClick={saveBudget}>Save budget</button>
+        <button className="cw-pill blue" onClick={() => setStatus("Kept for this demo visit only.")}>Keep demo budget</button>
         {status && <p role="status">{status}</p>}
-        {!status && !profile?.userId && <small>Guests can save for this visit only.</small>}
+        <Link href="/profile?edit=budget">Edit profile budget</Link>
       </section>
       <section className="budget-fit">
         <h2 aria-live="polite">{fits} of {houses.length} homes within budget</h2>

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { sampleComparisons } from "../../lib/demo-comparison";
 import { ComparisonBrowse } from "../comparison-browse";
-import { HomeLocalComparisons } from "../home-local-comparisons";
 import { RentPreview } from "../rent-preview";
 import { SiteFooter, SiteHeader } from "../site-frame";
 import "../landing.css";
@@ -34,7 +33,7 @@ export default function Examples() {
         <RentPreview homes={homes} />
       </div>
     </section>
-    <HomeLocalComparisons />
+    <Link href="/my-comparisons">My private comparisons →</Link>
     <ComparisonBrowse />
     <section className="blue feed-import"><div className="cw-wrap">
       <h2>Got two places in mind?</h2>

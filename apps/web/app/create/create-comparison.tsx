@@ -5,7 +5,7 @@ import { useLibrary } from "../library";
 import { SiteHeader, SiteFooter } from "../site-frame";
 import "../landing.css";
 import "./create.css";
-import { useFlatDemo } from "../flat-demo";
+import { useAccount } from "../account-session";
 import { usableListingUrl } from "../../lib/listing-url";
 import { ComparisonTable } from "../my-comparisons/comparison-table";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -290,7 +290,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
     options: options.map(toOption),
   };
 
-  const { pendingListing } = useFlatDemo();
+  const { pendingListing } = useAccount();
   useEffect(() => {
     if (initial || !pendingListing.current) return;
     const url = pendingListing.current;
@@ -328,6 +328,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
     const comparison = {
       ...preview,
       id: initial?.id ?? crypto.randomUUID(),
+      origin: "user_private" as const,
       createdAt: initial?.createdAt ?? new Date().toISOString(),
       decision: initial?.decision && chosenIndex >= 0 ? { ...initial.decision, side: optionSide(chosenIndex) } : undefined,
     };

@@ -1,3 +1,4 @@
+import { stagingId } from "../data-origin";
 import type { Listing } from "../../app/houses/catalog";
 
 export type Feed = {
@@ -26,12 +27,14 @@ export async function loadListings(): Promise<Feed> {
     });
     if (!response.ok) throw new Error(`Listings request returned ${response.status}`);
     const rows: (Omit<Listing, "image"> & { listing_url: string; image_url: string })[] = await response.json();
-    const listings = rows.map(({ listing_url, image_url, ...item }, i) => {
+    const published = rows.filter(row => !stagingId(row.id));
+    if (rows.length && !published.length) return { mode: "sample", listings: [] };
+    const listings = published.map(({ listing_url, image_url, ...item }, i) => {
       const listingUrl = publicLink(listing_url);
       const imageUrl = publicLink(image_url);
       if (!listingUrl || !imageUrl || !item.id || !item.name || !(item.rent > 0) ||
           !Number.isFinite(item.bills) || !Number.isInteger(item.weeks)) throw new Error("Invalid listing");
-      return { ...item, listingUrl, imageUrl, image: i % 6 };
+      return { ...item, origin: "published_listing" as const, listingUrl, imageUrl, image: i % 6 };
     });
     return { mode: "published", listings };
   } catch (error) {

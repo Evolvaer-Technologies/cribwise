@@ -2,6 +2,7 @@ import type { House } from "@/app/flat-demo";
 import { normalizeLocalComparisons } from "@/lib/local-comparisons";
 
 export const oak: House = {
+  origin: "demo",
   name: "Oak House",
   area: "Manchester",
   rent: 142,
@@ -11,6 +12,7 @@ export const oak: House = {
   commute: "12 min walk",
 };
 export const mill: House = {
+  origin: "demo",
   name: "The Mill",
   area: "Salford",
   rent: 128,

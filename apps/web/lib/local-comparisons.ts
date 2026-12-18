@@ -1,3 +1,5 @@
+import { privateInput } from "./data-origin";
+
 export type LocalOption = {
   name: string;
   area: string;
@@ -26,6 +28,7 @@ export function optionSide(index: number): string {
 }
 
 export type LocalComparison = {
+  origin: "user_private";
   id: string;
   title: string;
   destination: string;
@@ -76,10 +79,11 @@ function normalizeOption(value: unknown): LocalOption | null {
 export function normalizeLocalComparisons(stored: unknown): LocalComparison[] {
     if (!Array.isArray(stored)) return [];
     return stored.flatMap((item): LocalComparison[] => {
-      if (!isRecord(item) || typeof item.id !== "string" || typeof item.title !== "string" ||
+      if (!isRecord(item) || !privateInput(item) || typeof item.id !== "string" || typeof item.title !== "string" ||
         typeof item.createdAt !== "string" || !Array.isArray(item.options) || item.options.length < 2) {
         return [];
       }
+      if (!item.options.every(privateInput) || (item.decision && !privateInput(item.decision))) return [];
       const options = item.options.map(normalizeOption);
       if (!options.every((option): option is LocalOption => option !== null)) return [];
       const rawDecision = isRecord(item.decision) ? item.decision : null;
@@ -88,6 +92,6 @@ export function normalizeLocalComparisons(stored: unknown): LocalComparison[] {
         typeof rawDecision.note === "string" && typeof rawDecision.savedAt === "string"
         ? { side: rawDecision.side, note: rawDecision.note.slice(0, 1_000), savedAt: rawDecision.savedAt }
         : undefined;
-      return [{ id: item.id, title: item.title.slice(0, 160), destination: typeof item.destination === "string" ? item.destination.slice(0, 100) : "", createdAt: item.createdAt, options, decision }];
+      return [{ origin: "user_private", id: item.id, title: item.title.slice(0, 160), destination: typeof item.destination === "string" ? item.destination.slice(0, 100) : "", createdAt: item.createdAt, options, decision }];
     });
 }

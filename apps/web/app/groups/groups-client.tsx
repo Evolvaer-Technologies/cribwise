@@ -15,6 +15,7 @@ import { PhotoGallery } from "../c/[publicId]/photo-gallery";
 type Group = { id: string; name: string; owner_id: string };
 type GroupMember = { user_id: string; role: "owner" | "member"; joined_at: string };
 type GroupComparison = {
+  origin: "user_shared";
   id: string;
   title: string;
   creator_id: string;
@@ -87,6 +88,7 @@ function groupComparison(value: unknown): GroupComparison | null {
   return optionA && optionB ? {
     id: raw.id,
     title: raw.title.slice(0, 160),
+    origin: "user_shared",
     creator_id: raw.creator_id,
     option_a: optionA,
     option_b: optionB,
@@ -156,7 +158,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
   const [busy, setBusy] = useState(false);
   const { comparisons: localDrafts } = useLibrary();
   const [draftToShare, setDraftToShare] = useState("");
-  const draft = localDrafts.find(item => item.id === draftToShare);
+  const draft = localDrafts.find(item => item.origin === "user_private" && item.id === draftToShare);
   const [pair, setPair] = useState([0, 1]);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const acceptedInvite = useRef<string | null>(null);

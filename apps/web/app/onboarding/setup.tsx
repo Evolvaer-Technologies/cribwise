@@ -7,7 +7,7 @@ import { AreaMap } from "./area-map";
 import { shortcuts, type Place } from "../../lib/area-search";
 import { AddArea } from "../add-area";
 import { areas, normalizeAreas, type Area } from "../../lib/areas";
-import { useFlatDemo } from "../flat-demo";
+import { useAccount } from "../account-session";
 import { ThemeSwitch } from "../theme-switch";
 import { defaults, profileLabels, minimum, maximum } from "./preferences";
 import type { Profile } from "./profile";
@@ -21,19 +21,19 @@ const steps = [
 ];
 
 export function Setup({ start }: { start: number }) {
-  const { profile } = useFlatDemo();
+  const { profile } = useAccount();
   if (!profile) return <p role="status">Loading preferences…</p>;
   return <SetupForm key={profile.userId ?? "guest"} start={start} saved={profile} />;
 }
 
 function SetupForm({ start, saved }: { start: number; saved: Profile }) {
   const router = useRouter();
-  const { budgets, setBudget, savePreferences } = useFlatDemo();
+  const { savePreferences } = useAccount();
   const [step, setStep] = useState(start);
   const [selected, setSelected] = useState<Area[]>(saved.preferredAreas);
   const [draftArea, setDraftArea] = useState("");
   const [places, setPlaces] = useState<Place[]>(shortcuts);
-  const [profile, setProfile] = useState({ ...defaults, ...saved.preferences, budget: budgets[0] });
+  const [profile, setProfile] = useState({ ...defaults, ...saved.preferences });
   const [amount, setAmount] = useState(String(profile.budget));
   const validAmount = Number.isInteger(Number(amount)) && Number(amount) >= minimum && Number(amount) <= maximum;
   const [groupReady, setGroupReady] = useState(false);
@@ -67,7 +67,6 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
     setError("");
     try {
       await savePreferences({ ...profile, name: profile.name.trim() }, selected);
-      setBudget(null);
       router.replace("/profile");
     } catch {
       setError(saved.userId ? "Couldn’t save to your account. Check your connection and try again." :

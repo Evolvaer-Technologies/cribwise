@@ -1,7 +1,9 @@
 import type { PublicComparison } from "@evolvaer/contracts";
 import { areas } from "./areas";
 
-export const demoComparison: PublicComparison = {
+type DemoComparison = PublicComparison & { origin: "demo" };
+export const demoComparison: DemoComparison = {
+  origin: "demo",
   publicId: "demo",
   title: "Which home would you choose?",
   options: [
@@ -133,7 +135,7 @@ const areaSamples: PublicComparison[] = areas.flatMap((area, areaIndex) =>
   }),
 );
 
-export const sampleComparisons: PublicComparison[] = [
+export const sampleComparisons: DemoComparison[] = [
   ...originalSamples.map((comparison, index) => ({
     ...comparison,
     options: comparison.options.map((option, side) => ({
@@ -142,4 +144,4 @@ export const sampleComparisons: PublicComparison[] = [
     })) as PublicComparison["options"],
   })),
   ...areaSamples,
-];
+].map(item => ({ ...item, origin: "demo" }));
