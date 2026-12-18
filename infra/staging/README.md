@@ -1,0 +1,10 @@
+# Kribwise staging
+
+Target a separate, empty hosted Supabase project. Confirm its organisation, region, cost and project reference before applying SQL. Never reuse the project configured in apps/web/.env.local. No production export is needed.
+
+1. In the verified empty project apply ../migrations/001_private_groups.sql, 002_published_listings.sql and 003_account_library.sql in order. Keep the project separate from production deployment automation.
+2. Apply catalogue.sql once before adding accounts. The empty-project guard is an extra check, not proof of project identity. Two synthetic homes are published and a higher-priority draft tests anonymous visibility. Reserved invalid URLs intentionally leave external listing and image rendering untested.
+3. Store the staging NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in the ignored repository-root .env.staging.local. Use the standard hosted URL without trailing slash and an sb_publishable_ key. Do not store passwords, management tokens or service credentials there.
+4. Run `node scripts/check-staging.mjs` from the root with the existing apps/web/.env.local present for comparison. This reads the anonymous catalogue without a publication filter. It checks the two fixture IDs, priority order and term totals. This does not verify authenticated RLS.
+5. In a separate staging deployment use those same two public settings at build time. Keep OpenAI disabled initially. For local staging use a separate checkout without production env files, set the staging public settings in that checkout's apps/web/.env.local and run `npm run dev -w @evolvaer/web -- --hostname localhost --port 3001`. Use a fresh browser profile. Configure the staging Auth site URL and permitted redirects for that origin including /auth/return, /onboarding and group invitation returns.
+6. Create three synthetic Auth users for owner, member and outsider through staging Auth administration. Keep credentials in a password manager. Exercise docs/testing/privacy-boundaries.md before treating staging as verified. Registration email delivery and social providers require separate testing.
