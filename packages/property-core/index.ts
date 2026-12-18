@@ -51,3 +51,4 @@ export function createIdentityResolver(
   };
 }
 export * from "./address-resolution";
+export * from "./timeline";
