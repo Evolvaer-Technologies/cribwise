@@ -7,23 +7,14 @@ import {
   NonBlankTextSchema as text,
 } from "./property";
 
-const confidence = fieldSchema(z.number().min(0).max(1));
-const timestamp = z.iso.datetime({ offset: true });
-const measurement = z
-  .strictObject({
-    amount: z.number(),
-    unit: z.enum(["m", "km", "ft", "m2", "ft2", "minutes", "count", "percent", "dB", "kWh"]),
-  })
-  .refine(({ amount, unit }) => {
-    if (unit === "dB") return true;
-    if (amount < 0) return false;
-    if (unit === "count") return Number.isSafeInteger(amount);
-    return unit !== "percent" || amount <= 100;
-  }, "Invalid measurement for unit");
-
+import {
+  MeasurementSchema,
+  ConfidenceScoreSchema as confidence,
+  EvidenceTimeSchema as timestamp,
+} from "./evidence";
 export const PropertyAttributeSchema = z.strictObject({
   key: text,
-  value: fieldSchema(z.union([text, z.boolean(), measurement])),
+  value: fieldSchema(z.union([text, z.boolean(), MeasurementSchema])),
 });
 export type PropertyAttribute = z.infer<typeof PropertyAttributeSchema>;
 
