@@ -16,6 +16,7 @@
     "typecheck": "npm run typecheck -w @evolvaer/web",
     "test:bundle": "cd apps/web && node tests/browser-server.mjs --bundle-only",
     "test:smoke": "node scripts/smoke.mjs",
+    "generate:db-types": "KW_GENERATE_TYPES=1 npm run test:migrations",
     "test:migrations": "node --test --test-reporter=tap infra/tests/migrations.test.mjs",
     "test:db": "node --test --test-reporter=tap infra/tests/rls.test.mjs"
   },

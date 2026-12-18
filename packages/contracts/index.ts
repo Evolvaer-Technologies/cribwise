@@ -8,3 +8,4 @@ export * from "./payment-schedule";
 export * from "./financial-adapters";
 export * from "./evidence";
 export * from "./evidence-dependencies";
+export type { Database, Json } from "./database.generated";
