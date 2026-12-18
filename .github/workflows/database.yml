@@ -5,28 +5,41 @@ permissions:
 
 jobs:
   database:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.24.0
           cache: npm
       - run: npm ci
-      - run: npm run test:db
-      - run: npm run test:bundle
+      - run: mkdir -p reports
+      - run: npm --silent run test:migrations > reports/migrations.tap
+      - run: npm --silent run test:db > reports/security.tap
+      - run: npm --silent run test:bundle
       - uses: supabase/setup-cli@v1
         with:
           version: 2.39.2
       - name: Repeat against a disposable Supabase CLI database
+        timeout-minutes: 12
         run: |
           mkdir "$RUNNER_TEMP/kw103"
           cd "$RUNNER_TEMP/kw103"
           supabase init
           trap 'supabase stop --no-backup' EXIT
-          supabase db start
+          supabase db start > /dev/null
           export KW_DB_MARKER="$(openssl rand -hex 16)"
+          echo "::add-mask::$KW_DB_MARKER"
           docker exec supabase_db_kw103 psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
             -c "create table public.kw_disposable as select '$KW_DB_MARKER'::text as nonce"
-          KW_SUPABASE_CI=1 npm --prefix "$GITHUB_WORKSPACE" run test:db
+          KW_SUPABASE_CI=1 npm --silent --prefix "$GITHUB_WORKSPACE" run test:db > "$GITHUB_WORKSPACE/reports/supabase.tap"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: database-tests
+          path: reports/*.tap
+          retention-days: 7
+          if-no-files-found: error

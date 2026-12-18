@@ -50,11 +50,11 @@ export async function database(t) {
   };
   const admin = await connect();
   if (config.host === "127.0.0.1") {
-    assert.match(process.env.KW_DB_MARKER ?? "", /^[a-f0-9]{32}$/);
-    assert.equal(
-      (await admin.query("select nonce from public.kw_disposable")).rows[0].nonce,
-      process.env.KW_DB_MARKER,
-    );
+    // Assertion diffs would copy the disposable nonce into TAP artifacts.
+    const marker = process.env.KW_DB_MARKER;
+    assert.ok(/^[a-f0-9]{32}$/.test(marker ?? ""), "Missing disposable database marker");
+    const proof = await admin.query("select nonce = $1 as valid from public.kw_disposable", [marker]);
+    assert.ok(proof.rowCount === 1 && proof.rows[0].valid, "Unexpected database target");
     assert.equal((await admin.query("select 1 from auth.users limit 1")).rowCount, 0);
   } else {
     await admin.query(sql("./local.sql"));

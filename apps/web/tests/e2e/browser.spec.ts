@@ -175,3 +175,11 @@ test("group navigation distinguishes the demo from private groups", async ({ pag
   await page.goto("/community");
   await expect(page.getByText(/Simulated posts, votes and replies/)).toBeVisible();
 });
+
+test("release smoke checks pass against the isolated build", async ({ baseURL }) => {
+  const { execFileSync } = await import("node:child_process");
+  execFileSync(process.execPath, ["../../scripts/smoke.mjs"], {
+    env: { NODE_ENV: "test", KW_SMOKE_ORIGIN: baseURL },
+    timeout: 20000,
+  });
+});

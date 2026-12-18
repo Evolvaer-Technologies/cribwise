@@ -1,0 +1,45 @@
+name: Deployment smoke
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Existing deployment to check
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+      - name: Check deployed pages and public API
+        env:
+          TARGET: ${{ inputs.target }}
+          STAGING_ORIGIN: ${{ vars.KW_STAGING_ORIGIN }}
+          PRODUCTION_ORIGIN: ${{ vars.KW_PRODUCTION_ORIGIN }}
+        run: |
+          case "$TARGET" in
+            staging) export KW_SMOKE_ORIGIN="$STAGING_ORIGIN" ;;
+            production) export KW_SMOKE_ORIGIN="$PRODUCTION_ORIGIN" ;;
+            *) exit 2 ;;
+          esac
+          node scripts/smoke.mjs > smoke.txt 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-results
+          path: smoke.txt
+          retention-days: 7
+          if-no-files-found: error

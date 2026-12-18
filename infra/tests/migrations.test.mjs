@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import { test } from "node:test";
+import { database, sql } from "./database.mjs";
+
+const files = readdirSync(new URL("../migrations/", import.meta.url))
+  .filter(file => file.endsWith(".sql")).sort();
+const baseline = ["001_private_groups.sql", "002_published_listings.sql",
+  "003_account_library.sql", "004_group_access.sql"];
+const tables = ["cribwise_group_comparisons", "cribwise_group_invites", "cribwise_group_members",
+  "cribwise_groups", "cribwise_library", "cribwise_listings"];
+
+async function snapshot(db, names) {
+  const rows = {};
+  for (const name of names) {
+    rows[name] = (await db.query(`select * from public.${name} order by 1,2`)).rows;
+    assert.ok(rows[name].length, name);
+  }
+  return rows;
+}
+
+for (const version of [0, 1, 3]) {
+  test(version ? `upgrade populated 00${version} to head` : "initialize empty app schema", { timeout: 60000 }, async t => {
+    assert.deepEqual(files.slice(0, baseline.length), baseline);
+    assert.ok(!process.env.KW_SUPABASE_CI, "Upgrade fixtures require embedded PostgreSQL");
+    const { admin } = await database(t);
+    const schema = async () => (await admin.query(`
+      select relname from pg_class where relnamespace='public'::regnamespace
+      and relkind='r' and relname like 'cribwise%' order by relname`)).rows.map(row => row.relname);
+    assert.deepEqual(await schema(), []);
+    const apply = async list => {
+      for (const file of list) await admin.query(sql("../migrations/" + file));
+    };
+    await apply(files.slice(0, version));
+    const existing = await schema();
+    if (version) {
+      assert.deepEqual(existing, version === 1 ? tables.slice(0, 4) : tables);
+      if (version === 3) await admin.query(sql("../staging/catalogue.sql"));
+      await admin.query(sql("./upgrade.sql"));
+      if (version === 3) await admin.query(`
+        insert into cribwise_library(user_id,kind,item_id,payload)
+        select id,'comparison','legacy','{"id":"legacy","options":[{"name":"A"},{"name":"B"}]}'
+        from auth.users`);
+    }
+    const before = await snapshot(admin, existing);
+    await apply(files.slice(version));
+    const current = await schema();
+    for (const name of tables) assert.ok(current.includes(name), name);
+    assert.deepEqual(await snapshot(admin, existing), before);
+    const { rows } = await admin.query(`
+      select count(*) filter (where not relrowsecurity)::int as exposed,
+        exists(select from pg_policies where schemaname='public' and tablename='cribwise_groups'
+          and policyname='owners see their own groups') as owner_policy,
+        has_function_privilege('authenticated','private.add_cribwise_group_owner()', 'execute') as trigger_exec
+      from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise%'`);
+    assert.deepEqual(rows, [{ exposed: 0, owner_policy: true, trigger_exec: false }]);
+  });
+}

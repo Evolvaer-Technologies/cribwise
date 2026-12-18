@@ -1,22 +1,56 @@
 name: Web
-
 on: [push, pull_request]
-
 permissions:
   contents: read
 
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.24.0
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:unit -- --reporter=default --reporter=junit --outputFile.junit=playwright-report/unit.xml
+      - run: npm run test:integration -- --reporter=default --reporter=junit --outputFile.junit=playwright-report/integration.xml
       - run: npm run build
-      - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-tests
+          path: apps/web/playwright-report/*.xml
+          retention-days: 7
+          if-no-files-found: error
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+          cache: npm
+      - run: npm ci
+      - run: ./node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e -- --reporter=list,junit --forbid-only
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: playwright-report/browser.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chromium-tests
+          path: apps/web/playwright-report/browser.xml
+          retention-days: 7
+          if-no-files-found: error

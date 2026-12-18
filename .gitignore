@@ -164,3 +164,4 @@ vite.config.ts.timestamp-*
 apps/web/test-results/
 apps/web/playwright-report/
 .kw-browser-*/
+/reports/

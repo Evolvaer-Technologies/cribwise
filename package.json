@@ -15,7 +15,9 @@
     "start": "npm run start -w @evolvaer/web",
     "typecheck": "npm run typecheck -w @evolvaer/web",
     "test:bundle": "cd apps/web && node tests/browser-server.mjs --bundle-only",
-    "test:db": "node --test infra/tests/rls.test.mjs"
+    "test:smoke": "node scripts/smoke.mjs",
+    "test:migrations": "node --test --test-reporter=tap infra/tests/migrations.test.mjs",
+    "test:db": "node --test --test-reporter=tap infra/tests/rls.test.mjs"
   },
   "devDependencies": {
     "embedded-postgres": "17.12.0-beta.19",
