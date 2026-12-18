@@ -7,9 +7,17 @@ import { POST as question } from "@/app/api/comparison-question/route";
 import { GET } from "@/app/api/public/comparisons/[publicId]/route";
 import { fetchListingHtml } from "@/lib/server/safe-listing-fetch";
 
+vi.mock("@/lib/server/import-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/import-limit")>()),
+  checkQuota: vi.fn(),
+}));
 vi.mock("@/lib/server/safe-listing-fetch", () => ({ fetchListingHtml: vi.fn() }));
 const post = (body: string, headers = {}) =>
-  new Request("http://localhost/api/test", { method: "POST", body, headers });
+  new Request("http://localhost/api/test", {
+    method: "POST",
+    body,
+    headers: { "content-type": "application/json", ...headers },
+  });
 const listing = () => extract(post(JSON.stringify({ url })));
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -27,20 +35,58 @@ describe("POST /api/extract", () => {
     });
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
-  test.each(["{", "{}", '{"url":false}', "a".repeat(2001)])("rejects invalid input %#", async (body) => {
+  test.each(["{", "{}", '{"url":false}'])("rejects invalid input %#", async (body) => {
     vi.mocked(fetchListingHtml).mockClear();
     expect((await extract(post(body))).status).toBe(400);
     expect(fetchListingHtml).not.toHaveBeenCalled();
   });
-  test.each(["Listing unavailable", "The listing website took too long to respond."])(
-    "maps %s to 422",
-    async (message) => {
-      vi.mocked(fetchListingHtml).mockRejectedValueOnce(Error(message));
-      const result = await listing();
-      expect(result.status).toBe(422);
-      expect(await result.json()).toEqual({ error: message });
-    },
-  );
+  test("provider exceptions never disclose upstream context", async () => {
+    vi.mocked(fetchListingHtml).mockRejectedValueOnce(Error("internal secret query parameter"));
+    const result = await listing();
+    expect(result.status).toBe(502);
+    const body = await result.json();
+    expect(body.code).toBe("provider_unavailable");
+    expect(body.error).not.toContain("secret");
+  });
+  test("streamed bytes, including multi-byte characters, are capped without content-length", async () => {
+    const encoder = new TextEncoder();
+    let cancelled = false;
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode("a".repeat(1999)));
+        controller.enqueue(encoder.encode("£"));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const req = new Request("http://localhost", {
+      method: "POST",
+      body: stream,
+      headers: { "content-type": "application/json" },
+      duplex: "half",
+    } as RequestInit);
+    expect((await extract(req)).status).toBe(413);
+    expect(cancelled).toBe(true);
+  });
+  test.each([
+    ['{"url":"file:///room"}', "invalid_url"],
+    ['{"url":"https://localhost/"}', "unsupported_destination"],
+    ['{"url":"https://fixture.example/","extra":1}', "invalid_request"],
+    ['{"url":""}', "invalid_url"],
+  ])("reject invalid schema or URL %#", async (body, code) => {
+    expect(await (await extract(post(body))).json()).toMatchObject({ code });
+  });
+  test.each([
+    ["<title>App</title><script>render()</script>", 422, "missing_information"],
+    ["<title>Access denied</title>", 502, "provider_unavailable"],
+    ["<main>£140 pw or £180 pw</main>", 422, "ambiguous_extraction"],
+  ] as const)("unreadable content %#", async (html, status, code) => {
+    vi.mocked(fetchListingHtml).mockResolvedValueOnce({ html, sourceUrl: url });
+    const response = await listing();
+    expect(response.status).toBe(status);
+    expect(await response.json()).toMatchObject({ code });
+  });
 });
 
 describe("POST /api/comparison-question", () => {

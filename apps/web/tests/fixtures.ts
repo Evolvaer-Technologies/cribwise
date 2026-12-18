@@ -44,7 +44,7 @@ export const draft = {
   ],
 };
 export const comparison = normalizeLocalComparisons([draft])[0];
-export const url = "https://fixture.invalid/listing";
+export const url = "https://fixture.example/listing";
 export const html = `<meta name="description" content="Studio. Bills included. Deposit: £250. 51 week contract">
 <script type="application/ld+json">{"@type":"Apartment","name":"Oak House","address":{"addressLocality":"Manchester"},"image":"/oak.jpg"}</script>
 <main>£142 per week</main>`;

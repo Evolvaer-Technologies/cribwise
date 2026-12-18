@@ -78,7 +78,7 @@ test("extract metadata, source-relative photo and visible price", () => {
     deposit: 250,
     contractWeeks: 51,
     roomType: "Studio",
-    images: ["https://fixture.invalid/oak.jpg"],
+    images: ["https://fixture.example/oak.jpg"],
   });
 });
 test.each(["From £142 pw", "£142 pw or £152 pw", "£500 per month", ""])(

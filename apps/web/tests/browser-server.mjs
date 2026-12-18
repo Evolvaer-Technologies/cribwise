@@ -21,6 +21,7 @@ const markers = {
   SUPABASE_SERVICE_ROLE_KEY: "kw103-fake-service-canary",
   SUPABASE_SECRET_KEY: "kw103-fake-secret-canary",
   DATABASE_URL: "kw103-fake-db-canary",
+  KRIBWISE_IMPORT_REDIS_TOKEN: "kw104-fake-quota-canary",
 };
 if (bundleOnly)
   Object.assign(env, markers, {

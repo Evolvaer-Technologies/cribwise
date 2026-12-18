@@ -225,8 +225,11 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
         body: JSON.stringify({ url }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "The listing could not be previewed.");
       if (latestExtractRequest.current[index] !== requestId || listingUrls.current[index].trim() !== url) return;
+      if (!response.ok && !(result.code === "ambiguous_extraction" && result.fields)) {
+        setExtractMessages(current => current.map((message, i) => i === index ? result.error : message));
+        return;
+      }
       const foundFields = Object.entries(result.fields ?? {}).filter(([key, value]) =>
         key !== "images" && value !== undefined && value !== null && value !== "").length;
       const foundPhotos = Array.isArray(result.fields?.images) ? result.fields.images.length : 0;
@@ -256,13 +259,22 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
           : foundPhotos
             ? `${foundPhotos} photo${foundPhotos === 1 ? "" : "s"} found, but no place details. Enter the facts manually before saving.`
             : "No usable details or photos were found on this page. Enter them manually before saving.";
+        const price = result.price;
+        if (price) {
+          const basis = price.basis === "property" ? "for the whole property" : price.basis === "room" ? "per room" :
+            price.basis === "person" ? "per person" : "(pricing basis unspecified)";
+          const candidate = price.period === "monthly" || price.basis === "property";
+          next[index] = `Listing shows £${price.amount} ${price.period} ${basis}. ${candidate ? "Weekly rent was left unchanged. " : ""}Existing entries were kept. Check every field before saving.`;
+        }
+        if (result.code === "ambiguous_extraction") next[index] = result.error;
+        next[index] += " Imported details are unverified.";
         return next;
       });
-    } catch (cause) {
+    } catch {
       if (latestExtractRequest.current[index] !== requestId || listingUrls.current[index].trim() !== url) return;
       setExtractMessages((current) => {
         const next = [...current];
-        next[index] = cause instanceof Error ? cause.message : "The listing could not be previewed.";
+        next[index] = "The listing could not be previewed. You can enter details manually.";
         return next;
       });
     } finally {
@@ -396,7 +408,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
               </div>
               {step === 0 && <>
               <div className="listing-extract">
-                <label>Paste a listing link<input type="url" value={option.listingUrl} onChange={(event) => updateOption(index, "listingUrl", event.target.value)} onPaste={(event) => {
+                <label>Paste a listing link<input type="text" inputMode="url" maxLength={2000} value={option.listingUrl} onChange={(event) => updateOption(index, "listingUrl", event.target.value)} onPaste={(event) => {
                   const pasted = event.clipboardData.getData("text").trim();
                   if (!usableListingUrl(pasted)) return;
                   event.preventDefault();

@@ -113,3 +113,51 @@ for (const path of [
     expect(regressions).toEqual([]);
   });
 }
+
+test("manual entry survives a blocked listing and monthly candidates stay out of weekly rent", async ({
+  page,
+}) => {
+  await page.route("**/api/extract", (route) => {
+    const { url } = route.request().postDataJSON();
+    if (url.endsWith("/blocked"))
+      return route.fulfill({
+        status: 502,
+        json: {
+          code: "provider_unavailable",
+          error: "Preview unavailable. Enter details manually.",
+        },
+      });
+    return route.fulfill({
+      json: {
+        sourceUrl: url,
+        verified: false,
+        fields: { name: "Imported", area: "Manchester" },
+        price: { amount: 1250, period: "monthly", basis: "property" },
+      },
+    });
+  });
+  await page.goto("/create");
+  const links = page.getByLabel("Paste a listing link");
+  const names = page.getByPlaceholder("Accommodation name");
+  await links.first().fill("https://fixture.example/blocked");
+  await page.getByRole("button", { name: "Extract details" }).first().click();
+  await expect(page.getByText(/Preview unavailable/)).toBeVisible();
+  await names.first().fill("Manual home");
+  await names.nth(1).fill("Existing name");
+  await links.nth(1).fill("https://fixture.example/monthly");
+  await page.getByRole("button", { name: "Extract details" }).nth(1).click();
+  await expect(page.getByText(/£1250 monthly for the whole property.*unverified/)).toBeVisible();
+  await expect(names.nth(1)).toHaveValue("Existing name");
+  const area = page.getByPlaceholder("Neighbourhood, town or city").nth(1);
+  await expect(area).toHaveValue("Manchester");
+  await area.fill("Corrected");
+  const next = () => page.getByRole("button", { name: /Continue to/ }).click();
+  await next();
+  await expect(page.getByLabel("Weekly rent (£)").nth(1)).toHaveValue("");
+  await page.getByLabel("Weekly rent (£)").first().fill("142");
+  await next();
+  await next();
+  await page.getByRole("button", { name: "Create comparison" }).click();
+  await expect(page.getByRole("table").first()).toContainText("Corrected");
+  await expect(page.getByRole("table").first()).toContainText("Manual home");
+});
