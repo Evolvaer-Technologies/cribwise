@@ -1,5 +1,6 @@
 "use client";
 
+import { Overview, LivingCosts } from "./overview";
 import { useEffect, useState, type ReactNode } from "react";
 import { PropertyPassportSchema, type PassportFact, type PropertyPassport } from "@evolvaer/contracts";
 import type { DirectoryEntry } from "../../lib/server/homes";
@@ -152,6 +153,7 @@ export function PassportView({
           }
         />
       )}
+      <Overview home={home} data={data} />
       <div className="pp-grid">
         <section className="kw-stack">
           <h2>Property Passport</h2>
@@ -180,6 +182,7 @@ export function PassportView({
           ))}
         </section>
         <aside className="kw-stack">
+          <LivingCosts home={home} />
           {home?.listingUrl && (
             <a className="kw-action" href={home.listingUrl} target="_blank" rel="noopener noreferrer">
               Check listing on {home.source} ↗

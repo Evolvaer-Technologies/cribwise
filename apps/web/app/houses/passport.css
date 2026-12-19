@@ -14,3 +14,11 @@
 .pp-facts strong::first-letter { text-transform:uppercase }
 .pp .kw-action {display:inline-flex; align-items:center; padding:.75rem 1.1rem; text-decoration:none; color:var(--kw-on-action)}
 @media(max-width:760px){ .pp-grid {grid-template-columns:minmax(0,1fr)} .pp-grid aside {grid-row:1} }
+.pp-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:var(--kw-sm)}
+.pp-metrics>div {display:grid;gap:.4rem;border-radius:var(--kw-radius);padding:var(--kw-lg);background:var(--kw-surface);border:1px solid var(--kw-line)}
+.pp-metrics>div:first-child {background:var(--blue);color:white}
+.pp-metrics strong {font:700 clamp(1.2rem,2vw,1.6rem)/1.3 Poppins,sans-serif}
+.pp-actions {display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+.pp-actions :is(button,a) {min-height:44px;padding:.7rem 1.1rem;border-radius:var(--kw-pill);font-weight:600;border:1px solid var(--kw-link);color:var(--kw-link);cursor:pointer}
+.pp-actions :is([aria-pressed=true],a) {background:var(--kw-action);color:var(--kw-on-action)}
+.pp aside h2 {font-size:1.2rem}
