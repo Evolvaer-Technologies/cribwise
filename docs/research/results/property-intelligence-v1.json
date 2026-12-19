@@ -1,0 +1,97 @@
+{
+  "config": {
+    "version": "synthetic/v1",
+    "day": 10,
+    "warmup": 5,
+    "samples": 30,
+    "concurrency": 2
+  },
+  "datasetSha256": "53142822688d8857d2a01b268c80d5106aa0c327655aa3ee376effea14d9a1a5",
+  "platform": "darwin",
+  "arch": "arm64",
+  "node": "v22.24.0",
+  "postgres": "17.12",
+  "migrations": [
+    "001_private_groups.sql",
+    "002_published_listings.sql",
+    "003_account_library.sql",
+    "004_group_access.sql",
+    "005_canonical_properties.sql",
+    "006_property_deduplication.sql",
+    "007_property_passport.sql",
+    "008_enrichment_jobs.sql"
+  ],
+  "matching": {
+    "algorithmVersion": "kw-305.1",
+    "tp": 6,
+    "fp": 0,
+    "tn": 11,
+    "fn": 5,
+    "precision": 1,
+    "recall": 0.545455,
+    "falsePositiveRate": 0,
+    "falseNegativeRate": 0.454545,
+    "retrieved": 10,
+    "unresolved": 6,
+    "unresolvedRate": 0.272727,
+    "misses": [
+      {
+        "label": "postcode only",
+        "decision": "no_match"
+      },
+      {
+        "label": "one missing flat label",
+        "decision": "possible_match"
+      },
+      {
+        "label": "room parent missing",
+        "decision": "possible_match"
+      },
+      {
+        "label": "street but no locality",
+        "decision": "possible_match"
+      },
+      {
+        "label": "incomplete identity",
+        "decision": "not_retrieved"
+      }
+    ]
+  },
+  "financial": {
+    "correct": 9,
+    "total": 9,
+    "accuracy": 1
+  },
+  "authorization": {
+    "checks": 9,
+    "expectedDenials": 5,
+    "failures": 0,
+    "failureRate": 0
+  },
+  "evidence": {
+    "fields": 6,
+    "known": 4,
+    "completeness": 0.666667,
+    "fresh": 2,
+    "expired": 1,
+    "unknownValidity": 1,
+    "freshness": 0.5,
+    "history": 3,
+    "conflicts": 1
+  },
+  "latencyMs": {
+    "p50": 0.258,
+    "p95": 0.306,
+    "max": 0.353
+  },
+  "jobs": {
+    "submitted": 7,
+    "attempts": 9,
+    "succeeded": 6,
+    "terminalFailures": 1,
+    "successRate": 0.857143,
+    "expectedOutcomes": 7,
+    "reliability": 1
+  },
+  "errors": []
+}

@@ -19,6 +19,7 @@
     "generate:db-types": "KW_GENERATE_TYPES=1 npm run test:migrations",
     "test:migrations": "node --test --test-reporter=tap infra/tests/migrations.test.mjs",
     "test:db": "node --test --test-reporter=tap infra/tests/rls.test.mjs",
+    "evaluate:property": "node evaluation/run.mjs",
     "backfill:preview": "node scripts/preview-properties.mjs"
   },
   "devDependencies": {
