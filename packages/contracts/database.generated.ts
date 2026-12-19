@@ -962,6 +962,8 @@ export type Database = {
     Functions: {
       accept_cribwise_group_invite: { Args: { p_token: string }; Returns: string };
       create_cribwise_group_invite: { Args: { p_group_id: string }; Returns: string };
+      cribwise_community_read: { Args: { p_query: Json }; Returns: Json };
+      cribwise_community_write: { Args: { p_action: Json }; Returns: string };
       cribwise_passport: { Args: { p_id: string; p_section: string; p_offset: number; p_limit: number; p_field: string; p_note: string }; Returns: Json };
       remove_cribwise_group_member: { Args: { p_group_id: string; p_user_id: string }; Returns: undefined };
     };

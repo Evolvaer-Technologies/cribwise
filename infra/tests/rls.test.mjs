@@ -1,3 +1,4 @@
+import { communityTests } from "./community.mjs";
 import { propertyDatabase } from "./property-database.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -56,6 +57,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await actor(c),
     await actor(d),
   ];
+  await communityTests(t, {admin, anon, owner, member, outsider, a, b, c});
   await t.test("reports are private and only reviewers can issue corrections", async () => {
     const table = "public.cribwise_explanation_feedback";
     const insert = "insert into " + table + "(area,topic,version,mode,reason) values ('homes','epc',1,'deterministic','incorrect')";
@@ -106,6 +108,8 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "accept_cribwise_group_invite",
       "add_cribwise_group_owner",
       "create_cribwise_group_invite",
+      "cribwise_community_read",
+      "cribwise_community_write",
       "cribwise_member_group_ids",
       "cribwise_passport",
       "cribwise_review_duplicate",
@@ -116,7 +120,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       const passport = r.proname === "cribwise_passport";
       assert.equal(r.prosecdef, !review && !passport);
       assert.deepEqual(r.proconfig, ['search_path=""']);
-      assert.equal(r.anon_exec, passport, r.proname);
+      assert.equal(r.anon_exec, passport || r.proname === "cribwise_community_read", r.proname);
       assert.equal(r.user_exec, !review && r.proname !== "add_cribwise_group_owner", r.proname);
       assert.ok(!["anon", "authenticated"].includes(r.owner));
     }

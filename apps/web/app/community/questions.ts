@@ -1,5 +1,6 @@
+import { topics } from "../../lib/community-topics";
 export const rooms = ["Manchester renters", "Leeds renters", "Guarantor help", "Budget hacks"];
-export const topics = ["Deposits", "Guarantors", "51 vs 44 weeks", "Bills included", "Commute times", "Moving dates"];
+export { topics };
 
 export type Question = {
   origin: "demo";

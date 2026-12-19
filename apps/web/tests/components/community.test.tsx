@@ -1,0 +1,136 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { PersistentFeed } from "@/app/community/persistent-feed";
+import { communityRepository } from "@/lib/community";
+import { supabase } from "@/lib/supabase-browser";
+
+const { rpc, groups, session } = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  groups: vi.fn(),
+  session: { userId: null as string | null },
+}));
+vi.mock("@/lib/supabase-browser", () => ({
+  supabase: { rpc, from: () => ({ select: () => ({ order: groups }) }) },
+}));
+vi.mock("@/app/account-session", () => ({ useAccount: () => ({ profile: session }) }));
+const id = "00000000-0000-4000-8000-000000000001";
+const second = "00000000-0000-4000-8000-000000000002";
+const at = "2026-01-02T00:00:00+00:00";
+const item = {
+  id,
+  author: "Anonymous",
+  body: "Real question",
+  postId: null,
+  parentId: null,
+  revision: 1,
+  createdAt: at,
+  updatedAt: at,
+  mine: false,
+  photos: false,
+  category: "General",
+  state: "published",
+  liked: false,
+  saved: false,
+  likes: 3,
+  replies: 0,
+};
+const page = (items: unknown[], more = false) => ({
+  data: { items, more, moderator: false },
+  error: null,
+});
+function request<T>(response: T) {
+  return Object.assign(Promise.resolve(response), { abortSignal: () => Promise.resolve(response) });
+}
+beforeEach(() => {
+  session.userId = id;
+  groups.mockResolvedValue({ data: [{ id: second, name: "Household" }] });
+  rpc.mockImplementation(() => request(page([item])));
+});
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+test("guest reads only the live feed, with no demo rows or persistence controls", async () => {
+  session.userId = null;
+  render(<PersistentFeed />);
+  expect(await screen.findByText(item.body)).toBeTruthy();
+  expect(screen.queryByLabelText("Your post")).toBeNull();
+  expect(screen.queryByText(/Simulated posts/)).toBeNull();
+  expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
+  expect(groups).not.toHaveBeenCalled();
+  await expect(
+    communityRepository(supabase!, null).write({ op: "like", id, enabled: true }),
+  ).rejects.toThrow();
+  expect(rpc.mock.calls.every(([name]) => name === "cribwise_community_read")).toBe(true);
+});
+
+test("draft survives remount and publishing reuses the saved ID and revision", async () => {
+  const user = userEvent.setup();
+  let stored: { body: string; state: string; mine: boolean } | undefined;
+  rpc.mockImplementation((name, { p_action: a, p_query: q }) => {
+    if (name === "cribwise_community_write") {
+      if (a.op === "create")
+        stored = { ...item, mine: true, body: a.body, state: a.draft ? "draft" : "published" };
+      if (a.op === "publish") stored = { ...stored!, state: "published" };
+      return request({ data: id });
+    }
+    return request(
+      page(stored && (stored.state === "published" || q.tab === "My posts") ? [stored] : []),
+    );
+  });
+  const view = render(<PersistentFeed />);
+  await user.type(screen.getByLabelText("Your post"), "Persist this");
+  await user.click(screen.getByRole("button", { name: "Save draft" }));
+  expect(await screen.findByText("Persist this")).toBeTruthy();
+  view.unmount();
+  render(<PersistentFeed />);
+  await user.click(screen.getByRole("button", { name: "My posts" }));
+  await user.click(await screen.findByRole("button", { name: "Publish" }));
+  await waitFor(() => expect(screen.getByText("General · published")).toBeTruthy());
+  expect(rpc).toHaveBeenCalledWith("cribwise_community_write", {
+    p_action: expect.objectContaining({ op: "publish", expectedUser: id, id, revision: 1 }),
+  });
+});
+
+test("room changes discard unsent private text and bind writes to the selected group", async () => {
+  const user = userEvent.setup();
+  rpc.mockImplementation((name) => request(name.endsWith("write") ? { data: id } : page([])));
+  render(<PersistentFeed />);
+  await user.click(await screen.findByRole("button", { name: "Household" }));
+  await user.type(screen.getByLabelText("Your post"), "group only");
+  await user.click(screen.getByRole("button", { name: "Everyone" }));
+  expect((screen.getByLabelText("Your post") as HTMLTextAreaElement).value).toBe("");
+  await user.click(screen.getByRole("button", { name: "Household" }));
+  await user.type(screen.getByLabelText("Your post"), "private");
+  await user.click(
+    screen.getByLabelText("Your post").closest("form")!.querySelector<HTMLButtonElement>(".blue")!,
+  );
+  expect(rpc).toHaveBeenCalledWith("cribwise_community_write", {
+    p_action: expect.objectContaining({ groupId: second, body: "private" }),
+  });
+});
+
+test("popular pages use the server timestamp, score and ID and preserve earlier entries", async () => {
+  const user = userEvent.setup();
+  rpc.mockImplementation((_, { p_query: q }) =>
+    request(q.cursor ? page([{ ...item, id: second, body: "Next page" }]) : page([item], true)),
+  );
+  render(<PersistentFeed />);
+  await user.click(screen.getByRole("button", { name: "Popular" }));
+  await user.click(await screen.findByRole("button", { name: "Load more" }));
+  expect(await screen.findByText("Next page")).toBeTruthy();
+  expect(screen.getByText(item.body)).toBeTruthy();
+  expect(rpc).toHaveBeenCalledWith("cribwise_community_read", {
+    p_query: expect.objectContaining({ cursor: { at, id, score: 3 } }),
+  });
+});
+
+test("access failures never fall back to simulated posts", async () => {
+  rpc.mockImplementation(() => request({ data: null, error: { message: "private failure" } }));
+  render(<PersistentFeed />);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.queryByText(/private failure|Simulated posts/)).toBeNull();
+});

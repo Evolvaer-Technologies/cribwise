@@ -83,3 +83,7 @@ On `/compare`, the local preview ranks homes using the listed rent and bills. A 
 For optional free-text questions, configure the public Supabase settings and set `OPENAI_API_KEY` in the server environment (never use a public prefix). Restart the server. Signed-in users can submit a question of up to 300 characters. The server verifies the Supabase session, then sends only the question and classification instructions to the OpenAI Responses API with storage disabled. The model selects a comparison topic and optional weekly ceiling. The browser calculates all prices and rankings. Check the chosen topic and ceiling against the question.
 
 The default limits are eight provider attempts per account and 120 across the application per rolling minute. Daily and monthly cost reservations also apply. Configure a shared Redis ledger for multi-instance or serverless hosting before enabling paid questions. Review [AI configuration and budget controls](docs/architecture/ai-infrastructure.md) and [data handling](docs/security/ai-data-handling.md). Test with a signed-in account and a question such as “Which home has the lowest deposit with a weekly limit of £145?”.
+
+## Community
+
+Apply [012_community.sql](infra/migrations/012_community.sql) after the preceding migrations. With Supabase configured, `/community` reads public discussions and supports signed-in contributions and private group rooms. Use `/community?sample=1` for the isolated demo. See [Community architecture](docs/architecture/community.md) for permissions, deployment, moderation and tests.

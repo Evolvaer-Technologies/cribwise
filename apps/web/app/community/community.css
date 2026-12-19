@@ -132,3 +132,19 @@
   .composer .post-options .add-photo { grid-area:2/1 }
   .composer .post-options .cw-pill { grid-area:2/3 }
 }
+
+.live-feed fieldset {min-width:0; border:0; padding:0; margin:0}
+.live-feed .community-note {padding:1rem; border-bottom:1px solid var(--divider)}
+.live-feed :is(a,.community-controls button,.responses form button:not(.cw-pill)) {color:var(--accent); font-weight:600}
+.live-feed .rooms a {display:block; padding:.8rem 1rem}
+.live-feed .post-options,.live-feed .community-controls {display:flex; flex-wrap:wrap; gap:.7rem; align-items:center}
+.live-feed .post-options select {max-width:100%}
+.live-feed .community-body {white-space:pre-wrap}
+.live-feed .question textarea {width:100%; background:var(--soft); border:1px solid var(--divider); border-radius:.65rem; padding:.65rem; min-height:5rem}
+.live-feed .question form {display:flex; flex-wrap:wrap; gap:.7rem}
+.live-feed .responses .question {grid-template-columns:minmax(0,1fr);padding-inline:.25rem}
+.live-feed .responses .question > .initial {display:none}
+.live-feed section[aria-label] > button {margin:1rem}
+.live-feed .community-controls button {font-size:.8rem}
+@media(max-width:1080px){ .live-feed .feed-tabs {flex-wrap:wrap} }
+.live-feed .composer label select {color:var(--accent); background:var(--soft); border:1px solid var(--divider); padding:.4rem; max-width:100%; border-radius:.5rem}
