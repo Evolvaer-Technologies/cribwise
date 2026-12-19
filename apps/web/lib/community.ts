@@ -1,3 +1,4 @@
+import {tagView,target,level,type TagInput,type Target} from "./property-tags";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { preference, space, slug, type SpaceChange } from "./community-spaces";
@@ -5,7 +6,7 @@ import { topics } from "./community-topics";
 
 export const categories = ["General", ...topics];
 export const tabs = ["Latest", "Popular", "Unanswered", "My posts", "Saved", "Moderation"] as const;
-type Tab = (typeof tabs)[number] | "Thread";
+type Tab = (typeof tabs)[number] | "Thread" | "Passport";
 export type Query = {
   tab: Tab;
   space?: string;
@@ -13,11 +14,13 @@ export type Query = {
   descendants?: boolean;
   groupId?: string;
   id?: string;
+  offerId?: string;
   category?: string;
   search?: string;
 };
 const stamp = z.iso.datetime({ offset: true });
 const entry = z.strictObject({
+  propertyTag:tagView.optional(),
   space: slug.nullish(),
   spaceName: z.string().max(90).nullish(),
   id: z.uuid(),
@@ -50,6 +53,7 @@ export type Revision = z.infer<typeof history>[number];
 export type Action =
   | {
       op: "create";
+      propertyTag?:TagInput;
       space?: string;
       body: string;
       category?: string;
@@ -59,6 +63,7 @@ export type Action =
       parentId?: string;
       images?: string[];
     }
+  | { op:"retag";id:string;revision:number;propertyTag:TagInput|null }
   | { op: "edit"; id: string; revision: number; body: string }
   | { op: "publish" | "delete" | "hide" | "restore" | "remove"; id: string; revision: number }
   | { op: "like" | "bookmark"; id: string; enabled: boolean };
@@ -71,6 +76,23 @@ export function communityRepository(client: SupabaseClient, userId: string | nul
     return data;
   }
   return {
+    async passport(id:string,groupId?:string,offerId?:string,signal?:AbortSignal){
+      const rows=z.array(z.strictObject({
+        id:z.uuid(),body:z.string().max(1200),created_at:stamp,
+        level:level.optional(),offer_id:z.uuid().nullable().optional(),audience:z.enum(["private","public","group"]).optional(),
+      })).parse(await read({tab:"Passport",id,groupId,offerId},signal));
+      return rows;
+    },
+    async targets(groupId?:string,signal?:AbortSignal){
+      if(!userId)throw Error("Sign in required");
+      const rows:Target[]=[];
+      while(rows.length<1000){
+        const page=target.array().max(100).parse(await read({tab:"Targets",groupId,after:rows.at(-1)?.id},signal));
+        rows.push(...page);
+        if(page.length<100)return {rows,truncated:false};
+      }
+      return {rows,truncated:true};
+    },
     async directory(signal?: AbortSignal) {
       return space.array().parse(await read({ tab: "Directory" }, signal));
     },

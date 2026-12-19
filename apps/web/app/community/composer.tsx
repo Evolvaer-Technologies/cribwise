@@ -1,9 +1,11 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Space } from "../../lib/community-spaces";
 import { categories } from "../../lib/community";
 import { Icon, PhotoTile, photoTypes, maxPhotos } from "./post-media";
 import type { Group, Controls } from "./persistent-feed";
+import { PropertyTagger } from "./property-tagger";
+import type { TagInput, Target } from "../../lib/property-tags";
 
 async function prepare(file: File) {
   if (!photoTypes.includes(file.type) || file.size > 8 * 1024 * 1024) throw Error();
@@ -27,6 +29,7 @@ async function prepare(file: File) {
 }
 
 export function Composer({
+  repo,
   input,
   space,
   group,
@@ -47,6 +50,13 @@ export function Composer({
   const [files, setFiles] = useState<File[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
+  const [targets, setTargets] = useState<Target[]>([]);
+  const [propertyTag, setPropertyTag] = useState<TagInput | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    repo.targets(group?.id, controller.signal).then((result) => setTargets(result.rows)).catch(() => setTargets([]));
+    return () => controller.abort();
+  }, [repo, group?.id]);
   const picker = useRef<HTMLInputElement>(null);
   async function submit(draft: boolean) {
     if ((!body.trim() && !files.length) || busy || preparing) return;
@@ -62,11 +72,13 @@ export function Composer({
           category,
           anonymous,
           draft,
+          propertyTag: propertyTag ?? undefined,
           images: images.length ? images : undefined,
         })
       ) {
         setBody("");
         setFiles([]);
+        setPropertyTag(null);
       }
     } catch {
       setError("Choose up to four smaller JPEG, PNG, WebP or AVIF photos (8 MB each).");
@@ -97,6 +109,7 @@ export function Composer({
                 !window.confirm("Switch discussions and clear this unsaved post?")
               )
                 return;
+              setPropertyTag(null);
               selectGroup(groups.find((g) => g.id === e.target.value));
             }}
           >
@@ -117,6 +130,7 @@ export function Composer({
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
+        <PropertyTagger targets={targets} groupId={group?.id} value={propertyTag} onChange={setPropertyTag} />
         <input
           hidden
           ref={picker}

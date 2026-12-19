@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Query, Entry, Revision } from "../../lib/community";
 import type { Controls } from "./persistent-feed";
 import { Icon, PhotoTile } from "./post-media";
+import { PropertyTagger } from "./property-tagger";
+import type { TagInput, Target } from "../../lib/property-tags";
 
 export function Timeline({
   query,
@@ -122,6 +124,14 @@ function Contribution({
   const [photos, setPhotos] = useState<File[]>([]);
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
+  const [retagging, setRetagging] = useState(false);
+  const [targets, setTargets] = useState<Target[]>([]);
+  useEffect(() => {
+    if (!retagging) return;
+    const controller = new AbortController();
+    repo.targets(groupId, controller.signal).then((result) => setTargets(result.rows)).catch(() => setTargets([]));
+    return () => controller.abort();
+  }, [retagging, repo, groupId]);
   const published = state === "published";
   const own = item.mine && state !== "hidden";
   async function extra(kind: "history" | "photos") {
@@ -223,6 +233,15 @@ function Contribution({
         ) : (
           <p className="community-body">{item.body}</p>
         )}
+        {item.propertyTag && (
+          item.propertyTag.unresolved ? (
+            <small className="property-association">Private unresolved property: {item.propertyTag.unresolved}</small>
+          ) : item.propertyTag.propertyId ? (
+            <Link className="property-association" href={"/houses/property-" + item.propertyTag.propertyId}>
+              {item.propertyTag.level[0].toUpperCase() + item.propertyTag.level.slice(1)} · Property Passport
+            </Link>
+          ) : null
+        )}
         {item.photos &&
           (!photos.length ? (
             <button disabled={pending} onClick={() => extra("photos")}>
@@ -276,6 +295,9 @@ function Contribution({
               >
                 Edit
               </button>
+              <button disabled={busy} onClick={() => setRetagging((value) => !value)}>
+                {retagging ? "Close property association" : "Change property"}
+              </button>
               {state === "draft" && (
                 <button
                   disabled={busy || !!editing}
@@ -324,6 +346,18 @@ function Contribution({
             </>
           )}
         </div>
+        {retagging && (
+          <PropertyTagger
+            targets={targets}
+            groupId={groupId}
+            value={null}
+            onChange={(propertyTag: TagInput | null) => {
+              void save({ op: "retag", id, revision, propertyTag }).then((saved) => {
+                if (saved) setRetagging(false);
+              });
+            }}
+          />
+        )}
         {failed && <p role="alert">Details unavailable.</p>}
         {history.map((h) => (
           <p key={h.revision}>
