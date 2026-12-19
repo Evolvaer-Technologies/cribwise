@@ -64,7 +64,7 @@ function CommunityPreview() {
       <div>
         <p className="cw-kicker">Community</p>
         <h2 id="community-heading">What renters are asking</h2>
-        <p>Explore simulated discussions and engagement or try posting a question. Only you can see your posts.</p>
+        <p>Preview sample discussions below or visit Community to ask a question.</p>
         <div className="home-discussion-links">
           <Link className="cw-pill blue" href="/community#ask">Ask a question</Link>
           <Link href="/community#discussions">Browse discussions →</Link>
@@ -73,7 +73,7 @@ function CommunityPreview() {
       <ul>
         {discussions.filter(q => q.audience === "Everyone").slice(0, 3).map(q =>
           <li key={q.id}>
-            <Link href={`/community#question-${q.id}`}>
+            <Link href={`/community?sample=1#question-${q.id}`}>
               <span>{q.topics[0]} · Sample discussion</span>
               <strong>{q.title}</strong>
             </Link>

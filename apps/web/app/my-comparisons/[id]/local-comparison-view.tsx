@@ -1,5 +1,7 @@
 "use client";
 
+import { ExplanationPanel } from "../../intelligence/explanation-panel";
+
 import { CommutePlanner } from "../../compare/commute-planner";
 import { ContributionPlanner } from "../../contribution-planner";
 
@@ -298,6 +300,7 @@ export function LocalComparisonView({ id }: { id: string }) {
         <a href="#cost-planner-title">Plan costs</a>
         <a href="#decision-title">Your choice</a>
       </div>
+      <ExplanationPanel area="compare" comparisonId={signedIn ? comparison.id : undefined} basis="Your saved rent, contract length and bills entries. Extra costs are separate." />
       <div className="quick-comparison">
         <ComparisonTable comparison={comparison} />
         <p>Total rent covers the full contract. Extra bills and deposits are separate.</p>

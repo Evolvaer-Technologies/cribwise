@@ -376,3 +376,33 @@ test("private shift-aware commute comparison on mobile", async ({page})=>{
  await planner.locator("summary").first().click();
  await expect(planner.locator("input")).toHaveCount(0);
 });
+
+for (const path of ["/houses", "/compare", "/budget", "/groups", "/community"]) {
+  test("mobile contextual help opens and returns focus on " + path, async ({page}) => {
+    await page.setViewportSize({width:375, height:760});
+    await page.goto(path);
+    const panel = page.locator(".kw-explain").first();
+    await panel.getByText(/^More about/).click();
+    const trigger = panel.getByRole("button", {name:/^Explain /});
+    await trigger.click();
+    const drawer = panel.getByRole("dialog");
+    await expect(drawer.getByText("What this uses")).toBeVisible();
+    await expect(drawer.getByText("Rate or report this explanation")).toBeVisible();
+    expect(await drawer.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  });
+}
+
+test("mobile community discovery navigates by district without putting a postcode in the URL", async ({page})=>{
+  await page.setViewportSize({width:375,height:760});
+  await page.goto("/community");
+  await page.getByRole("link",{name:"Discover communities"}).click();
+  await page.getByLabel("Find a community").fill("M14 6AB");
+  await page.getByRole("link",{name:"M14",exact:true}).click();
+  await expect(page).toHaveURL(/\/community\/m14$/);
+  await expect(page.getByRole("heading",{name:"M14"})).toBeVisible();
+  await page.getByRole("link",{name:"Greater Manchester",exact:true}).click();
+  await expect(page.getByRole("link",{name:"Bolton · Town"})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});

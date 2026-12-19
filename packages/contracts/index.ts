@@ -30,3 +30,4 @@ export * from "./true-cost/scenarios";
 export * from "./true-cost/affordability";
 export * from "./true-cost/insights";
 export * from "./knowledge";
+export * from "./explanations";

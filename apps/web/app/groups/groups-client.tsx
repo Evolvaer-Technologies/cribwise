@@ -1,5 +1,7 @@
 "use client";
 
+import { ExplanationPanel } from "../intelligence/explanation-panel";
+
 import { ContributionPlanner } from "../contribution-planner";
 
 import Link from "next/link";
@@ -370,6 +372,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
       </GroupHero>
       <section className="cw-wrap groups-page" aria-label="Manage your groups">
       {message && <p className="group-message" role="status">{message}</p>}
+          <ExplanationPanel area="groups" basis="Your group shares a snapshot of the comparison. Check for changes since it was shared." />
           <p className="group-account">Signed in as {user.email}</p>
           <form className="group-form" id="new-group" onSubmit={createGroup}>
             <h2>Create a group</h2>

@@ -1,0 +1,182 @@
+"use client";
+import { useRef, useState } from "react";
+import type { Space } from "../../lib/community-spaces";
+import { categories } from "../../lib/community";
+import { Icon, PhotoTile, photoTypes, maxPhotos } from "./post-media";
+import type { Group, Controls } from "./persistent-feed";
+
+async function prepare(file: File) {
+  if (!photoTypes.includes(file.type) || file.size > 8 * 1024 * 1024) throw Error();
+  const image = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 800 / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw Error();
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.8, 0.6, 0.4]) {
+      const content = canvas.toDataURL("image/jpeg", quality).split(",")[1];
+      if (content && content.length <= 180000) return content;
+    }
+    throw Error();
+  } finally {
+    image.close();
+  }
+}
+
+export function Composer({
+  input,
+  space,
+  group,
+  groups,
+  selectGroup,
+  busy,
+  save,
+}: Controls & {
+  space?: Space;
+  input: React.RefObject<HTMLTextAreaElement | null>;
+  group?: Group;
+  groups: Group[];
+  selectGroup: (g?: Group) => void;
+}) {
+  const [body, setBody] = useState("");
+  const [category, setCategory] = useState(space?.kind === "topic" ? space.name : "General");
+  const [anonymous, setAnonymous] = useState(true);
+  const [files, setFiles] = useState<File[]>([]);
+  const [preparing, setPreparing] = useState(false);
+  const [error, setError] = useState("");
+  const picker = useRef<HTMLInputElement>(null);
+  async function submit(draft: boolean) {
+    if ((!body.trim() && !files.length) || busy || preparing) return;
+    setPreparing(true);
+    setError("");
+    try {
+      const images = [];
+      for (const file of files) images.push(await prepare(file));
+      if (
+        await save({
+          op: "create",
+          body: body.trim(),
+          category,
+          anonymous,
+          draft,
+          images: images.length ? images : undefined,
+        })
+      ) {
+        setBody("");
+        setFiles([]);
+      }
+    } catch {
+      setError("Choose up to four smaller JPEG, PNG, WebP or AVIF photos (8 MB each).");
+    } finally {
+      setPreparing(false);
+    }
+  }
+  return (
+    <form
+      className="composer"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit(false);
+      }}
+    >
+      <span className="initial" data-anonymous={anonymous}>
+        <Icon name="My posts" />
+      </span>
+      <fieldset disabled={busy || preparing}>
+        <label>
+          Audience{" "}
+          <select
+            aria-label="Audience"
+            value={group?.id ?? ""}
+            onChange={(e) => {
+              if (
+                (body.trim() || files.length) &&
+                !window.confirm("Switch discussions and clear this unsaved post?")
+              )
+                return;
+              selectGroup(groups.find((g) => g.id === e.target.value));
+            }}
+          >
+            <option value="">{space ? space.name + " (public)" : "Everyone"}</option>
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name} (private group)
+              </option>
+            ))}
+          </select>
+        </label>
+        <textarea
+          aria-label="Your post"
+          ref={input}
+          required={!files.length}
+          maxLength={600}
+          placeholder="What’s on your mind?"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
+        <input
+          hidden
+          ref={picker}
+          multiple
+          type="file"
+          accept={photoTypes.join(",")}
+          onChange={(e) => {
+            const next = [...files, ...Array.from(e.target.files ?? [])];
+            e.target.value = "";
+            if (next.length > maxPhotos) return setError("Choose up to four photos.");
+            setError("");
+            setFiles(next);
+          }}
+        />
+        <div className="post-photos">
+          {files.map((file, i) => (
+            <PhotoTile
+              key={i}
+              file={file}
+              index={i}
+              remove={() => setFiles(files.filter((_, j) => i !== j))}
+            />
+          ))}
+        </div>
+        {error && <p role="alert">{error}</p>}
+        <div className="post-options">
+          <button
+            type="button"
+            className="add-photo"
+            aria-label="Add photos"
+            onClick={() => picker.current?.click()}
+          >
+            <Icon name="Photo" />
+          </button>
+          <select
+            aria-label="Post as"
+            value={anonymous ? "anonymous" : "alias"}
+            onChange={(e) => setAnonymous(e.target.value === "anonymous")}
+          >
+            <option value="anonymous">Anonymous</option>
+            <option value="alias">Renter alias</option>
+          </select>
+          <select
+            disabled={space?.kind === "topic"}
+            aria-label="Category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {categories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+          <button type="button" disabled={!body.trim() && !files.length} onClick={() => submit(true)}>
+            Save draft
+          </button>
+          <button className="cw-pill blue" disabled={!body.trim() && !files.length}>
+            Post
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}

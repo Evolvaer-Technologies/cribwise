@@ -1,5 +1,7 @@
 "use client";
 
+import { ExplanationPanel } from "../intelligence/explanation-panel";
+
 import { CommutePlanner } from "./commute-planner";
 import { ContributionPlanner } from "../contribution-planner";
 
@@ -179,6 +181,7 @@ export function HouseBreakdown({ houses, favourite, enabled, children }: { child
           <button aria-label="Next home" onClick={() => slide(1)}>→</button>
         </div>}
       </div>
+      <ExplanationPanel area="compare" weeklyCosts={houses.map(weeklyTotal)} basis={houses.map(h => h.name + " · " + money(cost(h)) + (weekly ? " per week" : " over the contract")).join(" / ")} />
       <section ref={cards} className="house-cards" aria-label="Homes under consideration">
         {houses.map((h, i) => {
           const photo = homePhoto(h);

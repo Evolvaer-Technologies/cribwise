@@ -299,3 +299,12 @@ test("a malformed response cannot fill the cache", async () => {
   expect((await request("same question")).status).toBe(200);
   expect(calls).toBe(2);
 });
+
+test("daily personal spend is cumulative and independent of the application cap", async () => {
+  const config = { ...aiConfig(), day: 25, userDay: 15 };
+  const admit = (user: string) => reserve(user, 10, config, new AbortController().signal);
+  expect(await admit("alpha")).toBe("allowed");
+  expect(await admit("alpha")).toBe("budget");
+  expect(await admit("beta")).toBe("allowed");
+  expect(await admit("gamma")).toBe("budget");
+});

@@ -1,5 +1,7 @@
 "use client";
 
+import { ExplanationPanel } from "../intelligence/explanation-panel";
+
 import { ContributionPlanner } from "../contribution-planner";
 
 import Image from "next/image";
@@ -68,6 +70,7 @@ export function BudgetBoard() {
       <h1>Weekly budget</h1>
       <p>Set a rent and bills limit to see which homes fit.</p>
     </section>
+    <ExplanationPanel area="budget" weeklyCosts={houses.map(weekly)} basis={`Demo housing limit of ${money(budget)} per week. ${fits} of ${houses.length} homes fit this limit.`} />
     <div className="budget-grid">
     <section className="budget-control cream">
         <label htmlFor="weekly-limit">Your housing limit</label>

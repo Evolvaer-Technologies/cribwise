@@ -1,6 +1,6 @@
 # KW-105 · AI classification infrastructure
 
-The single supported operation is comparison_question. The model selects a topic and an optional weekly GBP ceiling. The browser filters, calculates, ranks and explains homes. No model tools, autonomous loops, property retrieval or arithmetic have been added.
+The comparison_question operation handles the original comparison assistant. [Grounded explanations](grounded-explanations.md) use the same provider and budgets. The model selects a topic and an optional weekly GBP ceiling. The browser filters, calculates, ranks and explains homes. No model tools, autonomous loops, property retrieval or arithmetic have been added.
 
 ## Request lifecycle
 
@@ -27,6 +27,7 @@ See [the environment template](../../apps/web/.env.example). OPENAI_API_KEY is s
 | RETRIES | 0 | Additional attempts, 0–2 |
 | USER_RPM | 8 | Per-account attempts per rolling minute, 1–1000 |
 | APP_RPM | 120 | Aggregate attempts per rolling minute, 1–10000 |
+| USER_DAY_CENTS | 100 | Per-account UTC daily reservation ceiling in US cents, 0–1000000 |
 | DAY_CENTS | 500 | Daily reservation ceiling in US cents, 0–1000000 |
 | MONTH_CENTS | 5000 | Monthly reservation ceiling in US cents, 0–1000000 |
 | HASH_KEY | API key fallback | Prefer an independent, high-entropy secret shared by all instances |
