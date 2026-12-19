@@ -4,6 +4,7 @@ import {
   knowledgeJurisdiction,
   normaliseCosts,
   moneyFromDecimal,
+  moneyFromMinor,
   calculationVersion,
   type Money,
   type PassportFact,
@@ -63,6 +64,15 @@ function rent(amount: Money | null, from: Period | "contract" | null, to: Period
     return null;
   }
 }
+function contractRent(weekly: Money | null, weeks?: number | null) {
+  if (!weekly || !weeks) return null;
+  return {
+    kind: "rent_only" as const,
+    period: "contract" as const,
+    amount: moneyFromMinor(weekly.currency, BigInt(weekly.minorUnits) * BigInt(weeks)),
+    version: calculationVersion,
+  };
+}
 function compare(data: Comparison, choice: ReturnType<typeof selection>, period: Period) {
   return data.options.slice(0, 8).map((o, i) => ({
     option: i + 1,
@@ -71,7 +81,13 @@ function compare(data: Comparison, choice: ReturnType<typeof selection>, period:
     ...(choice.pricing ? { basis: "unknown", calculated: rent(gbp(o.weeklyRent), "week", period) } : {}),
     ...(choice.topic === "deposit" ? { deposit: gbp(o.deposit) } : {}),
     ...(choice.topic === "bills" || choice.pricing ? { bills: o.bills ?? "unknown" } : {}),
-    ...(choice.topic === "contract" ? { contractWeeks: o.contractWeeks ?? null } : {}),
+    ...(choice.topic === "contract"
+      ? {
+          contractWeeks: o.contractWeeks ?? null,
+          basis: "unknown",
+          calculated: contractRent(gbp(o.weeklyRent), o.contractWeeks),
+        }
+      : {}),
     ...(choice.topic === "journey" ? { commuteMinutes: o.commuteMinutes ?? null } : {}),
   }));
 }
@@ -148,7 +164,12 @@ async function assemble(request: Request, raw: ContextInput, region?: Jurisdicti
   if (prices && !offers.length) missing.add("offers");
   if (offers.some((o) => o.freshness === "unknown")) uncertainty.add("unknown_freshness");
   if (offers.length) uncertainty.add("unverified_offers");
-  if (choice.pricing && (offers.length || options.length)) uncertainty.add("rent_only_not_total_cost");
+  if (choice.topic === "contract" && options.length) uncertainty.add("constant_weekly_rent_assumed");
+  if (
+    (choice.pricing && offers.length) ||
+    ((choice.pricing || choice.topic === "contract") && options.length)
+  )
+    uncertainty.add("rent_only_not_total_cost");
   if (options.length) uncertainty.add("unverified_comparison");
   for (const option of options)
     for (const [key, value] of Object.entries(option))
@@ -164,6 +185,8 @@ async function assemble(request: Request, raw: ContextInput, region?: Jurisdicti
   for (const f of page?.facts ?? []) {
     if (!active(f, now) || !choice.fields.includes(f.attribute)) continue;
     const group = groups.get(f.attribute) ?? [];
+    // Offset pages can overlap while new evidence is arriving.
+    if (group.some((row) => row.id === f.id && row.revision === f.revision)) continue;
     group.push(project(f));
     groups.set(f.attribute, group);
   }
@@ -207,12 +230,12 @@ async function assemble(request: Request, raw: ContextInput, region?: Jurisdicti
   while (Buffer.byteLength(JSON.stringify(result)) > contextByteLimit) {
     if (!result.uncertainty.includes("partial_context")) result.uncertainty.push("partial_context");
     if (offers.length > 1) offers.pop();
-    else if (facts.length === 1 && facts[0].records.length > 2) {
+    else if (facts.some((group) => group.records.length > 2)) {
       // Keep a representative of each distinct claim before repeating equivalent values.
-      const group = facts[0];
+      const group = facts.reduce((a, b) => (a.records.length >= b.records.length ? a : b));
       const seen = new Set<string>();
       const repeated = group.records.findIndex((f) => {
-        const key = JSON.stringify([f.value, f.verification]);
+        const key = JSON.stringify(f.value);
         if (seen.has(key)) return true;
         seen.add(key);
         return false;

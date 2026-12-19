@@ -59,7 +59,11 @@ beforeEach(() => {
       });
     }),
     http.post(base + "/rest/v1/rpc/cribwise_passport", async ({ request }) => {
-      const { p_section, p_id } = (await request.json()) as { p_section: string; p_id: string };
+      const { p_section, p_id, p_offset } = (await request.json()) as {
+        p_section: string;
+        p_id: string;
+        p_offset: number;
+      };
       calls.push(p_section);
       if (p_id !== propertyId || request.headers.get("authorization") !== "Bearer session")
         return HttpResponse.json(null);
@@ -77,7 +81,7 @@ beforeEach(() => {
         canonicalId: propertyId,
         history: [],
         insights: [],
-        facts: p_section === "evidence" ? facts : [],
+        facts: p_section === "evidence" ? facts.slice(p_offset, p_offset + 51) : [],
         offers: p_section === "offers" ? [offer, { ...offer, id: uuid(6), expiresAt: past }] : [],
       });
     }),
@@ -99,7 +103,13 @@ beforeEach(() => {
               item_id: comparisonId,
               updated_at: past,
               options: [
-                { weeklyRent: 120, deposit: 300, name: "private name", pros: "private notes" },
+                {
+                  weeklyRent: 120,
+                  contractWeeks: 42,
+                  deposit: 300,
+                  name: "private name",
+                  pros: "private notes",
+                },
                 { weeklyRent: null },
               ],
             }
@@ -233,4 +243,28 @@ it("keeps relevant community observations separate from free text", async () => 
   expect(r?.facts[0].records.map((f) => f.value)).toEqual(["noisy", null]);
   expect(r?.uncertainty).toContain("free_text_withheld");
   expect(JSON.stringify(r)).not.toContain("12345");
+});
+it("retrieves competing evidence on a later page and stops at the page budget", async () => {
+  facts = Array.from({ length: 160 }, (_, i) => ({
+    ...fact,
+    id: uuid(i + 100),
+    attribute: i === 0 || i === 125 ? "epc" : "water",
+    value: i === 0 ? "A" : "C",
+  }));
+  const r = await build(request(), { propertyId, topic: "epc" });
+  expect(calls.filter((c) => c === "evidence")).toHaveLength(3);
+  expect(r?.facts[0].conflict).toBe(true);
+  expect(r?.facts[0].records.map((f) => f.value)).toEqual(["A", "C"]);
+  expect(r?.uncertainty).toContain("partial_context");
+});
+it("calculates only the stated weeks of rent and leaves missing terms unknown", async () => {
+  const r = await build(request(), { comparisonId, topic: "contract" });
+  expect(r?.options[0].calculated).toMatchObject({
+    kind: "rent_only",
+    period: "contract",
+    amount: { currency: "GBP", minorUnits: 504000 },
+  });
+  expect(r?.options[1].calculated).toBeNull();
+  expect(r?.uncertainty).toContain("constant_weekly_rent_assumed");
+  expect(r?.missing).toContain("option_2_contractWeeks");
 });

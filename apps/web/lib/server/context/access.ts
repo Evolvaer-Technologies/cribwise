@@ -57,16 +57,32 @@ export async function authorizedSources(
     if (row.item_id !== ids.comparisonId) throw Error("Unavailable");
     return row;
   }
-  async function passport(section: "identity" | "evidence" | "offers") {
-    const input = new Request("https://context.invalid/?section=" + section + "&limit=50", {
-      headers,
-      signal,
-    });
+  async function passport(section: "identity" | "evidence" | "offers", offset = 0) {
+    const input = new Request(
+      "https://context.invalid/?section=" + section + "&limit=50&offset=" + offset,
+      {
+        headers,
+        signal,
+      },
+    );
     const result = await passportRequest(input, ids.propertyId!);
     if (!result.ok) throw Error("Unavailable");
     const page = PropertyPassportSchema.parse(await result.json());
     if (page.identity.id !== ids.propertyId || page.section !== section) throw Error("Unavailable");
     return page;
+  }
+  // The RPC orders all attributes together, so later pages may contain competing claims.
+  async function evidence() {
+    const first = await passport("evidence");
+    const records = [...first.facts];
+    let offset = first.nextOffset;
+    for (let pages = 1; offset !== null && pages < 3; pages++) {
+      const next = await passport("evidence", offset);
+      if (next.canonicalId !== first.canonicalId) throw Error("Unavailable");
+      records.push(...next.facts);
+      offset = next.nextOffset;
+    }
+    return { ...first, facts: records, nextOffset: offset };
   }
   // Authorize all targets before reading any detail. RLS runs again on every read.
   const [identity] = await Promise.all([
@@ -75,7 +91,7 @@ export async function authorizedSources(
   ]);
   return {
     identity: identity?.identity,
-    evidence: () => passport("evidence"),
+    evidence,
     offers: () => passport("offers"),
     comparison: async () => comparison.parse(await library(true)),
   };
