@@ -1,0 +1,82 @@
+import "server-only";
+import { z } from "zod";
+import { EntityIdSchema, PropertyPassportSchema, EvidenceTimeSchema } from "@evolvaer/contracts";
+import { boundedJson } from "../ai/input";
+import { passportRequest } from "../passport";
+
+const price = z.number().nonnegative().max(100000000).nullish();
+const option = z.object({
+  weeklyRent: price,
+  deposit: price,
+  bills: z.enum(["included", "excluded", "partial", "unknown"]).optional(),
+  contractWeeks: z.int().positive().max(104).nullish(),
+  commuteMinutes: z.int().min(0).max(240).nullish(),
+});
+const comparison = z.object({
+  item_id: EntityIdSchema,
+  updated_at: EvidenceTimeSchema,
+  options: z.array(option).min(2).max(50),
+});
+const access = z.object({ item_id: EntityIdSchema, origin: z.literal("user_private") });
+const user = z.object({ id: EntityIdSchema, is_anonymous: z.literal(false).optional() });
+
+export async function authorizedSources(
+  request: Request,
+  ids: { propertyId?: string; comparisonId?: string },
+) {
+  const authorization = request.headers.get("authorization");
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!authorization || !/^Bearer [^\s,]{1,8192}$/i.test(authorization) || !key || !url)
+    throw Error("Unavailable");
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(6000)]);
+  const headers = { authorization, apikey: key };
+  async function read(endpoint: URL) {
+    const response = await fetch(endpoint, { headers, signal, redirect: "error", cache: "no-store" });
+    if (!response.ok) throw Error("Unavailable");
+    return boundedJson(response, 131072, signal);
+  }
+  const principal = user.parse(await read(new URL("/auth/v1/user", url)));
+  async function library(details: boolean) {
+    const endpoint = new URL("/rest/v1/cribwise_library", url);
+    endpoint.search = new URLSearchParams({
+      user_id: "eq." + principal.id,
+      kind: "eq.comparison",
+      item_id: "eq." + ids.comparisonId,
+      "payload->>origin": "eq.user_private",
+      select: details
+        ? "item_id,updated_at,options:payload->options"
+        : "item_id,origin:payload->>origin",
+      limit: "1",
+    }).toString();
+    const rows = z
+      .array(z.unknown())
+      .length(1)
+      .parse(await read(endpoint));
+    const row = details ? comparison.parse(rows[0]) : access.parse(rows[0]);
+    if (row.item_id !== ids.comparisonId) throw Error("Unavailable");
+    return row;
+  }
+  async function passport(section: "identity" | "evidence" | "offers") {
+    const input = new Request("https://context.invalid/?section=" + section + "&limit=50", {
+      headers,
+      signal,
+    });
+    const result = await passportRequest(input, ids.propertyId!);
+    if (!result.ok) throw Error("Unavailable");
+    const page = PropertyPassportSchema.parse(await result.json());
+    if (page.identity.id !== ids.propertyId || page.section !== section) throw Error("Unavailable");
+    return page;
+  }
+  // Authorize all targets before reading any detail. RLS runs again on every read.
+  const [identity] = await Promise.all([
+    ids.propertyId ? passport("identity") : null,
+    ids.comparisonId ? library(false) : null,
+  ]);
+  return {
+    identity: identity?.identity,
+    evidence: () => passport("evidence"),
+    offers: () => passport("offers"),
+    comparison: async () => comparison.parse(await library(true)),
+  };
+}

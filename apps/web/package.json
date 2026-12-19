@@ -16,6 +16,7 @@
   "dependencies": {
     "@evolvaer/contracts": "0.0.0",
     "@evolvaer/design-tokens": "0.0.0",
+    "@evolvaer/intelligence": "0.0.0",
     "@evolvaer/property-core": "0.0.0",
     "@fontsource/inter": "^5.3.2",
     "@fontsource/poppins": "^5.3.1",
