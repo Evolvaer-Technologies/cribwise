@@ -18,3 +18,4 @@ export * from "./utilities";
 export * from "./water";
 export * from "./broadband";
 export * from "./mobile";
+export * from "./property-expenses";

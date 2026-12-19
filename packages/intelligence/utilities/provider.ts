@@ -24,6 +24,7 @@ export function serviceProvider<T extends ServiceContext>(
   extract: ServiceExtract<T>,
   resident: boolean,
   listing = false,
+  project: (value: T) => string = encodeService,
 ): Provider {
   if (resident && !extract.privateScopeId) throw Error("Private scope required");
   const data = schema.parse(extract.data);
@@ -90,7 +91,7 @@ export function serviceProvider<T extends ServiceContext>(
         observedAt: record.observedAt,
         expiresAt: record.expiresAt,
         original: JSON.parse(JSON.stringify(record)),
-        normalised: { status: "known", value: encodeService(record) },
+        normalised: { status: "known", value: project(record) },
       };
     },
   };

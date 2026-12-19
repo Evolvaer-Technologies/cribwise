@@ -39,6 +39,8 @@ export function currentService(fact: PassportFact, context: ServiceContext, at: 
   const time = Date.parse(at);
   return (
     fact.freshness === "current" &&
+    (fact.expiresAt === null || time < Date.parse(fact.expiresAt)) &&
+    Date.parse(fact.retrievedAt) <= time &&
     !["disputed", "withdrawn", "superseded"].includes(fact.verification) &&
     Date.parse(context.observedAt) <= time &&
     time < Date.parse(context.expiresAt)

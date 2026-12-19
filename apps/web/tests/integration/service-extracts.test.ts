@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { it, expect, vi } from "vitest";
 import {
   waterProvider,
+  expenseProvider,
   mobileProvider,
   broadbandProvider,
   ProviderRegistry,
@@ -123,4 +124,35 @@ it("limits a batch containing a resident observation to its original private sco
   };
   expect((await run(mobileProvider(input), { visibility: "group_shared" })).status).toBe("ineligible");
   expect((await run(mobileProvider(input))).status).toBe("stored");
+});
+it("keeps private charge decisions out of public evidence", async () => {
+  const data = {
+    ...context,
+    charges: [
+      {
+        id: randomUUID(),
+        category: "parking" as const,
+        label: "Demo parking",
+        amount: null,
+        period: "month" as const,
+        liability: "renter_confirmed" as const,
+        payment: "separate" as const,
+        includesWater: false,
+      },
+    ],
+  };
+  const provider = expenseProvider({ ...extract, privateScopeId: scopeId, data });
+  expect((await run(provider, { visibility: "public" })).status).toBe("ineligible");
+  expect((await run(provider)).status).toBe("stored");
+});
+
+it("keeps household consumption and bill inclusion private even without a reported amount", () => {
+  for (const additional of [
+    { payment: "included" as const },
+    { water: { name: "Test", annualFixed: null, annualLitres: 0, pencePerM3: null } },
+  ]) {
+    expect(() => waterProvider({ ...extract, data: { ...data, ...additional } })).toThrow(
+      "Private scope required",
+    );
+  }
 });

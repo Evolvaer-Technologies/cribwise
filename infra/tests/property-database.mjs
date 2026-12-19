@@ -281,7 +281,7 @@ export async function propertyDatabase(t, admin, actor, anon, connect) {
   await deduplication(t, { admin, connect, alice, anon, personal, room, sibling, record, bobHome, flat, home, published });
 
   await energyTariffs(t, admin, alice, anon);
-  await providerDatabase(t, {admin, alice, anon, bob, personal, room, connect});
+  await providerDatabase(t, {admin, alice, anon, bob, personal, room, flat, connect});
   await enrichmentJobs(t, { admin, connect, alice, anon, personal, room, sibling, bobHome });
 
   await t.test("account cleanup removes the private graph without deleting the catalogue", async () => {

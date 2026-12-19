@@ -142,3 +142,4 @@ export * from "./council-tax";
 export * from "./utilities/water";
 export * from "./utilities/broadband";
 export * from "./utilities/mobile";
+export * from "./utilities/expenses";

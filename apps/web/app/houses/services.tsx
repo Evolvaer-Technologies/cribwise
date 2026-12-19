@@ -1,8 +1,8 @@
 import {
   mobileFact,
   broadbandFact,
-  serviceCosts,
-  waterCosts,
+  expenseFact,
+  passportServiceCosts,
   waterEstimate,
   waterFact,
   type Money,
@@ -22,6 +22,30 @@ export function Attribution({ data }: { data: ServiceContext }) {
   );
 }
 export function ServiceDetail({ fact }: { fact: PassportFact }) {
+  const expenses = expenseFact(fact);
+  if (expenses)
+    return (
+      <div className="pp-service">
+        <strong>Recurring charges</strong>
+        {expenses.charges.map((c) => (
+          <div key={c.id}>
+            <strong>
+              {c.label} · {c.category.replaceAll("_", " ")}
+            </strong>
+            <p>
+              {c.amount ? currency(c.amount) + " per " + c.period : "Amount unknown"} · {c.payment} ·{" "}
+              {c.liability.replaceAll("_", " ")}
+            </p>
+            {c.includesWater && <p>Includes water</p>}
+          </div>
+        ))}
+        <p>
+          Check the tenancy terms and applicable rules. Advertising a charge does not establish that you
+          owe it.
+        </p>
+        <Attribution data={expenses} />
+      </div>
+    );
   const mobile = mobileFact(fact);
   if (mobile)
     return (
@@ -135,8 +159,11 @@ export function ServiceDetail({ fact }: { fact: PassportFact }) {
 }
 export function AdditionalCosts({ facts }: { facts: PassportFact[] }) {
   const at = new Date().toISOString();
-  const result = serviceCosts(facts.flatMap((f) => waterCosts(f, at)));
-  if (!result.annual || !result.monthly) return null;
+  const result = passportServiceCosts(facts, at);
+  if (!result.annual || !result.monthly)
+    return result.conflicts.length || result.unresolved.length ? (
+      <p>Some recurring charges need confirmation before budgeting.</p>
+    ) : null;
   return (
     <div className="pp-service">
       <strong>Separate household expenses</strong>
