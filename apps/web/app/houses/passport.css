@@ -42,3 +42,10 @@
 .pp .pp-offer h3 {text-transform:capitalize}
 .pp .kw-panel h3 {font:700 1rem/1.35 Poppins,sans-serif;margin:0 0 .25rem}
 .pp .pp-offer p+p {margin-top:.3rem}
+.pp-energy { display:grid;gap:var(--kw-sm);margin-bottom:var(--kw-sm) }
+.pp-energy ol {display:grid;gap:.2rem;padding:0;max-width:24rem}
+.pp-energy ol li {background:var(--kw-surface);border:1px solid var(--kw-line);padding:.2rem .6rem;font-weight:600;border-radius:var(--kw-pill);font-size:.86rem}
+.pp-energy li[aria-current] {background:var(--kw-action);color:var(--kw-on-action)}
+.pp-energy dt {font-weight:600}
+.pp-energy dd {margin:0 0 .5rem}
+.pp-energy a {text-decoration:underline;color:var(--kw-link)}

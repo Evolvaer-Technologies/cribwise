@@ -23,6 +23,7 @@ export const requestSchema = z.strictObject({
 });
 export type EnrichmentRequest = z.infer<typeof requestSchema>;
 export const identitySchema = z.strictObject({
+  address: required.optional(),
   reference: required,
   namespace: slug,
   country: required,
@@ -43,7 +44,8 @@ export const providerSchema = z.strictObject({
   attributes: z.array(PassportFieldSchema).min(1),
   namespace: slug,
   precision,
-  authentication: z.enum(["none", "api_key", "oauth"]),
+  matchAddress: z.boolean().optional(),
+  authentication: z.enum(["none", "api_key", "oauth", "bearer"]),
   limits: z.strictObject({
     perMinute: z.int().positive(),
     concurrent: z.int().min(1).max(8),
@@ -69,7 +71,7 @@ export const providerSchema = z.strictObject({
   normalisation: required,
 });
 export type ProviderDefinition = z.infer<typeof providerSchema>;
-export type Lookup = Pick<Identity, "reference" | "namespace" | "unit" | "country"> & {
+export type Lookup = Pick<Identity, "reference" | "namespace" | "unit" | "country" | "address"> & {
   level: EnrichmentRequest["target"]["level"];
   attribute: EnrichmentRequest["attribute"];
 };

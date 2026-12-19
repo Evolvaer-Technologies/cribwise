@@ -23,6 +23,7 @@ function sourceRef(p: ProviderDefinition, q: EnrichmentRequest, t: Identity) {
         t.unit,
         t.country,
         t.precision,
+        ...(p.matchAddress ? [t.address] : []),
       ]),
     )
     .digest("hex");
@@ -38,8 +39,13 @@ function sourceRef(p: ProviderDefinition, q: EnrichmentRequest, t: Identity) {
 export function postgresStore(db: Client): EvidenceStore {
   async function identify(q: EnrichmentRequest, lock = false) {
     const { rows } = await db.query(
-      `select i.value as reference,i.namespace,a.country,a.precision,
- a.unit_identifier as unit,s.visibility from public.cribwise_properties p
+      `select i.value as reference,i.namespace,
+ case when i.namespace='uprn' and a.country in ('UK','GB','United Kingdom') and a.region in ('England','Wales','GB-ENG','GB-WLS')
+ then a.region else a.country end as country,a.precision,
+ a.unit_identifier as unit,s.visibility,
+ case when lower(i.namespace)='uprn' and nullif(trim(a.postcode),'') is not null and nullif(trim(a.street),'') is not null
+ and nullif(trim(concat(a.building_name,a.building_number)),'') is not null
+ then concat_ws(' ',a.building_name,a.building_number,a.street,a.postcode) end as address from public.cribwise_properties p
  join public.cribwise_property_scopes s on s.id=p.scope_id
  join public.cribwise_property_identifiers i on i.property_id=p.id
  join public.cribwise_property_addresses a on a.property_id=p.id
@@ -49,7 +55,10 @@ export function postgresStore(db: Client): EvidenceStore {
  ${lock ? "for share of p,i,a" : ""}`,
       [q.scopeId, q.target.id, q.target.level, q.registryId, q.addressId],
     );
-    return (rows[0] as Identity | undefined) ?? null;
+    const row = rows[0];
+    if (!row) return null;
+    if (row.address === null) delete row.address;
+    return row as Identity;
   }
   async function lookup(
     q: EnrichmentRequest,

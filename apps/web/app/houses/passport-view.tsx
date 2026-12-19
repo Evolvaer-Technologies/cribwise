@@ -1,5 +1,6 @@
 "use client";
 
+import { EnergyCertificate, energyRecord } from "./energy";
 import { PriceDisplay } from "../intelligence/finance";
 import { HomeGallery } from "./home-gallery";
 import { Overview, LivingCosts } from "./overview";
@@ -19,7 +20,10 @@ const sections = [
 ];
 export const label = (key: string) => (key === "epc" ? "EPC" : key.replaceAll("_", " "));
 export function showValue(f: PassportFact) {
+  const certificate = energyRecord(f);
+  if (certificate) return certificate.latest.grade ?? "Rating unavailable";
   const v = f.value;
+  if (f.attribute === "epc" && typeof v === "string" && v.startsWith("EPC1:")) return "Certificate details unavailable";
   if (v === null) return label(f.status);
   if (typeof v === "boolean") return v ? "Yes" : "No";
   if (typeof v !== "object") return String(v);
@@ -35,9 +39,13 @@ export function Facts({ items, evidence = false }: { items: PassportFact[]; evid
     <ul className="pp-facts">
       {items.map((f) => (
         <li key={f.id + ":" + f.revision}>
-          <strong>
-            {f.attribute === "rental_price" ? "Recorded rent" : label(f.attribute)} · {showValue(f)}
-          </strong>
+          {f.attribute === "epc" && (energyRecord(f) || (typeof f.value === "string" && /^[A-G]$/.test(f.value))) ? (
+            <EnergyCertificate fact={f} />
+          ) : (
+            <strong>
+              {f.attribute === "rental_price" ? "Recorded rent" : label(f.attribute)} · {showValue(f)}
+            </strong>
+          )}
           <div className="kw-caption">
             {label(f.source)} · {label(f.verification)} ·{" "}
             {f.freshness === "unknown" ? "Freshness unknown" : label(f.freshness)} ·{" "}
@@ -360,6 +368,8 @@ export function PassportView({
           <Characteristics data={data} home={home} entry={entry} />
           {sections.map(([title, ...keys]) => (
             <Panel key={title} title={title}>
+              {title === "Energy" && !facts.some(f => f.attribute === "epc" && f.value !== null) &&
+                <p>No matched Energy Performance Certificate available.</p>}
               <Facts
                 items={facts.filter(
                   (f) =>
