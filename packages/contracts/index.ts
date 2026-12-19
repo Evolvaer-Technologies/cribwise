@@ -22,3 +22,4 @@ export * from "./property-expenses";
 export * from "./true-cost/core";
 export * from "./true-cost/recurring";
 export * from "./true-cost/bills";
+export * from "./true-cost/upfront";
