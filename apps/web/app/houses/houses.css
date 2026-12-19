@@ -109,3 +109,7 @@
 .house-budget a { color:var(--accent); font-weight:600 }
 .house-gap { font-size:.83rem; font-weight:600; color:light-dark(#09634b,#94edd0) }
 .house-gap[data-over=true] { color:light-dark(#92371a,#ffc19c) }
+.discover-homes { margin-block:1rem; font-size:var(--body-size) }
+.discover-homes nav { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; margin-block:.5rem }
+.discover-homes :is(a,button,summary) { min-height:44px; padding:.7rem 1rem; border:1px solid var(--kw-line); color:var(--kw-link); border-radius:var(--kw-pill); font-weight:600; cursor:pointer }
+.discover-homes summary { border-radius:var(--kw-radius); background:var(--kw-surface) }

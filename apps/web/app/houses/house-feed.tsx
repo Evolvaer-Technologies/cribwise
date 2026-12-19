@@ -1,5 +1,6 @@
 "use client";
 
+import { Discovery, locationMatches, type SearchRecord } from "./discovery";
 import { useAccount } from "../account-session";
 import { useLibrary } from "../library";
 
@@ -22,7 +23,7 @@ const filters = {
 const initial = { where: "", move: "", beds: "", rent: "" };
 
 
-export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: string; demoSelected: boolean }) {
+export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?: SearchRecord[]; feed: Feed; where: string; demoSelected: boolean }) {
   const { profile } = useAccount();
   const demo = useFlatDemo();
   const sample = feed.mode === "sample";
@@ -89,9 +90,10 @@ export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: st
   }
 
   const search = query.where.trim().toLowerCase();
+  const entries = new Map(discovery?.map(record => [record.listingId,record]));
   const matches = catalog.filter(h => {
     return (!preferred.length || preferred.some(area => h.area.toLowerCase().includes(area.toLowerCase()))) &&
-      (!search || `${h.name} ${h.area}`.toLowerCase().includes(search)) &&
+      (discovery ? locationMatches(search,h,entries.get(h.id)) : !search || `${h.name} ${h.area}`.toLowerCase().includes(search)) &&
       (!query.move || h.move === query.move) && h.beds >= Number(query.beds) &&
       (!query.rent || h.rent <= Number(query.rent)) && (!source || source === h.source) &&
       (!onlySaved || saved.includes(h.id)) && (!withinBudget || fits(h)) &&
@@ -122,7 +124,7 @@ export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: st
         results.current?.focus();
         results.current?.scrollIntoView();
       }}>
-        <label>Location<input type="search" value={fields.where} placeholder={preferred.length ? "My areas" : "City, area or house"} onChange={e => setFields({...fields, where:e.target.value})} /></label>
+        <label>Location<input type="search" value={fields.where} placeholder={preferred.length ? "My areas" : discovery ? "Address or postcode" : "City, area or house"} onChange={e => setFields({...fields, where:e.target.value})} /></label>
         <label>Move in<select value={fields.move} onChange={e => setFields({...fields, move:e.target.value})}>
           <option value="">Any date</option>
           {Array.from(new Set(catalog.map(home => home.move))).sort((a,b) => Date.parse(a) - Date.parse(b)).map(month => <option key={month}>{month}</option>)}
@@ -134,6 +136,8 @@ export function HouseFeed({ feed, where, demoSelected }: { feed: Feed; where: st
         <label>Max rent (£/wk)<input type="number" min="0" step="any" value={fields.rent} placeholder="Any rent" onChange={e => setFields({...fields, rent:e.target.value})} /></label>
         <button className="cw-pill blue">Search</button>
       </form>
+      {discovery && <Discovery catalog={catalog} records={discovery} term={search} showRecords={!onlySaved && !withinBudget && !active.length && !source && !query.move && !query.beds && !query.rent}
+        onArea={area => { reset(); setFields({...initial,where:area}); setQuery({...initial,where:area}); results.current?.focus(); }} />}
       <div className="house-tools">
         <button className="feed-toggle" aria-controls="extra-filters" aria-expanded={showFilters}
           onClick={() => setShowFilters(!showFilters)}>

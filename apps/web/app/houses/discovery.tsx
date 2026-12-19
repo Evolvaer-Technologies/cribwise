@@ -1,0 +1,98 @@
+"use client";
+import Link from "next/link";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { DirectoryEntry } from "../../lib/server/homes";
+import type { Listing } from "./catalog";
+
+export type SearchRecord = Pick<
+  DirectoryEntry,
+  "label" | "address" | "postcode" | "propertyId" | "listingId"
+>;
+const compact = (text: string) =>
+  text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{Letter}\p{Number}]/gu, "");
+export function locationMatches(term: string, home?: Listing, info?: SearchRecord) {
+  const key = compact(term);
+  return (
+    !key ||
+    compact([home?.name, home?.area, info?.label, info?.address, info?.postcode].join(" ")).includes(key)
+  );
+}
+export function homePath(home: Listing) {
+  return "/houses/" + (home.origin === "demo" ? "demo-" : "") + home.id;
+}
+const Recent = createContext<{ paths: string[]; remember: (path: string) => void }>({
+  paths: [],
+  remember: () => {},
+});
+export function RecentHomes({ children }: { children: ReactNode }) {
+  const [paths, update] = useState<string[]>([]);
+  const [remember] = useState(
+    () => (path: string) => update((old) => [path, ...old.filter((item) => item !== path)].slice(0, 6)),
+  );
+  return <Recent.Provider value={{ paths, remember }}>{children}</Recent.Provider>;
+}
+export function ViewedHome({ path }: { path: string }) {
+  const { remember } = useContext(Recent);
+  useEffect(() => remember(path), [path, remember]);
+  return null;
+}
+export function Discovery({
+  catalog,
+  records,
+  term,
+  onArea,
+  showRecords,
+}: {
+  catalog: Listing[];
+  records: SearchRecord[];
+  term: string;
+  onArea: (area: string) => void;
+  showRecords: boolean;
+}) {
+  const { paths } = useContext(Recent);
+  const areas = Array.from(new Set(catalog.map((item) => item.area))).slice(0, 6);
+  const standalone = records.filter((item) => !item.listingId);
+  const names = new Map(catalog.map((home) => [homePath(home), home.name]));
+  for (const item of standalone) names.set("/houses/property-" + item.propertyId, item.label!);
+  const recent = paths.filter((path) => names.has(path));
+  const historical = standalone.filter((item) => locationMatches(term, undefined, item));
+  return (
+    <div className="discover-homes">
+      {!!recent.length && (
+        <nav aria-label="Recently viewed homes">
+          <strong>Recently viewed</strong>
+          {recent.map((path) => (
+            <Link prefetch={false} key={path} href={path}>
+              {names.get(path)}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {!!areas.length && (
+        <nav aria-label="Explore areas">
+          <strong>Explore areas</strong>
+          {areas.map((area) => (
+            <button type="button" key={area} onClick={() => onArea(area)}>
+              {area}
+            </button>
+          ))}
+        </nav>
+      )}
+      {showRecords && !!historical.length && (
+        <details open={!!term}>
+          <summary>Property records ({historical.length}) · availability unknown</summary>
+          <nav aria-label="Property records">
+            {historical.map((item) => (
+              <Link prefetch={false} key={item.propertyId} href={"/houses/property-" + item.propertyId}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </details>
+      )}
+    </div>
+  );
+}
