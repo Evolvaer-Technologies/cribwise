@@ -1,6 +1,6 @@
 "use client";
 
-import { Discovery, locationMatches, type SearchRecord } from "./discovery";
+import { Discovery, homePath, locationMatches, type SearchRecord } from "./discovery";
 import { useAccount } from "../account-session";
 import { useLibrary } from "../library";
 
@@ -197,7 +197,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
               </div>
               <div className="feed-details">
                 <div className="house-title">
-                  <h3>{h.name}</h3>
+                  <h3>{discovery ? <Link prefetch={false} href={homePath(h)}>{h.name}</Link> : h.name}</h3>
                   <span><strong className="display">{money(h.rent)}</strong>/wk <small>per person</small></span>
                 </div>
                 <p>{h.area} · {h.beds === 1 ? "studio" : h.beds+" bed"}</p>
@@ -206,6 +206,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
                   {money(weeklyCost(h))}/wk with bills · {fits(h) ? "Within budget" : money(weeklyCost(h) - budget) + " over"}
                 </span>}
                 <p>{h.move} · {h.weeks} weeks{h.garden ? " · Garden" : ""}</p>
+                {discovery && <Link className="feed-passport" prefetch={false} href={homePath(h)}>View Property Passport →</Link>}
                 <div className="house-actions">
                   <button className="cw-pill blue" disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,"tray")}>{added ? "✓ Added" : "Add to compare"}</button>
                   <a href={h.listingUrl ?? sources[h.source]} target="_blank" rel="noopener noreferrer">{h.source} ↗</a>

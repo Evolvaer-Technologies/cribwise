@@ -1,0 +1,16 @@
+.pp { padding-block:var(--kw-lg) 5rem; color:var(--kw-copy); overflow-wrap:anywhere }
+.pp .pp-back { color:var(--kw-link); font-weight:600; display:inline-flex; align-items:center; min-height:44px; justify-self:start }
+.pp-head { background:var(--kw-surface); padding:clamp(1.25rem,4vw,3rem); border:1px solid var(--kw-line); border-radius:var(--kw-radius); display:grid; gap:.75rem }
+.pp .pp-head h1 { font:700 clamp(1.9rem,4vw,3rem)/1.13 Poppins,sans-serif; letter-spacing:-.035em }
+.pp .pp-badge { background:var(--yellow); color:var(--ink); padding:.45rem 1rem; border-radius:var(--kw-pill); justify-self:start; font-weight:700; font-size:.85rem }
+.pp-head p,.pp .kw-panel p { margin:0 }
+.pp-grid { display:grid; gap:var(--kw-lg); grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); align-items:start }
+.pp h2 {font:700 var(--title-size)/1.25 Poppins,sans-serif}
+.pp-panel { padding-block:.45rem }
+.pp-panel summary { cursor:pointer; padding:.7rem 0; font:600 1rem/1.4 Inter,sans-serif; min-height:44px }
+.pp-panel[open] {padding-bottom:var(--kw-lg)}
+.pp-facts li { list-style:none; padding:.65rem 0; border-top:1px solid var(--kw-line) }
+.pp-facts strong { display:block }
+.pp-facts strong::first-letter { text-transform:uppercase }
+.pp .kw-action {display:inline-flex; align-items:center; padding:.75rem 1.1rem; text-decoration:none; color:var(--kw-on-action)}
+@media(max-width:760px){ .pp-grid {grid-template-columns:minmax(0,1fr)} .pp-grid aside {grid-row:1} }
