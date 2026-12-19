@@ -1,5 +1,7 @@
 "use client";
 
+import { ExplanationPanel } from "../intelligence/explanation-panel";
+
 import { FinancialPlanner } from "../financial-planner";
 import { Discovery, homePath, locationMatches, type SearchRecord } from "./discovery";
 import { useAccount } from "../account-session";
@@ -158,6 +160,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
           onClick={() => {setLimit(6); setActive(active.includes(label) ? active.filter(item => item !== label) : [...active,label]);}}>{label}</button>)}
       </div>
     </section>
+    <div className="cw-wrap"><ExplanationPanel area="homes" basis={feed.mode === "unavailable" ? "No current listings are available. This is general guidance." : feed.mode === "sample" ? "Demo listings and sample prices." : "Prices shown on the listing cards."} /></div>
     <dialog ref={providers} className="white" aria-labelledby="source-heading">
       <h2 id="source-heading">Listing sites</h2>
       <p>Browse current listings directly on each site.</p>

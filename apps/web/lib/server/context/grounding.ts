@@ -1,25 +1,10 @@
 import "server-only";
 import { z } from "zod";
-import { formatExplanationPounds as display, knowledgeContent } from "@evolvaer/contracts";
+import { formatExplanationPounds as display } from "@evolvaer/contracts";
 import type { IntelligenceContext } from ".";
 
-const text = z.string().min(1);
-const statement = z.strictObject({
-  text,
-  evidenceIds: z.array(text),
-  calculationVersion: text.optional(),
-});
-export const explanation = z.strictObject({
-  title: text,
-  summary: text,
-  supportingFacts: z.array(statement),
-  personalImplications: z.array(text).min(1),
-  uncertainties: z.array(text),
-  recommendedQuestions: z.array(text).min(1),
-  evidenceIds: z.array(text),
-  knowledgeReferences: z.array(knowledgeContent.pick({ id: true, version: true, sources: true })),
-  mode: z.enum(["deterministic", "assisted"]),
-});
+import { statement } from "../../explanation-response";
+export { explanation } from "../../explanation-response";
 
 const warnings: Record<string, string> = {
   conflicting_claims: "Some records disagree or are disputed. No disputed value has been chosen.",

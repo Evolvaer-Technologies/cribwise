@@ -376,3 +376,20 @@ test("private shift-aware commute comparison on mobile", async ({page})=>{
  await planner.locator("summary").first().click();
  await expect(planner.locator("input")).toHaveCount(0);
 });
+
+for (const path of ["/houses", "/compare", "/budget", "/groups", "/community"]) {
+  test("mobile contextual help opens and returns focus on " + path, async ({page}) => {
+    await page.setViewportSize({width:375, height:760});
+    await page.goto(path);
+    const panel = page.locator(".kw-explain").first();
+    await panel.getByText(/^More about/).click();
+    const trigger = panel.getByRole("button", {name:/^Explain /});
+    await trigger.click();
+    const drawer = panel.getByRole("dialog");
+    await expect(drawer.getByText("What this uses")).toBeVisible();
+    await expect(drawer.getByText("Rate or report this explanation")).toBeVisible();
+    expect(await drawer.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  });
+}

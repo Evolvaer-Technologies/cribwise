@@ -1,5 +1,7 @@
 "use client";
 
+import { ExplanationPanel } from "../intelligence/explanation-panel";
+
 import { ContributionPlanner } from "../contribution-planner";
 
 import Image from "next/image";
@@ -69,6 +71,7 @@ export function GroupBoard() {
         <Link className="cw-pill blue" href="/groups?private=1">My private groups →</Link>
       </div>
     </GroupHero>
+    <div className="cw-wrap"><ExplanationPanel area="groups" basis="Flat 4B uses simulated votes and example homes." /></div>
     <nav className="cw-wrap flat-jumps" aria-label="Group sections">
       <a href="#shortlist">Shortlist</a>
       <a href="#chat">Chat</a>

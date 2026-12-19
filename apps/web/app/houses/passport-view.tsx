@@ -1,5 +1,7 @@
 "use client";
 
+import { ExplanationPanel } from "../intelligence/explanation-panel";
+
 import { ServiceDetail } from "./services";
 import { CouncilTax, CouncilLinks, taxRecord } from "./council-tax";
 import { EnergyCertificate, energyRecord } from "./energy";
@@ -427,6 +429,7 @@ export function PassportView({
         </section>
         <aside className="kw-stack">
           <RentalOffers home={home} data={data} />
+          <ExplanationPanel area="homes" propertyId={id} basis={demo ? "Illustrative home details." : "The rental offers and property records on this page."} />
           <LivingCosts home={home} data={data} />
           {home?.listingUrl && (
             <a className="kw-action" href={home.listingUrl} target="_blank" rel="noopener noreferrer">

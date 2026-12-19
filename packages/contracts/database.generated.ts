@@ -243,6 +243,55 @@ export type Database = {
           },
         ];
       };
+      cribwise_explanation_feedback: {
+        Row: {
+          id: string;
+          user_id: string;
+          created_at: string;
+          area: string;
+          topic: string;
+          target_id: string | null;
+          version: number;
+          mode: string;
+          reason: string;
+          note: string | null;
+          status: string;
+          reviewed_at: string | null;
+          correction: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          created_at?: string;
+          area: string;
+          topic: string;
+          target_id?: string | null;
+          version: number;
+          mode: string;
+          reason: string;
+          note?: string | null;
+          status?: string;
+          reviewed_at?: string | null;
+          correction?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          created_at?: string;
+          area?: string;
+          topic?: string;
+          target_id?: string | null;
+          version?: number;
+          mode?: string;
+          reason?: string;
+          note?: string | null;
+          status?: string;
+          reviewed_at?: string | null;
+          correction?: string | null;
+        };
+        Relationships: [
+        ];
+      };
       cribwise_group_comparisons: {
         Row: {
           id: string;

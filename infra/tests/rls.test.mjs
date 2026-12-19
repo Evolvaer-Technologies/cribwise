@@ -56,6 +56,27 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await actor(c),
     await actor(d),
   ];
+  await t.test("reports are private and only reviewers can issue corrections", async () => {
+    const table = "public.cribwise_explanation_feedback";
+    const insert = "insert into " + table + "(area,topic,version,mode,reason) values ('homes','epc',1,'deterministic','incorrect')";
+    await assert.rejects(anon.query(insert), {code: "42501"});
+    const {rows:[report]} = await owner.query(insert + " returning *");
+    assert.equal(report.user_id, a);
+    assert.equal(report.status, "pending");
+    await count(member, "select * from " + table, 0);
+    await assert.rejects(owner.query("update " + table + " set status='dismissed'"), {code: "42501"});
+    await assert.rejects(owner.query("insert into " + table + "(user_id,status) values ($1,'corrected')",[b]), {code: "42501"});
+    await assert.rejects(owner.query(insert.replace("incorrect","verified")), {code: "23514"});
+    await admin.query("update " + table + " set status='corrected',reviewed_at=now(),correction='Check date' where id=$1",[report.id]);
+    await count(owner, "select * from " + table + " where correction='Check date'", 1);
+    await count(outsider, "select * from " + table, 0);
+    await owner.query(insert.replace("incorrect","not_useful"));
+    await owner.query(insert.replace("incorrect","useful"));
+    const scores = await admin.query(sql("../../evaluation/explanation-usefulness.sql"));
+    assert.equal(scores.rowCount, 1);
+    assert.equal(Number(scores.rows[0].ratings), 1);
+    assert.equal(Number(scores.rows[0].useful_fraction), 1);
+  });
   await t.test("owner can create a group and return it in the same statement", async () => {
     await count(owner, insertGroup + " returning id,name,owner_id", 1, [group, a]);
   });
@@ -65,7 +86,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       has_table_privilege('authenticated',oid,'truncate') or has_table_privilege('anon',oid,'truncate') as truncate_grant
       from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise%'`)
     ).rows;
-    assert.equal(rows.length, 19);
+    assert.equal(rows.length, 20);
     for (const row of rows) {
       assert.ok(row.relrowsecurity, row.relname);
       assert.equal(row.truncate_grant, false, row.relname);

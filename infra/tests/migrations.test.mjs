@@ -56,7 +56,7 @@ for (const version of [0, 1, 2, 3, 4]) {
     await apply(files.slice(version));
     if (!version) await databaseTypes(admin);
     const current = await schema();
-    assert.equal(current.length, 19);
+    assert.equal(current.length, 20);
     for (const table of current.filter(name => !tables.includes(name))) {
       if (table === "cribwise_property_features") continue;
       assert.equal((await admin.query(`select 1 from public.${table} limit 1`)).rowCount, 0, table);

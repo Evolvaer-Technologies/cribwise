@@ -1,5 +1,7 @@
 "use client";
 
+import { ExplanationPanel } from "../intelligence/explanation-panel";
+
 import Image from "next/image";
 import { useFlatDemo } from "../flat-demo";
 import { useEffect, useRef, useState } from "react";
@@ -197,6 +199,7 @@ export function CommunityFeed() {
         <div className="timeline-title">
           <h1>Community</h1><small>Demo · Simulated posts, votes and replies. Your activity stays in this tab.</small>
         </div>
+        <ExplanationPanel area="community" basis="This feed contains simulated posts, votes and replies." />
         <form id="ask" className="composer" onSubmit={event => { event.preventDefault(); post(); }}>
           <span className="initial" data-anonymous={anonymous}>{anonymous ? <Icon name="My posts" /> : name[0]}</span>
           <div>
