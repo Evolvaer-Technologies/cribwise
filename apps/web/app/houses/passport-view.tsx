@@ -1,5 +1,6 @@
 "use client";
 
+import { CouncilTax, CouncilLinks, taxRecord } from "./council-tax";
 import { EnergyCertificate, energyRecord } from "./energy";
 import { PriceDisplay } from "../intelligence/finance";
 import { HomeGallery } from "./home-gallery";
@@ -20,6 +21,10 @@ const sections = [
 ];
 export const label = (key: string) => (key === "epc" ? "EPC" : key.replaceAll("_", " "));
 export function showValue(f: PassportFact) {
+  if (f.attribute === "council_tax" && typeof f.value === "string" && f.value.startsWith("CT1:")) {
+    const tax = taxRecord(f);
+    return tax ? "Band " + tax.band : "Council tax details unavailable";
+  }
   const certificate = energyRecord(f);
   if (certificate) return certificate.latest.grade ?? "Rating unavailable";
   const v = f.value;
@@ -39,7 +44,9 @@ export function Facts({ items, evidence = false }: { items: PassportFact[]; evid
     <ul className="pp-facts">
       {items.map((f) => (
         <li key={f.id + ":" + f.revision}>
-          {f.attribute === "epc" && (energyRecord(f) || (typeof f.value === "string" && /^[A-G]$/.test(f.value))) ? (
+          {taxRecord(f) ? (
+            <CouncilTax fact={f} />
+          ) : f.attribute === "epc" && (energyRecord(f) || (typeof f.value === "string" && /^[A-G]$/.test(f.value))) ? (
             <EnergyCertificate fact={f} />
           ) : (
             <strong>
@@ -368,6 +375,12 @@ export function PassportView({
           <Characteristics data={data} home={home} entry={entry} />
           {sections.map(([title, ...keys]) => (
             <Panel key={title} title={title}>
+              {title === "Council tax" && !facts.some(taxRecord) && (
+                <>
+                  <p>No matched council tax charge for this property. Check the band and local rate.</p>
+                  <CouncilLinks />
+                </>
+              )}
               {title === "Energy" && !facts.some(f => f.attribute === "epc" && f.value !== null) &&
                 <p>No matched Energy Performance Certificate available.</p>}
               <Facts

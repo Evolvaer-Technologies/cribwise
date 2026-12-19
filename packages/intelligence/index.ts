@@ -137,3 +137,4 @@ export async function enrich(
 
 export { tariffStore, tariffObservation, type TariffObservation } from "./energy/tariffs";
 export * from "./energy/estimate";
+export * from "./council-tax";
