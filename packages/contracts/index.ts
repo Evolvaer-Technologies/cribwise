@@ -26,3 +26,4 @@ export * from "./true-cost/upfront";
 export * from "./true-cost/engine";
 export * from "./true-cost/household";
 export * from "./true-cost/commute";
+export * from "./true-cost/scenarios";
