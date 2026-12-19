@@ -1,0 +1,41 @@
+// @vitest-environment jsdom
+import { it, expect, afterEach, vi } from "vitest";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ContributionPlanner } from "@/app/contribution-planner";
+const homes = [
+  { name: "A", rent: 120, bills: 0, perPerson: true },
+  { name: "B", rent: 150, bills: 0, perPerson: true },
+];
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
+it("defaults off", () => {
+  vi.stubEnv("NEXT_PUBLIC_TRUE_COST_ENABLED", "");
+  render(<ContributionPlanner homes={homes} />);
+  expect(screen.queryByText(/Explore housing/)).toBeNull();
+});
+it("compares annualised charges and clears private amounts on close", async () => {
+  vi.stubEnv("NEXT_PUBLIC_TRUE_COST_ENABLED", "true");
+  const user = userEvent.setup();
+  render(<ContributionPlanner homes={homes} />);
+  const toggle = screen.getByText(/Explore housing/);
+  await user.click(toggle);
+  await screen.findByLabelText(/Monthly take-home/);
+  const enter = (label: RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  enter(/Other monthly/, "0");
+  enter(/Monthly take-home/, "2000");
+  enter(/Monthly commitments/, "100");
+  enter(/Monthly savings/, "200");
+  expect(screen.getByRole("status").textContent).toContain("£1,180.00");
+  enter(/Housing estimate for/, "1");
+  enter(/Other monthly/, "0");
+  expect(screen.getByRole("status").textContent).toContain("-£130.00");
+  enter(/Housing estimate for/, "0");
+  await user.click(toggle);
+  await vi.waitFor(() => expect(screen.queryByLabelText(/Monthly take-home/)).toBeNull());
+  await user.click(toggle);
+  expect(((await screen.findByLabelText(/Monthly take-home/)) as HTMLInputElement).value).toBe("");
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import { FinancialPlanner } from "./financial-planner";
 import { useState } from "react";
 import {
   calculateHouseholdContributions,
@@ -317,9 +318,12 @@ export function ContributionPlanner(props: Props) {
   const [open, setOpen] = useState(false);
   if (!props.homes.length) return null;
   return (
+    <>
+    <FinancialPlanner homes={props.homes} />
     <details className="kw-panel kw-contributions" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>Plan household contributions</summary>
       {open && <PrivatePlan key={JSON.stringify(props.homes)} {...props} />}
     </details>
+    </>
   );
 }

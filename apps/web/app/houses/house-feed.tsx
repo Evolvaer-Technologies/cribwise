@@ -1,5 +1,6 @@
 "use client";
 
+import { FinancialPlanner } from "../financial-planner";
 import { Discovery, homePath, locationMatches, type SearchRecord } from "./discovery";
 import { useAccount } from "../account-session";
 import { useLibrary } from "../library";
@@ -165,6 +166,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
     </dialog>
     <section className="feed-results" ref={results} tabIndex={-1} id="comparisons" aria-label="House results">
       <div className="cw-wrap">
+        <FinancialPlanner homes={matches.slice(0, limit).map(h => ({name:h.name, rent:h.rent, bills:h.bills, perPerson:!discovery}))} />
         {budget !== undefined && <div className="house-budget">
           <button aria-pressed={withinBudget} onClick={() => { setWithinBudget(!withinBudget); setLimit(6); }}>
             {withinBudget ? "✓ " : ""}Within {money(budget)}/wk incl. bills
