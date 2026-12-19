@@ -24,3 +24,4 @@ export * from "./true-cost/recurring";
 export * from "./true-cost/bills";
 export * from "./true-cost/upfront";
 export * from "./true-cost/engine";
+export * from "./true-cost/household";

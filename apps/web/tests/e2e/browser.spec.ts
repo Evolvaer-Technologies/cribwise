@@ -326,3 +326,20 @@ test("postcode discovery separates historical intelligence from offers", async (
   await expect(page.getByText("0 of 6 key details reported")).toBeVisible();
   await expect(page.locator(".pp .pp-head")).toContainText("building");
 });
+
+for (const [path, weekly] of [["/compare", "284"], ["/budget", "284"], ["/groups", "568"]] as const) {
+  test("private weekly contributions on " + path, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(path);
+    const planner = page.locator(".kw-contributions");
+    await planner.locator("summary").click();
+    await expect(planner.getByRole("status")).toContainText("Household total · £" + weekly + ".00");
+    await planner.getByLabel("Share rent by").selectOption("income");
+    await planner.getByLabel("Monthly income (£)").first().fill("7345.21");
+    await expect(planner.getByRole("status")).toContainText("Check each amount");
+    expect(await planner.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain("7345.21");
+    await planner.locator("summary").click();
+    await expect(planner.locator("input")).toHaveCount(0);
+  });
+}

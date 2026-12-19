@@ -1,5 +1,7 @@
 "use client";
 
+import { ContributionPlanner } from "../../contribution-planner";
+
 import { useLibrary } from "../../library";
 
 import { useEffect, useState } from "react";
@@ -307,6 +309,9 @@ export function LocalComparisonView({ id }: { id: string }) {
       {reviewMessage && <p role="status">{reviewMessage}</p>}
       <FactSummary options={comparison.options} destination={comparison.destination} />
       <CostPlanner options={comparison.options} />
+      <ContributionPlanner key={comparison.id} homes={comparison.options.map(o => ({
+        name: o.name, rent: o.weeklyRent, bills: o.bills === "included" ? 0 : undefined
+      }))} />
       <section className="decision-panel" aria-labelledby="decision-title">
         <p className="eyebrow">Your choice</p>
         <h2 id="decision-title">Make your decision</h2>
