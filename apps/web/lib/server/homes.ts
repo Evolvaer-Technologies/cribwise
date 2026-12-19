@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { EntityIdSchema } from "@evolvaer/contracts";
+import { EntityIdSchema, PropertyTargetSchema } from "@evolvaer/contracts";
 import { publishedId } from "../data-origin";
 
 export function homesEnabled() {
@@ -10,6 +10,15 @@ export function homesEnabled() {
 // Only explicitly reviewed public display data. Never derive an address from private evidence.
 const entry = z
   .strictObject({
+    characteristics: z
+      .strictObject({
+        target: PropertyTargetSchema,
+        furnishing: z.string().trim().min(1).max(150).optional(),
+        parking: z.string().trim().min(1).max(150).optional(),
+        accessibility: z.string().trim().min(1).max(300).optional(),
+        outdoorSpace: z.string().trim().min(1).max(150).optional(),
+      })
+      .optional(),
     photos: z
       .array(
         z.strictObject({
@@ -27,6 +36,7 @@ const entry = z
     address: z.string().trim().min(1).max(160).optional(),
     postcode: z.string().trim().min(1).max(12).optional(),
   })
+  .refine((row) => !row.characteristics || row.characteristics.target.id === row.propertyId)
   .refine((row) => row.listingId || (row.propertyId && row.label));
 export type DirectoryEntry = z.infer<typeof entry>;
 export function homesDirectory(): DirectoryEntry[] {

@@ -49,6 +49,77 @@ export function Facts({ items }: { items: PassportFact[] }) {
     <p>Information unavailable</p>
   );
 }
+export function Characteristics({
+  home,
+  data,
+  entry,
+}: {
+  home?: Listing;
+  data?: PropertyPassport | null;
+  entry?: DirectoryEntry;
+}) {
+  const identity = data?.identity;
+  const extra = entry?.characteristics;
+  const scoped =
+    identity && extra && extra.target.id === identity.id && extra.target.level === identity.level
+      ? extra
+      : undefined;
+  const facts = data?.facts ?? [];
+  const attributes = [
+    ["Property type", "physical_type", identity?.physicalType],
+    ["Floor area", "floor_area"],
+    ["Bedrooms", "bedrooms"],
+    ["Bathrooms", "bathrooms"],
+    ["Occupancy", "occupancy", identity?.occupancy],
+    ["Furnishing", null, scoped?.furnishing],
+    ["Parking", null, scoped?.parking],
+    ["Accessibility", null, scoped?.accessibility],
+    ["Outdoor space", null, scoped?.outdoorSpace],
+  ] as const;
+  return (
+    <Panel title="Property characteristics">
+      {home && (
+        <p>
+          Listing details · {home.beds} {home.beds === 1 ? "bedroom" : "bedrooms"} ·{" "}
+          {home.garden ? "Garden advertised" : "No garden advertised"}
+        </p>
+      )}
+      <p className="kw-caption">
+        {identity
+          ? "Property record · " + identity.level + " · " + label(identity.verification)
+          : "No confirmed property level"}
+      </p>
+      <dl className="pp-rows">
+        {attributes.map(([title, key, value]) => {
+          const fact = facts.find((f) => f.attribute === key);
+          return (
+            <div key={title}>
+              <dt>{title}</dt>
+              <dd>
+                {fact ? (
+                  <>
+                    {showValue(fact)}
+                    <small>
+                      {fact.source} · {label(fact.verification)} ·{" "}
+                      {fact.freshness === "unknown" ? "Freshness unknown" : fact.freshness}
+                    </small>
+                  </>
+                ) : value && value !== "unknown" ? (
+                  <>
+                    {key ? label(value) : value}
+                    {!key && <small>Directory · unverified</small>}
+                  </>
+                ) : (
+                  "Unavailable"
+                )}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </Panel>
+  );
+}
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <details className="kw-panel pp-panel">
@@ -161,6 +232,7 @@ export function PassportView({
       <div className="pp-grid">
         <section className="kw-stack">
           <h2>Property Passport</h2>
+          <Characteristics data={data} home={home} entry={entry} />
           {sections.map(([title, ...keys]) => (
             <Panel key={title} title={title}>
               <Facts

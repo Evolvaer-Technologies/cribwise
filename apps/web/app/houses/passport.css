@@ -34,3 +34,7 @@
 .pp-gallery button:focus-visible {outline:3px solid var(--kw-link);outline-offset:-4px}
 .pp-sr {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 @media(max-width:760px){.pp-hero {grid-template-columns:minmax(0,1fr)}}
+.pp .pp-rows>div {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);border-top:1px solid var(--kw-line);gap:.75rem;padding:.75rem 0}
+.pp .pp-rows dd {margin:0;font-weight:600}
+.pp .pp-rows small {display:block;color:var(--kw-muted);font-weight:400;font-size:var(--caption-size)}
+.pp-panel>p {padding-bottom:.75rem}
