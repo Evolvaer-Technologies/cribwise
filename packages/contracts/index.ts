@@ -20,3 +20,4 @@ export * from "./broadband";
 export * from "./mobile";
 export * from "./property-expenses";
 export * from "./true-cost/core";
+export * from "./true-cost/recurring";
