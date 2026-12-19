@@ -1,0 +1,14 @@
+# Provider licensing register
+
+KW-501 has **no approved external providers**. This is an internal enablement register. Pending entries grant no permissions to this framework.
+
+| Provider / version | Review and scope | Commercial use | Storage and cache | Redistribution | Derived data | Attribution | Retention |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| synthetic-epc v1 and test aliases | Synthetic, local tests only | No production use | Disposable fixtures only | Test assertions only | Test calculations only | Kribwise synthetic fixture, no display credit required | No provider limit, discard test DB after run |
+| Address candidates in [KW-306](address-resolution.md) | Pending separate review for enrichment | Disabled | Disabled | Disabled | Disabled | Unknown | Unknown |
+
+Mock permission flags simulate a permissive licence inside the synthetic registry. They confer no external rights. No energy, tax, utility, connectivity, location or address adapter is registered at application startup.
+
+Before enabling an adapter, record its ID and version, data product, jurisdiction, terms URL and edition, review date, responsible reviewer, approval reference, permitted purposes and audiences, all rights above, exact credit and display rules, deletion deadlines and next review date. Confirm processing of identifiers, geographic coverage, price, quotas and credential handling. Mirror the reviewed decision in the server definition and test it. A configuration switch alone cannot approve a pending definition.
+
+On changed or uncertain terms, disable the registration, suspend queued work, audit existing copies and derived outputs and apply the agreed retention process before reapproval. Disabling an adapter stops future selection. It cannot retract previously published information.
