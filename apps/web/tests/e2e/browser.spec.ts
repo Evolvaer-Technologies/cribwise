@@ -251,3 +251,128 @@ for (const theme of ["light", "dark"] as const) {
     }
   });
 }
+
+for (const [width, theme] of [
+  [375, "dark"],
+  [1366, "light"],
+] as const) {
+  test(`Homes passport at ${width}px in ${theme} mode`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/houses?sample=1");
+    await page.getByRole("link", { name: "Oak House", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Oak House" })).toBeVisible();
+    await expect(page.getByText("Demo · fictional listing")).toBeVisible();
+    await page.getByRole("button", { name: "Next photo" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByAltText("Illustrative kitchen")).toBeVisible();
+    await page.getByText("Property characteristics", { exact: true }).click();
+    await expect(page.getByText("Garden advertised", { exact: false })).toBeVisible();
+    await page.getByText("Tenancy", { exact: true }).click();
+    await expect(page.getByText("51 weeks", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Save home", exact: true }).click();
+    await page.getByRole("button", { name: "Add to compare", exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const report = await new AxeBuilder({ page }).include(".pp").analyze();
+    expect(report.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+    await page.getByRole("link", { name: "Back to Homes" }).click();
+    await expect(page.getByRole("navigation", { name: "Recently viewed homes" })).toContainText(
+      "Oak House",
+    );
+    await expect(page.getByRole("button", { name: "Saved (1)" })).toBeVisible();
+    await page.getByRole("link", { name: "The Mill", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "The Mill" })).toBeVisible();
+    await page.getByRole("button", { name: "Add to compare", exact: true }).click();
+    await page.getByRole("link", { name: /Compare 2 homes/ }).click();
+    await expect(page).toHaveURL(/compare\?homes=oak,mill&sample=1/);
+    await expect(page.getByRole("heading", { level: 1, name: "Your shortlist" })).toBeVisible();
+    await expect(page.locator("main")).toContainText("Oak House");
+    await expect(page.locator("main")).toContainText("The Mill");
+  });
+}
+test("postcode discovery separates historical intelligence from offers", async ({ page }) => {
+  const id = "00000000-0000-4000-8000-000000000401";
+  await page.route("**/api/properties/**", (route) =>
+    route.fulfill({
+      json: {
+        section: "passport",
+        canonicalId: id,
+        identity: {
+          id,
+          level: "building",
+          physicalType: "unknown",
+          occupancy: "unknown",
+          source: "canonical_record",
+          verification: "unverified",
+          freshness: "unknown",
+          confidence: null,
+        },
+        offers: [],
+        facts: [],
+        history: [],
+        insights: [],
+        missing: ["offers"],
+        nextOffset: null,
+        moreOffers: false,
+        moreInsights: false,
+      },
+    }),
+  );
+  await page.goto("/houses?q=zz11zz");
+  await page.getByRole("link", { name: "Synthetic archive" }).click();
+  await expect(page.getByText("No current rental offer is recorded.")).toBeVisible();
+  await expect(page.getByText("Availability unconfirmed")).toBeVisible();
+  await expect(page.getByText("Photos unavailable")).toBeVisible();
+  await expect(page.getByText("0 of 6 key details reported")).toBeVisible();
+  await expect(page.locator(".pp .pp-head")).toContainText("building");
+});
+
+for (const [path, weekly] of [["/compare", "284"], ["/budget", "284"], ["/groups", "568"]] as const) {
+  test("private weekly contributions on " + path, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(path);
+    const planner = page.locator(".kw-contributions");
+    await planner.locator("summary").click();
+    await expect(planner.getByRole("status")).toContainText("Household total · £" + weekly + ".00");
+    await planner.getByLabel("Share rent by").selectOption("income");
+    await planner.getByLabel("Monthly income (£)").first().fill("7345.21");
+    await expect(planner.getByRole("status")).toContainText("Check each amount");
+    expect(await planner.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain("7345.21");
+    await planner.locator("summary").click();
+    await expect(planner.locator("input")).toHaveCount(0);
+  });
+}
+
+test("private shift-aware commute comparison on mobile", async ({page})=>{
+ await page.setViewportSize({width:375,height:812});
+ await page.goto("/compare");
+ const planner=page.locator(".kw-commute");
+ await planner.locator("summary").click();
+ await planner.getByLabel("Arrive by").fill("22:17");
+ await planner.getByLabel("Leave from").fill("06:23");
+ for(const day of ["Tuesday","Wednesday","Thursday","Friday"])await planner.getByRole("checkbox",{name:day}).uncheck();
+ const outbound=planner.getByRole("group",{name:"Outbound"});
+ const returning=planner.getByRole("group",{name:"Return"});
+ await outbound.getByLabel("Travel mode").selectOption("cycle");
+ await outbound.getByLabel("Door-to-door minutes").fill("15");
+ await returning.getByLabel("Travel mode").selectOption("transit");
+ await returning.getByLabel("Door-to-door minutes").fill("30");
+ await returning.getByLabel("Transfers").fill("1");
+ await returning.getByLabel("Single fare").fill("3.00");
+ await expect(planner.getByText(/return next day · unknown/)).toBeVisible();
+ await returning.locator("summary").first().click();
+ await returning.getByLabel("Monday").fill("06:40");
+ await returning.getByLabel("Tuesday").fill("-");
+ await expect(planner.getByText("Oak House · unavailable")).toBeVisible();
+ await returning.getByLabel("Tuesday").fill("06:40");
+ await expect(planner.getByText("Oak House · available")).toBeVisible();
+ await expect(planner.getByText(/Monthly £13.00 · Annual £156.00/)).toBeVisible();
+ await planner.getByLabel("Editing journeys for").selectOption("1");
+ await expect(returning.getByLabel("Travel mode")).toHaveValue("");
+ await expect(planner.getByLabel("Arrive by")).toHaveValue("22:17");
+ expect(await planner.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain("22:17");
+ await planner.locator("summary").first().click();
+ await expect(planner.locator("input")).toHaveCount(0);
+});

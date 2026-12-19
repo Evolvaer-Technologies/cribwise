@@ -1,3 +1,4 @@
+import { propertyDatabase } from "./property-database.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -58,13 +59,13 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
   await t.test("owner can create a group and return it in the same statement", async () => {
     await count(owner, insertGroup + " returning id,name,owner_id", 1, [group, a]);
   });
-  await t.test("RLS enabled on all six tables and no client TRUNCATE grants", async () => {
+  await t.test("RLS enabled on all application tables and no client TRUNCATE grants", async () => {
     const rows = (
       await admin.query(`select relname,relrowsecurity,
       has_table_privilege('authenticated',oid,'truncate') or has_table_privilege('anon',oid,'truncate') as truncate_grant
       from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise%'`)
     ).rows;
-    assert.equal(rows.length, 6);
+    assert.equal(rows.length, 19);
     for (const row of rows) {
       assert.ok(row.relrowsecurity, row.relname);
       assert.equal(row.truncate_grant, false, row.relname);
@@ -85,13 +86,17 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "add_cribwise_group_owner",
       "create_cribwise_group_invite",
       "cribwise_member_group_ids",
+      "cribwise_passport",
+      "cribwise_review_duplicate",
       "remove_cribwise_group_member",
     ]);
     for (const r of rows) {
-      assert.equal(r.prosecdef, true);
+      const review = r.proname === "cribwise_review_duplicate";
+      const passport = r.proname === "cribwise_passport";
+      assert.equal(r.prosecdef, !review && !passport);
       assert.deepEqual(r.proconfig, ['search_path=""']);
-      assert.equal(r.anon_exec, false, r.proname);
-      assert.equal(r.user_exec, r.proname !== "add_cribwise_group_owner", r.proname);
+      assert.equal(r.anon_exec, passport, r.proname);
+      assert.equal(r.user_exec, !review && r.proname !== "add_cribwise_group_owner", r.proname);
       assert.ok(!["anon", "authenticated"].includes(r.owner));
     }
     for (const role of ["anon", "authenticated"]) {
@@ -362,4 +367,5 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await count(admin, "select * from cribwise_groups where id=$1", 0, [group]);
     await count(admin, "select * from cribwise_listings", 3);
   });
+  await propertyDatabase(t, admin, actor, anon, connect);
 });

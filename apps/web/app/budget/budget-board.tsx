@@ -1,5 +1,7 @@
 "use client";
 
+import { ContributionPlanner } from "../contribution-planner";
+
 import Image from "next/image";
 import Link from "next/link";
 import { minimum, maximum } from "../onboarding/preferences";
@@ -101,6 +103,7 @@ export function BudgetBoard() {
         <Link href="/compare">Compare homes →</Link>
       </section>
     </div>
+    <ContributionPlanner weeklyLimit={budget} homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
     <div className="budget-grid budget-details">
       <SpendingChart houses={houses} />
       <section className="budget-limits">

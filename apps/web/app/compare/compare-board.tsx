@@ -1,5 +1,8 @@
 "use client";
 
+import { CommutePlanner } from "./commute-planner";
+import { ContributionPlanner } from "../contribution-planner";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -205,6 +208,8 @@ export function HouseBreakdown({ houses, favourite, enabled, children }: { child
         })}
       </section>
       {children && <div className="compare-actions demo-actions">{children}</div>}
+      <CommutePlanner homes={houses.map(h=>({name:h.name}))} />
+      <ContributionPlanner homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
       <ComparisonInsight enabled={enabled} houses={houses} weekly={weekly} focus={focus} onSelect={select} />
       <section id="breakdown" className="line-items">
         <h2>{view === "Table" ? "All costs by home" : weekly ? "Weekly rent and bills" : "Full contract rent and bills"}</h2>

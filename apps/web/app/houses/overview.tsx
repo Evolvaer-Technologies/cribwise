@@ -1,0 +1,139 @@
+"use client";
+import { AdditionalCosts } from "./services";
+import { useState } from "react";
+import Link from "next/link";
+import type { PropertyPassport } from "@evolvaer/contracts";
+import type { Listing } from "./catalog";
+import { useLibrary } from "../library";
+import { useFlatDemo, total } from "../flat-demo";
+import { ContextualHelp, PriceDisplay, ContractCost } from "../intelligence";
+
+export function ListingActions({ home }: { home: Listing }) {
+  const library = useLibrary(),
+    demo = useFlatDemo();
+  const sample = home.origin === "demo";
+  const selected = sample ? demo.marks : library;
+  const [message, setMessage] = useState("");
+  async function toggle(kind: "house" | "tray") {
+    setMessage("");
+    try {
+      if (sample) demo.toggle(kind, home.id);
+      else await library.toggle(kind, home);
+      if (sample || !library.signedIn)
+        setMessage("Selections last until you refresh or leave this tab.");
+    } catch {
+      setMessage("Couldn’t update your selection. Try again.");
+    }
+  }
+  return (
+    <div className="pp-actions">
+      {(["house", "tray"] as const).map((kind) => {
+        const active = selected[kind].includes(home.id);
+        return (
+          <button
+            key={kind}
+            aria-pressed={active}
+            disabled={!sample && (!library.ready || library.busy)}
+            onClick={() => toggle(kind)}
+          >
+            {kind === "house"
+              ? active
+                ? "Saved"
+                : "Save home"
+              : active
+                ? "Added to compare"
+                : "Add to compare"}
+          </button>
+        );
+      })}
+      {selected.tray.length >= 2 && (
+        <Link href={"/compare?homes=" + selected.tray.join(",") + (sample ? "&sample=1" : "")}>
+          Compare {selected.tray.length} homes →
+        </Link>
+      )}
+      {message && <p role="status">{message}</p>}
+    </div>
+  );
+}
+export function Overview({ home, data }: { home?: Listing; data?: PropertyPassport | null }) {
+  const facts = data?.facts ?? [];
+  const topics: [string, boolean][] = [
+    ["Rent", !!home || !!data?.offers.some((o) => o.priceStatus === "known")],
+    ["Deposit", home?.deposit != null],
+    [
+      "Bedrooms",
+      home?.beds != null || facts.some((f) => f.attribute === "bedrooms" && f.value !== null),
+    ],
+    ...(["epc", "council_tax", "broadband"] as const).map((key, i): [string, boolean] => [
+      ["EPC", "Council tax", "Broadband"][i],
+      facts.some((f) => f.attribute === key && f.value !== null),
+    ]),
+  ];
+  const missing = topics.filter(([, known]) => !known).map(([title]) => title);
+  return (
+    <div className="kw-stack">
+      <div className="pp-metrics">
+        <div>
+          <span>Advertised rent</span>
+          <strong>
+            {home ? (
+              <PriceDisplay amount={home.rent} period="week" />
+            ) : data?.offers.some((o) => o.source === "advertised") ? (
+              "See offers"
+            ) : (
+              "Unavailable"
+            )}
+          </strong>
+        </div>
+        <div>
+          <span>Listing bedrooms</span>
+          <strong>{home?.beds ?? "Unavailable"}</strong>
+        </div>
+        <div>
+          <span>Upfront deposit</span>
+          <strong>
+            {home?.deposit != null ? <PriceDisplay amount={home.deposit} /> : "Unavailable"}
+          </strong>
+        </div>
+      </div>
+      <div className="kw-panel kw-stack">
+        <strong>
+          {topics.length - missing.length} of {topics.length} key details reported
+        </strong>
+        {missing.length > 0 && <p>Missing · {missing.join(", ")}</p>}
+        {facts.some((f) => f.freshness === "stale" || f.verification === "disputed") && (
+          <p>Some evidence is stale or disputed. Check the relevant sections before deciding.</p>
+        )}
+        <ContextualHelp label="How complete is this passport?">
+          We count rent, deposit, bedrooms, EPC, council tax and broadband when reported. Details can be
+          unverified or out of date. Check the source and date in Supporting evidence.
+        </ContextualHelp>
+      </div>
+      {home && <ListingActions home={home} />}
+    </div>
+  );
+}
+export function LivingCosts({ home, data }: { home?: Listing; data?: PropertyPassport | null }) {
+  return (
+    <section className="kw-panel kw-stack">
+      <h2>Estimated living costs</h2>
+      {home ? (
+        <>
+          <PriceDisplay
+            amount={(Math.round(home.rent * 100) + Math.round(home.bills * 100)) / 100}
+            period="week"
+          />
+          <ContractCost amount={total(home)} duration={home.weeks + " weeks"} />
+          <ContextualHelp label="What’s included?">
+            The estimate uses the listed weekly rent and bills over the advertised term. It excludes the
+            deposit and any unlisted costs such as council tax or travel. Confirm the payment schedule
+            with the advertiser.
+          </ContextualHelp>
+        </>
+      ) : (
+        <p>Estimate unavailable. Rent, bills and the contract term are needed.</p>
+      )}
+      {data && <AdditionalCosts facts={data.facts} />}
+    </section>
+  );
+}

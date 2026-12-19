@@ -1,3 +1,4 @@
+import { homesDirectory, homesEnabled } from "../../lib/server/homes";
 import { SiteFooter, SiteHeader } from "../site-frame";
 import { HouseFeed } from "./house-feed";
 import "../landing.css";
@@ -9,12 +10,40 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Browse homes to rent" };
 
-export default async function Houses({ searchParams }: { searchParams: Promise<{ q?: string; sample?: string }> }) {
+export default async function Houses({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; sample?: string }>;
+}) {
   const { q, sample } = await searchParams;
   const where = typeof q === "string" ? q.trim() : "";
-  return <div className="landing cw-home house-feed">
-    <SiteHeader active="houses" />
-    <HouseFeed key={JSON.stringify([where, sample])} where={where} demoSelected={sample === "1"} feed={sample === "1" ? {mode:"sample", listings:[]} : await loadListings()} />
-    <SiteFooter />
-  </div>;
+  const feed = sample === "1" ? { mode: "sample" as const, listings: [] } : await loadListings();
+  const enabled = homesEnabled();
+  const ids = new Set(feed.listings.map((home) => home.id));
+  const records =
+    enabled && feed.mode !== "sample"
+      ? homesDirectory()
+          .filter((row) => !row.listingId || ids.has(row.listingId))
+          .map(({ photos, label, address, postcode, propertyId, listingId }) => ({
+            photos: photos?.slice(0, 1),
+            label,
+            address,
+            postcode,
+            propertyId,
+            listingId,
+          }))
+      : [];
+  return (
+    <div className="landing cw-home house-feed">
+      <SiteHeader active="houses" />
+      <HouseFeed
+        key={JSON.stringify([where, sample])}
+        where={where}
+        demoSelected={sample === "1"}
+        feed={feed}
+        discovery={enabled ? records : undefined}
+      />
+      <SiteFooter />
+    </div>
+  );
 }

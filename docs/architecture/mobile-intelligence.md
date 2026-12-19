@@ -1,0 +1,5 @@
+# Mobile connectivity
+
+Use mobileProvider with the [shared scoped extract](water-intelligence.md). Group only observations with the same source, reference, precision, observation time and expiry. Preserve operator, generation, indoor and outdoor assessments independently. Map source categories only with an agreed mapping. Use null where no mapping is justified. Modelled and subjective reports cannot carry measured speeds. A measurement requires an indoor or outdoor test location and at least one Mbps value. Zero throughput differs from unknown throughput. A mixed batch inherits the resident-only privacy boundary.
+
+[Ofcom Connected Nations](https://www.ofcom.org.uk/phones-and-broadband/coverage-and-speeds/connected-nations-faqs) is a candidate for modelled information. Review each edition's terms and coverage methodology before use. Do not republish raw network maps, exact measurement coordinates or device identifiers. Obtain permission, establish retention and withdrawal procedures and protect attribution before accepting resident evidence. No external service is enabled. No expense is inferred from signal data.

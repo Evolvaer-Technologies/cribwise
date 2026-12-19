@@ -64,7 +64,7 @@ function CommunityPreview() {
       <div>
         <p className="cw-kicker">Community</p>
         <h2 id="community-heading">What renters are asking</h2>
-        <p>Explore simulated discussions and engagement or try posting a question. Only you can see your demo posts.</p>
+        <p>Explore simulated discussions and engagement or try posting a question. Only you can see your posts.</p>
         <div className="home-discussion-links">
           <Link className="cw-pill blue" href="/community#ask">Ask a question</Link>
           <Link href="/community#discussions">Browse discussions →</Link>

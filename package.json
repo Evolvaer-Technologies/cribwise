@@ -16,11 +16,16 @@
     "typecheck": "npm run typecheck -w @evolvaer/web",
     "test:bundle": "cd apps/web && node tests/browser-server.mjs --bundle-only",
     "test:smoke": "node scripts/smoke.mjs",
+    "generate:db-types": "KW_GENERATE_TYPES=1 npm run test:migrations",
     "test:migrations": "node --test --test-reporter=tap infra/tests/migrations.test.mjs",
-    "test:db": "node --test --test-reporter=tap infra/tests/rls.test.mjs"
+    "test:db": "node --test --test-reporter=tap infra/tests/rls.test.mjs",
+    "evaluate:property": "node evaluation/run.mjs",
+    "evaluate:financial": "node evaluation/financial.mjs",
+    "backfill:preview": "node scripts/preview-properties.mjs"
   },
   "devDependencies": {
     "embedded-postgres": "17.12.0-beta.19",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "vite": "8.4.4"
   }
 }

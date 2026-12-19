@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { test } from "node:test";
+import { databaseTypes } from "./database-types.mjs";
 import { database, sql } from "./database.mjs";
 
 const files = readdirSync(new URL("../migrations/", import.meta.url))
@@ -19,7 +20,7 @@ async function snapshot(db, names) {
   return rows;
 }
 
-for (const version of [0, 1, 3]) {
+for (const version of [0, 1, 2, 3, 4]) {
   test(version ? `upgrade populated 00${version} to head` : "initialize empty app schema", { timeout: 60000 }, async t => {
     assert.deepEqual(files.slice(0, baseline.length), baseline);
     assert.ok(!process.env.KW_SUPABASE_CI, "Upgrade fixtures require embedded PostgreSQL");
@@ -34,17 +35,33 @@ for (const version of [0, 1, 3]) {
     await apply(files.slice(0, version));
     const existing = await schema();
     if (version) {
-      assert.deepEqual(existing, version === 1 ? tables.slice(0, 4) : tables);
-      if (version === 3) await admin.query(sql("../staging/catalogue.sql"));
+      const expected = version === 1 ? tables.slice(0, 4)
+        : version === 2 ? tables.filter(name => name !== "cribwise_library") : tables;
+      assert.deepEqual(existing, expected);
+      // The staging fixture's safety check references the library introduced in 003.
+      if (version === 2) await admin.query(`
+        insert into cribwise_listings(name,area,rent,bills,weeks,commute,beds,garden,move,
+          source,listing_url,image_url,published)
+        select 'Legacy home','Manchester',142.50,0,51,'12 min walk',2,false,'Sep 2027',
+          'OpenRent','https://example.invalid/home','https://example.invalid/photo',published
+        from (values (true),(false)) as fixture(published)`);
+      if (version >= 3) await admin.query(sql("../staging/catalogue.sql"));
       await admin.query(sql("./upgrade.sql"));
-      if (version === 3) await admin.query(`
+      if (version >= 3) await admin.query(`
         insert into cribwise_library(user_id,kind,item_id,payload)
         select id,'comparison','legacy','{"id":"legacy","options":[{"name":"A"},{"name":"B"}]}'
         from auth.users`);
     }
     const before = await snapshot(admin, existing);
     await apply(files.slice(version));
+    if (!version) await databaseTypes(admin);
     const current = await schema();
+    assert.equal(current.length, 19);
+    for (const table of current.filter(name => !tables.includes(name))) {
+      if (table === "cribwise_property_features") continue;
+      assert.equal((await admin.query(`select 1 from public.${table} limit 1`)).rowCount, 0, table);
+    }
+    assert.deepEqual((await admin.query("select enabled from cribwise_property_features")).rows, [{enabled:false}]);
     for (const name of tables) assert.ok(current.includes(name), name);
     assert.deepEqual(await snapshot(admin, existing), before);
     const { rows } = await admin.query(`

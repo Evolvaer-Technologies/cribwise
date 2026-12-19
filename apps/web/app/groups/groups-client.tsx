@@ -1,5 +1,7 @@
 "use client";
 
+import { ContributionPlanner } from "../contribution-planner";
+
 import Link from "next/link";
 import { GroupHero } from "./group-hero";
 import { SiteHeader, SiteFooter } from "../site-frame";
@@ -95,7 +97,7 @@ function groupComparison(value: unknown): GroupComparison | null {
   } : null;
 }
 
-function groupOptionFromLocal(option: LocalOption, destination: string): GroupOption {
+export function groupOptionFromLocal(option: LocalOption, destination: string): GroupOption {
   return {
     displayName: option.name,
     ...(option.weeklyRent !== null ? { rent: option.weeklyRent } : {}),
@@ -161,6 +163,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
   const draft = localDrafts.find(item => item.origin === "user_private" && item.id === draftToShare);
   const [pair, setPair] = useState([0, 1]);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const activeUser = useRef<string | null>(null);
   const acceptedInvite = useRef<string | null>(null);
 
 
@@ -168,6 +171,15 @@ export function GroupsClient({ invite }: { invite?: string }) {
   useEffect(() => {
     if (!supabase) return;
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const next = session?.user.id ?? null;
+      if (activeUser.current !== next) {
+        activeUser.current = next;
+        setSelected(null);
+        setGroups([]);
+        setMembers([]);
+        setComparisons([]);
+        setInviteLink("");
+      }
       setUser(session?.user ?? null);
       setChecking(false);
     });
@@ -181,11 +193,14 @@ export function GroupsClient({ invite }: { invite?: string }) {
       setComparisons([]);
       return;
     }
+    let cancelled = false;
     supabase.from("cribwise_groups").select("id,name,owner_id").order("created_at", { ascending: false })
       .then(({ data, error }) => {
+        if (cancelled) return;
         if (error) setMessage(error.message);
         else setGroups(data ?? []);
       });
+    return () => { cancelled = true; };
   }, [user]);
 
   useEffect(() => {
@@ -194,11 +209,15 @@ export function GroupsClient({ invite }: { invite?: string }) {
       setMembers([]);
       return;
     }
+    let cancelled = false;
+    setComparisons([]);
+    setMembers([]);
     supabase.from("cribwise_group_comparisons")
       .select("id,title,creator_id,option_a,option_b")
       .eq("group_id", selected.id)
       .order("created_at", { ascending: false })
       .then(({ data, error }) => {
+        if (cancelled) return;
         if (error) setMessage(error.message);
         else setComparisons((data ?? []).map(groupComparison).filter((item): item is GroupComparison => item !== null));
       });
@@ -207,9 +226,11 @@ export function GroupsClient({ invite }: { invite?: string }) {
       .eq("group_id", selected.id)
       .order("joined_at", { ascending: true })
       .then(({ data, error }) => {
+        if (cancelled) return;
         if (error) setMessage(error.message);
         else setMembers((data ?? []) as GroupMember[]);
       });
+    return () => { cancelled = true; };
   }, [selected]);
 
   useEffect(() => {
@@ -416,6 +437,10 @@ export function GroupsClient({ invite }: { invite?: string }) {
                   </div>
                   <button className="button" disabled={busy} type="submit">Add comparison</button>
                 </form>
+                <ContributionPlanner key={user.id + selected.id + ":" + members.length} size={members.length || 2}
+                  homes={comparisons.length === 0 ? [{ name: "Custom weekly costs" }] : comparisons.flatMap(c => [c.option_a, c.option_b].map(o => ({
+                    name: c.title + " · " + o.displayName, rent: o.rent, bills: o.bills === "included" ? 0 : undefined
+                  })))} />
                 <h3>Group comparisons</h3>
                 {comparisons.length === 0 && <p>No comparisons in this group yet.</p>}
                 <ul className="group-comparisons">

@@ -1,5 +1,7 @@
 "use client";
 
+import { ContributionPlanner } from "../contribution-planner";
+
 import Image from "next/image";
 import { GroupHero } from "./group-hero";
 import Link from "next/link";
@@ -113,6 +115,7 @@ export function GroupBoard() {
             <Link className="flat-compare" href="/compare">Compare rent and bills →</Link>
           </div>
         </section>
+        <ContributionPlanner size={people.length} homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
         <section id="activity" className="flat-latest">
           <h2>Group activity</h2>
           <div>
