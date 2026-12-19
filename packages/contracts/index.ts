@@ -17,3 +17,4 @@ export * from "./council-tax";
 export * from "./utilities";
 export * from "./water";
 export * from "./broadband";
+export * from "./mobile";

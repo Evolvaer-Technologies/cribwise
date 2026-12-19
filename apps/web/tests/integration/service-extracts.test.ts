@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { it, expect, vi } from "vitest";
 import {
   waterProvider,
+  mobileProvider,
   broadbandProvider,
   ProviderRegistry,
   enrich,
@@ -106,4 +107,20 @@ it("binds the authorised broadband extract to the correct postcode and preserves
   const { writes } = await run(broadbandProvider(input));
   expect(writes[0].result.original).toMatchObject({ precision: "postcode", downloadMbps: 500 });
   expect(JSON.stringify(writes[0].result.original)).not.toContain("Demo Street");
+});
+it("limits a batch containing a resident observation to its original private scope", async () => {
+  const model = {
+    kind: "modelled" as const,
+    operator: "Demo",
+    generation: "4G" as const,
+    indoor: null,
+    outdoor: null,
+  };
+  const input = {
+    ...extract,
+    privateScopeId: scopeId,
+    data: { ...context, observations: [model, { ...model, kind: "resident_reported" as const }] },
+  };
+  expect((await run(mobileProvider(input), { visibility: "group_shared" })).status).toBe("ineligible");
+  expect((await run(mobileProvider(input))).status).toBe("stored");
 });

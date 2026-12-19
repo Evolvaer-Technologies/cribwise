@@ -1,4 +1,5 @@
 import {
+  mobileFact,
   broadbandFact,
   serviceCosts,
   waterCosts,
@@ -21,6 +22,44 @@ export function Attribution({ data }: { data: ServiceContext }) {
   );
 }
 export function ServiceDetail({ fact }: { fact: PassportFact }) {
+  const mobile = mobileFact(fact);
+  if (mobile)
+    return (
+      <div className="pp-service">
+        <strong>Mobile connectivity</strong>
+        {mobile.precision !== "dwelling" && (
+          <p>{mobile.precision} data cannot confirm signal inside this home.</p>
+        )}
+        {mobile.observations.map((o, i) => (
+          <div key={i}>
+            <strong>
+              {o.operator} · {o.generation}
+            </strong>
+            <p>
+              {
+                {
+                  modelled: "Modelled coverage",
+                  resident_reported: "Resident report",
+                  resident_measured: "Resident measurement",
+                }[o.kind]
+              }
+            </p>
+            <p>
+              Indoor · {o.indoor ?? "Unknown"} · Outdoor · {o.outdoor ?? "Unknown"}
+            </p>
+            {o.kind === "resident_measured" && (
+              <p>
+                {o.measurement.location} test · Download{" "}
+                {o.measurement.downloadMbps === null ? "unknown" : o.measurement.downloadMbps + " Mbps"}{" "}
+                · Upload{" "}
+                {o.measurement.uploadMbps === null ? "unknown" : o.measurement.uploadMbps + " Mbps"}
+              </p>
+            )}
+          </div>
+        ))}
+        <Attribution data={mobile} />
+      </div>
+    );
   const broadband = broadbandFact(fact);
   if (broadband) {
     const flag = (v: boolean | null) => (v === null ? "Unknown" : v ? "Available" : "Unavailable");
