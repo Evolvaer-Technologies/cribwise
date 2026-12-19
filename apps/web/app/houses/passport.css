@@ -52,3 +52,4 @@
 .pp-tax {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--kw-sm);margin-bottom:var(--kw-sm)}
 .pp-tax select {display:block;width:100%;min-height:44px;margin-top:.4rem;padding:.5rem;border:1px solid var(--kw-line);border-radius:var(--kw-radius);background:var(--kw-surface);color:var(--kw-copy);font:inherit}
 .pp-tax a,.pp-tax-links a {color:var(--kw-link);text-decoration:underline}
+.pp-service {display:grid;gap:var(--kw-sm);overflow-wrap:anywhere;margin-block:var(--kw-sm)}

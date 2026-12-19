@@ -13,3 +13,6 @@ export * from "./property-timeline";
 export * from "./property-passport";
 export * from "./epc";
 export * from "./council-tax";
+
+export * from "./utilities";
+export * from "./water";

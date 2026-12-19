@@ -1,0 +1,9 @@
+# Water and shared service extracts
+
+KW-505 accepts authorised, property-scoped supplier and tariff extracts via waterProvider. Supply separate water and wastewater names. For a metered estimate give each annual fixed charge in GBP minor units, annual billable litres and decimal pence per cubic metre. Use the applicable return volume for wastewater. For unmetered accounts give each complete assessed annual charge in annualFixed. Never infer an assessed amount from region alone. [Ofwat explains unmetered charging](https://www.ofwat.gov.uk/households/your-water-bill/unmetered/). Annualisation assumes unchanged rates. Reported combined bills are alternatives to the tariff calculation.
+
+Use a trusted server process and the [provider registry](data-providers.md). Bind each preselected extract to the authorised UPRN, country, address, level and unit. The target locates the Passport, while precision describes the original source. Supply public-safe attribution, observation and expiry timestamps and a new version on updates. Allow only the intended provider per job. Use a fresh event ID per snapshot. Keep older observations through the existing evidence history. The projection rejects oversized records instead of truncating. Unavailable or rejected inputs create no invented observations.
+
+Migration 010 preserves the release checks from 007 and independently ranks the new topics. The private resident path uses personal evidence. Never include account numbers or identifying details. Only separately payable current property estimates can contribute to the service subtotal. The adapter returns shared RecurringExpense records. No standalone True Cost Engine exists yet. The subtotal remains separate from legacy rent and bills.
+
+No supplier lookup or tariff reuse permission is assumed. Check coverage, storage, attribution, redistribution and update rights for each feed before enabling it. Examples and tests are synthetic.

@@ -36,6 +36,7 @@ export const providerSchema = z.strictObject({
   id: slug,
   version: slug,
   source: z.discriminatedUnion("type", [
+    z.strictObject({ type: z.literal("personal"), origin: z.literal("user_private") }),
     z.strictObject({ type: z.literal("official"), origin: z.literal("official_source") }),
     z.strictObject({ type: z.literal("community"), origin: z.literal("community_public") }),
     z.strictObject({ type: z.literal("listing"), origin: z.literal("published_listing") }),
@@ -44,6 +45,7 @@ export const providerSchema = z.strictObject({
   attributes: z.array(PassportFieldSchema).min(1),
   namespace: slug,
   precision,
+  privateScopeId: id.optional(),
   matchAddress: z.boolean().optional(),
   authentication: z.enum(["none", "api_key", "oauth", "bearer"]),
   limits: z.strictObject({

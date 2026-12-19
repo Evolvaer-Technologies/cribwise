@@ -1,0 +1,72 @@
+import {
+  serviceCosts,
+  waterCosts,
+  waterEstimate,
+  waterFact,
+  type Money,
+  type PassportFact,
+  type ServiceContext,
+} from "@evolvaer/contracts";
+export const currency = (amount: Money) =>
+  new Intl.NumberFormat("en-GB", { style: "currency", currency: amount.currency }).format(
+    amount.minorUnits / 100,
+  );
+export function Attribution({ data }: { data: ServiceContext }) {
+  return (
+    <p className="kw-caption">
+      {data.source} · {data.reference} · {data.precision} level ·{" "}
+      {Date.parse(data.expiresAt) <= Date.now() ? "Expired" : "Refresh by"} {data.expiresAt.slice(0, 10)}
+    </p>
+  );
+}
+export function ServiceDetail({ fact }: { fact: PassportFact }) {
+  const water = waterFact(fact);
+  if (water) {
+    const estimate = waterEstimate(water);
+    return (
+      <div className="pp-service">
+        <strong>Water · {water.region}</strong>
+        <p>Water supplier · {water.water?.name ?? "Unknown"}</p>
+        <p>Wastewater supplier · {water.wastewater?.name ?? "Unknown"}</p>
+        <p>
+          {water.meterBasis === "regional_assumption"
+            ? "Regional assumption"
+            : water.meterBasis === "property_confirmed"
+              ? "Confirmed property meter status"
+              : "Meter status unknown"}{" "}
+          · {water.meter}
+        </p>
+        <p>
+          {estimate
+            ? estimate.basis +
+              " · " +
+              currency(estimate.monthly) +
+              " monthly · " +
+              currency(estimate.annual) +
+              " annually"
+            : "Water estimate unavailable"}
+        </p>
+        <p>Rent inclusion · {water.payment}</p>
+        <Attribution data={water} />
+      </div>
+    );
+  }
+  return <p>Service details unavailable</p>;
+}
+export function AdditionalCosts({ facts }: { facts: PassportFact[] }) {
+  const at = new Date().toISOString();
+  const result = serviceCosts(facts.flatMap((f) => waterCosts(f, at)));
+  if (!result.annual || !result.monthly) return null;
+  return (
+    <div className="pp-service">
+      <strong>Separate household expenses</strong>
+      <p>{result.expenses.map((e) => e.label).join(" · ")}</p>
+      <p>
+        {currency(result.monthly)} monthly · {currency(result.annual)} annually
+      </p>
+      <p className="kw-caption">
+        Partial subtotal. Check for overlap with advertised bills before budgeting.
+      </p>
+    </div>
+  );
+}

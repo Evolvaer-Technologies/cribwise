@@ -1,0 +1,87 @@
+import { randomUUID } from "node:crypto";
+import { it, expect, vi } from "vitest";
+import {
+  waterProvider,
+  ProviderRegistry,
+  enrich,
+  type Provider,
+  type EvidenceWrite,
+  type Identity,
+} from "../../../../packages/intelligence";
+import { mockEnergy } from "../../../../packages/intelligence/providers/mock";
+import { context } from "../components/utility-fixtures";
+const scopeId = randomUUID();
+const target = {
+  country: "GB",
+  reference: "10101",
+  address: "12 Demo Street XY1 1XY",
+  level: "dwelling" as const,
+  unit: "3",
+};
+const extract = { target, licence: mockEnergy().definition.licence, version: "fixture" };
+const data = {
+  ...context,
+  region: "Synthetic",
+  water: null,
+  wastewater: null,
+  meter: "unknown" as const,
+  meterBasis: "unknown" as const,
+  payment: "unknown" as const,
+};
+async function run(provider: Provider, patch: Partial<Identity> = {}) {
+  const registry = new ProviderRegistry("synthetic");
+  registry.register(provider, { available: true, configured: true, priority: 1 });
+  const writes: EvidenceWrite[] = [];
+  const { level, ...fields } = target;
+  const receipt = await enrich(
+    {
+      scopeId,
+      target: { id: randomUUID(), level },
+      eventId: randomUUID(),
+      attribute: provider.definition.attributes[0],
+      addressId: randomUUID(),
+      registryId: randomUUID(),
+    },
+    {
+      registry,
+      authorize: async () => [provider.definition.id],
+      store: {
+        identify: async () => ({
+          ...fields,
+          namespace: "uprn",
+          visibility: "private",
+          precision: "unit",
+          ...patch,
+        }),
+        lookup: async () => null,
+        async ingest(w) {
+          writes.push(w);
+          return { status: "stored", evidenceId: w.request.eventId };
+        },
+      },
+    },
+  );
+  return { status: receipt.status, writes };
+}
+it("prevents resident bills entering other scopes", async () => {
+  const bill = {
+    ...data,
+    reportedBill: { period: "month" as const, amount: { currency: "GBP" as const, minorUnits: 1000 } },
+  };
+  const provider = waterProvider({ ...extract, data: bill, privateScopeId: scopeId });
+  expect((await run(provider)).status).toBe("stored");
+  expect((await run(provider, { visibility: "public" })).status).toBe("ineligible");
+  expect(
+    (await run(waterProvider({ ...extract, data: bill, privateScopeId: randomUUID() }))).status,
+  ).toBe("ineligible");
+});
+it("fails closed for a different flat, expired records and unavailable data", async () => {
+  const p = waterProvider({ ...extract, data });
+  expect((await run(p, { unit: "4" })).writes).toEqual([]);
+  expect(
+    (await run(waterProvider({ ...extract, data: { ...data, expiresAt: "2025-01-02T00:00:00Z" } })))
+      .status,
+  ).toBe("unavailable");
+  vi.spyOn(p, "fetch").mockResolvedValue(new Response(null, { status: 503 }));
+  expect((await run(p)).status).toBe("unavailable");
+});

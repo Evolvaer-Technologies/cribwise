@@ -133,8 +133,8 @@ export const PassportSections = {
   ],
   energy: ["epc", "heating", "insulation"],
   councilTax: ["council_tax"],
-  utilities: ["utility_expenses"],
-  connectivity: ["broadband"],
+  utilities: ["utility_expenses", "water", "recurring_expenses"],
+  connectivity: ["broadband", "mobile"],
   community: ["community", "neighbourhood"],
   rent: ["rental_price"],
 } as const;

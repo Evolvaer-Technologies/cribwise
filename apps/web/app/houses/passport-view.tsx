@@ -1,5 +1,6 @@
 "use client";
 
+import { ServiceDetail } from "./services";
 import { CouncilTax, CouncilLinks, taxRecord } from "./council-tax";
 import { EnergyCertificate, energyRecord } from "./energy";
 import { PriceDisplay } from "../intelligence/finance";
@@ -15,8 +16,8 @@ import { InterfaceState } from "../intelligence/state";
 const sections = [
   ["Energy", "epc", "heating", "insulation"],
   ["Council tax", "council_tax"],
-  ["Utilities", "utility_expenses"],
-  ["Connectivity", "broadband"],
+  ["Utilities", "utility_expenses", "water", "recurring_expenses"],
+  ["Connectivity", "broadband", "mobile"],
   ["Community", "community", "neighbourhood", "maintenance", "property_condition"],
 ];
 export const label = (key: string) => (key === "epc" ? "EPC" : key.replaceAll("_", " "));
@@ -25,6 +26,7 @@ export function showValue(f: PassportFact) {
     const tax = taxRecord(f);
     return tax ? "Band " + tax.band : "Council tax details unavailable";
   }
+  if (typeof f.value === "string" && f.value.startsWith("KWU1:")) return "Service record";
   const certificate = energyRecord(f);
   if (certificate) return certificate.latest.grade ?? "Rating unavailable";
   const v = f.value;
@@ -44,7 +46,9 @@ export function Facts({ items, evidence = false }: { items: PassportFact[]; evid
     <ul className="pp-facts">
       {items.map((f) => (
         <li key={f.id + ":" + f.revision}>
-          {taxRecord(f) ? (
+          {typeof f.value === "string" && f.value.startsWith("KWU1:") ? (
+            <ServiceDetail fact={f} />
+          ) : taxRecord(f) ? (
             <CouncilTax fact={f} />
           ) : f.attribute === "epc" && (energyRecord(f) || (typeof f.value === "string" && /^[A-G]$/.test(f.value))) ? (
             <EnergyCertificate fact={f} />
@@ -423,7 +427,7 @@ export function PassportView({
         </section>
         <aside className="kw-stack">
           <RentalOffers home={home} data={data} />
-          <LivingCosts home={home} />
+          <LivingCosts home={home} data={data} />
           {home?.listingUrl && (
             <a className="kw-action" href={home.listingUrl} target="_blank" rel="noopener noreferrer">
               Check listing on {home.source} ↗

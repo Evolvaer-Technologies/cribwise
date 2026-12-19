@@ -59,6 +59,8 @@ export class ProviderRegistry {
         const d = provider.definition,
           l = d.licence;
         return (
+          (d.source.type !== "personal" ||
+            (identity.visibility === "private" && d.privateScopeId === request.scopeId)) &&
           settings.configured &&
           settings.available &&
           allowed.includes(d.id) &&

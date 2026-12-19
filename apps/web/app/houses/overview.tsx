@@ -1,4 +1,5 @@
 "use client";
+import { AdditionalCosts } from "./services";
 import { useState } from "react";
 import Link from "next/link";
 import type { PropertyPassport } from "@evolvaer/contracts";
@@ -112,7 +113,7 @@ export function Overview({ home, data }: { home?: Listing; data?: PropertyPasspo
     </div>
   );
 }
-export function LivingCosts({ home }: { home?: Listing }) {
+export function LivingCosts({ home, data }: { home?: Listing; data?: PropertyPassport | null }) {
   return (
     <section className="kw-panel kw-stack">
       <h2>Estimated living costs</h2>
@@ -132,6 +133,7 @@ export function LivingCosts({ home }: { home?: Listing }) {
       ) : (
         <p>Estimate unavailable. Rent, bills and the contract term are needed.</p>
       )}
+      {data && <AdditionalCosts facts={data.facts} />}
     </section>
   );
 }
