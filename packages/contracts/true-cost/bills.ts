@@ -110,5 +110,5 @@ export function resolveBills(raw: BillsInput) {
     result.monthlyCost = null;
     result.annualisedCost = null;
   }
-  return { ...result, assumptions };
+  return { ...result, assumptions, resolvedExpenses: resolved };
 }
