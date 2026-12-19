@@ -1,13 +1,25 @@
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { preference, space, slug, type SpaceChange } from "./community-spaces";
 import { topics } from "./community-topics";
 
 export const categories = ["General", ...topics];
 export const tabs = ["Latest", "Popular", "Unanswered", "My posts", "Saved", "Moderation"] as const;
 type Tab = (typeof tabs)[number] | "Thread";
-export type Query = { tab: Tab; groupId?: string; id?: string; category?: string; search?: string };
+export type Query = {
+  tab: Tab;
+  space?: string;
+  following?: boolean;
+  descendants?: boolean;
+  groupId?: string;
+  id?: string;
+  category?: string;
+  search?: string;
+};
 const stamp = z.iso.datetime({ offset: true });
 const entry = z.strictObject({
+  space: slug.nullish(),
+  spaceName: z.string().max(90).nullish(),
   id: z.uuid(),
   postId: z.uuid().nullable(),
   parentId: z.uuid().nullable(),
@@ -38,6 +50,7 @@ export type Revision = z.infer<typeof history>[number];
 export type Action =
   | {
       op: "create";
+      space?: string;
       body: string;
       category?: string;
       draft: boolean;
@@ -58,6 +71,22 @@ export function communityRepository(client: SupabaseClient, userId: string | nul
     return data;
   }
   return {
+    async directory(signal?: AbortSignal) {
+      return space.array().parse(await read({ tab: "Directory" }, signal));
+    },
+    async changeSpace(target: string, change: SpaceChange) {
+      if (!userId) throw Error("Sign in required");
+      const { data, error } = await client.rpc("cribwise_community_preference", {
+        p_change: {
+          expectedUser: userId,
+          space: slug.parse(target),
+          field: change.field,
+          value: change.value,
+        },
+      });
+      if (error) throw Error("Could not save preferences");
+      return preference.parse(data);
+    },
     async list(query: Query, after?: Entry, signal?: AbortSignal) {
       const cursor = after
         ? { id: after.id, at: after.createdAt, score: query.tab === "Popular" ? after.likes : 0 }

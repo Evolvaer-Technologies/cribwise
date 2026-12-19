@@ -1,3 +1,4 @@
+import { communitySpaces } from "./community-spaces.mjs";
 import { communityTests } from "./community.mjs";
 import { propertyDatabase } from "./property-database.mjs";
 import { test } from "node:test";
@@ -58,6 +59,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await actor(d),
   ];
   await communityTests(t, {admin, anon, owner, member, outsider, a, b, c});
+  await communitySpaces(t, {admin, anon, owner, member, a, b});
   await t.test("reports are private and only reviewers can issue corrections", async () => {
     const table = "public.cribwise_explanation_feedback";
     const insert = "insert into " + table + "(area,topic,version,mode,reason) values ('homes','epc',1,'deterministic','incorrect')";
@@ -108,6 +110,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "accept_cribwise_group_invite",
       "add_cribwise_group_owner",
       "create_cribwise_group_invite",
+      "cribwise_community_preference",
       "cribwise_community_read",
       "cribwise_community_write",
       "cribwise_member_group_ids",

@@ -13,6 +13,7 @@ import {
   type Query,
   type Action,
 } from "../../lib/community";
+import type { FeedScope } from "../../lib/community-spaces";
 import { Icon } from "./post-media";
 import { Composer } from "./composer";
 import { Timeline } from "./timeline";
@@ -25,7 +26,7 @@ export type Controls = Scope & {
   save: (action: Action) => Promise<boolean>;
 };
 
-export function PersistentFeed() {
+export function PersistentFeed({ scope }: { scope?: FeedScope } = {}) {
   const { profile } = useAccount();
   const user = profile?.userId ?? null;
   const repo = useMemo(() => supabase && communityRepository(supabase, user), [user]);
@@ -37,7 +38,7 @@ export function PersistentFeed() {
     if (/^#question-\d+$/.test(location.hash)) location.replace("/community?sample=1" + location.hash);
   }, []);
   useEffect(() => {
-    if (!repo || !user) return;
+    if (!repo || !user || scope) return;
     let active = true;
     repo
       .groups()
@@ -50,11 +51,12 @@ export function PersistentFeed() {
     return () => {
       active = false;
     };
-  }, [repo, user]);
+  }, [repo, user, scope]);
   if (!profile || !repo) return <p role="status">Loading community…</p>;
   return (
     <Feed
       key={group?.id ?? "public"}
+      scope={scope}
       repo={repo}
       signedIn={!!user}
       groupId={group?.id}
@@ -67,9 +69,16 @@ export function PersistentFeed() {
 
 // Each scope has a separate composer. Never carry group text into a public post.
 function Feed(
-  props: Scope & { groups: Group[]; selectGroup: (g?: Group) => void; groupError: boolean },
+  props: Scope & {
+    scope?: FeedScope;
+    groups: Group[];
+    selectGroup: (g?: Group) => void;
+    groupError: boolean;
+  },
 ) {
-  const { repo, groupId, signedIn, groups, selectGroup } = props;
+  const { repo, groupId, signedIn, groups, selectGroup, scope } = props;
+  const canPost = signedIn && (!scope || !!scope.space?.joined);
+
   const [filter, setFilter] = useState<Query["tab"]>("Latest");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
@@ -91,7 +100,11 @@ function Feed(
     setBusy(true);
     setNotice("");
     try {
-      await repo.write(action, groupId);
+      const payload =
+        action.op === "create" && !action.postId && scope?.space
+          ? { ...action, space: scope.space.slug }
+          : action;
+      await repo.write(payload, groupId);
       if (action.op === "create" && !action.postId) select(action.draft ? "My posts" : "Latest");
       if (action.op === "create" && action.draft) setNotice("Draft saved in My posts.");
       else if (action.op === "delete") setNotice("Contribution deleted.");
@@ -108,6 +121,9 @@ function Feed(
   const controls = { repo, groupId, signedIn, version, busy, save };
   const query = {
     tab: filter,
+    space: scope?.space?.slug,
+    following: scope?.following,
+    descendants: scope?.descendants,
     groupId,
     category: category || undefined,
     search: search.trim().slice(0, 100),
@@ -116,25 +132,29 @@ function Feed(
     <div className="community-grid live-feed">
       <nav className="feed-tabs" aria-label="Community feeds">
         {tabs.map((tab) =>
-          tab === "Moderation" && (!moderator || groupId) ? null : (
+          tab === "Moderation" && (!moderator || groupId || scope) ? null : (
             <button key={tab} aria-pressed={tab === filter} onClick={() => select(tab)}>
               {tab !== "Moderation" && <Icon name={tab} />}
               {tab}
             </button>
           ),
         )}
-        <button
-          className="cw-pill blue"
-          onClick={() =>
-            signedIn ? input.current?.focus() : document.getElementById("community-login")?.focus()
-          }
-        >
-          Post
-        </button>
+        {(!scope || canPost) && (
+          <button
+            className="cw-pill blue"
+            onClick={() =>
+              signedIn ? input.current?.focus() : document.getElementById("community-login")?.focus()
+            }
+          >
+            Post
+          </button>
+        )}
       </nav>
       <div className="timeline">
         <div className="timeline-title">
-          <h1>Community</h1>
+          {scope ? <h2>Discussions</h2> : <h1>Community</h1>}
+          <Link href="/community/discover">Discover communities</Link>
+          <Link href="/community/following">Following</Link>
           <small>{group ? "Private group · " + group.name : "Public discussions"}</small>
           <Link href="/community?sample=1">Try the demo</Link>
         </div>
@@ -143,14 +163,21 @@ function Feed(
           basis="Posts are contributions from renters. Reactions do not establish their accuracy."
         />
         <div id="ask">
-          {signedIn ? (
+          {canPost ? (
             <Composer
               {...controls}
+              space={scope?.space}
               input={input}
               group={group}
               groups={groups}
               selectGroup={selectGroup}
             />
+          ) : signedIn ? (
+            <p className="community-note">
+              {scope?.following
+                ? "Open a community to start a discussion."
+                : "Join this community to start a discussion."}
+            </p>
           ) : (
             <p className="community-note">
               <Link id="community-login" href="/login">
@@ -203,24 +230,26 @@ function Feed(
             </button>
           ))}
         </section>
-        <section className="rooms">
-          <h2>Group rooms</h2>
-          <button disabled={busy} aria-pressed={!groupId} onClick={() => selectGroup()}>
-            Everyone
-          </button>
-          {groups.map((g) => (
-            <button
-              key={g.id}
-              disabled={busy}
-              aria-pressed={g.id === groupId}
-              onClick={() => selectGroup(g)}
-            >
-              {g.name}
+        {!scope && (
+          <section className="rooms">
+            <h2>Group rooms</h2>
+            <button disabled={busy} aria-pressed={!groupId} onClick={() => selectGroup()}>
+              Everyone
             </button>
-          ))}
-          {props.groupError && <p>Groups unavailable.</p>}
-          <Link href="/groups?private=1">My private groups</Link>
-        </section>
+            {groups.map((g) => (
+              <button
+                key={g.id}
+                disabled={busy}
+                aria-pressed={g.id === groupId}
+                onClick={() => selectGroup(g)}
+              >
+                {g.name}
+              </button>
+            ))}
+            {props.groupError && <p>Groups unavailable.</p>}
+            <Link href="/groups?private=1">My private groups</Link>
+          </section>
+        )}
         <details>
           <summary>How posting works</summary>
           <p>

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Query, Entry, Revision } from "../../lib/community";
 import type { Controls } from "./persistent-feed";
@@ -179,6 +180,11 @@ function Contribution({
             {revision > 1 && <> · Updated {new Date(item.updatedAt).toLocaleString("en-GB")}</>}
           </small>
           <small className="scope">
+            {item.space && (
+              <>
+                <Link href={"/community/" + item.space}>{item.spaceName ?? item.space}</Link> ·{" "}
+              </>
+            )}
             {item.category} · {item.state}
           </small>
         </header>

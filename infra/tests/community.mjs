@@ -17,7 +17,7 @@ export async function communityTests(t, { admin, anon, owner, member, outsider, 
       const tables = await admin.query(
         "select relname,relrowsecurity from pg_class where relnamespace='kw_community'::regnamespace and relkind='r'",
       );
-      assert.equal(tables.rowCount, 6);
+      assert.equal(tables.rowCount, 8);
       for (const row of tables.rows) {
         assert.ok(row.relrowsecurity);
         for (const client of [anon, owner])

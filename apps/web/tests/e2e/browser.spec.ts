@@ -393,3 +393,16 @@ for (const path of ["/houses", "/compare", "/budget", "/groups", "/community"]) 
     await expect(trigger).toBeFocused();
   });
 }
+
+test("mobile community discovery navigates by district without putting a postcode in the URL", async ({page})=>{
+  await page.setViewportSize({width:375,height:760});
+  await page.goto("/community");
+  await page.getByRole("link",{name:"Discover communities"}).click();
+  await page.getByLabel("Find a community").fill("M14 6AB");
+  await page.getByRole("link",{name:"M14",exact:true}).click();
+  await expect(page).toHaveURL(/\/community\/m14$/);
+  await expect(page.getByRole("heading",{name:"M14"})).toBeVisible();
+  await page.getByRole("link",{name:"Greater Manchester",exact:true}).click();
+  await expect(page.getByRole("link",{name:"Bolton · Town"})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});

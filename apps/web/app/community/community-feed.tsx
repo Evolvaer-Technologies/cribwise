@@ -159,7 +159,7 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
       </nav>
       <div className="timeline">
         <div className="timeline-title">
-          <h1>Community</h1>{live && <a href="/community">Back to community</a>}<small>Demo · Simulated posts, votes and replies. Your activity stays in this tab.</small>
+          <h1>Community</h1><a href="/community/discover">Discover communities</a>{live && <a href="/community">Back to community</a>}<small>Demo · Simulated posts, votes and replies. Your activity stays in this tab.</small>
         </div>
         <ExplanationPanel area="community" basis="This feed contains simulated posts, votes and replies." />
         <form id="ask" className="composer" onSubmit={event => { event.preventDefault(); post(); }}>

@@ -87,3 +87,5 @@ The default limits are eight provider attempts per account and 120 across the ap
 ## Community
 
 Apply [012_community.sql](infra/migrations/012_community.sql) after the preceding migrations. With Supabase configured, `/community` reads public discussions and supports signed-in contributions and private group rooms. Use `/community?sample=1` for the isolated demo. See [Community architecture](docs/architecture/community.md) for permissions, deployment, moderation and tests.
+
+For local feeds and housing topics, apply [013_community_spaces.sql](infra/migrations/013_community_spaces.sql) after 012. Browse `/community/discover` and manage private follows at `/community/following`. The unconfigured app provides a read-only directory preview.

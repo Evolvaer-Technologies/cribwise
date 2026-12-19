@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import type { Space } from "../../lib/community-spaces";
 import { categories } from "../../lib/community";
 import { Icon, PhotoTile, photoTypes, maxPhotos } from "./post-media";
 import type { Group, Controls } from "./persistent-feed";
@@ -27,19 +28,21 @@ async function prepare(file: File) {
 
 export function Composer({
   input,
+  space,
   group,
   groups,
   selectGroup,
   busy,
   save,
 }: Controls & {
+  space?: Space;
   input: React.RefObject<HTMLTextAreaElement | null>;
   group?: Group;
   groups: Group[];
   selectGroup: (g?: Group) => void;
 }) {
   const [body, setBody] = useState("");
-  const [category, setCategory] = useState("General");
+  const [category, setCategory] = useState(space?.kind === "topic" ? space.name : "General");
   const [anonymous, setAnonymous] = useState(true);
   const [files, setFiles] = useState<File[]>([]);
   const [preparing, setPreparing] = useState(false);
@@ -97,7 +100,7 @@ export function Composer({
               selectGroup(groups.find((g) => g.id === e.target.value));
             }}
           >
-            <option value="">Everyone</option>
+            <option value="">{space ? space.name + " (public)" : "Everyone"}</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name} (private group)
@@ -156,7 +159,12 @@ export function Composer({
             <option value="anonymous">Anonymous</option>
             <option value="alias">Renter alias</option>
           </select>
-          <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <select
+            disabled={space?.kind === "topic"}
+            aria-label="Category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
             {categories.map((c) => (
               <option key={c}>{c}</option>
             ))}
