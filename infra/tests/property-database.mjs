@@ -1,3 +1,4 @@
+import { energyTariffs } from "./energy-tariffs.mjs";
 import { providerDatabase } from "./providers.mjs";
 import { enrichmentJobs } from "./enrichment-jobs.mjs";
 import { passportDatabase } from "./passport.mjs";
@@ -279,6 +280,7 @@ export async function propertyDatabase(t, admin, actor, anon, connect) {
   await passportDatabase(t,{admin,alice,bob,anon,room,published,groupHome,open,group,a,b,record});
   await deduplication(t, { admin, connect, alice, anon, personal, room, sibling, record, bobHome, flat, home, published });
 
+  await energyTariffs(t, admin, alice, anon);
   await providerDatabase(t, {admin, alice, anon, bob, personal, room, connect});
   await enrichmentJobs(t, { admin, connect, alice, anon, personal, room, sibling, bobHome });
 
