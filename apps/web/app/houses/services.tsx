@@ -1,4 +1,5 @@
 import {
+  broadbandFact,
   serviceCosts,
   waterCosts,
   waterEstimate,
@@ -20,6 +21,46 @@ export function Attribution({ data }: { data: ServiceContext }) {
   );
 }
 export function ServiceDetail({ fact }: { fact: PassportFact }) {
+  const broadband = broadbandFact(fact);
+  if (broadband) {
+    const flag = (v: boolean | null) => (v === null ? "Unknown" : v ? "Available" : "Unavailable");
+    const speed = (v: number | null) => (v === null ? "Unknown" : v + " Mbps");
+    return (
+      <div className="pp-service">
+        <strong>
+          Broadband ·{" "}
+          {
+            {
+              infrastructure: "Infrastructure coverage",
+              advertised: "Advertised speed",
+              resident_measured: "Resident measurement",
+            }[broadband.kind]
+          }
+        </strong>
+        {broadband.precision !== "dwelling" && (
+          <p>Coverage at {broadband.precision} level cannot confirm service at this dwelling.</p>
+        )}
+        <p>Technology · {broadband.technology ?? "Unknown"}</p>
+        <p>
+          Download · {speed(broadband.downloadMbps)} · Upload · {speed(broadband.uploadMbps)}
+        </p>
+        {broadband.kind === "infrastructure" && (
+          <>
+            <p>
+              Full fibre · {flag(broadband.fullFibre)} · Gigabit · {flag(broadband.gigabit)}
+            </p>
+            <p>
+              Providers ·{" "}
+              {broadband.providers === null
+                ? "Unknown"
+                : broadband.providers.join(", ") || "None reported"}
+            </p>
+          </>
+        )}
+        <Attribution data={broadband} />
+      </div>
+    );
+  }
   const water = waterFact(fact);
   if (water) {
     const estimate = waterEstimate(water);

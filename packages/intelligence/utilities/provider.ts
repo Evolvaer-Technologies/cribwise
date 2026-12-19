@@ -12,6 +12,7 @@ type Target = {
 export type ServiceExtract<T> = {
   version: string;
   privateScopeId?: string;
+  sourcePostcode?: string;
   licence: ProviderDefinition["licence"];
   target: Target;
   data: T;
@@ -22,10 +23,16 @@ export function serviceProvider<T extends ServiceContext>(
   schema: z.ZodType<T>,
   extract: ServiceExtract<T>,
   resident: boolean,
+  listing = false,
 ): Provider {
   if (resident && !extract.privateScopeId) throw Error("Private scope required");
   const data = schema.parse(extract.data);
   const target = { ...extract.target };
+  if (data.precision === "postcode") {
+    const area = clean(extract.sourcePostcode ?? "").replaceAll(" ", "");
+    const match = clean(target.address).match(/ ([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})$/);
+    if (!match || area !== match[1].replaceAll(" ", "")) throw Error("Coverage postcode mismatch");
+  }
   const result = z.strictObject({
     reference: z.string(),
     level: z.enum(["building", "dwelling"]),
@@ -40,7 +47,9 @@ export function serviceProvider<T extends ServiceContext>(
       privateScopeId: resident ? extract.privateScopeId : undefined,
       source: resident
         ? { type: "personal", origin: "user_private" }
-        : { type: "official", origin: "official_source" },
+        : listing
+          ? { type: "listing", origin: "published_listing" }
+          : { type: "official", origin: "official_source" },
       jurisdictions: [target.country],
       namespace: "uprn",
       matchAddress: true,
@@ -67,7 +76,7 @@ export function serviceProvider<T extends ServiceContext>(
         q.level !== target.level ||
         q.unit !== target.unit ||
         (q.level === "dwelling") !== !!q.unit ||
-        (["building","dwelling"].includes(data.precision) && q.level !== data.precision)
+        (["building", "dwelling"].includes(data.precision) && q.level !== data.precision)
       )
         return new Response(null, { status: 404 });
       return Response.json({ reference: q.reference, level: q.level, unit: q.unit, data });

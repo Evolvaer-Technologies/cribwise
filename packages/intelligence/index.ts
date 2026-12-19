@@ -140,3 +140,4 @@ export * from "./energy/estimate";
 export * from "./council-tax";
 
 export * from "./utilities/water";
+export * from "./utilities/broadband";

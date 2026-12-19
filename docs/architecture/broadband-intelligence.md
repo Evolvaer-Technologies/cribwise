@@ -1,0 +1,7 @@
+# Broadband intelligence
+
+The KW-506 adapter accepts a licensed, preselected infrastructure record, a published offer or a private resident measurement. Use the shared [extract boundary](water-intelligence.md) with broadbandProvider. For postcode extracts supply sourcePostcode from the feed independently of the target. The adapter compares both postcodes, checks the target UPRN and unit and retains postcode precision in evidence. Neither a postcode nor a building observation proves a dwelling can order service.
+
+Speeds are Mbps. Availability, full fibre and gigabit are independent nullable fields. Only infrastructure can populate them or the available provider list. An advertised or measured speed never generates availability. Resident measurements require the private scope. Each observation has its own source, reference, observation time and expiry. The latest Passport record links to prior observations via History. Speeds alone create no expense.
+
+[Ofcom Connected Nations guidance](https://www.ofcom.org.uk/phones-and-broadband/coverage-and-speeds/connected-nations-faqs) is a candidate source description. No licence to reuse any particular dataset, logo, provider offer or speed test is assumed. No live provider is enabled. Verify the exact edition, permitted geography, attribution, storage, commercial use, derivatives, retention and redistribution before registering a production feed.

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { it, expect, vi } from "vitest";
 import {
   waterProvider,
+  broadbandProvider,
   ProviderRegistry,
   enrich,
   type Provider,
@@ -84,4 +85,25 @@ it("fails closed for a different flat, expired records and unavailable data", as
   ).toBe("unavailable");
   vi.spyOn(p, "fetch").mockResolvedValue(new Response(null, { status: 503 }));
   expect((await run(p)).status).toBe("unavailable");
+});
+it("binds the authorised broadband extract to the correct postcode and preserves coarse precision", async () => {
+  const input = {
+    ...extract,
+    sourcePostcode: "XY11XY",
+    data: {
+      ...context,
+      precision: "postcode" as const,
+      kind: "infrastructure" as const,
+      technology: "FTTP",
+      downloadMbps: 500,
+      uploadMbps: null,
+      fullFibre: true,
+      gigabit: null,
+      providers: null,
+    },
+  };
+  expect(() => broadbandProvider({ ...input, sourcePostcode: "AB1 1ZZ" })).toThrow();
+  const { writes } = await run(broadbandProvider(input));
+  expect(writes[0].result.original).toMatchObject({ precision: "postcode", downloadMbps: 500 });
+  expect(JSON.stringify(writes[0].result.original)).not.toContain("Demo Street");
 });
