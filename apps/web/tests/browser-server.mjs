@@ -14,6 +14,11 @@ const env = {
   NEXT_PUBLIC_SUPABASE_URL: "",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture-only",
   OPENAI_API_KEY: "",
+  KRIBWISE_HOMES_PASSPORT: "1",
+  KRIBWISE_HOMES_DIRECTORY: JSON.stringify([{
+    propertyId: "00000000-0000-4000-8000-000000000401",
+    label: "Synthetic archive", address: "32 Fixture Road", postcode: "ZZ1 1ZZ",
+  }]),
 };
 const bundleOnly = process.argv.includes("--bundle-only");
 const markers = {

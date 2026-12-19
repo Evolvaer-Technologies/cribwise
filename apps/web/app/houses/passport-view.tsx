@@ -1,5 +1,6 @@
 "use client";
 
+import { PriceDisplay } from "../intelligence/finance";
 import { HomeGallery } from "./home-gallery";
 import { Overview, LivingCosts } from "./overview";
 import { useEffect, useState, type ReactNode } from "react";
@@ -29,19 +30,27 @@ export function formatMoney(minor: number, currency: string) {
   const money = new Intl.NumberFormat("en-GB", { style: "currency", currency });
   return money.format(minor / 10 ** (money.resolvedOptions().maximumFractionDigits ?? 2));
 }
-export function Facts({ items }: { items: PassportFact[] }) {
+export function Facts({ items, evidence = false }: { items: PassportFact[]; evidence?: boolean }) {
   return items.length ? (
     <ul className="pp-facts">
       {items.map((f) => (
         <li key={f.id + ":" + f.revision}>
           <strong>
-            {label(f.attribute)} · {showValue(f)}
+            {f.attribute === "rental_price" ? "Recorded rent" : label(f.attribute)} · {showValue(f)}
           </strong>
           <div className="kw-caption">
             {label(f.source)} · {label(f.verification)} ·{" "}
             {f.freshness === "unknown" ? "Freshness unknown" : label(f.freshness)} ·{" "}
             {f.observedAt ? "Observed" : "Retrieved"} {(f.observedAt ?? f.retrievedAt).slice(0, 10)}
           </div>
+          {evidence && (
+            <small>
+              Evidence {f.id} · Revision {f.revision}
+              {f.dimension && f.confidence !== null
+                ? " · " + label(f.dimension) + " confidence " + Math.round(f.confidence * 100) + "%"
+                : ""}
+            </small>
+          )}
         </li>
       ))}
     </ul>
@@ -161,7 +170,9 @@ function Records({ id, section }: { id: string; section: "history" | "evidence" 
   return (
     <div className="kw-stack">
       {section === "history" && <p>Past observations do not establish current rent or availability.</p>}
-      {(facts.length > 0 || offset === null) && <Facts items={facts} />}
+      {(facts.length > 0 || offset === null) && (
+        <Facts items={facts} evidence={section === "evidence"} />
+      )}
       {error && <p role="alert">Records are temporarily unavailable.</p>}
       {offset !== null && (
         <button className="kw-action" disabled={busy} onClick={load}>
@@ -169,6 +180,120 @@ function Records({ id, section }: { id: string; section: "history" | "evidence" 
         </button>
       )}
     </div>
+  );
+}
+type Offer = PropertyPassport["offers"][number];
+function OfferDetails({ offer }: { offer: Offer }) {
+  const amount =
+    offer.minorUnits !== null && offer.currency ? formatMoney(offer.minorUnits, offer.currency) : null;
+  const basis = {
+    room: "Per room",
+    person: "Per person",
+    property: "Whole property",
+    unknown: "Basis unconfirmed",
+  };
+  const expired = offer.expiresAt && Date.parse(offer.expiresAt) <= Date.now();
+  return (
+    <article className="pp-offer">
+      <h3>
+        {expired ? "Historical" : label(offer.source)} · {label(offer.offerType)}
+      </h3>
+      <p>
+        {amount ? amount + " per " + offer.period : label(offer.priceStatus)} · {basis[offer.basis]}
+      </p>
+      <p>Bills · {label(offer.bills)}</p>
+      <p className="kw-caption">
+        {offer.verification} ·{" "}
+        {expired
+          ? "Expired"
+          : offer.expiresAt
+            ? "Valid until " + offer.expiresAt.slice(0, 10)
+            : "Expiry unknown"}
+      </p>
+    </article>
+  );
+}
+function OfferPages({ data }: { data: PropertyPassport }) {
+  const [offers, setOffers] = useState(data.offers);
+  const [offset, setOffset] = useState<number | null>(data.moreOffers ? 20 : null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  async function load() {
+    if (busy || offset === null) return;
+    setBusy(true);
+    setError(false);
+    try {
+      const next = await read(data.identity.id, "offers", offset, AbortSignal.timeout(8000));
+      setOffers((old) => [...old, ...next.offers]);
+      setOffset(next.nextOffset);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <h3>Property record offers</h3>
+      {offers.map((o) => (
+        <OfferDetails key={o.id} offer={o} />
+      ))}
+      {error && <p role="alert">Couldn’t load additional offers.</p>}
+      {offset !== null && (
+        <button className="kw-action" disabled={busy} onClick={load}>
+          {busy ? "Loading…" : "More offers"}
+        </button>
+      )}
+    </>
+  );
+}
+export function RentalOffers({ home, data }: { home?: Listing; data?: PropertyPassport | null }) {
+  const availability = data?.facts.filter((f) => f.attribute === "availability") ?? [];
+  return (
+    <section className="kw-panel kw-stack">
+      <h2>Rental offers</h2>
+      {home && (
+        <article className="pp-offer">
+          <h3>{home.origin === "demo" ? "Demo rent" : "Advertised by " + home.source}</h3>
+          <p>
+            <PriceDisplay amount={home.rent} period="week" /> · Basis unconfirmed
+          </p>
+          <p>
+            {home.bills === 0 ? (
+              "Bills included"
+            ) : (
+              <>
+                Additional bills · <PriceDisplay amount={home.bills} period="week" />
+              </>
+            )}
+          </p>
+        </article>
+      )}
+      {data && data.offers.length > 0 && <OfferPages data={data} />}
+      {!home && !data?.offers.length && <p>No current rental offer is recorded.</p>}
+      <h3>Availability</h3>
+      {availability.length ? <Facts items={availability} /> : <p>Availability unconfirmed</p>}
+      <p className="kw-caption">
+        Confirm the price, who it covers and the move-in date before committing.
+      </p>
+      <Panel title="Tenancy">
+        <dl className="pp-rows">
+          <div>
+            <dt>Advertised move-in</dt>
+            <dd>{home?.move ?? "Unavailable"}</dd>
+          </div>
+          <div>
+            <dt>Contract length</dt>
+            <dd>{home ? home.weeks + " weeks" : "Unavailable"}</dd>
+          </div>
+          <div>
+            <dt>Deposit</dt>
+            <dd>{home?.deposit != null ? <PriceDisplay amount={home.deposit} /> : "Unavailable"}</dd>
+          </div>
+        </dl>
+        <p>Payment schedule and additional terms unavailable.</p>
+      </Panel>
+    </section>
   );
 }
 export function PassportView({
@@ -243,6 +368,22 @@ export function PassportView({
               />
             </Panel>
           ))}
+          {data?.insights.length ? (
+            <Panel title="Derived insights">
+              {data.insights.map((insight) => (
+                <article key={insight.id} className="pp-offer">
+                  <h3>
+                    {insight.kind === "ai" ? "AI summary" : "Calculation"} ·{" "}
+                    {insight.generatedAt.slice(0, 10)}
+                  </h3>
+                  <p>{insight.summary}</p>
+                  <small>
+                    {insight.evidence.length} supporting records · {insight.version}
+                  </small>
+                </article>
+              ))}
+            </Panel>
+          ) : null}
           <Panel title="Location">
             <p>{address || home?.area || "Location unavailable"}</p>
             {!address && <p>Street address unavailable</p>}
@@ -258,6 +399,7 @@ export function PassportView({
           ))}
         </section>
         <aside className="kw-stack">
+          <RentalOffers home={home} data={data} />
           <LivingCosts home={home} />
           {home?.listingUrl && (
             <a className="kw-action" href={home.listingUrl} target="_blank" rel="noopener noreferrer">

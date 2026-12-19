@@ -202,9 +202,9 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
               <div className="feed-details">
                 <div className="house-title">
                   <h3>{discovery ? <Link prefetch={false} href={homePath(h)}>{h.name}</Link> : h.name}</h3>
-                  <span><strong className="display">{money(h.rent)}</strong>/wk <small>per person</small></span>
+                  <span><strong className="display">{money(h.rent)}</strong>/wk <small>{discovery ? "basis unknown" : "per person"}</small></span>
                 </div>
-                <p>{h.area} · {h.beds === 1 ? "studio" : h.beds+" bed"}</p>
+                <p>{h.area} · {!discovery && h.beds === 1 ? "studio" : h.beds+" bed"}</p>
                 <div className="feed-tags"><span data-extra={!!h.bills}>{h.bills ? `+ ${money(h.bills)} bills` : "Bills included"}</span><span>{h.commute}</span></div>
                 {budget !== undefined && <span className="house-gap" data-over={!fits(h)}>
                   {money(weeklyCost(h))}/wk with bills · {fits(h) ? "Within budget" : money(weeklyCost(h) - budget) + " over"}

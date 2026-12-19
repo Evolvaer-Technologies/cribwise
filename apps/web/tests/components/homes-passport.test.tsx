@@ -1,0 +1,160 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { homesDirectory, homesEnabled } from "@/lib/server/homes";
+import { locationMatches } from "@/app/houses/discovery";
+import { HomeGallery } from "@/app/houses/home-gallery";
+import { Characteristics, RentalOffers, Facts } from "@/app/houses/passport-view";
+import { catalog } from "@/app/houses/catalog";
+import type { PropertyPassport } from "@evolvaer/contracts";
+
+const id = "00000000-0000-4000-8000-000000000405";
+const passport: PropertyPassport = {
+  canonicalId: id,
+  identity: {
+    id,
+    level: "room",
+    physicalType: "room",
+    occupancy: "shared_room",
+    verification: "unverified",
+    freshness: "unknown",
+    source: "canonical_record",
+    confidence: null,
+  },
+  section: "passport",
+  facts: [],
+  offers: [],
+  insights: [],
+  history: [],
+  missing: [],
+  nextOffset: null,
+  moreOffers: false,
+  moreInsights: false,
+};
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
+test("default off, explicit public catalogue directory only", () => {
+  vi.stubEnv("KRIBWISE_HOMES_PASSPORT", "");
+  const row = { listingId: id, address: "16 Example Lane", postcode: "ZZ1 1ZZ" };
+  vi.stubEnv("KRIBWISE_HOMES_DIRECTORY", JSON.stringify([row]));
+  expect(homesEnabled()).toBe(false);
+  expect(homesDirectory()).toEqual([]);
+  vi.stubEnv("KRIBWISE_HOMES_PASSPORT", "1");
+  const [entry] = homesDirectory();
+  expect(locationMatches("16 example lane", undefined, entry)).toBe(true);
+  expect(locationMatches("zz11zz", undefined, entry)).toBe(true);
+  expect(locationMatches("zz12zz", undefined, entry)).toBe(false);
+  for (const extra of [
+    { ownerId: id },
+    {
+      photos: [
+        {
+          src: "https://unapproved.invalid/image.png",
+          permission: "approved",
+          alt: "Test",
+          credit: "Test",
+        },
+      ],
+    },
+    { photos: [{ src: "/homes-media/a.jpg" }] },
+  ]) {
+    vi.stubEnv("KRIBWISE_HOMES_DIRECTORY", JSON.stringify([{ ...row, ...extra }]));
+    expect(homesDirectory()).toEqual([]);
+  }
+});
+test("gallery credits and failed image fallback", () => {
+  render(
+    <HomeGallery
+      demo={false}
+      photos={[
+        {
+          src: "/homes-media/a.jpg",
+          permission: "approved",
+          credit: "Fixture photographer",
+          alt: "Front garden",
+        },
+      ]}
+    />,
+  );
+  expect(screen.getByText("Fixture photographer")).toBeTruthy();
+  fireEvent.error(screen.getByAltText("Front garden"));
+  expect(screen.getByText("Photo unavailable")).toBeTruthy();
+});
+test("building attributes never become room characteristics", () => {
+  const attributes = {
+    propertyId: id,
+    characteristics: { target: { id, level: "building" as const }, parking: "Garage" },
+  };
+  const view = render(<Characteristics entry={attributes} data={passport} />);
+  fireEvent.click(screen.getByText("Property characteristics"));
+  expect(screen.queryByText("Garage")).toBeNull();
+  view.rerender(
+    <Characteristics
+      entry={{
+        ...attributes,
+        characteristics: { ...attributes.characteristics, target: { id, level: "room" } },
+      }}
+      data={passport}
+    />,
+  );
+  expect(screen.getByText("Garage")).toBeTruthy();
+});
+test("preserve listing rent, unknown deposit and separate per-room monthly offer", () => {
+  render(
+    <RentalOffers
+      home={{ ...catalog[0], deposit: null }}
+      data={{
+        ...passport,
+        offers: [
+          {
+            id,
+            priceStatus: "known",
+            minorUnits: 101235,
+            currency: "GBP",
+            period: "month",
+            basis: "room",
+            bills: "partial",
+            source: "advertised",
+            offerType: "private_room",
+            expiresAt: null,
+            verification: "unverified",
+            freshness: "unknown",
+            confidence: null,
+          },
+        ],
+      }}
+    />,
+  );
+  expect(screen.getByText("£142 per week")).toBeTruthy();
+  expect(screen.getByText("£1,012.35 per month · Per room")).toBeTruthy();
+  expect(screen.getByText("Bills · partial")).toBeTruthy();
+  expect(screen.getByText("Deposit").nextElementSibling?.textContent).toBe("Unavailable");
+});
+test("historical values retain dispute, freshness and date", () => {
+  render(
+    <Facts
+      items={[
+        {
+          attribute: "rental_price",
+          id,
+          revision: 1,
+          source: "listing",
+          status: "known",
+          value: { currency: "GBP", minorUnits: 19500 },
+          verification: "disputed",
+          retrievedAt: "2025-01-01T00:00:00Z",
+          effectiveFrom: null,
+          observedAt: null,
+          expiresAt: null,
+          confidence: null,
+          dimension: null,
+          freshness: "stale",
+        },
+      ]}
+    />,
+  );
+  expect(screen.getByText(/Recorded rent · £195/)).toBeTruthy();
+  expect(screen.getByText(/disputed · stale · Retrieved 2025-01-01/)).toBeTruthy();
+});

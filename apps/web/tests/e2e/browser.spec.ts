@@ -251,3 +251,78 @@ for (const theme of ["light", "dark"] as const) {
     }
   });
 }
+
+for (const [width, theme] of [
+  [375, "dark"],
+  [1366, "light"],
+] as const) {
+  test(`Homes passport at ${width}px in ${theme} mode`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/houses?sample=1");
+    await page.getByRole("link", { name: "Oak House", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Oak House" })).toBeVisible();
+    await expect(page.getByText("Demo · fictional listing")).toBeVisible();
+    await page.getByRole("button", { name: "Next photo" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByAltText("Illustrative kitchen")).toBeVisible();
+    await page.getByText("Property characteristics", { exact: true }).click();
+    await expect(page.getByText("Garden advertised", { exact: false })).toBeVisible();
+    await page.getByText("Tenancy", { exact: true }).click();
+    await expect(page.getByText("51 weeks", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Save home", exact: true }).click();
+    await page.getByRole("button", { name: "Add to compare", exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const report = await new AxeBuilder({ page }).include(".pp").analyze();
+    expect(report.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+    await page.getByRole("link", { name: "Back to Homes" }).click();
+    await expect(page.getByRole("navigation", { name: "Recently viewed homes" })).toContainText(
+      "Oak House",
+    );
+    await expect(page.getByRole("button", { name: "Saved (1)" })).toBeVisible();
+    await page.getByRole("link", { name: "The Mill", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "The Mill" })).toBeVisible();
+    await page.getByRole("button", { name: "Add to compare", exact: true }).click();
+    await page.getByRole("link", { name: /Compare 2 homes/ }).click();
+    await expect(page).toHaveURL(/compare\?homes=oak,mill&sample=1/);
+    await expect(page.getByRole("heading", { level: 1, name: "Your shortlist" })).toBeVisible();
+    await expect(page.locator("main")).toContainText("Oak House");
+    await expect(page.locator("main")).toContainText("The Mill");
+  });
+}
+test("postcode discovery separates historical intelligence from offers", async ({ page }) => {
+  const id = "00000000-0000-4000-8000-000000000401";
+  await page.route("**/api/properties/**", (route) =>
+    route.fulfill({
+      json: {
+        section: "passport",
+        canonicalId: id,
+        identity: {
+          id,
+          level: "building",
+          physicalType: "unknown",
+          occupancy: "unknown",
+          source: "canonical_record",
+          verification: "unverified",
+          freshness: "unknown",
+          confidence: null,
+        },
+        offers: [],
+        facts: [],
+        history: [],
+        insights: [],
+        missing: ["offers"],
+        nextOffset: null,
+        moreOffers: false,
+        moreInsights: false,
+      },
+    }),
+  );
+  await page.goto("/houses?q=zz11zz");
+  await page.getByRole("link", { name: "Synthetic archive" }).click();
+  await expect(page.getByText("No current rental offer is recorded.")).toBeVisible();
+  await expect(page.getByText("Availability unconfirmed")).toBeVisible();
+  await expect(page.getByText("Photos unavailable")).toBeVisible();
+  await expect(page.getByText("0 of 6 key details reported")).toBeVisible();
+  await expect(page.locator(".pp .pp-head")).toContainText("building");
+});
