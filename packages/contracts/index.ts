@@ -19,3 +19,4 @@ export * from "./water";
 export * from "./broadband";
 export * from "./mobile";
 export * from "./property-expenses";
+export * from "./true-cost/core";
