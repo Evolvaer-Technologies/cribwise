@@ -5,6 +5,9 @@ export async function deduplication(
   t,
   { admin, connect, alice, anon, personal, room, sibling, record, bobHome, flat, home, published },
 ) {
+  const resolve = async () => (await alice.query(
+    "select public.cribwise_passport($1,'identity',0,1,'','')->>'canonicalId' as id", [room]
+  )).rows[0].id;
   const sql = "select private.cribwise_review_duplicate($1,$2,$3,$4,$5,$6,$7,$8) as id";
   const args = (op, prev = null, id = randomUUID(), target = sibling) => [
     id,
@@ -122,6 +125,7 @@ export async function deduplication(
     assert.equal(aliases.length, 1);
     assert.equal(aliases[0].alias_id, room);
     assert.equal(aliases[0].canonical_id, sibling);
+    assert.equal(await resolve(), sibling);
     assert.deepEqual(await invalidated(), [{ stale: true }]);
     assert.deepEqual(await originals(), before);
   });
@@ -136,6 +140,7 @@ export async function deduplication(
       assert.equal(await run(reverse), reverse[0]);
       assert.equal(await run(reverse), reverse[0]);
       assert.equal(await run(merge), merge[0]);
+      assert.equal(await resolve(), room);
       assert.deepEqual(await list("property_aliases"), []);
       assert.deepEqual(await invalidated(), [{ stale: true }]);
       assert.deepEqual(await originals(), before);

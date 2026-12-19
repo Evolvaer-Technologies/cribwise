@@ -1,3 +1,4 @@
+import { passportDatabase } from "./passport.mjs";
 import { deduplication } from "./deduplication.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -273,6 +274,7 @@ export async function propertyDatabase(t, admin, actor, anon, connect) {
     },
   );
 
+  await passportDatabase(t,{admin,alice,bob,anon,room,published,groupHome,open,group,a,b,record});
   await deduplication(t, { admin, connect, alice, anon, personal, room, sibling, record, bobHome, flat, home, published });
 
   await t.test("account cleanup removes the private graph without deleting the catalogue", async () => {

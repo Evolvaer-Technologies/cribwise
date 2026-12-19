@@ -86,14 +86,16 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "add_cribwise_group_owner",
       "create_cribwise_group_invite",
       "cribwise_member_group_ids",
+      "cribwise_passport",
       "cribwise_review_duplicate",
       "remove_cribwise_group_member",
     ]);
     for (const r of rows) {
       const review = r.proname === "cribwise_review_duplicate";
-      assert.equal(r.prosecdef, !review);
+      const passport = r.proname === "cribwise_passport";
+      assert.equal(r.prosecdef, !review && !passport);
       assert.deepEqual(r.proconfig, ['search_path=""']);
-      assert.equal(r.anon_exec, false, r.proname);
+      assert.equal(r.anon_exec, passport, r.proname);
       assert.equal(r.user_exec, !review && r.proname !== "add_cribwise_group_owner", r.proname);
       assert.ok(!["anon", "authenticated"].includes(r.owner));
     }
