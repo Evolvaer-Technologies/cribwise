@@ -1,5 +1,6 @@
 "use client";
 
+import { CommutePlanner } from "../../compare/commute-planner";
 import { ContributionPlanner } from "../../contribution-planner";
 
 import { useLibrary } from "../../library";
@@ -309,6 +310,7 @@ export function LocalComparisonView({ id }: { id: string }) {
       {reviewMessage && <p role="status">{reviewMessage}</p>}
       <FactSummary options={comparison.options} destination={comparison.destination} />
       <CostPlanner options={comparison.options} />
+      <CommutePlanner key={comparison.id} homes={comparison.options.map(o=>({name:o.name,commuteMode:o.commuteMode,commuteMinutes:o.commuteMinutes}))} />
       <ContributionPlanner key={comparison.id} homes={comparison.options.map(o => ({
         name: o.name, rent: o.weeklyRent, bills: o.bills === "included" ? 0 : undefined
       }))} />

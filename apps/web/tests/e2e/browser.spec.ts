@@ -343,3 +343,36 @@ for (const [path, weekly] of [["/compare", "284"], ["/budget", "284"], ["/groups
     await expect(planner.locator("input")).toHaveCount(0);
   });
 }
+
+test("private shift-aware commute comparison on mobile", async ({page})=>{
+ await page.setViewportSize({width:375,height:812});
+ await page.goto("/compare");
+ const planner=page.locator(".kw-commute");
+ await planner.locator("summary").click();
+ await planner.getByLabel("Arrive by").fill("22:17");
+ await planner.getByLabel("Leave from").fill("06:23");
+ for(const day of ["Tuesday","Wednesday","Thursday","Friday"])await planner.getByRole("checkbox",{name:day}).uncheck();
+ const outbound=planner.getByRole("group",{name:"Outbound"});
+ const returning=planner.getByRole("group",{name:"Return"});
+ await outbound.getByLabel("Travel mode").selectOption("cycle");
+ await outbound.getByLabel("Door-to-door minutes").fill("15");
+ await returning.getByLabel("Travel mode").selectOption("transit");
+ await returning.getByLabel("Door-to-door minutes").fill("30");
+ await returning.getByLabel("Transfers").fill("1");
+ await returning.getByLabel("Single fare").fill("3.00");
+ await expect(planner.getByText(/return next day · unknown/)).toBeVisible();
+ await returning.locator("summary").first().click();
+ await returning.getByLabel("Monday").fill("06:40");
+ await returning.getByLabel("Tuesday").fill("-");
+ await expect(planner.getByText("Oak House · unavailable")).toBeVisible();
+ await returning.getByLabel("Tuesday").fill("06:40");
+ await expect(planner.getByText("Oak House · available")).toBeVisible();
+ await expect(planner.getByText(/Monthly £13.00 · Annual £156.00/)).toBeVisible();
+ await planner.getByLabel("Editing journeys for").selectOption("1");
+ await expect(returning.getByLabel("Travel mode")).toHaveValue("");
+ await expect(planner.getByLabel("Arrive by")).toHaveValue("22:17");
+ expect(await planner.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain("22:17");
+ await planner.locator("summary").first().click();
+ await expect(planner.locator("input")).toHaveCount(0);
+});

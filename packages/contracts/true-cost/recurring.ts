@@ -18,6 +18,7 @@ export const expenseCategory = z.enum([
   "water",
   "broadband",
   "parking",
+  "commute",
   "other",
   "bills",
 ]);
