@@ -247,17 +247,25 @@ async function assemble(request: Request, raw: ContextInput, region?: Jurisdicti
     } else if (knowledge.length) knowledge.pop();
     else throw Error("Context too large");
   }
-  return result;
+  return { principalId: sources.principalId, context: result };
 }
-export type IntelligenceContext = Awaited<ReturnType<typeof assemble>>;
-export async function buildIntelligenceContext(
+export type IntelligenceContext = Awaited<ReturnType<typeof assemble>>["context"];
+export async function buildAuthorizedContext(
   request: Request,
   input: ContextInput,
   jurisdiction?: Jurisdiction,
-): Promise<IntelligenceContext | null> {
+) {
   try {
     return await assemble(request, input, jurisdiction);
   } catch {
     return null;
   }
+}
+
+export async function buildIntelligenceContext(
+  request: Request,
+  input: ContextInput,
+  jurisdiction?: Jurisdiction,
+): Promise<IntelligenceContext | null> {
+  return (await buildAuthorizedContext(request, input, jurisdiction))?.context ?? null;
 }

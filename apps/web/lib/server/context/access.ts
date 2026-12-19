@@ -90,6 +90,7 @@ export async function authorizedSources(
     ids.comparisonId ? library(false) : null,
   ]);
   return {
+    principalId: principal.id,
     identity: identity?.identity,
     evidence,
     offers: () => passport("offers"),

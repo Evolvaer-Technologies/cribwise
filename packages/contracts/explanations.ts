@@ -50,7 +50,8 @@ const modeSchema = z.enum(["simple", "detailed"]);
 export type ExplanationMode = z.infer<typeof modeSchema>;
 
 // Display the exact pence supplied by the calculator, even above float precision.
-function pounds(value: z.infer<typeof amount>) {
+export function formatExplanationPounds(value: z.infer<typeof amount>) {
+  amount.parse(value);
   const digits = String(value.minorUnits).padStart(3, "0");
   const whole = digits.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return "£" + whole + "." + digits.slice(-2);
@@ -72,21 +73,21 @@ function renderV1(f: ExplanationFact): [string, string] {
         partial: "The rent includes some bills.",
       }[f.included], "Check which services you pay for and whether there is a limit on usage."];
     case "deposit":
-      return [`The deposit is ${pounds(f.amount)}.`, "Check when you need to pay it and how to get it back."];
+      return [`The deposit is ${formatExplanationPounds(f.amount)}.`, "Check when you need to pay it and how to get it back."];
     case "weekly":
-      return [`The weekly price is ${pounds(f.amount)}.`, "Check which bills the price covers."];
+      return [`The weekly price is ${formatExplanationPounds(f.amount)}.`, "Check which bills the price covers."];
     case "monthly":
-      return [`The monthly price is ${pounds(f.amount)}.`, "A calendar month is usually longer than four weeks."];
+      return [`The monthly price is ${formatExplanationPounds(f.amount)}.`, "A calendar month is usually longer than four weeks."];
     case "contract":
-      return [`The cost over the contract is ${pounds(f.amount)}.`, "Check the start and end dates when comparing contracts of different lengths."];
+      return [`The cost over the contract is ${formatExplanationPounds(f.amount)}.`, "Check the start and end dates when comparing contracts of different lengths."];
     case "utilities":
-      return [`The estimate for utilities is ${pounds(f.amount)} ${intervals[f.period]}.`,
+      return [`The estimate for utilities is ${formatExplanationPounds(f.amount)} ${intervals[f.period]}.`,
         "Your actual cost depends on usage and the rates you pay."];
     case "commute":
-      return [`The commuting cost is ${pounds(f.amount)} ${intervals[f.period]}.`,
+      return [`The commuting cost is ${formatExplanationPounds(f.amount)} ${intervals[f.period]}.`,
         "Check the route, fares and number of journeys used."];
     case "difference":
-      return [`The cost difference is ${pounds(f.amount)} ${intervals[f.period]}.`,
+      return [`The cost difference is ${formatExplanationPounds(f.amount)} ${intervals[f.period]}.`,
         "Check that both prices cover the same services and number of people."];
     case "missing":
       return [`We don’t have enough information about the ${labels[f.field]}.`,

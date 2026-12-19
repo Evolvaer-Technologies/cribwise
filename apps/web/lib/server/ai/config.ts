@@ -30,6 +30,7 @@ export function aiConfig() {
     retries: setting("RETRIES", 0, 0, 2),
     perUser: setting("USER_RPM", 8, 1, 1000),
     perApp: setting("APP_RPM", 120, 1, 10000),
+    userDay: setting("USER_DAY_CENTS", 100, 0, 1000000) * 10000000,
     day: setting("DAY_CENTS", 500, 0, 1000000) * 10000000,
     month: setting("MONTH_CENTS", 5000, 0, 1000000) * 10000000,
     inputPrice: price("INPUT_USD_PER_M", standard ? 0.4 : undefined),
