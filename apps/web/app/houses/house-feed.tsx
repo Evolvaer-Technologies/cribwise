@@ -185,11 +185,15 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
         </div>}
         <div className="feed-grid">
           {matches.slice(0,limit).map(h => {
+            const approved = entries.get(h.id)?.photos?.[0];
             const favourite = saved.includes(h.id);
             const added = tray.includes(h.id);
             return <article key={h.id}>
               <div className="feed-photo">
-                <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={h.imageUrl ?? listingPhoto(h.image)} alt="" width={583} height={436} sizes="(max-width:600px) 91vw, (max-width:1000px) 44vw, 28vw" />
+                {discovery && !sample ? approved ? <>
+                  <Image unoptimized src={approved.src} alt={approved.alt} width={583} height={436}/>
+                  <small className="feed-credit">{approved.credit}</small></> :
+                  <div className="feed-no-photo">Photos unavailable</div> : <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={h.imageUrl ?? listingPhoto(h.image)} alt="" width={583} height={436} sizes="(max-width:600px) 91vw, (max-width:1000px) 44vw, 28vw" />}
                 <span>{feed.mode === "sample" ? "Demo" : h.source}</span>
                 <button disabled={!ready} aria-label={`Save ${h.name}`} aria-pressed={favourite} onClick={() => toggle(h.id,"house")}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="2" fill={favourite ? "currentColor" : "none"}><path d="M12 21 3.5 12.3C-2 6.5 6.3-.5 12 6c5.7-6.5 14 .5 8.5 6.3Z" /></svg>

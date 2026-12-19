@@ -22,3 +22,15 @@
 .pp-actions :is(button,a) {min-height:44px;padding:.7rem 1.1rem;border-radius:var(--kw-pill);font-weight:600;border:1px solid var(--kw-link);color:var(--kw-link);cursor:pointer}
 .pp-actions :is([aria-pressed=true],a) {background:var(--kw-action);color:var(--kw-on-action)}
 .pp aside h2 {font-size:1.2rem}
+.pp-hero {display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--kw-md)}
+.pp-hero .pp-head {align-content:center}
+.pp-gallery,.pp-empty-photo {position:relative;overflow:hidden;border-radius:var(--kw-radius);background:var(--kw-surface);border:1px solid var(--kw-line)}
+.pp-empty-photo,.pp-frame {display:grid;place-items:center}
+.pp-gallery figure {display:grid;grid-template-rows:1fr auto;margin:0;height:100%}
+.pp-frame {position:relative;min-height:clamp(13rem,25vw,23rem)}
+.pp-gallery figcaption {padding:.8rem 1rem;font-size:var(--caption-size)}
+.pp-gallery>div {position:absolute;display:flex;align-items:center;gap:.4rem;right:.7rem;top:.7rem;color:var(--kw-copy);background:var(--kw-surface);border-radius:var(--kw-pill);font-weight:600}
+.pp-gallery button {width:44px;height:44px;font-size:1.25rem;border-radius:50%;cursor:pointer}
+.pp-gallery button:focus-visible {outline:3px solid var(--kw-link);outline-offset:-4px}
+.pp-sr {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:760px){.pp-hero {grid-template-columns:minmax(0,1fr)}}

@@ -24,7 +24,8 @@ export default async function Houses({
     enabled && feed.mode !== "sample"
       ? homesDirectory()
           .filter((row) => !row.listingId || ids.has(row.listingId))
-          .map(({ label, address, postcode, propertyId, listingId }) => ({
+          .map(({ photos, label, address, postcode, propertyId, listingId }) => ({
+            photos: photos?.slice(0, 1),
             label,
             address,
             postcode,

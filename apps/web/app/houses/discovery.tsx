@@ -6,7 +6,7 @@ import type { Listing } from "./catalog";
 
 export type SearchRecord = Pick<
   DirectoryEntry,
-  "label" | "address" | "postcode" | "propertyId" | "listingId"
+  "photos" | "label" | "address" | "postcode" | "propertyId" | "listingId"
 >;
 const compact = (text: string) =>
   text

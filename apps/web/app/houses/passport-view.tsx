@@ -1,5 +1,6 @@
 "use client";
 
+import { HomeGallery } from "./home-gallery";
 import { Overview, LivingCosts } from "./overview";
 import { useEffect, useState, type ReactNode } from "react";
 import { PropertyPassportSchema, type PassportFact, type PropertyPassport } from "@evolvaer/contracts";
@@ -128,23 +129,26 @@ export function PassportView({
   return (
     <>
       <ViewedHome path={"/houses/" + homeId} />
-      <header className="pp-head">
-        <span className="pp-badge">
-          {demo ? "Demo · fictional listing" : home ? "Published listing" : "Property record"}
-        </span>
-        <h1>{home?.name ?? entry?.label}</h1>
-        <p>
-          {address || home?.area || "Location unavailable"} ·{" "}
-          {data?.identity.level ?? "Property level unknown"}
-        </p>
-        <p>
-          {demo
-            ? "Illustrative only. This home is not offered for rent."
-            : home
-              ? "Check availability with the advertiser."
-              : "A property record does not confirm availability."}
-        </p>
-      </header>
+      <div className="pp-hero">
+        <header className="pp-head">
+          <span className="pp-badge">
+            {demo ? "Demo · fictional listing" : home ? "Published listing" : "Property record"}
+          </span>
+          <h1>{home?.name ?? entry?.label}</h1>
+          <p>
+            {address || home?.area || "Location unavailable"} ·{" "}
+            {data?.identity.level ?? "Property level unknown"}
+          </p>
+          <p>
+            {demo
+              ? "Illustrative only. This home is not offered for rent."
+              : home
+                ? "Check availability with the advertiser."
+                : "A property record does not confirm availability."}
+          </p>
+        </header>
+        <HomeGallery demo={demo} photos={entry?.photos} />
+      </div>
       {id && !data && (
         <InterfaceState
           state={data === null ? "unavailable" : "loading"}

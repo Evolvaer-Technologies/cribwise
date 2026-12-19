@@ -114,3 +114,5 @@
 .discover-homes :is(a,button,summary) { min-height:44px; padding:.7rem 1rem; border:1px solid var(--kw-line); color:var(--kw-link); border-radius:var(--kw-pill); font-weight:600; cursor:pointer }
 .discover-homes summary { border-radius:var(--kw-radius); background:var(--kw-surface) }
 .feed-passport {color:var(--kw-link);font-weight:600;min-height:44px;display:flex;align-items:center;font-size:var(--body-size)}
+.feed-no-photo {aspect-ratio:1.85;display:grid;place-items:center;background:var(--kw-surface);color:var(--kw-muted)}
+.feed-credit {display:block;padding:.5rem 1rem;color:var(--kw-muted)}

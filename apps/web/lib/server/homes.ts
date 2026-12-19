@@ -10,6 +10,17 @@ export function homesEnabled() {
 // Only explicitly reviewed public display data. Never derive an address from private evidence.
 const entry = z
   .strictObject({
+    photos: z
+      .array(
+        z.strictObject({
+          permission: z.literal("approved"),
+          src: z.string().regex(/^\/homes-media\/[a-zA-Z0-9_-]+\.(?:avif|webp|png|jpe?g)$/),
+          alt: z.string().trim().min(1).max(200),
+          credit: z.string().trim().min(1).max(160),
+        }),
+      )
+      .max(12)
+      .optional(),
     listingId: EntityIdSchema.refine(publishedId).optional(),
     propertyId: EntityIdSchema.optional(),
     label: z.string().trim().min(1).max(120).optional(),
