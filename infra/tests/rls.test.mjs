@@ -1,6 +1,7 @@
 import { communitySpaces } from "./community-spaces.mjs";
 import { communityTests } from "./community.mjs";
 import { propertyDatabase } from "./property-database.mjs";
+import { processAccountDeletionBatch } from "../workers/account-deletion.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -119,6 +120,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "cribwise_review_duplicate",
       "delete_cribwise_group",
       "leave_cribwise_group",
+      "process_cribwise_account_deletions",
       "remove_cribwise_group_member",
       "request_cribwise_account_deletion",
       "revoke_cribwise_group_invite",
@@ -126,10 +128,13 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     for (const r of rows) {
       const review = r.proname === "cribwise_review_duplicate";
       const passport = r.proname === "cribwise_passport";
+      const accountWorker = r.proname === "process_cribwise_account_deletions";
       assert.equal(r.prosecdef, !review && !passport);
       assert.deepEqual(r.proconfig, ['search_path=""']);
       assert.equal(r.anon_exec, passport || r.proname === "cribwise_community_read", r.proname);
-      assert.equal(r.user_exec, !review && r.proname !== "add_cribwise_group_owner", r.proname);
+      assert.equal(r.user_exec,
+        !review && r.proname !== "add_cribwise_group_owner" && !accountWorker,
+        r.proname);
       assert.ok(!["anon", "authenticated"].includes(r.owner));
     }
     for (const role of ["anon", "authenticated"]) {
@@ -384,6 +389,31 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       await excluded(racer, d);
     },
   );
+
+  await t.test("account deletion can be cancelled or processed server-side", async () => {
+    await admin.query("update auth.users set email=$1 where id=$2", ["delete@example.test", d]);
+    await assert.rejects(
+      racer.query("select request_cribwise_account_deletion($1)", ["wrong@example.test"]),
+      { code: "P0001", message: "Confirmation email does not match" },
+    );
+    await racer.query("select request_cribwise_account_deletion($1)", ["DELETE@example.test"]);
+    await count(admin, "select * from private.cribwise_account_deletion_requests where account=$1", 1, [d]);
+    await racer.query("select cancel_cribwise_account_deletion()");
+    await count(
+      admin,
+      "select * from private.cribwise_account_deletion_requests where account=$1 and status='cancelled'",
+      1,
+      [d],
+    );
+    await racer.query("select request_cribwise_account_deletion($1)", ["delete@example.test"]);
+    await assert.rejects(
+      racer.query("select * from private.process_cribwise_account_deletions(10)"),
+      { code: "42501" },
+    );
+    assert.deepEqual(await processAccountDeletionBatch(admin, 10), [d]);
+    await count(admin, "select * from auth.users where id=$1", 0, [d]);
+    await count(admin, "select * from private.cribwise_account_deletion_requests where account=$1", 0, [d]);
+  });
 
   await t.test("member and owner deletion cascade only through dependent rows", async () => {
     await admin.query("delete from auth.users where id=$1", [b]);

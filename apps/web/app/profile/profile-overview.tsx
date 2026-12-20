@@ -97,6 +97,14 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
           <button type="submit" className="cw-pill">Request account deletion</button>
         </form>
         {deletionStatus && <p role="status">{deletionStatus}</p>}
+        <button type="button" className="cw-pill" onClick={async () => {
+          if (!supabase) {
+            setDeletionStatus("Account deletion is unavailable in this preview.");
+            return;
+          }
+          const { error } = await supabase.rpc("cancel_cribwise_account_deletion");
+          setDeletionStatus(error ? error.message : "Pending account deletion cancelled.");
+        }}>Cancel pending deletion</button>
       </section>
     )}
     {editing && <Editor section={editing} profile={profile} close={close} />}

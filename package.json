@@ -19,6 +19,7 @@
     "generate:db-types": "KW_GENERATE_TYPES=1 npm run test:migrations",
     "test:migrations": "node --test --test-reporter=tap infra/tests/migrations.test.mjs",
     "test:db": "node --test --test-reporter=tap infra/tests/rls.test.mjs",
+    "process:account-deletions": "node scripts/process-account-deletions.mjs",
     "evaluate:property": "node evaluation/run.mjs",
     "evaluate:explanations": "cd apps/web && KW_EXPLANATION_EVAL=1 vitest run tests/integration/explanation-evaluation.test.ts",
     "evaluate:financial": "node evaluation/financial.mjs",
