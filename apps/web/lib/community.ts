@@ -6,7 +6,7 @@ import { topics } from "./community-topics";
 
 export const categories = ["General", ...topics];
 export const tabs = ["Latest", "Popular", "Unanswered", "My posts", "Saved", "Moderation"] as const;
-type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow";
+type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow" | "EntityResolution";
 export type Query = {
   tab: Tab;
   space?: string;
@@ -126,6 +126,7 @@ export type Action =
   | { op:"missing_information";entryId:string;subject:string }
   | { op:"reminder";kind:"post_viewing"|"post_move";enabled:boolean;nextAt?:string }
   | { op:"mark_notification_read";id:string }
+  | { op:"resolve_entity";jobId:string;propertyId:string;level:"building"|"dwelling"|"room"|"geography"|"transport";reason:string }
   | { op:"retag";id:string;revision:number;propertyTag:TagInput|null }
   | { op: "edit"; id: string; revision: number; body: string }
   | { op: "publish" | "delete" | "hide" | "restore" | "remove"; id: string; revision: number }
@@ -139,6 +140,18 @@ export function communityRepository(client: SupabaseClient, userId: string | nul
     return data;
   }
   return {
+    async entityResolution(candidateId?:string,signal?:AbortSignal){
+      return z.array(z.strictObject({
+        jobId:z.uuid(),candidateId:z.uuid(),status:z.enum(["queued","resolved","ambiguous","unresolved","withdrawn"]),
+        propertyId:z.uuid().nullable(),level:z.enum(["building","dwelling","room","geography","transport"]).nullable(),
+        priority:z.int().min(1).max(7).nullable(),confidence:z.int().min(0).max(100),
+        requiresConfirmation:z.boolean(),evidence:z.array(z.json()),
+        candidates:z.array(z.strictObject({
+          id:z.uuid(),propertyId:z.uuid().nullable(),level:z.enum(["building","dwelling","room","geography","transport"]),
+          evidence:z.array(z.json()),confidence:z.int(),priority:z.int(),decision:z.string(),
+        })),
+      })).parse(await read({tab:"EntityResolution",candidateId},signal));
+    },
     async notifications(signal?:AbortSignal){
       return z.array(z.strictObject({
         id:z.uuid(),kind:z.enum(["reply","discussion","property_follow","location_follow","missing_information","post_viewing_reminder","post_move_request","contributor_recognition"]),
