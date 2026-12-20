@@ -6,6 +6,7 @@ export async function enrichmentJobs(
   t,
   { admin, connect, alice, anon, personal, room, sibling, bobHome },
 ) {
+  await admin.query("delete from cribwise_jobs.queue");
   const peer = await connect();
   const job = (type = jobTypes[0]) => ({
     type,
