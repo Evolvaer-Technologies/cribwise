@@ -1,3 +1,4 @@
+import {propertyDiscussions} from "./property-discussions.mjs";
 import { energyTariffs } from "./energy-tariffs.mjs";
 import { providerDatabase } from "./providers.mjs";
 import { enrichmentJobs } from "./enrichment-jobs.mjs";
@@ -207,6 +208,7 @@ export async function propertyDatabase(t, admin, actor, anon, connect) {
     await visible(alice, "rental_offers", [privateOffer, publicOffer]);
   });
 
+  await propertyDiscussions(t,{admin,alice,bob,anon,a,b,group,groupHome,home,room,published,open,child,insert,publicOffer,privateOffer,listing});
   await t.test("expired public offers stay in history but disappear from client reads", async () => {
     const expired = await insert(
       `insert into cribwise_rental_offers(scope_id,visibility,property_id,listing_id,source,created_at,valid_until)

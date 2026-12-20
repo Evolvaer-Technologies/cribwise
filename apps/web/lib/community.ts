@@ -1,3 +1,4 @@
+import {tagView,target,level,type TagInput,type Target} from "./property-tags";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { preference, space, slug, type SpaceChange } from "./community-spaces";
@@ -5,7 +6,7 @@ import { topics } from "./community-topics";
 
 export const categories = ["General", ...topics];
 export const tabs = ["Latest", "Popular", "Unanswered", "My posts", "Saved", "Moderation"] as const;
-type Tab = (typeof tabs)[number] | "Thread";
+type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow" | "EntityResolution";
 export type Query = {
   tab: Tab;
   space?: string;
@@ -13,11 +14,54 @@ export type Query = {
   descendants?: boolean;
   groupId?: string;
   id?: string;
+  offerId?: string;
   category?: string;
   search?: string;
 };
 const stamp = z.iso.datetime({ offset: true });
+export const structuredContribution = z.strictObject({
+  category: z.enum([
+    "Property viewing","Current resident experience","Former resident experience",
+    "Household expense report","Neighbourhood experience","Transport experience",
+    "Property information correction",
+  ]),
+  subject:z.string().max(200).nullable().optional(),
+  value:z.string().max(200).nullable().optional(),
+  unit:z.string().max(40).nullable().optional(),
+  observationPeriod:z.strictObject({
+    from:z.iso.datetime({offset:true}).nullable().optional(),
+    to:z.iso.datetime({offset:true}).nullable().optional(),
+  }).nullable().optional(),
+  sourceRelationship:z.enum(["current_resident","former_resident","recent_viewer","agent_or_landlord","neighbour","other","unknown"]).nullable().optional(),
+  supportingEvidence:z.array(z.strictObject({
+    kind:z.enum(["photo","document","url","record"]),
+    reference:z.string().max(500),
+  })).max(4).optional(),
+  context:z.string().max(600).nullable().optional(),
+  expense:z.strictObject({
+    billingPeriod:z.string().max(60),
+    householdSize:z.int().positive().nullable().optional(),
+    scope:z.enum(["whole_household","individual","room","unknown"]),
+    amountKind:z.enum(["actual","estimated"]),
+  }).optional(),
+  viewing:z.strictObject({
+    condition:z.enum(["observed","landlord_supplied","agent_supplied","unknown"]),
+  }).optional(),
+  correction:z.strictObject({
+    target:z.string().max(200),
+    correction:z.string().max(600),
+  }).optional(),
+});
+export type StructuredContribution=z.infer<typeof structuredContribution>;
 const entry = z.strictObject({
+  propertyTag:tagView.optional(),
+  structured:structuredContribution.optional(),
+  attachments:z.array(z.strictObject({
+    id:z.uuid(),kind:z.enum(["property_photo","supporting_document","utility_bill","contract","other"]),
+    mimeType:z.enum(["image/jpeg","image/png","image/webp","image/avif","application/pdf"]),
+    sizeBytes:z.int().positive(),visibility:z.enum(["private","group","public","withdrawn"]),
+    reviewState:z.enum(["pending","reviewed","pii_detected","rejected","withdrawn"]),
+  })).optional(),
   space: slug.nullish(),
   spaceName: z.string().max(90).nullish(),
   id: z.uuid(),
@@ -50,6 +94,7 @@ export type Revision = z.infer<typeof history>[number];
 export type Action =
   | {
       op: "create";
+      propertyTag?:TagInput;
       space?: string;
       body: string;
       category?: string;
@@ -58,7 +103,31 @@ export type Action =
       postId?: string;
       parentId?: string;
       images?: string[];
+      structured?:StructuredContribution;
+      publish?:boolean;
+      intelligence?:boolean;
+      purpose?: "community_publication"|"property_intelligence";
+      policyVersion?:string;
     }
+  | { op:"structure";id:string;revision:number;structured:StructuredContribution }
+  | { op:"approve";id:string;revision:number }
+  | { op:"report";id:string;category:"harassment"|"personal_information"|"discrimination"|"fabricated_observation"|"spam"|"defamatory_allegation"|"other";reason:string }
+  | { op:"appeal";reportId:string;reason:string }
+  | { op:"hide_identity"|"show_identity";reason?:string }
+  | { op:"permission";entryId:string;publish:boolean;intelligence:boolean;purpose:"community_publication"|"property_intelligence"|"moderation"|"correction";policyVersion:string }
+  | { op:"withdraw_permission"|"delete_permission";entryId:string;correction?:string }
+  | { op:"attachment";entryId:string;kind:"property_photo"|"supporting_document"|"utility_bill"|"contract"|"other";bucket:"community-property-photos"|"community-supporting-documents";objectKey:string;mimeType:"image/jpeg"|"image/png"|"image/webp"|"image/avif"|"application/pdf";sizeBytes:number;visibility?: "private"|"group"|"public";metadataRemoved:boolean }
+  | { op:"moderate";entryId:string;action:"hide"|"restore"|"remove"|"reject_intelligence"|"correct"|"withdraw_attachment"|"block_identity"|"lift_block"|"dismiss";rationale:string;reportId?:string;blockedUntil?:string }
+  | { op:"reliability_event";account:string;category:"Property viewing"|"Current resident experience"|"Former resident experience"|"Household expense report"|"Neighbourhood experience"|"Transport experience"|"Property information correction"|"General";eventType:"confirmed_observation"|"independent_corroboration"|"accepted_correction"|"valid_supporting_evidence"|"confirmed_inaccurate"|"duplicate_or_manipulated"|"moderation_outcome"|"review_correction";entryId?:string;sourceReference?:string;reason?:string;outcome?: "positive"|"negative"|"neutral";correctionOf?:string }
+  | { op:"follow_property"|"unfollow_property";propertyId:string;notifications?: "off"|"digest"|"all" }
+  | { op:"follow_location"|"unfollow_location";space:string }
+  | { op:"helpful";id:string;enabled:boolean }
+  | { op:"usefulness";id:string;useful:boolean;reason?:string }
+  | { op:"missing_information";entryId:string;subject:string }
+  | { op:"reminder";kind:"post_viewing"|"post_move";enabled:boolean;nextAt?:string }
+  | { op:"mark_notification_read";id:string }
+  | { op:"resolve_entity";jobId:string;propertyId:string;level:"building"|"dwelling"|"room"|"geography"|"transport";reason:string }
+  | { op:"retag";id:string;revision:number;propertyTag:TagInput|null }
   | { op: "edit"; id: string; revision: number; body: string }
   | { op: "publish" | "delete" | "hide" | "restore" | "remove"; id: string; revision: number }
   | { op: "like" | "bookmark"; id: string; enabled: boolean };
@@ -71,6 +140,66 @@ export function communityRepository(client: SupabaseClient, userId: string | nul
     return data;
   }
   return {
+    async entityResolution(candidateId?:string,signal?:AbortSignal){
+      return z.array(z.strictObject({
+        jobId:z.uuid(),candidateId:z.uuid(),status:z.enum(["queued","resolved","ambiguous","unresolved","withdrawn"]),
+        propertyId:z.uuid().nullable(),level:z.enum(["building","dwelling","room","geography","transport"]).nullable(),
+        priority:z.int().min(1).max(7).nullable(),confidence:z.int().min(0).max(100),
+        requiresConfirmation:z.boolean(),evidence:z.array(z.json()),
+        candidates:z.array(z.strictObject({
+          id:z.uuid(),propertyId:z.uuid().nullable(),level:z.enum(["building","dwelling","room","geography","transport"]),
+          evidence:z.array(z.json()),confidence:z.int(),priority:z.int(),decision:z.string(),
+        })),
+      })).parse(await read({tab:"EntityResolution",candidateId},signal));
+    },
+    async notifications(signal?:AbortSignal){
+      return z.array(z.strictObject({
+        id:z.uuid(),kind:z.enum(["reply","discussion","property_follow","location_follow","missing_information","post_viewing_reminder","post_move_request","contributor_recognition"]),
+        entryId:z.uuid().nullable(),propertyId:z.uuid().nullable(),title:z.string(),body:z.string(),
+        digest:z.boolean(),readAt:stamp.nullish(),createdAt:stamp,
+      })).parse(await read({tab:"Notifications"},signal));
+    },
+    async impact(signal?:AbortSignal){
+      return z.strictObject({
+        useful_reactions:z.int().nonnegative(),accepted_observations:z.int().nonnegative(),
+        user_reported_usefulness:z.int().nonnegative(),missing_information_answered:z.int().nonnegative(),
+        updated_at:stamp,
+      }).parse(await read({tab:"Impact"},signal));
+    },
+    async reliability(account?:string,signal?:AbortSignal){
+      return z.array(z.strictObject({
+        account:z.uuid().optional(),category:z.enum([
+          "Property viewing","Current resident experience","Former resident experience",
+          "Household expense report","Neighbourhood experience","Transport experience",
+          "Property information correction","General",
+        ]),
+        score:z.int().min(0).max(100),version:z.int().positive(),
+        reviewedAt:stamp.nullish(),correctionRevision:z.int().nonnegative(),
+        events:z.array(z.strictObject({
+          id:z.uuid(),eventType:z.string(),delta:z.int(),scoreBefore:z.int(),scoreAfter:z.int(),
+          scoreVersion:z.int(),status:z.enum(["active","disputed","corrected","superseded"]),
+          reason:z.string().nullable().optional(),createdAt:stamp,
+        })).optional(),
+      })).parse(await read({tab:"Reliability",account},signal));
+    },
+    async passport(id:string,groupId?:string,offerId?:string,signal?:AbortSignal){
+      const rows=z.array(z.strictObject({
+        id:z.uuid(),body:z.string().max(1200),created_at:stamp,
+        level:level.optional(),offer_id:z.uuid().nullable().optional(),audience:z.enum(["private","public","group"]).optional(),
+        payload:structuredContribution.optional(),
+      })).parse(await read({tab:"Passport",id,groupId,offerId},signal));
+      return rows;
+    },
+    async targets(groupId?:string,signal?:AbortSignal){
+      if(!userId)throw Error("Sign in required");
+      const rows:Target[]=[];
+      while(rows.length<1000){
+        const page=target.array().max(100).parse(await read({tab:"Targets",groupId,after:rows.at(-1)?.id},signal));
+        rows.push(...page);
+        if(page.length<100)return {rows,truncated:false};
+      }
+      return {rows,truncated:true};
+    },
     async directory(signal?: AbortSignal) {
       return space.array().parse(await read({ tab: "Directory" }, signal));
     },

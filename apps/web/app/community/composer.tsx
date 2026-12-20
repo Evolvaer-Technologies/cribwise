@@ -1,9 +1,13 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Space } from "../../lib/community-spaces";
 import { categories } from "../../lib/community";
 import { Icon, PhotoTile, photoTypes, maxPhotos } from "./post-media";
 import type { Group, Controls } from "./persistent-feed";
+import { PropertyTagger } from "./property-tagger";
+import type { TagInput, Target } from "../../lib/property-tags";
+import { StructuredContributionForm } from "./structured-contribution";
+import type { StructuredContribution } from "../../lib/community";
 
 async function prepare(file: File) {
   if (!photoTypes.includes(file.type) || file.size > 8 * 1024 * 1024) throw Error();
@@ -27,6 +31,7 @@ async function prepare(file: File) {
 }
 
 export function Composer({
+  repo,
   input,
   space,
   group,
@@ -47,6 +52,16 @@ export function Composer({
   const [files, setFiles] = useState<File[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
+  const [targets, setTargets] = useState<Target[]>([]);
+  const [propertyTag, setPropertyTag] = useState<TagInput | null>(null);
+  const [structured, setStructured] = useState<StructuredContribution>();
+  const [publishPermission, setPublishPermission] = useState(true);
+  const [intelligencePermission, setIntelligencePermission] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    repo.targets(group?.id, controller.signal).then((result) => setTargets(result.rows)).catch(() => setTargets([]));
+    return () => controller.abort();
+  }, [repo, group?.id]);
   const picker = useRef<HTMLInputElement>(null);
   async function submit(draft: boolean) {
     if ((!body.trim() && !files.length) || busy || preparing) return;
@@ -62,11 +77,19 @@ export function Composer({
           category,
           anonymous,
           draft,
+          propertyTag: propertyTag ?? undefined,
+          structured,
+          publish:publishPermission,
+          intelligence:intelligencePermission,
+          purpose:intelligencePermission?"property_intelligence":"community_publication",
+          policyVersion:"kw808.1",
           images: images.length ? images : undefined,
         })
       ) {
         setBody("");
         setFiles([]);
+        setPropertyTag(null);
+        setStructured(undefined);
       }
     } catch {
       setError("Choose up to four smaller JPEG, PNG, WebP or AVIF photos (8 MB each).");
@@ -97,6 +120,8 @@ export function Composer({
                 !window.confirm("Switch discussions and clear this unsaved post?")
               )
                 return;
+              setPropertyTag(null);
+              setStructured(undefined);
               selectGroup(groups.find((g) => g.id === e.target.value));
             }}
           >
@@ -117,6 +142,16 @@ export function Composer({
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
+        <PropertyTagger targets={targets} groupId={group?.id} value={propertyTag} onChange={setPropertyTag} />
+        <StructuredContributionForm value={structured} onChange={setStructured} />
+        {structured && (
+          <fieldset className="property-tagger">
+            <legend>Processing permissions</legend>
+            <label><input type="checkbox" checked={publishPermission} onChange={(event) => setPublishPermission(event.target.checked)} /> Allow eligible publication to Community</label>
+            <label><input type="checkbox" checked={intelligencePermission} onChange={(event) => setIntelligencePermission(event.target.checked)} /> Allow eligible property-intelligence processing</label>
+            <p className="kw-caption">Policy kw808.1. You can withdraw these permissions later. Moderation remains separate from publication.</p>
+          </fieldset>
+        )}
         <input
           hidden
           ref={picker}

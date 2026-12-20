@@ -1,3 +1,4 @@
+import {passport} from "./property-discussions.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
@@ -126,6 +127,8 @@ export async function deduplication(
     assert.equal(aliases[0].alias_id, room);
     assert.equal(aliases[0].canonical_id, sibling);
     assert.equal(await resolve(), sibling);
+    assert.deepEqual(await passport(alice,room),await passport(alice,sibling));
+    assert.equal((await passport(alice,sibling)).length,1);
     assert.deepEqual(await invalidated(), [{ stale: true }]);
     assert.deepEqual(await originals(), before);
   });
@@ -161,6 +164,7 @@ export async function deduplication(
     },
   );
 
+  assert.deepEqual(await passport(alice,sibling),[]);
   await t.test("different concurrent merge keys have a single winner", async () => {
     const next = await run(args("queue"));
     const peer = await connect();

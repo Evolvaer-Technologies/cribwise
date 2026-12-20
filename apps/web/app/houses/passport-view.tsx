@@ -14,6 +14,9 @@ import type { DirectoryEntry } from "../../lib/server/homes";
 import { catalog, type Listing } from "./catalog";
 import { ViewedHome } from "./discovery";
 import { InterfaceState } from "../intelligence/state";
+import { useAccount } from "../account-session";
+import { supabase } from "../../lib/supabase-browser";
+import { communityRepository } from "../../lib/community";
 
 const sections = [
   ["Energy", "epc", "heating", "insulation"],
@@ -330,6 +333,11 @@ export function PassportView({
   const home = demo ? catalog.find((h) => homeId === "demo-" + h.id) : listing;
   const id = demo ? undefined : entry?.propertyId;
   const [data, setData] = useState<PropertyPassport | null>();
+  const { profile } = useAccount();
+  const [observations, setObservations] = useState<Array<{
+    id:string;body:string;created_at:string;level?: "building"|"dwelling"|"room";audience?: "private"|"public"|"group";
+    payload?: {category:string;value?:string|null;subject?:string|null;context?:string|null};
+  }>>();
   useEffect(() => {
     if (!id) return;
     const controller = new AbortController();
@@ -340,6 +348,17 @@ export function PassportView({
       });
     return () => controller.abort();
   }, [id]);
+  useEffect(() => {
+    if (!id || !supabase) return;
+    const controller = new AbortController();
+    communityRepository(supabase, profile?.userId ?? null)
+      .passport(id, undefined, undefined, controller.signal)
+      .then(setObservations)
+      .catch(() => {
+        if (!controller.signal.aborted) setObservations([]);
+      });
+    return () => controller.abort();
+  }, [id, profile?.userId]);
   if (!home && !entry) return <InterfaceState state="unavailable" />;
   const facts = data?.facts ?? [];
   const address = [entry?.address, entry?.postcode].filter(Boolean).join(", ");
@@ -413,6 +432,20 @@ export function PassportView({
               ))}
             </Panel>
           ) : null}
+          <Panel title="Community observations">
+            <p className="kw-caption">
+              Community posts are unverified renter observations, not property facts.
+            </p>
+            {observations?.length ? observations.map((row) => (
+              <article className="pp-offer" key={row.id}>
+                <h3>{row.payload?.category ?? (row.level ? row.level + " observation" : "Property observation")}</h3>
+                <p>{row.body}</p>
+                {row.payload?.subject && <p><strong>{row.payload.subject}</strong>{row.payload.value ? " · " + row.payload.value : ""}</p>}
+                {row.payload?.context && <p>{row.payload.context}</p>}
+                <small>{new Date(row.created_at).toLocaleDateString("en-GB")}</small>
+              </article>
+            )) : <p>{observations ? "No eligible community observations." : "Community observations unavailable."}</p>}
+          </Panel>
           <Panel title="Location">
             <p>{address || home?.area || "Location unavailable"}</p>
             {!address && <p>Street address unavailable</p>}
