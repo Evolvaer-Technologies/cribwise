@@ -17,7 +17,7 @@ export async function communityTests(t, { admin, anon, owner, member, outsider, 
       const tables = await admin.query(
         "select relname,relrowsecurity from pg_class where relnamespace='kw_community'::regnamespace and relkind='r'",
       );
-      assert.equal(tables.rowCount, 27);
+      assert.equal(tables.rowCount, 29);
       for (const row of tables.rows) {
         assert.ok(row.relrowsecurity);
         for (const client of [anon, owner])
@@ -141,6 +141,25 @@ export async function communityTests(t, { admin, anon, owner, member, outsider, 
     const notifications=await read(owner,{tab:"Notifications"});
     assert.ok(notifications.length<=8);
     await write(owner,"mark_notification_read",{id:notifications[0]?.id});
+  });
+  await t.test("community extraction jobs are idempotent and deletion cancels work", async () => {
+    const tempId=await create(owner,"Temporary extraction");
+    await write(owner,"permission",{
+      entryId:tempId,publish:true,intelligence:true,
+      purpose:"property_intelligence",policyVersion:"kw901-test",
+    });
+    await write(owner,"permission",{
+      entryId:tempId,publish:true,intelligence:true,
+      purpose:"property_intelligence",policyVersion:"kw901-test",
+    });
+    const count=await admin.query(
+      "select count(*) from kw_community.extraction_jobs where entry_id=$1",[tempId]);
+    assert.equal(count.rows[0].count,"1");
+    const current=(await read(owner,{tab:"My posts"})).items.find(x=>x.id===tempId);
+    await write(owner,"delete",{id:tempId,revision:current.revision});
+    assert.equal((await admin.query(
+      "select count(*) from kw_community.extraction_jobs where entry_id=$1 and status='cancelled'",
+      [tempId])).rows[0].count,"1");
   });
   await t.test(
     "private group content never enters public lists and revocation is immediate",

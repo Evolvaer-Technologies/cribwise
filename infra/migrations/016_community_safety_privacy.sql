@@ -256,7 +256,12 @@ begin
       values(entry.id,who,
         coalesce((p_action->>'publish')::boolean,false),
         coalesce((p_action->>'intelligence')::boolean,false),
-        p_action->>'purpose',p_action->>'policyVersion');
+        p_action->>'purpose',p_action->>'policyVersion')
+      on conflict(entry_id,account,purpose,policy_version) do update set
+        publish_permission=excluded.publish_permission,
+        intelligence_permission=excluded.intelligence_permission,
+        withdrawn_at=null,
+        granted_at=clock_timestamp();
     return entry.id;
   elsif op='withdraw_permission' or op='delete_permission' then
     if who is null then raise exception 'Unavailable'; end if;
