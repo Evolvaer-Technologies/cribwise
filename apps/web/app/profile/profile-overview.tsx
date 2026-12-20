@@ -34,8 +34,8 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
     details: [name, prefs.year || "No profile label"],
     areas: profile.preferredAreas.length ? profile.preferredAreas : ["All areas"],
     budget: [money(prefs.budget) + " per person, including bills"],
-    privacy: [prefs.anonymous ? "Post anonymously by default" : "Post as a fictional renter in the demo",
-      prefs.shareBudget ? "Budget visible in the group demo" : "Budget private"],
+    privacy: [prefs.anonymous ? "Post anonymously by default" : "Post as a fictional renter",
+      prefs.shareBudget ? "Budget visible to group members" : "Budget private"],
   };
 
   function close(saved: boolean) {
@@ -70,7 +70,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
     <div className="profile-links">
       <Link className="cw-pill blue" href="/compare">Compare homes →</Link>
       <Link href="/houses">Browse houses</Link>
-      <Link href={profile.userId ? "/groups?private=1" : "/groups"}>{profile.userId ? "Private groups" : "Demo group"}</Link>
+      <Link href={profile.userId ? "/groups?private=1" : "/groups"}>{profile.userId ? "Private groups" : "Groups"}</Link>
       <Link href="/saved">Saved</Link>
     </div>
     {editing && <Editor section={editing} profile={profile} close={close} />}
@@ -148,7 +148,7 @@ function Editor({ section, profile, close }: { section: Section; profile: Profil
         </label>}
         {section === "privacy" && <>
           <label><input type="checkbox" name="anonymous" defaultChecked={prefs.anonymous} /> Post anonymously by default</label>
-          <label><input type="checkbox" name="shareBudget" defaultChecked={prefs.shareBudget} /> Show my budget in the group demo</label>
+          <label><input type="checkbox" name="shareBudget" defaultChecked={prefs.shareBudget} /> Show my budget to group members</label>
           <p>Your budget stays out of Community posts.</p>
         </>}
       </fieldset>

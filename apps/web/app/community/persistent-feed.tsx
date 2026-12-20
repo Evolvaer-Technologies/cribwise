@@ -156,7 +156,7 @@ function Feed(
           <Link href="/community/discover">Discover communities</Link>
           <Link href="/community/following">Following</Link>
           <small>{group ? "Private group · " + group.name : "Public discussions"}</small>
-          <Link href="/community?sample=1">Try the demo</Link>
+          <Link href="/community?sample=1">Try examples</Link>
         </div>
         <ExplanationPanel
           area="community"

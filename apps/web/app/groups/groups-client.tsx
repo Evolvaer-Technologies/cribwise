@@ -367,7 +367,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
         description="Invite housemates and compare your favourite homes together.">
         <div className="flat-actions">
           <a className="cw-pill blue" href={groups.length ? "#your-groups" : "#new-group"}>{groups.length ? "View your groups" : "Create a group"} ↓</a>
-          <Link href="/groups">View the demo</Link>
+          <Link href="/groups">View the example</Link>
         </div>
       </GroupHero>
       <section className="cw-wrap groups-page" aria-label="Manage your groups">

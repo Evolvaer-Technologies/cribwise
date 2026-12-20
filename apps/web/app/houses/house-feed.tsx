@@ -68,7 +68,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
     try {
       if (sample) {
         demo.toggle(kind, id);
-        setMessage("Demo selections last for this visit only.");
+        setMessage("Example selections last for this visit only.");
         return;
       }
       const listing = catalog.find(item => item.id === id);
@@ -115,7 +115,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
     <section className="cw-wrap house-search" data-expanded={showFilters}>
       <div className="house-cover">
         <Image src="/landing/plan-houses.webp" alt="" width={960} height={540} sizes="(max-width:1400px) 92vw, 1248px" preload />
-        <p className="cw-kicker">Houses · {feed.mode === "sample" ? "Demo listings" : "Kribwise"}</p>
+        <p className="cw-kicker">Houses · {feed.mode === "sample" ? "Example listings" : "Kribwise"}</p>
         <h1>Homes to rent</h1>
         <p>{feed.mode === "sample" ? "Try comparing homes with sample prices and illustrative photos." : "Choose two or more homes to compare rent, bills and contract costs."}</p>
       </div>
@@ -149,7 +149,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
         <button aria-pressed={onlySaved} onClick={() => {setOnlySaved(!onlySaved); setLimit(6);}}>Saved ({saved.length})</button>
         {!!filtered && <button onClick={reset}>Clear all</button>}
         <button onClick={() => providers.current?.showModal()}>View sites ↗</button>
-        {feed.mode !== "sample" ? <Link href="/houses?sample=1">Demo homes</Link> : demoSelected && <Link href="/houses">All listings</Link>}
+        {feed.mode !== "sample" ? <Link href="/houses?sample=1">Example homes</Link> : demoSelected && <Link href="/houses">All listings</Link>}
       </div>
       <div id="extra-filters" className="feed-filters">
         <select aria-label="Listing source" value={source} onChange={e => {setSource(e.target.value); setLimit(6);}}>
@@ -160,7 +160,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
           onClick={() => {setLimit(6); setActive(active.includes(label) ? active.filter(item => item !== label) : [...active,label]);}}>{label}</button>)}
       </div>
     </section>
-    <div className="cw-wrap"><ExplanationPanel area="homes" basis={feed.mode === "unavailable" ? "No current listings are available. This is general guidance." : feed.mode === "sample" ? "Demo listings and sample prices." : "Prices shown on the listing cards."} /></div>
+    <div className="cw-wrap"><ExplanationPanel area="homes" basis={feed.mode === "unavailable" ? "No current listings are available. This is general guidance." : feed.mode === "sample" ? "Example listings and prices." : "Prices shown on the listing cards."} /></div>
     <dialog ref={providers} className="white" aria-labelledby="source-heading">
       <h2 id="source-heading">Listing sites</h2>
       <p>Browse current listings directly on each site.</p>
@@ -177,7 +177,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
           <Link href="/profile?edit=budget">Edit budget</Link>
         </div>}
         <div className="feed-heading">
-          <h2 aria-live="polite">{matches.length} {feed.mode === "sample" && "demo "}{matches.length === 1 ? "house" : "houses"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : ""}</h2>
+          <h2 aria-live="polite">{matches.length} {feed.mode === "sample" && "example "}{matches.length === 1 ? "house" : "houses"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : ""}</h2>
           <label>Sort <select value={order} onChange={e => setOrder(e.target.value)}>
             {["Best match","Lowest rent","Lowest total","Shortest commute"].map(label => <option key={label}>{label}</option>)}
           </select></label>
@@ -199,7 +199,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
                   <Image unoptimized src={approved.src} alt={approved.alt} width={583} height={436}/>
                   <small className="feed-credit">{approved.credit}</small></> :
                   <div className="feed-no-photo">Photos unavailable</div> : <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={h.imageUrl ?? listingPhoto(h.image)} alt="" width={583} height={436} sizes="(max-width:600px) 91vw, (max-width:1000px) 44vw, 28vw" />}
-                <span>{feed.mode === "sample" ? "Demo" : h.source}</span>
+                <span>{feed.mode === "sample" ? "Example" : h.source}</span>
                 <button disabled={!ready} aria-label={`Save ${h.name}`} aria-pressed={favourite} onClick={() => toggle(h.id,"house")}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="2" fill={favourite ? "currentColor" : "none"}><path d="M12 21 3.5 12.3C-2 6.5 6.3-.5 12 6c5.7-6.5 14 .5 8.5 6.3Z" /></svg>
                 </button>

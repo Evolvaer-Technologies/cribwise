@@ -146,7 +146,7 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
     setText("");
     setFilter("Latest");
     setTopic("");
-    setNotice("Post added to the demo feed. Only you can see it.");
+    setNotice("Post added to the example feed. Only you can see it.");
   }
 
   return <>
@@ -159,9 +159,9 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
       </nav>
       <div className="timeline">
         <div className="timeline-title">
-          <h1>Community</h1><a href="/community/discover">Discover communities</a>{live && <a href="/community">Back to community</a>}<small>Demo · Simulated posts, votes and replies. Your activity stays in this tab.</small>
+          <h1>Community</h1><a href="/community/discover">Discover communities</a>{live && <a href="/community">Back to community</a>}<small>Example · Posts, votes and replies stay in this tab.</small>
         </div>
-        <ExplanationPanel area="community" basis="This feed contains simulated posts, votes and replies." />
+        <ExplanationPanel area="community" basis="This feed contains example posts, votes and replies." />
         <form id="ask" className="composer" onSubmit={event => { event.preventDefault(); post(); }}>
           <span className="initial" data-anonymous={anonymous}>{anonymous ? <Icon name="My posts" /> : name[0]}</span>
           <div>
@@ -225,7 +225,7 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
         </section>
         <details><summary>How posting works</summary>
           <p>Choose Anonymous or post as the fictional renter {name}.</p>
-          <p>This demo previews your audience. Posts, replies, likes and bookmarks disappear on refresh.</p>
+          <p>This example previews your audience. Posts, replies, likes and bookmarks disappear on refresh.</p>
         </details>
       </aside>
     </div>

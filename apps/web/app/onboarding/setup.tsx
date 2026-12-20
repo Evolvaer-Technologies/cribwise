@@ -157,7 +157,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
             <div className="setup-visibility">{[false,true].map(shareBudget => <button key={String(shareBudget)}
               aria-pressed={profile.shareBudget === shareBudget} onClick={() => setProfile({...profile,shareBudget})}>{shareBudget ? "My group" : "Only me"}</button>)}</div>
           </fieldset>
-          <p>{profile.shareBudget ? "Shown in the group demo on this browser." : "Hidden from the group demo."} Never shown in Community.</p>
+          <p>{profile.shareBudget ? "Shared with group members in this browser." : "Hidden from group members."} Never shown in Community.</p>
         </>}
         {error && <p role="alert">{error}</p>}
       </div>

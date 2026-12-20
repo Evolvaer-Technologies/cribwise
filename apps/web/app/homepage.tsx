@@ -34,7 +34,7 @@ const features = [
 const paths = [
   { title: "Compare homes", photo: "examples", href: "#budget", text: "See how bills and contract length change the total." },
   { title: "Community", photo: "community", href: "#community", text: "Explore questions about renting, moving and sharing a home." },
-  { title: "Decide together", photo: "group", href: "/groups#shortlist", text: "Try a demo group vote and see which home your housemates prefer." },
+  { title: "Decide together", photo: "group", href: "/groups#shortlist", text: "Try a group vote and see which home your housemates prefer." },
 ];
 
 function HomeCards({ items }: { items: typeof features }) {
@@ -201,8 +201,8 @@ export function Homepage({ feed }: { feed: Feed }) {
         <span>{lower.weeks} weeks with bills · {saving === 0 ? "Same total as" : "Saves " + money(saving) + " vs"} {higher.name}</span>
       </a>
       <Link href="/groups#shortlist">
-        <strong>Demo group · {voted} of {votes.length} housemates have voted</strong>
-        <span>Try the voting</span>
+        <strong>Housemate shortlist · {voted} of {votes.length} have voted</strong>
+        <span>Explore voting</span>
       </Link>
     </div>
     <section className="blue" id="budget">
@@ -307,7 +307,7 @@ export function Homepage({ feed }: { feed: Feed }) {
           <Link className="pink" href="/groups#shortlist">
             <h4>Choosing together?</h4>
             <p>Share two finalists with your group and vote on a winner.</p>
-            <b>Demo vote · {voted} of {votes.length} voted →</b>
+            <b>Housemate vote · {voted} of {votes.length} voted →</b>
           </Link>
         </li>
       </ol>

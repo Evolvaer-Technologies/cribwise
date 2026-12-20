@@ -5,12 +5,12 @@ import type { DirectoryEntry } from "../../lib/server/homes";
 
 type Photo = Pick<NonNullable<DirectoryEntry["photos"]>[number], "src" | "alt" | "credit">;
 const examples: Photo[] = [
-  { src: "/demo/bedroom.png", alt: "Illustrative bedroom", credit: "Kribwise · Demo illustration" },
-  { src: "/demo/kitchen.png", alt: "Illustrative kitchen", credit: "Kribwise · Demo illustration" },
+  { src: "/demo/bedroom.png", alt: "Illustrative bedroom", credit: "Kribwise · Illustrative image" },
+  { src: "/demo/kitchen.png", alt: "Illustrative kitchen", credit: "Kribwise · Illustrative image" },
   {
     src: "/demo/ensuite-v2.png",
     alt: "Illustrative en-suite bathroom",
-    credit: "Kribwise · Demo illustration",
+    credit: "Kribwise · Illustrative image",
   },
 ];
 function PhotoFrame({ photo }: { photo: Photo }) {

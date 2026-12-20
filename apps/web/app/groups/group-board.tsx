@@ -25,7 +25,7 @@ function Chat() {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages]);
   return <section id="chat" className="flat-chat cream" aria-label="Housemate chat">
-    <h2>Housemate chat · Demo</h2>
+    <h2>Housemate chat</h2>
     <div role="log" ref={log}>
       <p>Oak House has a garden</p>
       <p className="blue">But The Mill is £818 cheaper</p>
@@ -40,8 +40,8 @@ function Chat() {
       setMessages(current => [...current, text]);
       form.reset();
     }}>
-      <input name="message" aria-label="Demo message" placeholder="Write a demo message…" maxLength={500} required />
-      <button aria-label="Send demo message">↑</button>
+      <input name="message" aria-label="Housemate message" placeholder="Write a message…" maxLength={500} required />
+      <button aria-label="Send housemate message">↑</button>
     </form>
   </section>;
 }
@@ -58,20 +58,20 @@ export function GroupBoard() {
     const url = new URL("/groups", window.location.origin).href;
     try {
       await navigator.clipboard.writeText(url);
-      setCopyStatus("Demo link copied. Votes and messages stay in this tab.");
+      setCopyStatus("Link copied. Votes and messages stay in this tab.");
     } catch {
-      setCopyStatus(`Copy the demo link — ${url}`);
+      setCopyStatus(`Copy the link — ${url}`);
     }
   }
 
   return <>
-    <GroupHero label="Groups · Demo" title="Flat 4B"
-      description={`${people.length} housemates · ${houses.length} homes · Simulated votes and chat`}>
+    <GroupHero label="Housemate group" title="Flat 4B"
+      description={`${people.length} housemates · ${houses.length} homes · Example votes and chat`}>
       <div className="flat-actions">
         <Link className="cw-pill blue" href="/groups?private=1">My private groups →</Link>
       </div>
     </GroupHero>
-    <div className="cw-wrap"><ExplanationPanel area="groups" basis="Flat 4B uses simulated votes and example homes." /></div>
+    <div className="cw-wrap"><ExplanationPanel area="groups" basis="Flat 4B uses example votes and homes." /></div>
     <nav className="cw-wrap flat-jumps" aria-label="Group sections">
       <a href="#shortlist">Shortlist</a>
       <a href="#chat">Chat</a>
@@ -96,10 +96,10 @@ export function GroupBoard() {
               const house = houses[i];
               const photo = examples.indexOf(house);
               return <li key={i} data-selected={choice === i}>
-                <Link href="/compare" aria-label={`Compare ${house.name}${photo < 0 ? " · Added to demo" : ""}${total(house) === cheapest ? " · Lowest total" : ""}`}>
+                <Link href="/compare" aria-label={`Compare ${house.name}${photo < 0 ? " · Added to this session" : ""}${total(house) === cheapest ? " · Lowest total" : ""}`}>
                   <div className="flat-picture">
                     {photo >= 0 ? <Image src={`/houses/${photo}.png`} alt="" width={720} height={420}
-                      sizes="(max-width: 600px) 32vw, 200px" /> : <span>Added to demo</span>}
+                      sizes="(max-width: 600px) 32vw, 200px" /> : <span>Added this session</span>}
                     {total(house) === cheapest && <b>Lowest total</b>}
                   </div>
                 </Link>
@@ -150,7 +150,7 @@ export function GroupBoard() {
           })}</ul>
           <div className="flat-actions">
             <button className="cw-pill white" onClick={() => invite.current?.showModal()}>Invite a friend</button>
-            <button onClick={copyDemo}>Copy demo link</button>
+            <button onClick={copyDemo}>Copy link</button>
           </div>
           <p>Sample budgets. Your votes and chat stay in this tab until you reload.</p>
         </section>
@@ -158,7 +158,7 @@ export function GroupBoard() {
     </div>
     <dialog ref={invite} className="white" aria-labelledby="invite-heading">
       <h2 id="invite-heading">Invite a friend</h2>
-      <p>Flat 4B is a demo. Use Copy demo link to show a friend the example. For a private invitation, open a group you own and create a single-use link.</p>
+      <p>Flat 4B is an example group. Use Copy link to share the example. For a private invitation, open a group you own and create a single-use link.</p>
       <div className="flat-actions">
         <Link className="cw-pill blue" href="/groups?private=1">Private groups</Link>
         <button onClick={() => invite.current?.close()}>Close</button>
