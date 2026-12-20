@@ -155,7 +155,7 @@ test("group navigation distinguishes the demo from private groups", async ({ pag
   await page.goto("/");
   const nav = page.locator("#cw-nav");
   await expect(nav.getByText("Private groups")).toHaveAttribute("href", "/groups?private=1");
-  await nav.getByText("Demo group").click();
+  await nav.getByText("Groups").click();
   await expect(page.getByText("Groups · Demo")).toBeVisible();
   await page.getByText("My private groups →").click();
   await expect(page).toHaveURL(/groups\?private=1$/);
@@ -183,7 +183,7 @@ test("mobile menu exposes the primary routes and Escape returns focus", async ({
   await expect(nav).toBeVisible();
   for (const [label, href] of Object.entries({
     Homes: "/houses", Compare: "/compare", Community: "/community", Budget: "/budget",
-    "Demo group": "/groups", "Private groups": "/groups?private=1", Account: "/profile",
+    "Groups": "/groups", "Private groups": "/groups?private=1", Account: "/profile",
   })) {
     await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
   }
