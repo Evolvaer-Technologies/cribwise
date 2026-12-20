@@ -6,7 +6,7 @@ import { topics } from "./community-topics";
 
 export const categories = ["General", ...topics];
 export const tabs = ["Latest", "Popular", "Unanswered", "My posts", "Saved", "Moderation"] as const;
-type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow" | "EntityResolution" | "EvidenceReview" | "Contradictions" | "PassportEnrichment" | "ComparisonEnrichment";
+type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow" | "EntityResolution" | "EvidenceReview" | "Contradictions" | "PassportEnrichment" | "ComparisonEnrichment" | "GraphProperty" | "GraphArea" | "GraphNodes" | "GraphIntegrity";
 export type Query = {
   tab: Tab;
   space?: string;
@@ -131,6 +131,8 @@ export type Action =
   | { op:"corroborate_candidates";candidateId:string;comparableCandidateId:string }
   | { op:"contradiction_review";candidateId:string;comparableCandidateId:string }
   | { op:"publish_passport_enrichment";candidateId:string;propertyId:string }
+  | { op:"invalidate_graph";targetType:"property"|"area"|"insight"|"node"|"edge";targetId:string;reason:"changed"|"expired"|"withdrawn"|"merged"|"superseded"|"conflict"|"visibility"|"deletion";source?:unknown }
+  | { op:"refresh_property_graph";propertyId:string }
   | { op:"retag";id:string;revision:number;propertyTag:TagInput|null }
   | { op: "edit"; id: string; revision: number; body: string }
   | { op: "publish" | "delete" | "hide" | "restore" | "remove"; id: string; revision: number }
@@ -144,6 +146,12 @@ export function communityRepository(client: SupabaseClient, userId: string | nul
     return data;
   }
   return {
+    async graphProperty(propertyId:string,signal?:AbortSignal){
+      return z.record(z.string(),z.unknown()).parse(await read({tab:"GraphProperty",propertyId},signal));
+    },
+    async graphArea(areaKey:string,signal?:AbortSignal){
+      return z.record(z.string(),z.unknown()).parse(await read({tab:"GraphArea",areaKey},signal));
+    },
     async passportEnrichment(propertyId:string,signal?:AbortSignal){
       return z.array(z.strictObject({
         id:z.uuid(),propertyId:z.uuid(),candidateId:z.uuid(),
