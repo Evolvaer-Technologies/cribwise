@@ -38,7 +38,7 @@ export function CompareBoard() {
       <div className="cw-wrap compare-intro">
         <div>
           <h1>Compare homes</h1>
-          <p>See what each home costs with bills, then vote with the demo group.</p>
+          <p>See what each home costs with bills, then vote with housemates.</p>
         </div>
         <div className="compare-actions">
           <Link className="cw-pill blue" href="/create">Compare my homes →</Link>
@@ -47,14 +47,14 @@ export function CompareBoard() {
       </div>
     </section>
     <HouseBreakdown enabled={false} houses={houses} favourite={favourite}>
-      <button onClick={() => add.current?.showModal()}>+ Add to demo</button>
-      {(extras || choice !== null) && <button onClick={reset}>Reset demo</button>}
+      <button onClick={() => add.current?.showModal()}>+ Add a listing</button>
+      {(extras || choice !== null) && <button onClick={reset}>Reset selection</button>}
       <a className="group-progress" href="#votes">{choice === null ? "3 of 4 voted · Sam’s turn" : "Everyone has voted"} ↓</a>
     </HouseBreakdown>
     <section className="cream" id="votes">
       <div className="cw-wrap vote-board">
         <div>
-          <p className="cw-kicker">Group votes · Demo</p>
+          <p className="cw-kicker">Housemate votes</p>
           <h2 aria-live="polite">{favourite ? `${favourite.name} is winning.` : "It’s a tie."}</h2>
           <p>{favourite ? `${highest} of 4 votes for ${favourite.name}.` : winners.map(h => h.name).join(" and ") + " have two votes each."} {cheapest.name} costs {money(total(cheapest))} over the contract, the lowest total.</p>
           <button className="cw-pill blue" onClick={() => vote.current?.showModal()}>{choice === null ? "Cast my vote" : "Change my vote"}</button>
@@ -71,14 +71,14 @@ export function CompareBoard() {
     </section>
     <dialog ref={vote} aria-labelledby="vote-heading">
       <h2 id="vote-heading">Vote as Sam</h2>
-      <p>This demo vote stays in this tab until you reload. Your group won’t receive it.</p>
+      <p>This vote stays in this tab until you reload.</p>
       {houses.map((h,i) => <button className="vote-pick" key={i} aria-pressed={choice === i}
         onClick={() => { setChoice(i); vote.current?.close(); }}>{h.name} · {money(total(h))}</button>)}
       <button onClick={() => vote.current?.close()}>Cancel</button>
     </dialog>
     <dialog ref={add} aria-labelledby="add-heading">
       <h2 id="add-heading">Add a listing</h2>
-      <p>Try a house in this demo until you reload. To import links and save two places, <Link href="/create">create a comparison</Link>.</p>
+      <p>Try a house in this browser session. To import links and save places, <Link href="/create">create a comparison</Link>.</p>
       <form onSubmit={event => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -145,7 +145,7 @@ type ComparedHome = House & { image?: number; imageUrl?: string };
 function homePhoto(home: ComparedHome) {
   if (home.imageUrl) return home.imageUrl;
   if (home.image !== undefined) return listingPhoto(home.image);
-  // Only the supplied demo homes have illustrative photos.
+  // Only bundled example homes include illustrative photos.
   const index = examples.indexOf(home);
   return index < 0 ? null : `/houses/${index}.png`;
 }
@@ -189,7 +189,7 @@ export function HouseBreakdown({ houses, favourite, enabled, children }: { child
             <div className="house-picture">
               {photo ? <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={photo} alt=""
                 width={720} height={420} sizes="(max-width: 600px) 46vw, (max-width: 900px) 45vw, 540px" />
-                : <span className="display">Added to demo</span>}
+                : <span className="display">Added this session</span>}
               {favourite === h && <b>Group favourite</b>}
             </div>
             <div className="house-copy">

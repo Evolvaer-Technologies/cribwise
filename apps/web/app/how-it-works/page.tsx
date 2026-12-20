@@ -33,7 +33,7 @@ const steps = [
     title: "Choose your favourite",
     photo: "plan-group",
     text: "Keep your choice and reasons private. Want a second opinion? Sign in and copy a saved comparison into a private group. Your group sees the homes and notes. Your decision stays private.",
-    href: "/groups", label: "Explore demo group",
+    href: "/groups", label: "Explore groups",
   },
 ];
 

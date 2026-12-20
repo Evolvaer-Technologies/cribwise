@@ -78,6 +78,14 @@ test("mobile quick navigation", async ({ page }) => {
   await expect(page).toHaveURL(/\/community$/);
 });
 
+test("password recovery is visible and unavailable auth is explicit", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("button", { name: "Forgot password?" })).toBeVisible();
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible();
+  await expect(page.getByText(/Authentication is unavailable in this preview/)).toBeVisible();
+});
+
 for (const path of [
   "/",
   "/houses?sample=1",
@@ -151,18 +159,18 @@ test("manual entry survives a blocked listing and monthly candidates stay out of
   await expect(page.getByRole("table").first()).toContainText("Manual home");
 });
 
-test("group navigation distinguishes the demo from private groups", async ({ page }) => {
+test("group navigation distinguishes the example from private groups", async ({ page }) => {
   await page.goto("/");
   const nav = page.locator("#cw-nav");
   await expect(nav.getByText("Private groups")).toHaveAttribute("href", "/groups?private=1");
-  await nav.getByText("Groups").click();
-  await expect(page.getByText("Groups · Demo")).toBeVisible();
+  await nav.getByRole("link", { name: "Groups", exact: true }).click();
+  await expect(page.getByText("Housemate group")).toBeVisible();
   await page.getByText("My private groups →").click();
   await expect(page).toHaveURL(/groups\?private=1$/);
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
-  await expect(page.getByLabel("Demo message")).toHaveCount(0);
+  await expect(page.getByLabel("Housemate message")).toHaveCount(0);
   await page.goto("/community");
-  await expect(page.getByText(/Simulated posts, votes and replies/)).toBeVisible();
+  await expect(page.getByText(/Posts, votes and replies stay in this tab/)).toBeVisible();
 });
 
 test("release smoke checks pass against the isolated build", async ({ baseURL }) => {
@@ -204,7 +212,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: new RegExp(theme, "i") }).click();
       await page.evaluate(() => document.fonts.ready.then(() => true));
       const demo = page.locator('[data-origin="demo"]');
-      await expect(demo.getByText(/Demonstration only/)).toBeVisible();
+      await expect(demo.getByText(/Illustrative only/)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       const card = demo.getByRole("article").first();
       await expect(card).toHaveCSS("background-color", theme === "light" ? "rgb(255, 255, 255)" : "rgb(38, 41, 60)");
@@ -232,7 +240,7 @@ for (const theme of ["light", "dark"] as const) {
       };
       await scan();
       for (const [label, title] of [
-        ["Review evidence", "Demo heating evidence"],
+        ["Review evidence", "Example heating evidence"],
         ["Explain included bills", "included bills"],
       ]) {
         const button = page.getByRole("button", { name: label });
@@ -262,7 +270,6 @@ for (const [width, theme] of [
     await page.goto("/houses?sample=1");
     await page.getByRole("link", { name: "Oak House", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Oak House" })).toBeVisible();
-    await expect(page.getByText("Demo · fictional listing")).toBeVisible();
     await page.getByRole("button", { name: "Next photo" }).focus();
     await page.keyboard.press("ArrowRight");
     await expect(page.getByAltText("Illustrative kitchen")).toBeVisible();

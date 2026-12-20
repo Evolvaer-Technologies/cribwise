@@ -23,6 +23,8 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
 
   const [visible, setVisible] = useState(false);
   const [enabled, setEnabled] = useState<Partial<Record<Provider, boolean>> | null>(null);
+  const [recovery, setRecovery] = useState(false);
+  const [recoverySent, setRecoverySent] = useState("");
 
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -72,6 +74,14 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
     setError("");
     setBusy("email");
     try {
+      if (recovery) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + "/auth/return?mode=recovery",
+        });
+        if (error) setError(error.message);
+        else setRecoverySent(email);
+        return;
+      }
       const credentials = { email, password: String(fields.get("password")) };
       const { data, error } = login
         ? await supabase.auth.signInWithPassword(credentials)
@@ -98,8 +108,21 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
     </div>
   );
 
+  if (recoverySent) return (
+    <div className="signup-confirm" role="status">
+      <h2>Check your inbox</h2>
+      <p>If an account exists for <strong>{recoverySent}</strong>, a password reset link is on its way.</p>
+      <button type="button" onClick={() => { setRecovery(false); setRecoverySent(""); }}>Back to log in</button>
+    </div>
+  );
+
   return (
     <form onSubmit={submit} method="post" aria-busy={busy !== null}>
+      {login && (
+        <button type="button" className="signup-recovery" onClick={() => setRecovery(!recovery)}>
+          {recovery ? "Back to log in" : "Forgot password?"}
+        </button>
+      )}
       <div className="provider-buttons">
         {displayed.map(provider =>
           <button key={provider} type="button" disabled={!!busy || !enabled?.[provider]} onClick={() => connect(provider)}>
@@ -115,15 +138,19 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
       <label>Email address
         <input name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
       </label>
-      <div className="signup-password">
-        <label htmlFor="account-password">Password</label>
-        <input id="account-password" name="password" type={visible ? "text" : "password"} autoComplete={login ? "current-password" : "new-password"}
-          minLength={login ? undefined : 8} placeholder={login ? "Enter your password" : "At least 8 characters"} required />
-        <button type="button" aria-controls="account-password" aria-label={visible ? "Hide password" : "Show password"}
-          onClick={() => setVisible(!visible)}>{visible ? "Hide" : "Show"}</button>
-      </div>
+      {!recovery && (
+        <div className="signup-password">
+          <label htmlFor="account-password">Password</label>
+          <input id="account-password" name="password" type={visible ? "text" : "password"} autoComplete={login ? "current-password" : "new-password"}
+            minLength={login ? undefined : 8} placeholder={login ? "Enter your password" : "At least 8 characters"} required />
+          <button type="button" aria-controls="account-password" aria-label={visible ? "Hide password" : "Show password"}
+            onClick={() => setVisible(!visible)}>{visible ? "Hide" : "Show"}</button>
+        </div>
+      )}
       <button type="submit" disabled={!supabase || !!busy}>
-        {busy === "email" ? (login ? "Logging in…" : "Creating account…") : (login ? "Log in" : "Create account")}
+        {busy === "email"
+          ? (recovery ? "Sending reset…" : login ? "Logging in…" : "Creating account…")
+          : recovery ? "Send reset link" : login ? "Log in" : "Create account"}
       </button>
       {error && <p role="alert">{error}</p>}
       {!supabase && <p role="status">Authentication is unavailable in this preview. <Link href="/onboarding">Preview onboarding</Link></p>}

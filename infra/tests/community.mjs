@@ -201,6 +201,39 @@ export async function communityTests(t, { admin, anon, owner, member, outsider, 
       await admin.query("delete from cribwise_groups where id=$1", [groupId]);
     },
   );
+  await t.test("private group invitations can be revoked and members can leave", async () => {
+    const lifecycleId = randomUUID();
+    await admin.query("insert into cribwise_groups(id,name,owner_id) values($1,'Lifecycle',$2)", [
+      lifecycleId,
+      a,
+    ]);
+    const invite = (
+      await owner.query("select create_cribwise_group_invite($1) as token", [lifecycleId])
+    ).rows[0].token;
+    await member.query("select accept_cribwise_group_invite($1)", [invite]);
+    let membership = await admin.query(
+      "select count(*) from cribwise_group_members where group_id=$1 and user_id=$2",
+      [lifecycleId, b],
+    );
+    assert.equal(membership.rows[0].count, "1");
+    await member.query("select leave_cribwise_group($1)", [lifecycleId]);
+    membership = await admin.query(
+      "select count(*) from cribwise_group_members where group_id=$1 and user_id=$2",
+      [lifecycleId, b],
+    );
+    assert.equal(membership.rows[0].count, "0");
+
+    const revoked = (
+      await owner.query("select create_cribwise_group_invite($1) as token", [lifecycleId])
+    ).rows[0].token;
+    await owner.query("select revoke_cribwise_group_invite($1,$2)", [lifecycleId, revoked]);
+    await assert.rejects(member.query("select accept_cribwise_group_invite($1)", [revoked]), {
+      code: "P0001",
+    });
+    await owner.query("select delete_cribwise_group($1)", [lifecycleId]);
+    const deleted = await admin.query("select count(*) from cribwise_groups where id=$1", [lifecycleId]);
+    assert.equal(deleted.rows[0].count, "0");
+  });
   await t.test(
     "explicit moderation, parent suppression, restore, terminal removal and deletion",
     async () => {

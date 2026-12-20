@@ -62,7 +62,7 @@ export function GroupStep({ busy, setBusy, onReady }: { onReady: () => void; bus
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      setStatus(supabase ? "Invitation copied." : "Demo link copied. This opens the sample group.");
+      setStatus(supabase ? "Invitation copied." : "Example link copied. This opens the sample group.");
     } catch {
       setStatus("Select the link and copy it manually.");
     }
@@ -85,6 +85,6 @@ export function GroupStep({ busy, setBusy, onReady }: { onReady: () => void; bus
         <button disabled={busy || joined || !code.trim()} onClick={() => supabase ? join() : setStatus("Joining a private group requires a connected account.")}>Join group</button>
       </div>
     </section>
-    <p role="status">{status || (supabase ? "Rather look on your own first? You can start a group later." : "Preview only. The link opens the demo group. You can skip this step.")}</p>
+    <p role="status">{status || (supabase ? "Rather look on your own first? You can start a group later." : "This preview opens a sample group. You can skip this step.")}</p>
   </>;
 }

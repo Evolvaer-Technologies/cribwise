@@ -278,7 +278,7 @@ export function RentalOffers({ home, data }: { home?: Listing; data?: PropertyPa
       <h2>Rental offers</h2>
       {home && (
         <article className="pp-offer">
-          <h3>{home.origin === "demo" ? "Demo rent" : "Advertised by " + home.source}</h3>
+          <h3>{home.origin === "demo" ? "Example rent" : "Advertised by " + home.source}</h3>
           <p>
             <PriceDisplay amount={home.rent} period="week" /> · Basis unconfirmed
           </p>
@@ -368,7 +368,7 @@ export function PassportView({
       <div className="pp-hero">
         <header className="pp-head">
           <span className="pp-badge">
-            {demo ? "Demo · fictional listing" : home ? "Published listing" : "Property record"}
+            {demo ? "Example · fictional listing" : home ? "Published listing" : "Property record"}
           </span>
           <h1>{home?.name ?? entry?.label}</h1>
           <p>
