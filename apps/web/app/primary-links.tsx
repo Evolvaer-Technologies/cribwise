@@ -5,7 +5,7 @@ const destinations = [
   ["compare", "/compare", "Compare"],
   ["community", "/community", "Community"],
   ["budget", "/budget", "Budget"],
-  ["group", "/groups", "Demo group"],
+  ["group", "/groups", "Groups"],
   ["private", "/groups?private=1", "Private groups"],
   ["account", "/profile", "Account"],
 ] as const;

@@ -6,7 +6,7 @@ import { topics } from "./community-topics";
 
 export const categories = ["General", ...topics];
 export const tabs = ["Latest", "Popular", "Unanswered", "My posts", "Saved", "Moderation"] as const;
-type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow" | "EntityResolution";
+type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow" | "EntityResolution" | "EvidenceReview" | "Contradictions" | "PassportEnrichment" | "ComparisonEnrichment" | "GraphProperty" | "GraphArea" | "GraphNodes" | "GraphIntegrity" | "AreaDiscovery" | "SavedAreas" | "AreaAmenities" | "Destinations" | "TransportRoutes" | "TransportCosts" | "AreaEvidence" | "AreaFacilities" | "SuitabilityPreferences" | "AreaComparisons" | "AreaObservations" | "AreaEvaluation";
 export type Query = {
   tab: Tab;
   space?: string;
@@ -127,6 +127,19 @@ export type Action =
   | { op:"reminder";kind:"post_viewing"|"post_move";enabled:boolean;nextAt?:string }
   | { op:"mark_notification_read";id:string }
   | { op:"resolve_entity";jobId:string;propertyId:string;level:"building"|"dwelling"|"room"|"geography"|"transport";reason:string }
+  | { op:"validate_candidate";candidateId:string }
+  | { op:"corroborate_candidates";candidateId:string;comparableCandidateId:string }
+  | { op:"contradiction_review";candidateId:string;comparableCandidateId:string }
+  | { op:"publish_passport_enrichment";candidateId:string;propertyId:string }
+  | { op:"invalidate_graph";targetType:"property"|"area"|"insight"|"node"|"edge";targetId:string;reason:"changed"|"expired"|"withdrawn"|"merged"|"superseded"|"conflict"|"visibility"|"deletion";source?:unknown }
+  | { op:"refresh_property_graph";propertyId:string }
+  | { op:"save_area";locationId:string;label?:string;notifications?: "off"|"digest"|"all" }
+  | { op:"remove_saved_area";locationId:string }
+  | { op:"save_destination";id?:string;kind:"work"|"school"|"university"|"other";label:string;locationId?:string;weekdays:number[];weeksPerYear:number;startTime?:string;endTime?:string;frequency?: "regular"|"occasional"|"seasonal"|"unknown";relativeImportance:number }
+  | { op:"save_route_plan";destinationId:string;departureAt?:string;arrivalAt?:string;weekday?:number;overnight?:boolean;outboundModes:string[];returnModes:string[];transfers?:number;walkingMinutes?:number;status:"available"|"unknown"|"unavailable"|"impractical";unavailableReason?:string;timetableSource:"scheduled"|"real_time"|"user_entered"|"provider_estimate"|"unknown" }
+  | { op:"save_transport_cost";routePlanId?:string;kind:"fare"|"pass"|"fuel"|"parking"|"toll"|"other";amountMinor?:number;currency?:string;period?: "week"|"month"|"year"|"contract";source:"confirmed"|"provider_estimate"|"user_entered"|"unknown";confirmedAt?:string;validUntil?:string;assumptions?:unknown[] }
+  | { op:"save_suitability_preferences";preferences?:Record<string,unknown>;accessibilityNeeds?:unknown[];budgetStatus?:Record<string,unknown>;destinations?:unknown[];transportPreferences?:Record<string,unknown>;excludedSignals?:unknown[];policyVersion?:string }
+  | { op:"save_area_comparison";id?:string;title:string;locationIds:string[];preferences?:Record<string,unknown>;tradeoffs?:unknown[];missingInformation?:unknown[];conflicts?:unknown[] }
   | { op:"retag";id:string;revision:number;propertyTag:TagInput|null }
   | { op: "edit"; id: string; revision: number; body: string }
   | { op: "publish" | "delete" | "hide" | "restore" | "remove"; id: string; revision: number }
@@ -140,6 +153,40 @@ export function communityRepository(client: SupabaseClient, userId: string | nul
     return data;
   }
   return {
+    async areaEvidence(locationId:string,signal?:AbortSignal){
+      return z.array(z.record(z.string(),z.unknown())).parse(await read({tab:"AreaEvidence",locationId},signal));
+    },
+    async areaFacilities(locationId:string,category?:string,signal?:AbortSignal){
+      return z.array(z.record(z.string(),z.unknown())).parse(await read({tab:"AreaFacilities",locationId,category},signal));
+    },
+    async suitabilityPreferences(signal?:AbortSignal){
+      return z.record(z.string(),z.unknown()).parse(await read({tab:"SuitabilityPreferences"},signal));
+    },
+    async destinations(signal?:AbortSignal){
+      return z.array(z.record(z.string(),z.unknown())).parse(await read({tab:"Destinations"},signal));
+    },
+    async transportRoutes(signal?:AbortSignal){
+      return z.array(z.record(z.string(),z.unknown())).parse(await read({tab:"TransportRoutes"},signal));
+    },
+    async transportCosts(signal?:AbortSignal){
+      return z.array(z.record(z.string(),z.unknown())).parse(await read({tab:"TransportCosts"},signal));
+    },
+    async graphProperty(propertyId:string,signal?:AbortSignal){
+      return z.record(z.string(),z.unknown()).parse(await read({tab:"GraphProperty",propertyId},signal));
+    },
+    async graphArea(areaKey:string,signal?:AbortSignal){
+      return z.record(z.string(),z.unknown()).parse(await read({tab:"GraphArea",areaKey},signal));
+    },
+    async passportEnrichment(propertyId:string,signal?:AbortSignal){
+      return z.array(z.strictObject({
+        id:z.uuid(),propertyId:z.uuid(),candidateId:z.uuid(),
+        taxonomyVersion:z.string(),attributeId:z.string().nullable(),
+        status:z.enum(["pending","eligible","published","withheld","withdrawn"]),
+        sourceRecordCount:z.int().positive(),observedFrom:stamp.nullish(),observedUntil:stamp.nullish(),
+        supportingEvidence:z.array(z.json()),limitation:z.string(),publishedAt:stamp.nullish(),
+        processingVersion:z.string(),
+      })).parse(await read({tab:"PassportEnrichment",propertyId},signal));
+    },
     async entityResolution(candidateId?:string,signal?:AbortSignal){
       return z.array(z.strictObject({
         jobId:z.uuid(),candidateId:z.uuid(),status:z.enum(["queued","resolved","ambiguous","unresolved","withdrawn"]),
