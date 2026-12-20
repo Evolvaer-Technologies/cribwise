@@ -1,6 +1,8 @@
-import { redirect } from "next/navigation";
-import { accountUrl, type AccountProps } from "../account/account-page";
+import { AccountPage, type AccountProps } from "../account/account-page";
+
+export const metadata = { title: "Sign up" };
 
 export default async function SignupPage({ searchParams }: AccountProps) {
-  redirect(accountUrl(false, (await searchParams).invite));
+  const { invite } = await searchParams;
+  return <AccountPage login={false} invite={invite} />;
 }
