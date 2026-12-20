@@ -19,8 +19,43 @@ export type Query = {
   search?: string;
 };
 const stamp = z.iso.datetime({ offset: true });
+export const structuredContribution = z.strictObject({
+  category: z.enum([
+    "Property viewing","Current resident experience","Former resident experience",
+    "Household expense report","Neighbourhood experience","Transport experience",
+    "Property information correction",
+  ]),
+  subject:z.string().max(200).nullable().optional(),
+  value:z.string().max(200).nullable().optional(),
+  unit:z.string().max(40).nullable().optional(),
+  observationPeriod:z.strictObject({
+    from:z.iso.datetime({offset:true}).nullable().optional(),
+    to:z.iso.datetime({offset:true}).nullable().optional(),
+  }).nullable().optional(),
+  sourceRelationship:z.enum(["current_resident","former_resident","recent_viewer","agent_or_landlord","neighbour","other","unknown"]).nullable().optional(),
+  supportingEvidence:z.array(z.strictObject({
+    kind:z.enum(["photo","document","url","record"]),
+    reference:z.string().max(500),
+  })).max(4).optional(),
+  context:z.string().max(600).nullable().optional(),
+  expense:z.strictObject({
+    billingPeriod:z.string().max(60),
+    householdSize:z.int().positive().nullable().optional(),
+    scope:z.enum(["whole_household","individual","room","unknown"]),
+    amountKind:z.enum(["actual","estimated"]),
+  }).optional(),
+  viewing:z.strictObject({
+    condition:z.enum(["observed","landlord_supplied","agent_supplied","unknown"]),
+  }).optional(),
+  correction:z.strictObject({
+    target:z.string().max(200),
+    correction:z.string().max(600),
+  }).optional(),
+});
+export type StructuredContribution=z.infer<typeof structuredContribution>;
 const entry = z.strictObject({
   propertyTag:tagView.optional(),
+  structured:structuredContribution.optional(),
   space: slug.nullish(),
   spaceName: z.string().max(90).nullish(),
   id: z.uuid(),
@@ -62,7 +97,10 @@ export type Action =
       postId?: string;
       parentId?: string;
       images?: string[];
+      structured?:StructuredContribution;
     }
+  | { op:"structure";id:string;revision:number;structured:StructuredContribution }
+  | { op:"approve";id:string;revision:number }
   | { op:"retag";id:string;revision:number;propertyTag:TagInput|null }
   | { op: "edit"; id: string; revision: number; body: string }
   | { op: "publish" | "delete" | "hide" | "restore" | "remove"; id: string; revision: number }
@@ -80,6 +118,7 @@ export function communityRepository(client: SupabaseClient, userId: string | nul
       const rows=z.array(z.strictObject({
         id:z.uuid(),body:z.string().max(1200),created_at:stamp,
         level:level.optional(),offer_id:z.uuid().nullable().optional(),audience:z.enum(["private","public","group"]).optional(),
+        payload:structuredContribution.optional(),
       })).parse(await read({tab:"Passport",id,groupId,offerId},signal));
       return rows;
     },

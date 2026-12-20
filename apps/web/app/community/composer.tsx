@@ -6,6 +6,8 @@ import { Icon, PhotoTile, photoTypes, maxPhotos } from "./post-media";
 import type { Group, Controls } from "./persistent-feed";
 import { PropertyTagger } from "./property-tagger";
 import type { TagInput, Target } from "../../lib/property-tags";
+import { StructuredContributionForm } from "./structured-contribution";
+import type { StructuredContribution } from "../../lib/community";
 
 async function prepare(file: File) {
   if (!photoTypes.includes(file.type) || file.size > 8 * 1024 * 1024) throw Error();
@@ -52,6 +54,7 @@ export function Composer({
   const [error, setError] = useState("");
   const [targets, setTargets] = useState<Target[]>([]);
   const [propertyTag, setPropertyTag] = useState<TagInput | null>(null);
+  const [structured, setStructured] = useState<StructuredContribution>();
   useEffect(() => {
     const controller = new AbortController();
     repo.targets(group?.id, controller.signal).then((result) => setTargets(result.rows)).catch(() => setTargets([]));
@@ -73,12 +76,14 @@ export function Composer({
           anonymous,
           draft,
           propertyTag: propertyTag ?? undefined,
+          structured,
           images: images.length ? images : undefined,
         })
       ) {
         setBody("");
         setFiles([]);
         setPropertyTag(null);
+        setStructured(undefined);
       }
     } catch {
       setError("Choose up to four smaller JPEG, PNG, WebP or AVIF photos (8 MB each).");
@@ -110,6 +115,7 @@ export function Composer({
               )
                 return;
               setPropertyTag(null);
+              setStructured(undefined);
               selectGroup(groups.find((g) => g.id === e.target.value));
             }}
           >
@@ -131,6 +137,7 @@ export function Composer({
           onChange={(e) => setBody(e.target.value)}
         />
         <PropertyTagger targets={targets} groupId={group?.id} value={propertyTag} onChange={setPropertyTag} />
+        <StructuredContributionForm value={structured} onChange={setStructured} />
         <input
           hidden
           ref={picker}

@@ -53,6 +53,34 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+test("structured expense observations are sent with optional fields", async () => {
+  const user = userEvent.setup();
+  rpc.mockImplementation((name) => request(name.endsWith("write") ? { data: id } : page([])));
+  render(<PersistentFeed />);
+  await user.type(screen.getByLabelText("Your post"), "Monthly household costs");
+  await user.selectOptions(screen.getByLabelText("Contribution type"), "Household expense report");
+  await user.type(screen.getByLabelText("Billing period"), "Monthly");
+  await user.type(screen.getByLabelText("Household size"), "3");
+  await user.selectOptions(screen.getByLabelText("Amount type"), "estimated");
+  await user.type(screen.getByLabelText("Additional contribution context"), "Includes internet");
+  await user.click(screen.getByRole("button", { name: "Add structured observation" }));
+  const form = screen.getByLabelText("Your post").closest("form")!;
+  await user.click(form.querySelector<HTMLButtonElement>(".cw-pill.blue")!);
+  expect(rpc).toHaveBeenCalledWith("cribwise_community_write", {
+    p_action: expect.objectContaining({
+      op: "create",
+      structured: expect.objectContaining({
+        category: "Household expense report",
+        expense: expect.objectContaining({
+          billingPeriod: "Monthly",
+          householdSize: 3,
+          amountKind: "estimated",
+        }),
+      }),
+    }),
+  });
+});
+
 test("unresolved property references are submitted as private associations", async () => {
   const user = userEvent.setup();
   rpc.mockImplementation((name) => request(name.endsWith("write") ? { data: id } : page([])));

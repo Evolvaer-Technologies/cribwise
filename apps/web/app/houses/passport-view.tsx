@@ -336,6 +336,7 @@ export function PassportView({
   const { profile } = useAccount();
   const [observations, setObservations] = useState<Array<{
     id:string;body:string;created_at:string;level?: "building"|"dwelling"|"room";audience?: "private"|"public"|"group";
+    payload?: {category:string;value?:string|null;subject?:string|null;context?:string|null};
   }>>();
   useEffect(() => {
     if (!id) return;
@@ -437,8 +438,10 @@ export function PassportView({
             </p>
             {observations?.length ? observations.map((row) => (
               <article className="pp-offer" key={row.id}>
-                <h3>{row.level ? row.level + " observation" : "Property observation"}</h3>
+                <h3>{row.payload?.category ?? (row.level ? row.level + " observation" : "Property observation")}</h3>
                 <p>{row.body}</p>
+                {row.payload?.subject && <p><strong>{row.payload.subject}</strong>{row.payload.value ? " · " + row.payload.value : ""}</p>}
+                {row.payload?.context && <p>{row.payload.context}</p>}
                 <small>{new Date(row.created_at).toLocaleDateString("en-GB")}</small>
               </article>
             )) : <p>{observations ? "No eligible community observations." : "Community observations unavailable."}</p>}

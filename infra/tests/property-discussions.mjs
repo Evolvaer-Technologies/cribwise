@@ -79,9 +79,23 @@ export async function propertyDiscussions(t,{admin,alice,bob,anon,a,b,group,grou
     await admin.query("update cribwise_property_features set enabled=true");
     await write(alice,{op:"publish",id:draft,revision:1});
     assert.deepEqual(await ids(anon,flat2),[draft]);
-    await admin.query("insert into kw_community.members(account,moderator) values($1,true)",[b]);
+    await admin.query("insert into kw_community.members(account,moderator) values($1,true) on conflict(account) do update set moderator=true",[b]);
     await write(bob,{op:"hide",id:draft,revision:2});
     assert.deepEqual(await ids(anon,flat2),[]);
+  });
+  await t.test("structured observations remain pending until moderator approval",async()=>{
+    const structured={category:"Household expense report",value:"180",unit:"GBP/month",
+      sourceRelationship:"current_resident",expense:{billingPeriod:"Monthly",householdSize:3,
+        scope:"whole_household",amountKind:"actual"}};
+    const id=await write(alice,{op:"create",body:"Our household paid 180",
+      propertyTag:tag(published,"building"),structured,draft:false,anonymous:true});
+    const mine=await read(alice,{tab:"Latest"});
+    assert.deepEqual(mine.items.find(x=>x.id===id)?.structured,structured);
+    assert.equal((await read(anon,{tab:"Latest"})).items.find(x=>x.id===id)?.structured,undefined);
+    await admin.query("insert into kw_community.members(account,moderator) values($1,true) on conflict(account) do update set moderator=true",[b]);
+    await write(bob,{op:"approve",id,revision:1});
+    assert.deepEqual((await passport(anon,published)).find(x=>x.id===id)?.payload,structured);
+    assert.equal((await admin.query("select count(*) from cribwise_jobs.queue where job_type='process_community_observation'")).rows[0].count, "1");
   });
   await admin.query("delete from cribwise_properties where id=any($1)",[[bedroom,flat1,flat2]]);
 }

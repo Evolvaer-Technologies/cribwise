@@ -328,6 +328,11 @@ function Contribution({
           )}
           {moderator && state !== "draft" && (
             <>
+              {item.structured && published && (
+                <button disabled={busy} onClick={() => save({ op:"approve", id, revision })}>
+                  Approve structured observation
+                </button>
+              )}
               <button
                 disabled={busy}
                 onClick={() => save({ op: published ? "hide" : "restore", id, revision })}
