@@ -116,7 +116,10 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "cribwise_member_group_ids",
       "cribwise_passport",
       "cribwise_review_duplicate",
+      "delete_cribwise_group",
+      "leave_cribwise_group",
       "remove_cribwise_group_member",
+      "revoke_cribwise_group_invite",
     ]);
     for (const r of rows) {
       const review = r.proname === "cribwise_review_duplicate";

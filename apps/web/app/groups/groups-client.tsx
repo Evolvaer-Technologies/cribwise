@@ -287,6 +287,48 @@ export function GroupsClient({ invite }: { invite?: string }) {
     }
   }
 
+  async function revokeInvite() {
+    if (!supabase || !selected || !inviteLink || busy) return;
+    const token = new URL(inviteLink).searchParams.get("invite");
+    if (!token) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("revoke_cribwise_group_invite", {
+      p_group_id: selected.id,
+      p_token: token,
+    });
+    setBusy(false);
+    if (error) return setMessage(error.message);
+    setInviteLink("");
+    setMessage("Invitation revoked.");
+  }
+
+  async function leaveGroup() {
+    if (!supabase || !selected || busy) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("leave_cribwise_group", { p_group_id: selected.id });
+    setBusy(false);
+    if (error) return setMessage(error.message);
+    setGroups((current) => current.filter((group) => group.id !== selected.id));
+    setSelected(null);
+    setMembers([]);
+    setComparisons([]);
+    setMessage("You left the group.");
+  }
+
+  async function deleteGroup() {
+    if (!supabase || !selected || busy) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("delete_cribwise_group", { p_group_id: selected.id });
+    setBusy(false);
+    if (error) return setMessage(error.message);
+    setGroups((current) => current.filter((group) => group.id !== selected.id));
+    setSelected(null);
+    setMembers([]);
+    setComparisons([]);
+    setInviteLink("");
+    setMessage("Group deleted.");
+  }
+
   async function createComparison(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !selected || !user || busy) return;
@@ -394,7 +436,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
                 {selected.owner_id === user.id && (
                   <div className="group-invite">
                     <button type="button" disabled={busy} onClick={createInvite}>Create invite link</button>
-                    {inviteLink && <><input aria-label="Invite link" readOnly value={inviteLink} onFocus={(event) => event.target.select()} /><button type="button" onClick={copyInvite}>Copy invite link</button></>}
+                    {inviteLink && <><input aria-label="Invite link" readOnly value={inviteLink} onFocus={(event) => event.target.select()} /><button type="button" onClick={copyInvite}>Copy invite link</button><button type="button" disabled={busy} onClick={revokeInvite}>Revoke invite</button></>}
                   </div>
                 )}
                 <section className="group-members" aria-label="Group members">
@@ -410,6 +452,19 @@ export function GroupsClient({ invite }: { invite?: string }) {
                     ))}
                   </ul>
                 </section>
+                <div className="group-lifecycle">
+                  {selected.owner_id === user.id ? (
+                    <button type="button" disabled={busy} onClick={() => {
+                      if (window.confirm("Delete this group and all of its shared comparisons?"))
+                        void deleteGroup();
+                    }}>Delete group</button>
+                  ) : (
+                    <button type="button" disabled={busy} onClick={() => {
+                      if (window.confirm("Leave this group?"))
+                        void leaveGroup();
+                    }}>Leave group</button>
+                  )}
+                </div>
                 {localDrafts.length > 0 && <div className="group-form">
                   <h3>Share an account comparison</h3>
                   <p>Group members will see its place details, photos and notes. Your saved decision stays private.</p>
