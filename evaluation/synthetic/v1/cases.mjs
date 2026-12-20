@@ -106,3 +106,12 @@ export const transportEvaluationCases = [
     expected:"impractical",
   },
 ];
+
+export const areaEvaluationCases = [
+  {name:"postcode matching",metric:"location_matching",expected:"precision_and_accuracy_reported"},
+  {name:"journey provider failure",metric:"journey_calculation",expected:"partial_or_unknown"},
+  {name:"provider coverage",metric:"provider_coverage",expected:"known_dependencies"},
+  {name:"fresh environmental data",metric:"data_freshness",expected:"observed_and_validity_dates"},
+  {name:"area-level precision",metric:"geographic_precision",expected:"no_property_safety_claim"},
+  {name:"user usefulness",metric:"user_usefulness",humanAnnotated:true,expected:"separate_real_world_result"},
+];

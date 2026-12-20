@@ -6,7 +6,7 @@ import { topics } from "./community-topics";
 
 export const categories = ["General", ...topics];
 export const tabs = ["Latest", "Popular", "Unanswered", "My posts", "Saved", "Moderation"] as const;
-type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow" | "EntityResolution" | "EvidenceReview" | "Contradictions" | "PassportEnrichment" | "ComparisonEnrichment" | "GraphProperty" | "GraphArea" | "GraphNodes" | "GraphIntegrity" | "AreaDiscovery" | "SavedAreas" | "AreaAmenities" | "Destinations" | "TransportRoutes" | "TransportCosts";
+type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow" | "EntityResolution" | "EvidenceReview" | "Contradictions" | "PassportEnrichment" | "ComparisonEnrichment" | "GraphProperty" | "GraphArea" | "GraphNodes" | "GraphIntegrity" | "AreaDiscovery" | "SavedAreas" | "AreaAmenities" | "Destinations" | "TransportRoutes" | "TransportCosts" | "AreaEvidence" | "AreaFacilities" | "SuitabilityPreferences" | "AreaComparisons" | "AreaObservations" | "AreaEvaluation";
 export type Query = {
   tab: Tab;
   space?: string;
@@ -138,6 +138,8 @@ export type Action =
   | { op:"save_destination";id?:string;kind:"work"|"school"|"university"|"other";label:string;locationId?:string;weekdays:number[];weeksPerYear:number;startTime?:string;endTime?:string;frequency?: "regular"|"occasional"|"seasonal"|"unknown";relativeImportance:number }
   | { op:"save_route_plan";destinationId:string;departureAt?:string;arrivalAt?:string;weekday?:number;overnight?:boolean;outboundModes:string[];returnModes:string[];transfers?:number;walkingMinutes?:number;status:"available"|"unknown"|"unavailable"|"impractical";unavailableReason?:string;timetableSource:"scheduled"|"real_time"|"user_entered"|"provider_estimate"|"unknown" }
   | { op:"save_transport_cost";routePlanId?:string;kind:"fare"|"pass"|"fuel"|"parking"|"toll"|"other";amountMinor?:number;currency?:string;period?: "week"|"month"|"year"|"contract";source:"confirmed"|"provider_estimate"|"user_entered"|"unknown";confirmedAt?:string;validUntil?:string;assumptions?:unknown[] }
+  | { op:"save_suitability_preferences";preferences?:Record<string,unknown>;accessibilityNeeds?:unknown[];budgetStatus?:Record<string,unknown>;destinations?:unknown[];transportPreferences?:Record<string,unknown>;excludedSignals?:unknown[];policyVersion?:string }
+  | { op:"save_area_comparison";id?:string;title:string;locationIds:string[];preferences?:Record<string,unknown>;tradeoffs?:unknown[];missingInformation?:unknown[];conflicts?:unknown[] }
   | { op:"retag";id:string;revision:number;propertyTag:TagInput|null }
   | { op: "edit"; id: string; revision: number; body: string }
   | { op: "publish" | "delete" | "hide" | "restore" | "remove"; id: string; revision: number }
@@ -151,6 +153,15 @@ export function communityRepository(client: SupabaseClient, userId: string | nul
     return data;
   }
   return {
+    async areaEvidence(locationId:string,signal?:AbortSignal){
+      return z.array(z.record(z.string(),z.unknown())).parse(await read({tab:"AreaEvidence",locationId},signal));
+    },
+    async areaFacilities(locationId:string,category?:string,signal?:AbortSignal){
+      return z.array(z.record(z.string(),z.unknown())).parse(await read({tab:"AreaFacilities",locationId,category},signal));
+    },
+    async suitabilityPreferences(signal?:AbortSignal){
+      return z.record(z.string(),z.unknown()).parse(await read({tab:"SuitabilityPreferences"},signal));
+    },
     async destinations(signal?:AbortSignal){
       return z.array(z.record(z.string(),z.unknown())).parse(await read({tab:"Destinations"},signal));
     },
