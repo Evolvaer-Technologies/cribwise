@@ -251,3 +251,4 @@ revoke all on function public.cribwise_community_read(jsonb),public.cribwise_com
   from public,anon,authenticated;
 grant execute on function public.cribwise_community_read(jsonb) to anon,authenticated;
 grant execute on function public.cribwise_community_write(jsonb) to authenticated;
+commit;

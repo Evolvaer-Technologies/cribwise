@@ -1,5 +1,14 @@
 begin;
 
+do $$
+begin
+  if to_regclass('kw_community.temporal_observation_state') is null
+    or to_regclass('kw_community.temporal_refresh_jobs') is null
+  then
+    raise exception 'KW-907 prerequisite missing: apply migration 023_temporal_housing_intelligence.sql before migration 024';
+  end if;
+end $$;
+
 alter function public.cribwise_community_read(jsonb) rename to cribwise_community_read_v23;
 alter function public.cribwise_community_read_v23(jsonb) set schema kw_community;
 alter function public.cribwise_community_write(jsonb) rename to cribwise_community_write_v23;
@@ -36,7 +45,7 @@ declare c kw_community.extraction_candidates;
 tc kw_community.taxonomy_classifications;
 vd kw_community.validation_decisions;
 resolution kw_community.entity_resolution_jobs;
-temporal kw_community.temporal_observation_state;
+temporal record;
 result uuid;
 begin
   select * into c from kw_community.extraction_candidates where id=p_candidate;
