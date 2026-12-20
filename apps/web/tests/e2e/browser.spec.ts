@@ -413,3 +413,23 @@ test("mobile community discovery navigates by district without putting a postcod
   await expect(page.getByRole("link",{name:"Bolton · Town"})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
+
+test("mobile Join free keeps the default header and footer out of signup", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const watch = () => {
+      if (Array.from(document.querySelectorAll("body > .masthead, body > .footer")).some(el => el.getClientRects().length))
+        sessionStorage.setItem("default-layout-visible", "yes");
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Join free" }).first().click();
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await expect(page.locator("body > .masthead, body > .footer")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("default-layout-visible"))).toBeNull();
+  await expect(page.locator("body > .masthead, body > .footer")).toHaveCount(0);
+});
