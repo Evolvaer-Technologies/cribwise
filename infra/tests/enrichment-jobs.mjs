@@ -40,6 +40,18 @@ export async function enrichmentJobs(
     assert.equal(input.lease_token, undefined);
     if (!effects.has(input.jobId)) effects.set(input.jobId, input.type);
   };
+  await t.test("job inventory is exact and isolated from account fixtures", async () => {
+    assert.deepEqual(jobTypes, [
+      "resolve_property_identity",
+      "refresh_official_records",
+      "refresh_location",
+      "process_community_observation",
+      "recalculate_derived_intelligence",
+      "invalidate_insights",
+    ]);
+    await admin.query("delete from cribwise_jobs.queue");
+    assert.equal((await admin.query("select 1 from cribwise_jobs.queue")).rowCount, 0);
+  });
   await t.test(
     "a worker with execute grants can run one batch without table or enqueue rights",
     async () => {
