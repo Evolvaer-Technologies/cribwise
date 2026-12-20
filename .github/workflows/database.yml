@@ -31,6 +31,10 @@ jobs:
           supabase init
           trap 'supabase stop --no-backup' EXIT
           supabase db start > /dev/null
+          for migration in "$GITHUB_WORKSPACE"/infra/migrations/*.sql; do
+            echo "Applying $(basename "$migration")"
+            docker exec -i supabase_db_kw103 psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$migration"
+          done
           export KW_DB_MARKER="$(openssl rand -hex 16)"
           echo "::add-mask::$KW_DB_MARKER"
           docker exec supabase_db_kw103 psql -U postgres -d postgres -v ON_ERROR_STOP=1 \

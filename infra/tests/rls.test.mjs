@@ -28,7 +28,8 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
   const migrations = readdirSync(new URL("../migrations/", import.meta.url))
     .filter((f) => f.endsWith(".sql"))
     .sort();
-  for (const file of migrations) await admin.query(sql("../migrations/" + file));
+  if (!process.env.KW_SUPABASE_CI)
+    for (const file of migrations) await admin.query(sql("../migrations/" + file));
   await admin.query(sql("../staging/catalogue.sql"));
   const metadata = { role: "owner", owner_id: a, group_id: group, sub: a, cribwise: { admin: true } };
   async function actor(id) {
