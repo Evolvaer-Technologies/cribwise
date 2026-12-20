@@ -1,13 +1,13 @@
 import { afterAll, describe, expect, test } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.KW_LIVE_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.KW_LIVE_SUPABASE_PUBLISHABLE_KEY;
+const url = process.env.KW_LIVE_SUPABASE_URL;
+const key = process.env.KW_LIVE_SUPABASE_PUBLISHABLE_KEY;
 const email = process.env.KW_LIVE_TEST_EMAIL;
 const password = process.env.KW_LIVE_TEST_PASSWORD;
-const enabled = Boolean(url && key && email && password);
+if (!url || !key || !email || !password) throw new Error("Live account tests require KW_LIVE staging credentials");
 
-describe.skipIf(!enabled)("live account lifecycle", () => {
+describe("live account lifecycle", () => {
   let client: SupabaseClient;
 
   test("password recovery is accepted by the live provider", async () => {
@@ -32,10 +32,13 @@ describe.skipIf(!enabled)("live account lifecycle", () => {
     const requested = await client.rpc("request_cribwise_account_deletion", {
       p_confirm_email: email!,
     });
-    expect(requested.error).toBeNull();
-
-    const cancelled = await client.rpc("cancel_cribwise_account_deletion");
-    expect(cancelled.error).toBeNull();
+    try {
+      expect(requested.error).toBeNull();
+      expect(requested.data).toBe(login.data.user?.id);
+    } finally {
+      const cancelled = await client.rpc("cancel_cribwise_account_deletion");
+      expect(cancelled.error).toBeNull();
+    }
   });
 
   afterAll(async () => {

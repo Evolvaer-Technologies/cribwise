@@ -6,7 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useLibrary } from "../library";
 import { supabase } from "../../lib/supabase-browser";
 
-const providers = { google: "Google", apple: "Apple" };
+const providers = { google: "Google", apple: "Apple", facebook: "Facebook" };
 type Provider = keyof typeof providers;
 
 export function GuestWarning() {
@@ -43,7 +43,7 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
   }, []);
 
   const choices = Object.keys(providers) as Provider[];
-  const displayed = choices.filter(provider => provider === "apple" || enabled?.[provider]);
+  const displayed = choices.filter(provider => provider !== "google" || enabled?.[provider]);
 
   async function connect(provider: Provider) {
     if (!supabase || busy || !enabled?.[provider]) return;
@@ -168,6 +168,10 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
 function ProviderIcon({ provider }: { provider: Provider }) {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+      {provider === "facebook" && <>
+        <circle cx="12" cy="12" r="12" fill="#0866ff" />
+        <path fill="white" d="M14 24v-9h3l.5-3.5H14V9c0-1.1.4-1.7 1.8-1.7H18V4.2c-.7-.1-1.7-.2-2.8-.2C12 4 10 5.9 10 9v2.5H7V15h3v9a12 12 0 0 0 4 0Z" />
+      </>}
       {provider === "google" && <>
         <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8Z" />
         <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.1-4.1 1.1-3.1 0-5.8-2-6.8-5H1.1v3.1C3.1 21.3 7.2 24 12 24Z" />

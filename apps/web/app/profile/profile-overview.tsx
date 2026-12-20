@@ -79,7 +79,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
     {profile.userId && (
       <section className="profile-account-lifecycle" aria-labelledby="account-lifecycle-title">
         <h2 id="account-lifecycle-title">Account deletion</h2>
-        <p>Deletion removes your account and private data after confirmation. Export anything you need before continuing.</p>
+        <p>You have 24 hours to cancel before your account and private data can be permanently deleted. Export anything you need before continuing.</p>
         <form onSubmit={async (event) => {
           event.preventDefault();
           if (!supabase || deleteEmail !== profile.email) {
@@ -89,7 +89,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
           const { error } = await supabase.rpc("request_cribwise_account_deletion", {
             p_confirm_email: deleteEmail,
           });
-          setDeletionStatus(error ? error.message : "Deletion requested. We will confirm the process before removing account data.");
+          setDeletionStatus(error ? error.message : "Deletion requested. You have 24 hours to cancel.");
         }}>
           <label>Confirm account email
             <input type="email" value={deleteEmail} onChange={e => setDeleteEmail(e.target.value)} required />

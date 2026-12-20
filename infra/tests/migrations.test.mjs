@@ -73,3 +73,29 @@ for (const version of [0, 1, 2, 3, 4]) {
     assert.deepEqual(rows, [{ exposed: 0, owner_policy: true, trigger_exec: false }]);
   });
 }
+
+test("account deletion schedule requires the grace period and runs as service_role", async t => {
+  const { admin } = await database(t);
+  for (const file of files.filter(name => name < "032")) {
+    await admin.query(sql("../migrations/" + file));
+  }
+  // Capture the job without installing pg_cron or scheduling background work.
+  await admin.query(`
+    create schema cron;
+    create table cron.jobs(name text, schedule text, command text);
+    create function cron.schedule(text,text,text) returns void language sql as
+      'insert into cron.jobs values ($1,$2,$3)';
+  `);
+  const schedule = sql("../workers/schedule-account-deletions.sql");
+  await assert.rejects(admin.query(schedule), /Apply migration 032/);
+  await admin.query("rollback");
+  await admin.query(sql("../migrations/032_deletion_grace_period.sql"));
+  await admin.query(schedule);
+  const { rows } = await admin.query("select * from cron.jobs");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].schedule, "17 * * * *");
+  await admin.query("begin");
+  await admin.query(rows[0].command);
+  assert.equal((await admin.query("select current_user")).rows[0].current_user, "service_role");
+  await admin.query("rollback");
+});

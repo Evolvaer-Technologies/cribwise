@@ -50,10 +50,10 @@ Visit `/login` to log in or switch to sign up. The `/signup` link opens the same
 
 ### Social sign-in
 
-1. In Google Cloud, create a Web application OAuth client. In Apple Developer, enable Sign in with Apple on an App ID and link a Services ID for web sign-in. Register `https://<project-ref>.supabase.co/auth/v1/callback` as the redirect URI for both providers.
-2. Enable each provider under Supabase Authentication → Providers. Enter the Google client ID and secret and the Apple Services ID and generated client secret (rotate every six months) there. Keep provider secrets out of the browser app.
+1. In Google Cloud, create a Web application OAuth client. In Apple Developer, enable Sign in with Apple on an App ID and link a Services ID for web sign-in. In Meta for Developers, configure Facebook Login for your web app. Register `https://<project-ref>.supabase.co/auth/v1/callback` as the redirect URI for all three providers.
+2. Enable each provider under Supabase Authentication → Providers. Enter the Google client ID and secret and the Apple Services ID and generated client secret (rotate every six months) there. For Facebook, enter the Meta App ID and App Secret in Supabase. Keep provider secrets out of the browser app.
 3. In Supabase Authentication → URL Configuration, allow `http://localhost:3001/auth/return` and the matching path on the production origin. Adjust the port to match development. Also allow `/onboarding` and `/groups?invite=…` on those origins for email confirmation.
-4. Refresh signup. Google appears when enabled. Apple remains visible and marked unavailable until Supabase enables it. Test each provider with a regular visit and a private group invitation. The browser keeps the invitation in session storage during the redirect.
+4. Refresh signup. Google appears when enabled. Apple and Facebook remain visible and marked unavailable until enabled in Supabase. Test each provider with a regular visit and a private group invitation. The browser keeps the invitation in session storage during the redirect.
 
 Run `npm run check:apple` from the repository root to see the Apple web domain and return URL for the configured Supabase project. This checks public settings only. Follow the [Supabase Apple setup guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple) with an Apple Developer team. Put the web Services ID first in Supabase’s Apple client IDs. Keep the signing key outside the repository.
 
@@ -89,3 +89,34 @@ The default limits are eight provider attempts per account and 120 across the ap
 Apply [012_community.sql](infra/migrations/012_community.sql) after the preceding migrations. With Supabase configured, `/community` reads public discussions and supports signed-in contributions and private group rooms. Use `/community?sample=1` for the isolated demo. See [Community architecture](docs/architecture/community.md) for permissions, deployment, moderation and tests.
 
 For local feeds and housing topics, apply [013_community_spaces.sql](infra/migrations/013_community_spaces.sql) after 012. Browse `/community/discover` and manage private follows at `/community/following`. The unconfigured app provides a read-only directory preview.
+
+## Staging checks
+
+The normal test suite excludes live tests and blocks unexpected network requests. Export the
+`KW_LIVE_*` variables from `apps/web/.env.example` into the shell for the live commands.
+These commands ignore app credentials and do not load `.env.local`.
+
+- `npm run test:live-auth` requires the staging URL, publishable key, email and password.
+  Use a dedicated disposable account. This sends a recovery email and requests deletion
+  before cancelling it. If interrupted, check for a pending request immediately.
+- `npm run test:live-property` requires the staging URL and publishable key. The Passport
+  check skips unless the email, password and `KW_LIVE_PROPERTY_ID` are set. Choose a
+  property visible to the account with property features enabled.
+
+For GitHub Actions, configure all five values as repository secrets and set the repository
+variable `KW_LIVE_TESTS_ENABLED=true` to run the staging job on pushes to main.
+
+## Account deletion
+
+Apply migrations through `032_deletion_grace_period.sql` before deploying the profile UI
+or running the worker. Requests become eligible 24 hours after the latest confirmation.
+Cancellation succeeds only while the request is pending. Review outstanding requests
+before enabling processing, including older requests that are already eligible. Deleting an
+owner also deletes their groups and shared comparisons.
+
+With pg_cron enabled, run [the scheduling SQL](infra/workers/schedule-account-deletions.sql)
+once as a database administrator able to assume `service_role`. It processes up to ten
+accounts hourly at minute 17. Check `cron.job_run_details` for failures. Stop future runs
+with `select cron.unschedule('cribwise-account-deletions');`. For a manual batch use
+`npm run process:account-deletions -- 10` with a server-only `SUPABASE_DB_URL`.
+Both paths permanently delete eligible accounts.

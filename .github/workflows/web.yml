@@ -47,6 +47,28 @@ jobs:
       - run: npm run test:e2e -- --reporter=list,junit --forbid-only
         env:
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: playwright-report/browser.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chromium-tests
+          path: apps/web/playwright-report/browser.xml
+          retention-days: 7
+          if-no-files-found: error
+
+  staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.KW_LIVE_TESTS_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: staging-account
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+          cache: npm
+      - run: npm ci
       - name: Live account lifecycle
         run: npm run test:live-auth
         env:
@@ -62,10 +84,3 @@ jobs:
           KW_LIVE_TEST_EMAIL: ${{ secrets.KW_LIVE_TEST_EMAIL }}
           KW_LIVE_TEST_PASSWORD: ${{ secrets.KW_LIVE_TEST_PASSWORD }}
           KW_LIVE_PROPERTY_ID: ${{ secrets.KW_LIVE_PROPERTY_ID }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: chromium-tests
-          path: apps/web/playwright-report/browser.xml
-          retention-days: 7
-          if-no-files-found: error

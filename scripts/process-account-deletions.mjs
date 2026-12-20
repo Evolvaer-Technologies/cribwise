@@ -12,7 +12,7 @@ const pool = new pg.Pool({ connectionString, max: 1 });
 
 try {
   const accounts = await processAccountDeletionBatch(pool, limit);
-  console.log(JSON.stringify({ processed: accounts.length, accounts }));
+  console.log(JSON.stringify({ processed: accounts.length }));
 } catch (error) {
   console.error(error instanceof Error ? error.message : "Account deletion batch failed");
   process.exitCode = 1;

@@ -449,7 +449,23 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       racer.query("select * from private.process_cribwise_account_deletions(10)"),
       { code: "42501" },
     );
-    assert.deepEqual(await processAccountDeletionBatch(admin, 10), [d]);
+    const worker = await connect();
+    await worker.query("set role service_role");
+    await denied(worker, "select * from private.cribwise_account_deletion_requests");
+    assert.deepEqual(await processAccountDeletionBatch(worker, 10), []);
+    const ageRequest = () => admin.query(
+      "update private.cribwise_account_deletion_requests set requested_at=now()-interval '25 hours' where account=$1", [d],
+    );
+    await ageRequest();
+    await racer.query("select cancel_cribwise_account_deletion()");
+    await assert.rejects(racer.query("select cancel_cribwise_account_deletion()"), {
+      code: "P0001", message: "No pending deletion request to cancel.",
+    });
+    assert.deepEqual(await processAccountDeletionBatch(worker, 10), []);
+    await racer.query("select request_cribwise_account_deletion($1)", ["delete@example.test"]);
+    assert.deepEqual(await processAccountDeletionBatch(worker, 10), []);
+    await ageRequest();
+    assert.deepEqual(await processAccountDeletionBatch(worker, 10), [d]);
     await count(admin, "select * from auth.users where id=$1", 0, [d]);
     await count(admin, "select * from private.cribwise_account_deletion_requests where account=$1", 0, [d]);
   });
