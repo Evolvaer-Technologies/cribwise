@@ -217,3 +217,5 @@ revoke all on function kw_community.classify_extraction_candidate_trigger()
 
 create trigger classify_community_taxonomy after insert on kw_community.extraction_candidates
   for each row execute function kw_community.classify_extraction_candidate_trigger();
+
+commit;

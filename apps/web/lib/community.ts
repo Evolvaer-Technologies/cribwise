@@ -6,7 +6,7 @@ import { topics } from "./community-topics";
 
 export const categories = ["General", ...topics];
 export const tabs = ["Latest", "Popular", "Unanswered", "My posts", "Saved", "Moderation"] as const;
-type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow" | "EntityResolution";
+type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow" | "EntityResolution" | "EvidenceReview" | "Contradictions";
 export type Query = {
   tab: Tab;
   space?: string;
@@ -127,6 +127,9 @@ export type Action =
   | { op:"reminder";kind:"post_viewing"|"post_move";enabled:boolean;nextAt?:string }
   | { op:"mark_notification_read";id:string }
   | { op:"resolve_entity";jobId:string;propertyId:string;level:"building"|"dwelling"|"room"|"geography"|"transport";reason:string }
+  | { op:"validate_candidate";candidateId:string }
+  | { op:"corroborate_candidates";candidateId:string;comparableCandidateId:string }
+  | { op:"contradiction_review";candidateId:string;comparableCandidateId:string }
   | { op:"retag";id:string;revision:number;propertyTag:TagInput|null }
   | { op: "edit"; id: string; revision: number; body: string }
   | { op: "publish" | "delete" | "hide" | "restore" | "remove"; id: string; revision: number }

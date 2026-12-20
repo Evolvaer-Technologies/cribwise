@@ -45,3 +45,33 @@ export const jobs = [
   ["refresh_location", "permanent"],
 ];
 export const config = { version: "synthetic/v1", day: 10, warmup: 5, samples: 30, concurrency: 2 };
+
+export const evidenceFusionCases = [
+  {
+    name:"missing unit remains reviewable",
+    candidate:{attribute:"rent",value:{amount:180,currency:"GBP"},unit:null,periodFrom:"2026-01-01T00:00:00Z",periodTo:null},
+    expected:"review",
+  },
+  {
+    name:"postcode alone does not resolve identity",
+    candidate:{subject:"M14 6XX",attribute:"broadband_speed",value:{mbps:100},unit:"Mbps"},
+    expected:"unresolved",
+  },
+  {
+    name:"different periods are preserved",
+    candidate:{periodFrom:"2025-01-01T00:00:00Z",value:"warm"},
+    comparable:{periodFrom:"2026-01-01T00:00:00Z",value:"cold"},
+    expected:"different_period",
+  },
+  {
+    name:"duplicate text is not independent corroboration",
+    candidate:{rawTextReference:"Repeated text",value:"damp"},
+    comparable:{rawTextReference:"Repeated text",value:"damp"},
+    expected:"duplicate",
+  },
+  {
+    name:"unusual plausible experience is not implausible",
+    candidate:{attribute:"thermal_comfort",value:"always warm",unit:null,statementType:"subjective"},
+    expected:"subjective_or_review",
+  },
+];
