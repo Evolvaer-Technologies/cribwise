@@ -390,6 +390,44 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     },
   );
 
+  await t.test("two-account private group staging: revoke, leave, remove and delete", async () => {
+    const stagingLeave = randomUUID();
+    const stagingRemove = randomUUID();
+    const stagingDelete = randomUUID();
+    await owner.query(insertGroup, [stagingLeave, a]);
+    await owner.query(insertGroup, [stagingRemove, a]);
+    await owner.query(insertGroup, [stagingDelete, a]);
+
+    const revoked = (await owner.query(invite, [stagingLeave])).rows[0].token;
+    await owner.query("select revoke_cribwise_group_invite($1,$2)", [stagingLeave, revoked]);
+    await assert.rejects(member.query(accept, [revoked]), unavailable);
+
+    const leaveToken = (await owner.query(invite, [stagingLeave])).rows[0].token;
+    await member.query(accept, [leaveToken]);
+    const leavePair = (await member.query(share, [stagingLeave, b])).rows[0].id;
+    await count(owner, "select * from cribwise_group_comparisons where id=$1", 1, [leavePair]);
+    await count(member, "select * from cribwise_group_comparisons where id=$1", 1, [leavePair]);
+    await member.query("select leave_cribwise_group($1)", [stagingLeave]);
+    await count(member, "select * from cribwise_group_comparisons where group_id=$1", 0, [stagingLeave]);
+    await assert.rejects(member.query(accept, [leaveToken]), unavailable);
+
+    const removeToken = (await owner.query(invite, [stagingRemove])).rows[0].token;
+    await member.query(accept, [removeToken]);
+    const removePair = (await owner.query(share, [stagingRemove, a])).rows[0].id;
+    await count(member, "select * from cribwise_group_comparisons where id=$1", 1, [removePair]);
+    await owner.query(remove, [stagingRemove, b]);
+    await count(member, "select * from cribwise_group_comparisons where group_id=$1", 0, [stagingRemove]);
+    await count(member, "update cribwise_group_comparisons set title='Forbidden' where id=$1", 0, [removePair]);
+
+    const deleteToken = (await owner.query(invite, [stagingDelete])).rows[0].token;
+    await member.query(accept, [deleteToken]);
+    await owner.query("select delete_cribwise_group($1)", [stagingDelete]);
+    await count(owner, "select * from cribwise_groups where id=$1", 0, [stagingDelete]);
+    await count(member, "select * from cribwise_group_members where group_id=$1", 0, [stagingDelete]);
+    await owner.query("select delete_cribwise_group($1)", [stagingLeave]);
+    await owner.query("select delete_cribwise_group($1)", [stagingRemove]);
+  });
+
   await t.test("account deletion can be cancelled or processed server-side", async () => {
     await admin.query("update auth.users set email=$1 where id=$2", ["delete@example.test", d]);
     await assert.rejects(
