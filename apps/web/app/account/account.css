@@ -61,7 +61,7 @@ main.shell:has(.signup) { width:100% }
 }
 .signup-password { position:relative }
 .signup-password input { padding-right:4.5rem }
-.signup-panel .signup-password button {
+.signup-panel .signup-password > button[aria-controls="account-password"] {
   position:absolute; right:0; bottom:0; width:4rem; height:clamp(44px,6svh,52px);
   color:var(--brand); font-size:.875rem;
 }
