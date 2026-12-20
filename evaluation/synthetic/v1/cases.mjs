@@ -75,3 +75,34 @@ export const evidenceFusionCases = [
     expected:"subjective_or_review",
   },
 ];
+
+export const transportEvaluationCases = [
+  {
+    name:"overnight Sunday shift",
+    outbound:"22:00",return:"06:00",
+    expected:"available",
+  },
+  {
+    name:"missing service gap",
+    departures:[],expected:"unavailable",
+  },
+  {
+    name:"multiple destinations",
+    destinations:["work","school","university","other"],
+    expected:"evaluated_separately",
+  },
+  {
+    name:"missing fare",
+    fareStatus:"missing",expected:"unknown_cost",
+  },
+  {
+    name:"timetable change",
+    timetableStatus:"real_time",datedException:true,
+    expected:"exception_applied",
+  },
+  {
+    name:"inaccessible route",
+    walkingRequired:true,accessibleRoute:false,
+    expected:"impractical",
+  },
+];
