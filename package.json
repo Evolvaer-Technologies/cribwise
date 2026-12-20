@@ -7,6 +7,7 @@
     "test": "npm run test -w @evolvaer/web --",
     "test:unit": "npm run test:unit -w @evolvaer/web --",
     "test:integration": "npm run test:integration -w @evolvaer/web --",
+    "test:live-auth": "npm run test:live-auth -w @evolvaer/web --",
     "test:e2e": "npm run test:e2e -w @evolvaer/web --",
     "test:coverage": "npm run test:coverage -w @evolvaer/web --",
     "check:apple": "node --env-file-if-exists=apps/web/.env.local scripts/check-apple.mjs",

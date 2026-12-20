@@ -47,6 +47,13 @@ jobs:
       - run: npm run test:e2e -- --reporter=list,junit --forbid-only
         env:
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: playwright-report/browser.xml
+      - name: Live account lifecycle
+        run: npm run test:live-auth
+        env:
+          KW_LIVE_SUPABASE_URL: ${{ secrets.KW_LIVE_SUPABASE_URL }}
+          KW_LIVE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.KW_LIVE_SUPABASE_PUBLISHABLE_KEY }}
+          KW_LIVE_TEST_EMAIL: ${{ secrets.KW_LIVE_TEST_EMAIL }}
+          KW_LIVE_TEST_PASSWORD: ${{ secrets.KW_LIVE_TEST_PASSWORD }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
