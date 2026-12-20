@@ -56,6 +56,12 @@ export type StructuredContribution=z.infer<typeof structuredContribution>;
 const entry = z.strictObject({
   propertyTag:tagView.optional(),
   structured:structuredContribution.optional(),
+  attachments:z.array(z.strictObject({
+    id:z.uuid(),kind:z.enum(["property_photo","supporting_document","utility_bill","contract","other"]),
+    mimeType:z.enum(["image/jpeg","image/png","image/webp","image/avif","application/pdf"]),
+    sizeBytes:z.int().positive(),visibility:z.enum(["private","group","public","withdrawn"]),
+    reviewState:z.enum(["pending","reviewed","pii_detected","rejected","withdrawn"]),
+  })).optional(),
   space: slug.nullish(),
   spaceName: z.string().max(90).nullish(),
   id: z.uuid(),
@@ -98,9 +104,20 @@ export type Action =
       parentId?: string;
       images?: string[];
       structured?:StructuredContribution;
+      publish?:boolean;
+      intelligence?:boolean;
+      purpose?: "community_publication"|"property_intelligence";
+      policyVersion?:string;
     }
   | { op:"structure";id:string;revision:number;structured:StructuredContribution }
   | { op:"approve";id:string;revision:number }
+  | { op:"report";id:string;category:"harassment"|"personal_information"|"discrimination"|"fabricated_observation"|"spam"|"defamatory_allegation"|"other";reason:string }
+  | { op:"appeal";reportId:string;reason:string }
+  | { op:"hide_identity"|"show_identity";reason?:string }
+  | { op:"permission";entryId:string;publish:boolean;intelligence:boolean;purpose:"community_publication"|"property_intelligence"|"moderation"|"correction";policyVersion:string }
+  | { op:"withdraw_permission"|"delete_permission";entryId:string;correction?:string }
+  | { op:"attachment";entryId:string;kind:"property_photo"|"supporting_document"|"utility_bill"|"contract"|"other";bucket:"community-property-photos"|"community-supporting-documents";objectKey:string;mimeType:"image/jpeg"|"image/png"|"image/webp"|"image/avif"|"application/pdf";sizeBytes:number;visibility?: "private"|"group"|"public";metadataRemoved:boolean }
+  | { op:"moderate";entryId:string;action:"hide"|"restore"|"remove"|"reject_intelligence"|"correct"|"withdraw_attachment"|"block_identity"|"lift_block"|"dismiss";rationale:string;reportId?:string;blockedUntil?:string }
   | { op:"retag";id:string;revision:number;propertyTag:TagInput|null }
   | { op: "edit"; id: string; revision: number; body: string }
   | { op: "publish" | "delete" | "hide" | "restore" | "remove"; id: string; revision: number }

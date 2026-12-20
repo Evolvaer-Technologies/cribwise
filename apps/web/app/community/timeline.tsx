@@ -284,6 +284,18 @@ function Contribution({
           </div>
         )}
         <div className="community-controls">
+          {signedIn && published && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                const reason = window.prompt("Why should this contribution be reviewed?");
+                if (!reason) return;
+                void save({ op:"report", id, category:"other", reason });
+              }}
+            >
+              Report
+            </button>
+          )}
           {own && (
             <>
               <button

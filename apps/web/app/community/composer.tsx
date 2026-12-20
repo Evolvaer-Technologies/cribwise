@@ -55,6 +55,8 @@ export function Composer({
   const [targets, setTargets] = useState<Target[]>([]);
   const [propertyTag, setPropertyTag] = useState<TagInput | null>(null);
   const [structured, setStructured] = useState<StructuredContribution>();
+  const [publishPermission, setPublishPermission] = useState(true);
+  const [intelligencePermission, setIntelligencePermission] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     repo.targets(group?.id, controller.signal).then((result) => setTargets(result.rows)).catch(() => setTargets([]));
@@ -77,6 +79,10 @@ export function Composer({
           draft,
           propertyTag: propertyTag ?? undefined,
           structured,
+          publish:publishPermission,
+          intelligence:intelligencePermission,
+          purpose:intelligencePermission?"property_intelligence":"community_publication",
+          policyVersion:"kw808.1",
           images: images.length ? images : undefined,
         })
       ) {
@@ -138,6 +144,14 @@ export function Composer({
         />
         <PropertyTagger targets={targets} groupId={group?.id} value={propertyTag} onChange={setPropertyTag} />
         <StructuredContributionForm value={structured} onChange={setStructured} />
+        {structured && (
+          <fieldset className="property-tagger">
+            <legend>Processing permissions</legend>
+            <label><input type="checkbox" checked={publishPermission} onChange={(event) => setPublishPermission(event.target.checked)} /> Allow eligible publication to Community</label>
+            <label><input type="checkbox" checked={intelligencePermission} onChange={(event) => setIntelligencePermission(event.target.checked)} /> Allow eligible property-intelligence processing</label>
+            <p className="kw-caption">Policy kw808.1. You can withdraw these permissions later. Moderation remains separate from publication.</p>
+          </fieldset>
+        )}
         <input
           hidden
           ref={picker}
