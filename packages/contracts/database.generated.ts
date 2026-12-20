@@ -961,6 +961,7 @@ export type Database = {
     Views: Record<never, never>;
     Functions: {
       accept_cribwise_group_invite: { Args: { p_token: string }; Returns: string };
+      cancel_cribwise_account_deletion: { Args: {  }; Returns: undefined };
       create_cribwise_group_invite: { Args: { p_group_id: string }; Returns: string };
       cribwise_community_preference: { Args: { p_change: Json }; Returns: Json };
       cribwise_community_read: { Args: { p_query: Json }; Returns: Json };
@@ -969,6 +970,7 @@ export type Database = {
       delete_cribwise_group: { Args: { p_group_id: string }; Returns: undefined };
       leave_cribwise_group: { Args: { p_group_id: string }; Returns: undefined };
       remove_cribwise_group_member: { Args: { p_group_id: string; p_user_id: string }; Returns: undefined };
+      request_cribwise_account_deletion: { Args: { p_confirm_email: string }; Returns: string };
       revoke_cribwise_group_invite: { Args: { p_group_id: string; p_token: string }; Returns: undefined };
     };
     Enums: Record<never, never>;

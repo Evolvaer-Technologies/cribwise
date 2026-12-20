@@ -78,6 +78,14 @@ test("mobile quick navigation", async ({ page }) => {
   await expect(page).toHaveURL(/\/community$/);
 });
 
+test("password recovery is visible and unavailable auth is explicit", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("button", { name: "Forgot password?" })).toBeVisible();
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible();
+  await expect(page.getByText(/Authentication is unavailable in this preview/)).toBeVisible();
+});
+
 for (const path of [
   "/",
   "/houses?sample=1",

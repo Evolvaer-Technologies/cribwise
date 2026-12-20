@@ -45,7 +45,7 @@ export default function PrivacyPage() {
       </>],
       ["rights", "Your rights and choices", <>
         <p>Depending on the circumstances, you can request access, correction, deletion, restriction or a portable copy of your information. You can object to processing based on legitimate interests and withdraw consent where we rely on it.</p>
-        <p>To exercise a right or request account deletion, email <Contact /> from your account address. We may need to verify your identity. Never send a password. You can also disconnect Kribwise in <a href="https://myaccount.google.com/connections">Google Account connections</a>. Disconnecting Google leaves the Kribwise account in place.</p>
+        <p>To exercise a right or request account deletion, use the account-deletion control in <Link href="/profile">Profile</Link> and confirm your account email, or email <Contact /> from your account address. We may need to verify your identity. Never send a password. You can also disconnect Kribwise in <a href="https://myaccount.google.com/connections">Google Account connections</a>. Disconnecting Google leaves the Kribwise account in place.</p>
         <p>If you’re concerned about our handling of your data, you can complain to the <a href="https://ico.org.uk/make-a-complaint/">UK Information Commissioner’s Office</a>.</p>
       </>],
     ]} />;

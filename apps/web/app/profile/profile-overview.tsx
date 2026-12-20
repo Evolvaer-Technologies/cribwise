@@ -10,6 +10,7 @@ import { AddArea } from "../add-area";
 import { normalizeAreas } from "../../lib/areas";
 import { AreaMap } from "../onboarding/area-map";
 import { shortcuts, type Place } from "../../lib/area-search";
+import { supabase } from "../../lib/supabase-browser";
 
 const sections = {
   details: "Personal details",
@@ -28,6 +29,8 @@ export function ProfileOverview({ editBudget }: { editBudget: boolean }) {
 function Overview({ profile, editBudget }: { profile: Profile; editBudget: boolean }) {
   const [editing, setEditing] = useState<Section | null>(editBudget ? "budget" : null);
   const [notice, setNotice] = useState("");
+  const [deleteEmail, setDeleteEmail] = useState("");
+  const [deletionStatus, setDeletionStatus] = useState("");
   const prefs = profile.preferences ?? defaults;
   const name = prefs.name || "Renter";
   const values = {
@@ -73,6 +76,29 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
       <Link href={profile.userId ? "/groups?private=1" : "/groups"}>{profile.userId ? "Private groups" : "Groups"}</Link>
       <Link href="/saved">Saved</Link>
     </div>
+    {profile.userId && (
+      <section className="profile-account-lifecycle" aria-labelledby="account-lifecycle-title">
+        <h2 id="account-lifecycle-title">Account deletion</h2>
+        <p>Deletion removes your account and private data after confirmation. Export anything you need before continuing.</p>
+        <form onSubmit={async (event) => {
+          event.preventDefault();
+          if (!supabase || deleteEmail !== profile.email) {
+            setDeletionStatus("Enter the email address shown above to confirm.");
+            return;
+          }
+          const { error } = await supabase.rpc("request_cribwise_account_deletion", {
+            p_confirm_email: deleteEmail,
+          });
+          setDeletionStatus(error ? error.message : "Deletion requested. We will confirm the process before removing account data.");
+        }}>
+          <label>Confirm account email
+            <input type="email" value={deleteEmail} onChange={e => setDeleteEmail(e.target.value)} required />
+          </label>
+          <button type="submit" className="cw-pill">Request account deletion</button>
+        </form>
+        {deletionStatus && <p role="status">{deletionStatus}</p>}
+      </section>
+    )}
     {editing && <Editor section={editing} profile={profile} close={close} />}
   </div>;
 }
