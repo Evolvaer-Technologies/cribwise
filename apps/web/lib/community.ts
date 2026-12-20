@@ -6,7 +6,7 @@ import { topics } from "./community-topics";
 
 export const categories = ["General", ...topics];
 export const tabs = ["Latest", "Popular", "Unanswered", "My posts", "Saved", "Moderation"] as const;
-type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow" | "EntityResolution" | "EvidenceReview" | "Contradictions";
+type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow" | "EntityResolution" | "EvidenceReview" | "Contradictions" | "PassportEnrichment" | "ComparisonEnrichment";
 export type Query = {
   tab: Tab;
   space?: string;
@@ -130,6 +130,7 @@ export type Action =
   | { op:"validate_candidate";candidateId:string }
   | { op:"corroborate_candidates";candidateId:string;comparableCandidateId:string }
   | { op:"contradiction_review";candidateId:string;comparableCandidateId:string }
+  | { op:"publish_passport_enrichment";candidateId:string;propertyId:string }
   | { op:"retag";id:string;revision:number;propertyTag:TagInput|null }
   | { op: "edit"; id: string; revision: number; body: string }
   | { op: "publish" | "delete" | "hide" | "restore" | "remove"; id: string; revision: number }
@@ -143,6 +144,16 @@ export function communityRepository(client: SupabaseClient, userId: string | nul
     return data;
   }
   return {
+    async passportEnrichment(propertyId:string,signal?:AbortSignal){
+      return z.array(z.strictObject({
+        id:z.uuid(),propertyId:z.uuid(),candidateId:z.uuid(),
+        taxonomyVersion:z.string(),attributeId:z.string().nullable(),
+        status:z.enum(["pending","eligible","published","withheld","withdrawn"]),
+        sourceRecordCount:z.int().positive(),observedFrom:stamp.nullish(),observedUntil:stamp.nullish(),
+        supportingEvidence:z.array(z.json()),limitation:z.string(),publishedAt:stamp.nullish(),
+        processingVersion:z.string(),
+      })).parse(await read({tab:"PassportEnrichment",propertyId},signal));
+    },
     async entityResolution(candidateId?:string,signal?:AbortSignal){
       return z.array(z.strictObject({
         jobId:z.uuid(),candidateId:z.uuid(),status:z.enum(["queued","resolved","ambiguous","unresolved","withdrawn"]),
