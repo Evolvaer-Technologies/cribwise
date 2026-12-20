@@ -93,11 +93,11 @@ test("authenticated demo controls stay local even with AI configured", async () 
   </SessionProvider>);
   switchTo("A");
   await act(async () => {});
-  fireEvent.click(screen.getByText("Keep demo budget"));
+  fireEvent.click(screen.getByText("Keep budget"));
   fireEvent.click(screen.getByText("Save comparison for this visit"));
   fireEvent.click(screen.getByLabelText("Save Oak House"));
   expect(screen.getByText("Kept for this visit ✓")).toBeTruthy();
-  expect(screen.getByText(/Demo selections last/)).toBeTruthy();
+  expect(screen.getByText(/Example selections last/)).toBeTruthy();
   expect(screen.queryByLabelText(/What would you like/)).toBeNull();
   expect(mock.write).not.toHaveBeenCalled();
 });
@@ -143,8 +143,8 @@ test("posts, demo group chat and voting reset when the account changes", async (
   await act(async () => {});
   fireEvent.change(screen.getByLabelText("Your post"), { target: { value: "Temporary question" } });
   fireEvent.submit(screen.getByLabelText("Your post").closest("form")!);
-  fireEvent.change(screen.getByLabelText("Demo message"), { target: { value: "Temporary chat" } });
-  fireEvent.click(screen.getByLabelText("Send demo message"));
+  fireEvent.change(screen.getByLabelText("Housemate message"), { target: { value: "Temporary chat" } });
+  fireEvent.click(screen.getByLabelText("Send housemate message"));
   fireEvent.click(screen.getByLabelText("Vote for Oak House as Sam"));
   expect(screen.getByText("Temporary question")).toBeTruthy();
   expect(screen.getByText("Temporary chat")).toBeTruthy();

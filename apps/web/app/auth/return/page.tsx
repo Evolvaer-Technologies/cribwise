@@ -60,9 +60,9 @@ export default function AuthReturn() {
       <h1>Choose a new password</h1>
       <form onSubmit={updatePassword}>
         <label>New password
-          <input type="password" minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} required />
+          <input type="password" minLength={8} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required />
         </label>
-        <button className="button" disabled={pending || password.length < 8}>
+        <button className="button" disabled={pending || password.length<8}>
           {pending ? "Updating…" : "Update password"}
         </button>
       </form>

@@ -1,5 +1,9 @@
 "use client";
 
+import { ExplanationPanel } from "../intelligence/explanation-panel";
+
+import { ContributionPlanner } from "../contribution-planner";
+
 import Link from "next/link";
 import { GroupHero } from "./group-hero";
 import { SiteHeader, SiteFooter } from "../site-frame";
@@ -95,7 +99,7 @@ function groupComparison(value: unknown): GroupComparison | null {
   } : null;
 }
 
-function groupOptionFromLocal(option: LocalOption, destination: string): GroupOption {
+export function groupOptionFromLocal(option: LocalOption, destination: string): GroupOption {
   return {
     displayName: option.name,
     ...(option.weeklyRent !== null ? { rent: option.weeklyRent } : {}),
@@ -161,6 +165,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
   const draft = localDrafts.find(item => item.origin === "user_private" && item.id === draftToShare);
   const [pair, setPair] = useState([0, 1]);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const activeUser = useRef<string | null>(null);
   const acceptedInvite = useRef<string | null>(null);
 
 
@@ -168,6 +173,15 @@ export function GroupsClient({ invite }: { invite?: string }) {
   useEffect(() => {
     if (!supabase) return;
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const next = session?.user.id ?? null;
+      if (activeUser.current !== next) {
+        activeUser.current = next;
+        setSelected(null);
+        setGroups([]);
+        setMembers([]);
+        setComparisons([]);
+        setInviteLink("");
+      }
       setUser(session?.user ?? null);
       setChecking(false);
     });
@@ -181,11 +195,14 @@ export function GroupsClient({ invite }: { invite?: string }) {
       setComparisons([]);
       return;
     }
+    let cancelled = false;
     supabase.from("cribwise_groups").select("id,name,owner_id").order("created_at", { ascending: false })
       .then(({ data, error }) => {
+        if (cancelled) return;
         if (error) setMessage(error.message);
         else setGroups(data ?? []);
       });
+    return () => { cancelled = true; };
   }, [user]);
 
   useEffect(() => {
@@ -194,11 +211,15 @@ export function GroupsClient({ invite }: { invite?: string }) {
       setMembers([]);
       return;
     }
+    let cancelled = false;
+    setComparisons([]);
+    setMembers([]);
     supabase.from("cribwise_group_comparisons")
       .select("id,title,creator_id,option_a,option_b")
       .eq("group_id", selected.id)
       .order("created_at", { ascending: false })
       .then(({ data, error }) => {
+        if (cancelled) return;
         if (error) setMessage(error.message);
         else setComparisons((data ?? []).map(groupComparison).filter((item): item is GroupComparison => item !== null));
       });
@@ -207,9 +228,11 @@ export function GroupsClient({ invite }: { invite?: string }) {
       .eq("group_id", selected.id)
       .order("joined_at", { ascending: true })
       .then(({ data, error }) => {
+        if (cancelled) return;
         if (error) setMessage(error.message);
         else setMembers((data ?? []) as GroupMember[]);
       });
+    return () => { cancelled = true; };
   }, [selected]);
 
   useEffect(() => {
@@ -262,6 +285,48 @@ export function GroupsClient({ invite }: { invite?: string }) {
     } catch {
       setMessage("Select and copy the invitation link from the field.");
     }
+  }
+
+  async function revokeInvite() {
+    if (!supabase || !selected || !inviteLink || busy) return;
+    const token = new URL(inviteLink).searchParams.get("invite");
+    if (!token) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("revoke_cribwise_group_invite", {
+      p_group_id: selected.id,
+      p_token: token,
+    });
+    setBusy(false);
+    if (error) return setMessage(error.message);
+    setInviteLink("");
+    setMessage("Invitation revoked.");
+  }
+
+  async function leaveGroup() {
+    if (!supabase || !selected || busy) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("leave_cribwise_group", { p_group_id: selected.id });
+    setBusy(false);
+    if (error) return setMessage(error.message);
+    setGroups((current) => current.filter((group) => group.id !== selected.id));
+    setSelected(null);
+    setMembers([]);
+    setComparisons([]);
+    setMessage("You left the group.");
+  }
+
+  async function deleteGroup() {
+    if (!supabase || !selected || busy) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("delete_cribwise_group", { p_group_id: selected.id });
+    setBusy(false);
+    if (error) return setMessage(error.message);
+    setGroups((current) => current.filter((group) => group.id !== selected.id));
+    setSelected(null);
+    setMembers([]);
+    setComparisons([]);
+    setInviteLink("");
+    setMessage("Group deleted.");
   }
 
   async function createComparison(event: FormEvent<HTMLFormElement>) {
@@ -339,16 +404,17 @@ export function GroupsClient({ invite }: { invite?: string }) {
 
   return (
     <div className="landing cw-home flat">
-      <SiteHeader active="group" />
+      <SiteHeader active="private" />
       <GroupHero label="Groups · Private" title="My groups"
         description="Invite housemates and compare your favourite homes together.">
         <div className="flat-actions">
           <a className="cw-pill blue" href={groups.length ? "#your-groups" : "#new-group"}>{groups.length ? "View your groups" : "Create a group"} ↓</a>
-          <Link href="/groups">View the demo</Link>
+          <Link href="/groups">View the example</Link>
         </div>
       </GroupHero>
       <section className="cw-wrap groups-page" aria-label="Manage your groups">
       {message && <p className="group-message" role="status">{message}</p>}
+          <ExplanationPanel area="groups" basis="Your group shares a snapshot of the comparison. Check for changes since it was shared." />
           <p className="group-account">Signed in as {user.email}</p>
           <form className="group-form" id="new-group" onSubmit={createGroup}>
             <h2>Create a group</h2>
@@ -370,7 +436,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
                 {selected.owner_id === user.id && (
                   <div className="group-invite">
                     <button type="button" disabled={busy} onClick={createInvite}>Create invite link</button>
-                    {inviteLink && <><input aria-label="Invite link" readOnly value={inviteLink} onFocus={(event) => event.target.select()} /><button type="button" onClick={copyInvite}>Copy invite link</button></>}
+                    {inviteLink && <><input aria-label="Invite link" readOnly value={inviteLink} onFocus={(event) => event.target.select()} /><button type="button" onClick={copyInvite}>Copy invite link</button><button type="button" disabled={busy} onClick={revokeInvite}>Revoke invite</button></>}
                   </div>
                 )}
                 <section className="group-members" aria-label="Group members">
@@ -386,6 +452,19 @@ export function GroupsClient({ invite }: { invite?: string }) {
                     ))}
                   </ul>
                 </section>
+                <div className="group-lifecycle">
+                  {selected.owner_id === user.id ? (
+                    <button type="button" disabled={busy} onClick={() => {
+                      if (window.confirm("Delete this group and all of its shared comparisons?"))
+                        void deleteGroup();
+                    }}>Delete group</button>
+                  ) : (
+                    <button type="button" disabled={busy} onClick={() => {
+                      if (window.confirm("Leave this group?"))
+                        void leaveGroup();
+                    }}>Leave group</button>
+                  )}
+                </div>
                 {localDrafts.length > 0 && <div className="group-form">
                   <h3>Share an account comparison</h3>
                   <p>Group members will see its place details, photos and notes. Your saved decision stays private.</p>
@@ -416,6 +495,10 @@ export function GroupsClient({ invite }: { invite?: string }) {
                   </div>
                   <button className="button" disabled={busy} type="submit">Add comparison</button>
                 </form>
+                <ContributionPlanner key={user.id + selected.id + ":" + members.length} size={members.length || 2}
+                  homes={comparisons.length === 0 ? [{ name: "Custom weekly costs" }] : comparisons.flatMap(c => [c.option_a, c.option_b].map(o => ({
+                    name: c.title + " · " + o.displayName, rent: o.rent, bills: o.bills === "included" ? 0 : undefined
+                  })))} />
                 <h3>Group comparisons</h3>
                 {comparisons.length === 0 && <p>No comparisons in this group yet.</p>}
                 <ul className="group-comparisons">

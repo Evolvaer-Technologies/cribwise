@@ -12,7 +12,7 @@ export default function TermsPage() {
         <p>You can browse and compare homes for free. An account lets you save preferences and use private groups. Our <Link href="/privacy">Privacy policy</Link> explains what happens to your information.</p>
       </>],
       ["listings", "Listings and comparisons", <>
-        <p>Kribwise provides comparison tools. We don’t act as a letting agent, reserve properties, take deposits or enter into tenancy agreements on your behalf. Examples and demo votes illustrate how the tools work.</p>
+        <p>Kribwise provides comparison tools. We don’t act as a letting agent, reserve properties, take deposits or enter into tenancy agreements on your behalf. Examples illustrate how the tools work.</p>
         <p>Prices, availability, photos and journey times can change. Imported details may be incomplete or refer to a different room. Check the original listing, identity of the provider and tenancy agreement before making a commitment or sending money.</p>
         <p>Contract rent is weekly rent multiplied by the number of weeks. Totals that include bills use the amounts shown or entered. Deposits and other charges are separate unless expressly included. A group vote does not bind anyone to a tenancy.</p>
       </>],

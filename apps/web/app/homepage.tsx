@@ -34,7 +34,7 @@ const features = [
 const paths = [
   { title: "Compare homes", photo: "examples", href: "#budget", text: "See how bills and contract length change the total." },
   { title: "Community", photo: "community", href: "#community", text: "Explore questions about renting, moving and sharing a home." },
-  { title: "Decide together", photo: "group", href: "/groups#shortlist", text: "Try a demo group vote and see which home your housemates prefer." },
+  { title: "Decide together", photo: "group", href: "/groups#shortlist", text: "Try a group vote and see which home your housemates prefer." },
 ];
 
 function HomeCards({ items }: { items: typeof features }) {
@@ -64,7 +64,7 @@ function CommunityPreview() {
       <div>
         <p className="cw-kicker">Community</p>
         <h2 id="community-heading">What renters are asking</h2>
-        <p>Explore simulated discussions and engagement or try posting a question. Only you can see your demo posts.</p>
+        <p>Preview sample discussions below or visit Community to ask a question.</p>
         <div className="home-discussion-links">
           <Link className="cw-pill blue" href="/community#ask">Ask a question</Link>
           <Link href="/community#discussions">Browse discussions →</Link>
@@ -73,7 +73,7 @@ function CommunityPreview() {
       <ul>
         {discussions.filter(q => q.audience === "Everyone").slice(0, 3).map(q =>
           <li key={q.id}>
-            <Link href={`/community#question-${q.id}`}>
+            <Link href={`/community?sample=1#question-${q.id}`}>
               <span>{q.topics[0]} · Sample discussion</span>
               <strong>{q.title}</strong>
             </Link>
@@ -186,7 +186,8 @@ export function Homepage({ feed }: { feed: Feed }) {
     </section>
     {!signedIn && <p className="rental-note">Compare free as a guest. <Link href="/login">Sign in</Link> to save or export.</p>}
     <RecentComparison />
-    <section className="cw-wrap home-paths" aria-label="Explore Kribwise">
+    <section className="cw-wrap home-paths" aria-labelledby="explore-heading">
+      <h2 id="explore-heading" className="sr-only">Explore Kribwise</h2>
       <HomeCards items={paths} />
       <div className="home-shortcuts">
         <a href="#find">Find a listing ↓</a>
@@ -200,8 +201,8 @@ export function Homepage({ feed }: { feed: Feed }) {
         <span>{lower.weeks} weeks with bills · {saving === 0 ? "Same total as" : "Saves " + money(saving) + " vs"} {higher.name}</span>
       </a>
       <Link href="/groups#shortlist">
-        <strong>Demo group · {voted} of {votes.length} housemates have voted</strong>
-        <span>Try the voting</span>
+        <strong>Housemate shortlist · {voted} of {votes.length} have voted</strong>
+        <span>Explore voting</span>
       </Link>
     </div>
     <section className="blue" id="budget">
@@ -306,7 +307,7 @@ export function Homepage({ feed }: { feed: Feed }) {
           <Link className="pink" href="/groups#shortlist">
             <h4>Choosing together?</h4>
             <p>Share two finalists with your group and vote on a winner.</p>
-            <b>Demo vote · {voted} of {votes.length} voted →</b>
+            <b>Housemate vote · {voted} of {votes.length} voted →</b>
           </Link>
         </li>
       </ol>

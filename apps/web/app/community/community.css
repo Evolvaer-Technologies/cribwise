@@ -111,6 +111,17 @@
   .community-grid .feed-search input { font-size:1rem }
 }
 .post-options .add-photo { display:grid; place-items:center; width:44px; color:var(--accent) }
+.property-tagger { border:1px solid var(--divider); border-radius:.8rem; margin:.65rem 0; padding:.65rem; min-width:0 }
+.property-tagger legend { font-weight:700 }
+.property-tagger legend span,.property-tagger label span { color:var(--muted); font-size:.78rem }
+.property-tagger label { display:grid; gap:.2rem; margin:.45rem 0; color:var(--muted); font-size:.78rem }
+.community-grid .property-tagger :is(select,input) { width:100%; min-height:44px; border:1px solid var(--divider); border-radius:.5rem; background:var(--soft); padding:.45rem .6rem }
+.property-choices { border:0; margin:.55rem 0; padding:.2rem 0 }
+.property-choices label { display:flex; align-items:center; gap:.55rem; min-height:44px }
+.property-choices input { width:18px; min-height:18px; height:18px }
+.property-tag-actions { display:flex; flex-wrap:wrap; gap:.45rem }
+.property-tag-actions button { border:1px solid var(--divider); border-radius:2rem; padding:.45rem .8rem }
+.property-association { display:inline-flex; margin:.35rem 0; color:var(--accent); font-weight:700 }
 .post-photos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; margin:.6rem 0; border-radius:1rem; overflow:hidden }
 .photo-tile { position:relative }
 .photo-tile:only-child { grid-column:1/-1 }
@@ -132,3 +143,19 @@
   .composer .post-options .add-photo { grid-area:2/1 }
   .composer .post-options .cw-pill { grid-area:2/3 }
 }
+
+.live-feed fieldset {min-width:0; border:0; padding:0; margin:0}
+.live-feed .community-note {padding:1rem; border-bottom:1px solid var(--divider)}
+.live-feed :is(a,.community-controls button,.responses form button:not(.cw-pill)) {color:var(--accent); font-weight:600}
+.live-feed .rooms a {display:block; padding:.8rem 1rem}
+.live-feed .post-options,.live-feed .community-controls {display:flex; flex-wrap:wrap; gap:.7rem; align-items:center}
+.live-feed .post-options select {max-width:100%}
+.live-feed .community-body {white-space:pre-wrap}
+.live-feed .question textarea {width:100%; background:var(--soft); border:1px solid var(--divider); border-radius:.65rem; padding:.65rem; min-height:5rem}
+.live-feed .question form {display:flex; flex-wrap:wrap; gap:.7rem}
+.live-feed .responses .question {grid-template-columns:minmax(0,1fr);padding-inline:.25rem}
+.live-feed .responses .question > .initial {display:none}
+.live-feed section[aria-label] > button {margin:1rem}
+.live-feed .community-controls button {font-size:.8rem}
+@media(max-width:1080px){ .live-feed .feed-tabs {flex-wrap:wrap} }
+.live-feed .composer label select {color:var(--accent); background:var(--soft); border:1px solid var(--divider); padding:.4rem; max-width:100%; border-radius:.5rem}

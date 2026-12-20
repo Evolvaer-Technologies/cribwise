@@ -71,6 +71,7 @@ main.shell:has(.signup) { width:100% }
 .signup-confirm { display:grid; gap:1rem; justify-items:start }
 .password-label-row { display:flex; align-items:center; justify-content:space-between; gap:.75rem }
 .password-label-row label { margin:0 }
+.signup-panel .password-recovery { min-height:44px; padding:0; border:0; border-radius:0; color:var(--brand); background:transparent; text-decoration:underline; font-size:.875rem }
 .signup-recovery { min-height:44px; padding:0; border:0; border-radius:0; color:var(--brand); background:transparent; text-decoration:underline; justify-self:end }
 @media(max-width:800px) and (orientation:portrait), (max-width:660px) {
   .signup { grid-template-columns:100%; grid-template-rows:auto 1fr; padding:.75rem; gap:.5rem }

@@ -1,1 +1,9 @@
-{"name":"@evolvaer/contracts","version":"0.0.0","private":true,"exports":"./public-comparison.ts"}
+{
+  "name": "@evolvaer/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "exports": "./index.ts",
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

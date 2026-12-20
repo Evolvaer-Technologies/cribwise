@@ -25,8 +25,8 @@ export function SavedList({ feed }: { feed: Feed }) {
       <p className="eyebrow">Kribwise</p>
       <h1>Saved comparisons</h1>
       {houseCount > 0 && <Link className="button" href="/houses?saved=1">Saved houses ({houseCount}) →</Link>}
-      {demoCount > 0 && <Link className="button" href="/houses?sample=1&saved=1">Saved demo homes ({demoCount}) →</Link>}
-      <p>Demo homes and example comparisons are kept for this visit only.</p>
+      {demoCount > 0 && <Link className="button" href="/houses?sample=1&saved=1">Saved example homes ({demoCount}) →</Link>}
+      <p>Example homes and comparisons are kept for this visit only.</p>
       {items.length === 0 && (
         <div className="empty-area"><h2>No saved comparisons yet</h2><p>Open a sample comparison and choose “Save comparison for this visit” to keep it here.</p><Link href="/examples#comparisons">Browse comparisons</Link></div>
       )}

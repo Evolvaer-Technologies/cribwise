@@ -32,6 +32,11 @@
 .profile-account dl div { display:grid; grid-template-columns:minmax(7rem,1fr) minmax(0,2fr); gap:.75rem; padding:.45rem 0; border-top:1px solid var(--border) }
 .profile-account dt { font-weight:700 }
 .profile-account dd { margin:0; color:var(--muted) }
+.profile-account-lifecycle { margin-top:1.2rem; padding:1rem 1.2rem; border:1px solid var(--border); border-radius:1.1rem; background:var(--card) }
+.profile-account-lifecycle form { display:grid; gap:.75rem; max-width:26rem }
+.profile-account-lifecycle label { display:grid; gap:.35rem; font-weight:600 }
+.profile-account-lifecycle input { min-height:44px; padding:.65rem .75rem; border:1px solid var(--border); border-radius:.65rem; background:var(--paper); color:var(--text) }
+.profile-account-lifecycle button { justify-self:start }
 @media(max-width:650px) {
   .profile-body { padding-top:.65rem }
   .profile-grid { grid-template-columns:100%; gap:.7rem }

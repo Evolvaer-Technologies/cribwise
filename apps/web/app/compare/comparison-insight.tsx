@@ -4,14 +4,13 @@ import { allowIntelligence } from "../../lib/data-origin";
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { isQuestion, type Topic } from "../../lib/comparison-question";
+import { isQuestion, localTopic, type Topic } from "../../lib/comparison-question";
 import { supabase } from "../../lib/supabase-browser";
 import { useLibrary } from "../library";
-import { money, total, type House } from "../flat-demo";
+import { money, type House } from "../flat-demo";
 
-export function weeklyTotal(house: House) {
-  return (Math.round(house.rent * 100) + Math.round(house.bills * 100)) / 100;
-}
+import { comparisonDetails, rankCosts, weeklyTotal } from "../../lib/comparison-explanations";
+export { weeklyTotal };
 
 const labels = {
   contract: "Full contract", weekly: "Weekly", deposit: "Deposit",
@@ -44,21 +43,13 @@ function explain(homes: House[], focus: Focus) {
         : "Ask which utilities are covered and whether there’s a usage cap.",
     };
   }
-  const cost = focus === "contract" ? total : focus === "weekly" ? weeklyTotal : (h: House) => h.deposit ?? Infinity;
-  const ranked = homes.filter(h => Number.isFinite(cost(h))).sort((a,b) => cost(a) - cost(b));
-  if (!ranked.length) return { title: "No deposits listed", text: "Ask for the amount and payment date for each home." };
-  const first = ranked[0];
-  const lowest = cost(first);
-  const winners = ranked.filter(h => cost(h) === lowest);
-  const next = ranked.find(h => cost(h) > lowest);
+  const ranking = rankCosts(homes, focus);
+  if (!ranking) return { title: "No deposits listed", text: "Ask for the amount and payment date for each home." };
+  const { first, lowest, winners, next, gap, other, difference, weeks } = ranking;
   const period = focus === "contract" ? "over the contract" : focus === "weekly" ? "per week" : "deposit";
   const title = winners.length > 1 ? `${names(winners)} tie at ${money(lowest)} ${period}`
     : focus === "deposit" ? `${first.name} has the lowest known deposit`
     : homes.length === 1 ? `${first.name} fits your limit` : `${first.name} costs the least`;
-  const alternate = focus === "weekly" ? total : weeklyTotal;
-  const other = ranked.reduce((best,h) => alternate(h) < alternate(best) ? h : best);
-  const difference = alternate(first) - alternate(other);
-  const weeks = Math.abs(first.weeks - other.weeks);
   const duration = weeks && focus !== "deposit"
     ? `, but its contract is ${weeks} ${weeks === 1 ? "week" : "weeks"} ${other.weeks > first.weeks ? "longer" : "shorter"}`
     : "";
@@ -69,7 +60,7 @@ function explain(homes: House[], focus: Focus) {
         ? "Contract lengths differ. Check that the dates cover your whole stay." : "";
   return { title, text: <>
     {winners.length === 1 && <strong>{money(lowest)} {period}{focus !== "deposit" && " per person"}. </strong>}
-    {next && <>That’s {money(cost(next) - lowest)} less than {next.name}. </>}
+    {next && gap !== null && <>That’s {money(gap)} less than {next.name}. </>}
     {trade}
   </> };
 }
@@ -97,6 +88,12 @@ export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: co
   async function ask(event: FormEvent) {
     event.preventDefault();
     if (!enabled || !signedIn || !supabase || busy || !question.trim()) return;
+    const local = localTopic(question);
+    if (local) {
+      select(local);
+      setStatus("Answered on this device. Check the focus and limit above.");
+      return;
+    }
     setBusy(true);
     setStatus("");
     try {
@@ -132,6 +129,17 @@ export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: co
     <div aria-live="polite" className="insight-result">
       <h2>{result.title}</h2>
       <div>{result.text}</div>
+      {valid && eligible.length > 0 && focus !== "checks" && <details>
+        <summary>Detailed explanation</summary>
+        {eligible.map((home, i) => <div key={i}>
+          <strong>{home.name}</strong>
+          {comparisonDetails(home, focus).map(item => <p key={item.template}>
+            {item.text} {item.calculation && <>Calculation — {item.calculation}. </>}
+            {item.evidence.length > 0 && <>Source — {home.origin === "demo" ? "sample" : "published"} listing
+              {" "}({item.evidence.map(e => "field" in e ? e.field : e.recordId).join(", ")}).</>}
+          </p>)}
+        </div>)}
+      </details>}
       {limit && valid && <p>{eligible.length} of {houses.length} homes within £{limit}/week. All homes are still shown above.</p>}
     </div>
     <div className="insight-tools" role="group" aria-label="Explore the comparison">
@@ -151,7 +159,7 @@ export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: co
           <input value={question} maxLength={300} required disabled={busy} onChange={e => setQuestion(e.target.value)}
             placeholder="Which homes include bills?" />
         </label>
-        <p>Only the question above goes to OpenAI. Leave out personal details. Your current limit stays active unless you specify a new one.</p>
+        <p>We answer common questions on this device. For other questions, we send only your question to OpenAI. Leave out personal details. Your current limit stays active unless you specify a new one.</p>
         <button className="cw-pill blue" disabled={busy || !question.trim()}>{busy ? "Reading question…" : "Ask Kribwise AI"}</button>
       </form> : <p>{enabled ? <><Link href="/login">Sign in</Link> to ask in your own words.</> :
         "This preview calculates answers on your device. Free-text AI questions aren’t connected yet."} Try one of these questions.</p>}

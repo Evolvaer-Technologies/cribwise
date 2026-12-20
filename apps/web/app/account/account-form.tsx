@@ -20,11 +20,11 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
   const [busy, setBusy] = useState<Provider | "email" | null>(null);
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const [recovery, setRecovery] = useState(false);
-  const [recoverySent, setRecoverySent] = useState("");
 
   const [visible, setVisible] = useState(false);
   const [enabled, setEnabled] = useState<Partial<Record<Provider, boolean>> | null>(null);
+  const [recovery, setRecovery] = useState(false);
+  const [recoverySent, setRecoverySent] = useState("");
 
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -138,19 +138,21 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
           Back to log in
         </button>
       )}
-      {!recovery && <div className="signup-password">
-        <div className="password-label-row">
-          <label htmlFor="account-password">Password</label>
+      {!recovery && (
+        <div className="signup-password">
+          <div className="password-label-row">
+            <label htmlFor="account-password">Password</label>
+            {login && (
+              <button type="button" className="password-recovery" onClick={() => setRecovery(true)}>
+                Forgot password?
+              </button>
+            )}
+          </div>
+          <input id="account-password" name="password" type={visible ? "text" : "password"} autoComplete={login ? "current-password" : "new-password"}
+            minLength={login ? undefined : 8} placeholder={login ? "Enter your password" : "At least 8 characters"} required />
+          <button type="button" aria-controls="account-password" aria-label={visible ? "Hide password" : "Show password"}
+            onClick={() => setVisible(!visible)}>{visible ? "Hide" : "Show"}</button>
         </div>
-        <input id="account-password" name="password" type={visible ? "text" : "password"} autoComplete={login ? "current-password" : "new-password"}
-          minLength={login ? undefined : 8} placeholder={login ? "Enter your password" : "At least 8 characters"} required />
-        <button type="button" aria-controls="account-password" aria-label={visible ? "Hide password" : "Show password"}
-          onClick={() => setVisible(!visible)}>{visible ? "Hide" : "Show"}</button>
-      </div>}
-      {login && !recovery && (
-        <button type="button" className="signup-recovery" onClick={() => setRecovery(true)}>
-          Forgot password?
-        </button>
       )}
       <button type="submit" disabled={!supabase || !!busy}>
         {busy === "email"

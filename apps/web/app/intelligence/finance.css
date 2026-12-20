@@ -1,0 +1,12 @@
+.kw-costs > div, .kw-cost {
+  display: flex;
+  gap: var(--kw-xs) var(--kw-md);
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+.kw-costs > div {
+  padding-block: var(--kw-sm);
+  border-bottom: 1px solid var(--kw-line);
+}

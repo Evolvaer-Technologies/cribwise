@@ -1,0 +1,8 @@
+.kw-contributions {margin-block:var(--kw-lg);min-width:0;overflow-wrap:anywhere}
+.kw-contributions summary {font:600 1rem/1.5 Poppins,sans-serif;cursor:pointer;padding-block:.65rem}
+.kw-contributions [role=status] {border-inline-start:4px solid var(--kw-link);padding-inline-start:var(--kw-md)}
+.kw-contributions :is(label,fieldset) {display:grid;gap:var(--kw-sm);min-width:0;align-content:start}
+.kw-contributions fieldset {border:1px solid var(--kw-line);border-radius:var(--kw-radius);padding:var(--kw-md)}
+.kw-contributions legend {font-weight:600}
+.kw-contributions :is(input,select) {box-sizing:border-box;min-height:44px;width:100%;min-width:0;padding:.6rem;border:1px solid var(--kw-line);background:var(--kw-surface);color:var(--kw-copy);border-radius:var(--kw-radius);font:inherit}
+.kw-contributions :is(input,select,summary):focus-visible {outline:3px solid var(--kw-link);outline-offset:2px}

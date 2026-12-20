@@ -4,13 +4,14 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useAccount } from "./account-session";
 import { supabase } from "../lib/supabase-browser";
+import { PrimaryLinks, type Destination } from "./primary-links";
 import { ThemeSwitch } from "./theme-switch";
 
 function Brand() {
   return <Link className="cw-brand" href="/">Kribwise</Link>;
 }
 
-export function SiteHeader({ active }: { active?: "houses" | "compare" | "group" | "budget" | "community" }) {
+export function SiteHeader({ active }: { active?: Destination }) {
   const { profile } = useAccount();
   const [signingOut, setSigningOut] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -43,12 +44,7 @@ export function SiteHeader({ active }: { active?: "houses" | "compare" | "group"
         </svg>
       </button>
       <nav id="cw-nav" aria-label="Main navigation" onClick={() => setOpen(false)}>
-        <Link href="/compare" aria-current={active === "compare" ? "page" : undefined}>Compare</Link>
-        <Link href="/community" aria-current={active === "community" ? "page" : undefined}>Community</Link>
-        <Link href="/groups" aria-current={active === "group" ? "page" : undefined}>Demo group</Link>
-        <Link href="/groups?private=1">Private groups</Link>
-        <Link href="/budget" aria-current={active === "budget" ? "page" : undefined}>Budget</Link>
-        <Link href="/houses" aria-current={active === "houses" ? "page" : undefined}>Houses</Link>
+        <PrimaryLinks active={active} />
         {profile?.userId
           ? <button className="cw-mobile-login" disabled={signingOut} onClick={signOut}>Log out</button>
           : <Link className="cw-mobile-login" href="/login">Log in</Link>}
@@ -56,7 +52,6 @@ export function SiteHeader({ active }: { active?: "houses" | "compare" | "group"
       <ThemeSwitch />
       {profile?.userId ? <>
         <button className="cw-desktop-logout" disabled={signingOut} onClick={signOut}>Log out</button>
-        <Link className="cw-pill dark" href="/profile">Profile</Link>
       </> : <><Link href="/login">Log in</Link><Link className="cw-pill dark" href="/signup">Join free</Link></>}
       {failed && <span role="alert">Couldn’t log out. Please retry.</span>}
     </header>

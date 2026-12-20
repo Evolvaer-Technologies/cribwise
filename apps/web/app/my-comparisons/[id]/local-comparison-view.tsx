@@ -1,5 +1,10 @@
 "use client";
 
+import { ExplanationPanel } from "../../intelligence/explanation-panel";
+
+import { CommutePlanner } from "../../compare/commute-planner";
+import { ContributionPlanner } from "../../contribution-planner";
+
 import { useLibrary } from "../../library";
 
 import { useEffect, useState } from "react";
@@ -295,6 +300,7 @@ export function LocalComparisonView({ id }: { id: string }) {
         <a href="#cost-planner-title">Plan costs</a>
         <a href="#decision-title">Your choice</a>
       </div>
+      <ExplanationPanel area="compare" comparisonId={signedIn ? comparison.id : undefined} basis="Your saved rent, contract length and bills entries. Extra costs are separate." />
       <div className="quick-comparison">
         <ComparisonTable comparison={comparison} />
         <p>Total rent covers the full contract. Extra bills and deposits are separate.</p>
@@ -307,6 +313,10 @@ export function LocalComparisonView({ id }: { id: string }) {
       {reviewMessage && <p role="status">{reviewMessage}</p>}
       <FactSummary options={comparison.options} destination={comparison.destination} />
       <CostPlanner options={comparison.options} />
+      <CommutePlanner key={comparison.id} homes={comparison.options.map(o=>({name:o.name,commuteMode:o.commuteMode,commuteMinutes:o.commuteMinutes}))} />
+      <ContributionPlanner key={comparison.id} homes={comparison.options.map(o => ({
+        name: o.name, rent: o.weeklyRent, bills: o.bills === "included" ? 0 : undefined
+      }))} />
       <section className="decision-panel" aria-labelledby="decision-title">
         <p className="eyebrow">Your choice</p>
         <h2 id="decision-title">Make your decision</h2>

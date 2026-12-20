@@ -10,7 +10,7 @@ test.beforeEach(async ({ context, baseURL }) => {
 
 test("homepage navigation reaches unavailable catalogue", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Houses", exact: true }).first().click();
+  await page.getByRole("link", { name: "Homes", exact: true }).first().click();
   await expect(page).toHaveURL(/\/houses$/);
   await expect(page.getByText(/Listings are temporarily unavailable/)).toBeVisible();
 });
@@ -78,19 +78,14 @@ test("mobile quick navigation", async ({ page }) => {
   await expect(page).toHaveURL(/\/community$/);
 });
 
-test("password recovery is visible on login", async ({ page }) => {
+test("password recovery is visible and unavailable auth is explicit", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByRole("button", { name: "Forgot password?" })).toBeVisible();
   await page.getByRole("button", { name: "Forgot password?" }).click();
   await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Back to log in" })).toBeVisible();
+  await expect(page.getByText(/Authentication is unavailable in this preview/)).toBeVisible();
 });
 
-// Match individual nodes, never disable an axe rule for the rest of a page.
-const known: Record<string, [string, string][]> = {
-  "/": [["heading-order", 'a[href$="#budget"] > .plan-copy > h3']],
-  "/groups": [["label-content-name-mismatch", 'a[aria-label="Compare The Mill"]']],
-};
 for (const path of [
   "/",
   "/houses?sample=1",
@@ -107,18 +102,12 @@ for (const path of [
     await page.evaluate(() => document.fonts.ready.then(() => true));
     const { violations } = await new AxeBuilder({ page }).analyze();
     const findings = violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, target: n.target })));
-    const regressions = findings.filter(
-      ({ rule, target }) =>
-        !known[path]?.some(
-          ([id, selector]) => rule === id && target.length === 1 && target[0] === selector,
-        ),
-    );
     await testInfo.attach("axe.json", {
       body: JSON.stringify(violations),
       contentType: "application/json",
     });
     console.log(path, JSON.stringify(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])));
-    expect(regressions).toEqual([]);
+    expect(findings).toEqual([]);
   });
 }
 
@@ -170,18 +159,18 @@ test("manual entry survives a blocked listing and monthly candidates stay out of
   await expect(page.getByRole("table").first()).toContainText("Manual home");
 });
 
-test("group navigation distinguishes the demo from private groups", async ({ page }) => {
+test("group navigation distinguishes the example from private groups", async ({ page }) => {
   await page.goto("/");
   const nav = page.locator("#cw-nav");
   await expect(nav.getByText("Private groups")).toHaveAttribute("href", "/groups?private=1");
-  await nav.getByText("Demo group").click();
-  await expect(page.getByText("Groups · Demo")).toBeVisible();
+  await nav.getByRole("link", { name: "Groups", exact: true }).click();
+  await expect(page.getByText("Housemate group")).toBeVisible();
   await page.getByText("My private groups →").click();
   await expect(page).toHaveURL(/groups\?private=1$/);
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
-  await expect(page.getByLabel("Demo message")).toHaveCount(0);
+  await expect(page.getByLabel("Housemate message")).toHaveCount(0);
   await page.goto("/community");
-  await expect(page.getByText(/Simulated posts, votes and replies/)).toBeVisible();
+  await expect(page.getByText(/Posts, votes and replies stay in this tab/)).toBeVisible();
 });
 
 test("release smoke checks pass against the isolated build", async ({ baseURL }) => {
@@ -190,4 +179,237 @@ test("release smoke checks pass against the isolated build", async ({ baseURL })
     env: { NODE_ENV: "test", KW_SMOKE_ORIGIN: baseURL },
     timeout: 20000,
   });
+});
+
+test("mobile menu exposes the primary routes and Escape returns focus", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  const nav = page.locator("#cw-nav");
+  await expect(nav).toBeVisible();
+  for (const [label, href] of Object.entries({
+    Homes: "/houses", Compare: "/compare", Community: "/community", Budget: "/budget",
+    "Groups": "/groups", "Private groups": "/groups?private=1", Account: "/profile",
+  })) {
+    await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
+  }
+  await page.keyboard.press("Tab");
+  await expect(nav.getByText("Homes")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(nav).toBeHidden();
+});
+
+for (const theme of ["light", "dark"] as const) {
+  for (const width of [375, 1280]) {
+    test(`demo components ${theme} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme: theme === "light" ? "dark" : "light" });
+      await page.goto("/style-guide/intelligence");
+      await page.getByRole("button", { name: /Appearance, currently/ }).click();
+      await page.getByRole("button", { name: new RegExp(theme, "i") }).click();
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const demo = page.locator('[data-origin="demo"]');
+      await expect(demo.getByText(/Illustrative only/)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const card = demo.getByRole("article").first();
+      await expect(card).toHaveCSS("background-color", theme === "light" ? "rgb(255, 255, 255)" : "rgb(38, 41, 60)");
+      await expect(card).toHaveScreenshot(`cost-${theme}-${width}.png`, {
+        animations: "disabled", maxDiffPixelRatio: 0.015,
+      });
+    });
+  }
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`keyboard, reduced motion and axe on ${theme} components`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.goto("/style-guide/intelligence");
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const help = page.locator(".kw-help summary");
+    await help.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/Money due before moving in/)).toBeVisible();
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({ width, height: 812 });
+      const scan = async () => {
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+      };
+      await scan();
+      for (const [label, title] of [
+        ["Review evidence", "Example heating evidence"],
+        ["Explain included bills", "included bills"],
+      ]) {
+        const button = page.getByRole("button", { name: label });
+        await button.focus();
+        await page.keyboard.press("Enter");
+        const drawer = page.getByRole("dialog", { name: title });
+        await expect(drawer).toBeVisible();
+        await expect(drawer.getByRole("button", { name: "Close" })).toBeFocused();
+        await expect(drawer).toHaveCSS("animation-name", "none");
+        expect(await drawer.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await scan();
+        await page.keyboard.press(width === 375 ? "Escape" : "Enter");
+        await expect(drawer).toBeHidden();
+        await expect(button).toBeFocused();
+      }
+    }
+  });
+}
+
+for (const [width, theme] of [
+  [375, "dark"],
+  [1366, "light"],
+] as const) {
+  test(`Homes passport at ${width}px in ${theme} mode`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/houses?sample=1");
+    await page.getByRole("link", { name: "Oak House", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Oak House" })).toBeVisible();
+    await page.getByRole("button", { name: "Next photo" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByAltText("Illustrative kitchen")).toBeVisible();
+    await page.getByText("Property characteristics", { exact: true }).click();
+    await expect(page.getByText("Garden advertised", { exact: false })).toBeVisible();
+    await page.getByText("Tenancy", { exact: true }).click();
+    await expect(page.getByText("51 weeks", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Save home", exact: true }).click();
+    await page.getByRole("button", { name: "Add to compare", exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const report = await new AxeBuilder({ page }).include(".pp").analyze();
+    expect(report.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+    await page.getByRole("link", { name: "Back to Homes" }).click();
+    await expect(page.getByRole("navigation", { name: "Recently viewed homes" })).toContainText(
+      "Oak House",
+    );
+    await expect(page.getByRole("button", { name: "Saved (1)" })).toBeVisible();
+    await page.getByRole("link", { name: "The Mill", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "The Mill" })).toBeVisible();
+    await page.getByRole("button", { name: "Add to compare", exact: true }).click();
+    await page.getByRole("link", { name: /Compare 2 homes/ }).click();
+    await expect(page).toHaveURL(/compare\?homes=oak,mill&sample=1/);
+    await expect(page.getByRole("heading", { level: 1, name: "Your shortlist" })).toBeVisible();
+    await expect(page.locator("main")).toContainText("Oak House");
+    await expect(page.locator("main")).toContainText("The Mill");
+  });
+}
+test("postcode discovery separates historical intelligence from offers", async ({ page }) => {
+  const id = "00000000-0000-4000-8000-000000000401";
+  await page.route("**/api/properties/**", (route) =>
+    route.fulfill({
+      json: {
+        section: "passport",
+        canonicalId: id,
+        identity: {
+          id,
+          level: "building",
+          physicalType: "unknown",
+          occupancy: "unknown",
+          source: "canonical_record",
+          verification: "unverified",
+          freshness: "unknown",
+          confidence: null,
+        },
+        offers: [],
+        facts: [],
+        history: [],
+        insights: [],
+        missing: ["offers"],
+        nextOffset: null,
+        moreOffers: false,
+        moreInsights: false,
+      },
+    }),
+  );
+  await page.goto("/houses?q=zz11zz");
+  await page.getByRole("link", { name: "Synthetic archive" }).click();
+  await expect(page.getByText("No current rental offer is recorded.")).toBeVisible();
+  await expect(page.getByText("Availability unconfirmed")).toBeVisible();
+  await expect(page.getByText("Photos unavailable")).toBeVisible();
+  await expect(page.getByText("0 of 6 key details reported")).toBeVisible();
+  await expect(page.locator(".pp .pp-head")).toContainText("building");
+});
+
+for (const [path, weekly] of [["/compare", "284"], ["/budget", "284"], ["/groups", "568"]] as const) {
+  test("private weekly contributions on " + path, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(path);
+    const planner = page.locator(".kw-contributions");
+    await planner.locator("summary").click();
+    await expect(planner.getByRole("status")).toContainText("Household total · £" + weekly + ".00");
+    await planner.getByLabel("Share rent by").selectOption("income");
+    await planner.getByLabel("Monthly income (£)").first().fill("7345.21");
+    await expect(planner.getByRole("status")).toContainText("Check each amount");
+    expect(await planner.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain("7345.21");
+    await planner.locator("summary").click();
+    await expect(planner.locator("input")).toHaveCount(0);
+  });
+}
+
+test("private shift-aware commute comparison on mobile", async ({page})=>{
+ await page.setViewportSize({width:375,height:812});
+ await page.goto("/compare");
+ const planner=page.locator(".kw-commute");
+ await planner.locator("summary").click();
+ await planner.getByLabel("Arrive by").fill("22:17");
+ await planner.getByLabel("Leave from").fill("06:23");
+ for(const day of ["Tuesday","Wednesday","Thursday","Friday"])await planner.getByRole("checkbox",{name:day}).uncheck();
+ const outbound=planner.getByRole("group",{name:"Outbound"});
+ const returning=planner.getByRole("group",{name:"Return"});
+ await outbound.getByLabel("Travel mode").selectOption("cycle");
+ await outbound.getByLabel("Door-to-door minutes").fill("15");
+ await returning.getByLabel("Travel mode").selectOption("transit");
+ await returning.getByLabel("Door-to-door minutes").fill("30");
+ await returning.getByLabel("Transfers").fill("1");
+ await returning.getByLabel("Single fare").fill("3.00");
+ await expect(planner.getByText(/return next day · unknown/)).toBeVisible();
+ await returning.locator("summary").first().click();
+ await returning.getByLabel("Monday").fill("06:40");
+ await returning.getByLabel("Tuesday").fill("-");
+ await expect(planner.getByText("Oak House · unavailable")).toBeVisible();
+ await returning.getByLabel("Tuesday").fill("06:40");
+ await expect(planner.getByText("Oak House · available")).toBeVisible();
+ await expect(planner.getByText(/Monthly £13.00 · Annual £156.00/)).toBeVisible();
+ await planner.getByLabel("Editing journeys for").selectOption("1");
+ await expect(returning.getByLabel("Travel mode")).toHaveValue("");
+ await expect(planner.getByLabel("Arrive by")).toHaveValue("22:17");
+ expect(await planner.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain("22:17");
+ await planner.locator("summary").first().click();
+ await expect(planner.locator("input")).toHaveCount(0);
+});
+
+for (const path of ["/houses", "/compare", "/budget", "/groups", "/community"]) {
+  test("mobile contextual help opens and returns focus on " + path, async ({page}) => {
+    await page.setViewportSize({width:375, height:760});
+    await page.goto(path);
+    const panel = page.locator(".kw-explain").first();
+    await panel.getByText(/^More about/).click();
+    const trigger = panel.getByRole("button", {name:/^Explain /});
+    await trigger.click();
+    const drawer = panel.getByRole("dialog");
+    await expect(drawer.getByText("What this uses")).toBeVisible();
+    await expect(drawer.getByText("Rate or report this explanation")).toBeVisible();
+    expect(await drawer.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  });
+}
+
+test("mobile community discovery navigates by district without putting a postcode in the URL", async ({page})=>{
+  await page.setViewportSize({width:375,height:760});
+  await page.goto("/community");
+  await page.getByRole("link",{name:"Discover communities"}).click();
+  await page.getByLabel("Find a community").fill("M14 6AB");
+  await page.getByRole("link",{name:"M14",exact:true}).click();
+  await expect(page).toHaveURL(/\/community\/m14$/);
+  await expect(page.getByRole("heading",{name:"M14"})).toBeVisible();
+  await page.getByRole("link",{name:"Greater Manchester",exact:true}).click();
+  await expect(page.getByRole("link",{name:"Bolton · Town"})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });

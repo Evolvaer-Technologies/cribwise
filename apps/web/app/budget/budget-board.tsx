@@ -1,5 +1,9 @@
 "use client";
 
+import { ExplanationPanel } from "../intelligence/explanation-panel";
+
+import { ContributionPlanner } from "../contribution-planner";
+
 import Image from "next/image";
 import Link from "next/link";
 import { minimum, maximum } from "../onboarding/preferences";
@@ -62,10 +66,11 @@ export function BudgetBoard() {
   return <div className="cw-wrap budget-workspace">
     <section className="budget-intro">
       <Image src="/landing/plan-budget.webp" alt="" width={960} height={540} sizes="(max-width: 1400px) 92vw, 1248px" preload />
-      <p className="cw-kicker">Flat 4B · Demo</p>
+      <p className="cw-kicker">Flat 4B</p>
       <h1>Weekly budget</h1>
       <p>Set a rent and bills limit to see which homes fit.</p>
     </section>
+    <ExplanationPanel area="budget" weeklyCosts={houses.map(weekly)} basis={`Example housing limit of ${money(budget)} per week. ${fits} of ${houses.length} homes fit this limit.`} />
     <div className="budget-grid">
     <section className="budget-control cream">
         <label htmlFor="weekly-limit">Your housing limit</label>
@@ -74,7 +79,7 @@ export function BudgetBoard() {
           aria-valuetext={`${money(budget)} per week`} style={{ "--fill": position(budget) } as CSSProperties}
           onChange={event => { setStatus(""); setBudget(event.currentTarget.valueAsNumber); }} />
         <div className="limit-ends"><span>£{minimum}</span><span>£{maximum}</span></div>
-        <button className="cw-pill blue" onClick={() => setStatus("Kept for this demo visit only.")}>Keep demo budget</button>
+        <button className="cw-pill blue" onClick={() => setStatus("Kept for this browser session.")}>Keep budget</button>
         {status && <p role="status">{status}</p>}
         <Link href="/profile?edit=budget">Edit profile budget</Link>
       </section>
@@ -87,7 +92,7 @@ export function BudgetBoard() {
           const photo = examples.indexOf(house);
           return <li key={i}>
             {photo >= 0 ? <Image src={`/houses/${photo}.png`} alt="" width={240} height={160} sizes="112px" />
-              : <span className="budget-placeholder">Demo</span>}
+              : <span className="budget-placeholder">Example</span>}
             <div>
               <h3>{house.name}</h3>
               <p>{money(house.rent)} rent · {house.bills ? `${money(house.bills)} bills` : "bills included"}</p>
@@ -101,6 +106,7 @@ export function BudgetBoard() {
         <Link href="/compare">Compare homes →</Link>
       </section>
     </div>
+    <ContributionPlanner weeklyLimit={budget} homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
     <div className="budget-grid budget-details">
       <SpendingChart houses={houses} />
       <section className="budget-limits">
@@ -110,7 +116,7 @@ export function BudgetBoard() {
           <div><span style={{width:hidden && i === 0 ? 0 : `${100 * budgets[i] / maximum}%`}} /></div>
           <strong className="display">{hidden && i === 0 ? "Private" : money(budgets[i]) + "/wk"}</strong>
         </li>)}</ul>
-        <p>You’re adjusting Maya’s limit in this demo. {lowestMembers.join(" and ")} {lowestMembers.length === 1 ? "has" : "share"} the lowest shared limit at {money(lowest)}/wk.
+        <p>You’re adjusting Maya’s limit. {lowestMembers.join(" and ")} {lowestMembers.length === 1 ? "has" : "share"} the lowest shared limit at {money(lowest)}/wk.
           {" "}{cheapest > lowest ? `The cheapest house is ${money(cheapest - lowest)} over that.` : "At least one house fits all shared budgets."}</p>
         <Link href="/groups">Vote with your group →</Link>
       </section>

@@ -22,6 +22,7 @@ export default function Guide() {
   return <article className="guide content">
     <p className="eyebrow">Kribwise</p>
     <h1>Style guide</h1>
+    <Link href="/style-guide/intelligence">Explore intelligence components</Link>
     <p>Use the appearance menu to preview both themes. Type sizes stay the same.</p>
     <h2>Typography</h2>
     <p>Poppins Bold uses −0.02em tracking and 1.06 line height. Inter covers regular, medium, semibold and bold. Uppercase labels use +0.12em tracking.</p>

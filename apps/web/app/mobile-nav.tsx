@@ -7,7 +7,7 @@ const destinations = [
   ["/", "Home", "M3 10 12 3l9 7v11h-7v-7h-4v7H3z"],
   ["/compare", "Compare", "M3 4h7v16H3zM14 4h7v16h-7z"],
   ["/community", "Community", "M5 4h14q2 0 2 2v10q0 2-2 2h-9l-6 4v-4q-1 0-1-2V6q0-2 2-2M8 9h8m-8 4h5"],
-  ["/groups", "Demo group", "M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21v-2q0-4 7-4t7 4v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 5"],
+  ["/groups", "Group", "M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21v-2q0-4 7-4t7 4v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 5"],
   ["/saved", "Saved", "M6 3h12v18l-6-4-6 4z"],
 ];
 
