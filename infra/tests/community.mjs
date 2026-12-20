@@ -17,7 +17,7 @@ export async function communityTests(t, { admin, anon, owner, member, outsider, 
       const tables = await admin.query(
         "select relname,relrowsecurity from pg_class where relnamespace='kw_community'::regnamespace and relkind='r'",
       );
-      assert.equal(tables.rowCount, 17);
+      assert.equal(tables.rowCount, 27);
       for (const row of tables.rows) {
         assert.ok(row.relrowsecurity);
         for (const client of [anon, owner])
@@ -91,6 +91,58 @@ export async function communityTests(t, { admin, anon, owner, member, outsider, 
     assert.equal((await read(owner)).items[0].likes, 0);
   });
   await t.test(
+    "reliability uses neutral category scores and never likes or disputed reports",
+    async () => {
+      await admin.query(
+        "insert into kw_community.members(account,moderator) values($1,true) on conflict(account) do update set moderator=true",
+        [c],
+      );
+      const before = await read(owner, { tab:"Reliability" });
+      assert.equal(before.length, 0);
+      await write(outsider, "reliability_event", {
+        account:a,category:"General",eventType:"confirmed_observation",
+        reason:"Independent confirmation reviewed",
+      });
+      const score = (await read(owner,{tab:"Reliability"}))[0];
+      assert.equal(score.category,"General");
+      assert.equal(score.score,53);
+      for (let i=0;i<20;i++) await write(member,"like",{id,enabled:true});
+      assert.equal((await read(owner,{tab:"Reliability"}))[0].score,53);
+      await write(owner,"report",{id,category:"fabricated_observation",reason:"This needs review"});
+      assert.equal((await read(owner,{tab:"Reliability"}))[0].score,53);
+      const inaccurate=await write(outsider,"reliability_event",{
+        account:a,category:"General",eventType:"confirmed_inaccurate",
+        reason:"Moderator confirmed a factual error",
+      });
+      assert.equal((await read(owner,{tab:"Reliability"}))[0].score,45);
+      await write(outsider,"reliability_event",{
+        account:a,category:"General",eventType:"review_correction",
+        correctionOf:inaccurate,reason:"Disputed report corrected",
+      });
+      await write(outsider,"reliability_event",{
+        account:a,category:"General",eventType:"accepted_correction",
+        reason:"Accepted contributor correction",
+      });
+      const recovered=(await read(owner,{tab:"Reliability"}))[0];
+      assert.equal(recovered.score,47);
+      assert.equal(recovered.category,"General");
+      assert.equal((await read(member,{tab:"Reliability"})).length,0);
+    },
+  );
+  await t.test("engagement reactions, usefulness and reminders stay private and capped", async () => {
+    await write(member,"helpful",{id,enabled:true});
+    await write(member,"usefulness",{id,useful:true,reason:"Clear and relevant"});
+    await write(owner,"missing_information",{entryId:id,subject:"Heating included"});
+    await write(owner,"reminder",{kind:"post_viewing",enabled:true});
+    await write(owner,"reminder",{kind:"post_move",enabled:false});
+    assert.equal((await admin.query("select count(*) from kw_community.helpful_reactions where entry_id=$1",[id])).rows[0].count,"1");
+    assert.equal((await read(owner,{tab:"Impact"})).useful_reactions,1);
+    assert.equal((await read(owner,{tab:"Impact"})).user_reported_usefulness,1);
+    const notifications=await read(owner,{tab:"Notifications"});
+    assert.ok(notifications.length<=8);
+    await write(owner,"mark_notification_read",{id:notifications[0]?.id});
+  });
+  await t.test(
     "private group content never enters public lists and revocation is immediate",
     async () => {
       await admin.query("insert into cribwise_groups(id,name,owner_id) values($1,'KW801',$2)", [
@@ -109,7 +161,10 @@ export async function communityTests(t, { admin, anon, owner, member, outsider, 
         assert.equal((await read(client, { tab: "Thread", id: secret })).items.length, 0);
       }
       assert.equal((await read(member, { tab: "Saved", groupId })).items[0].id, secret);
-      await admin.query("insert into kw_community.members(account,moderator) values($1,true)", [c]);
+      await admin.query(
+        "insert into kw_community.members(account,moderator) values($1,true) on conflict(account) do update set moderator=true",
+        [c],
+      );
       await assert.rejects(read(outsider, { groupId }));
       await assert.rejects(write(outsider, "hide", { id: secret, groupId, revision: 1 }));
       await assert.rejects(write(outsider, "remove", { id: secret, revision: 1 }));

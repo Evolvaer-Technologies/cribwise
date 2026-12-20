@@ -6,7 +6,7 @@ import { topics } from "./community-topics";
 
 export const categories = ["General", ...topics];
 export const tabs = ["Latest", "Popular", "Unanswered", "My posts", "Saved", "Moderation"] as const;
-type Tab = (typeof tabs)[number] | "Thread" | "Passport";
+type Tab = (typeof tabs)[number] | "Thread" | "Passport" | "Reliability" | "Notifications" | "Impact" | "PropertyFollow";
 export type Query = {
   tab: Tab;
   space?: string;
@@ -118,6 +118,14 @@ export type Action =
   | { op:"withdraw_permission"|"delete_permission";entryId:string;correction?:string }
   | { op:"attachment";entryId:string;kind:"property_photo"|"supporting_document"|"utility_bill"|"contract"|"other";bucket:"community-property-photos"|"community-supporting-documents";objectKey:string;mimeType:"image/jpeg"|"image/png"|"image/webp"|"image/avif"|"application/pdf";sizeBytes:number;visibility?: "private"|"group"|"public";metadataRemoved:boolean }
   | { op:"moderate";entryId:string;action:"hide"|"restore"|"remove"|"reject_intelligence"|"correct"|"withdraw_attachment"|"block_identity"|"lift_block"|"dismiss";rationale:string;reportId?:string;blockedUntil?:string }
+  | { op:"reliability_event";account:string;category:"Property viewing"|"Current resident experience"|"Former resident experience"|"Household expense report"|"Neighbourhood experience"|"Transport experience"|"Property information correction"|"General";eventType:"confirmed_observation"|"independent_corroboration"|"accepted_correction"|"valid_supporting_evidence"|"confirmed_inaccurate"|"duplicate_or_manipulated"|"moderation_outcome"|"review_correction";entryId?:string;sourceReference?:string;reason?:string;outcome?: "positive"|"negative"|"neutral";correctionOf?:string }
+  | { op:"follow_property"|"unfollow_property";propertyId:string;notifications?: "off"|"digest"|"all" }
+  | { op:"follow_location"|"unfollow_location";space:string }
+  | { op:"helpful";id:string;enabled:boolean }
+  | { op:"usefulness";id:string;useful:boolean;reason?:string }
+  | { op:"missing_information";entryId:string;subject:string }
+  | { op:"reminder";kind:"post_viewing"|"post_move";enabled:boolean;nextAt?:string }
+  | { op:"mark_notification_read";id:string }
   | { op:"retag";id:string;revision:number;propertyTag:TagInput|null }
   | { op: "edit"; id: string; revision: number; body: string }
   | { op: "publish" | "delete" | "hide" | "restore" | "remove"; id: string; revision: number }
@@ -131,6 +139,36 @@ export function communityRepository(client: SupabaseClient, userId: string | nul
     return data;
   }
   return {
+    async notifications(signal?:AbortSignal){
+      return z.array(z.strictObject({
+        id:z.uuid(),kind:z.enum(["reply","discussion","property_follow","location_follow","missing_information","post_viewing_reminder","post_move_request","contributor_recognition"]),
+        entryId:z.uuid().nullable(),propertyId:z.uuid().nullable(),title:z.string(),body:z.string(),
+        digest:z.boolean(),readAt:stamp.nullish(),createdAt:stamp,
+      })).parse(await read({tab:"Notifications"},signal));
+    },
+    async impact(signal?:AbortSignal){
+      return z.strictObject({
+        useful_reactions:z.int().nonnegative(),accepted_observations:z.int().nonnegative(),
+        user_reported_usefulness:z.int().nonnegative(),missing_information_answered:z.int().nonnegative(),
+        updated_at:stamp,
+      }).parse(await read({tab:"Impact"},signal));
+    },
+    async reliability(account?:string,signal?:AbortSignal){
+      return z.array(z.strictObject({
+        account:z.uuid().optional(),category:z.enum([
+          "Property viewing","Current resident experience","Former resident experience",
+          "Household expense report","Neighbourhood experience","Transport experience",
+          "Property information correction","General",
+        ]),
+        score:z.int().min(0).max(100),version:z.int().positive(),
+        reviewedAt:stamp.nullish(),correctionRevision:z.int().nonnegative(),
+        events:z.array(z.strictObject({
+          id:z.uuid(),eventType:z.string(),delta:z.int(),scoreBefore:z.int(),scoreAfter:z.int(),
+          scoreVersion:z.int(),status:z.enum(["active","disputed","corrected","superseded"]),
+          reason:z.string().nullable().optional(),createdAt:stamp,
+        })).optional(),
+      })).parse(await read({tab:"Reliability",account},signal));
+    },
     async passport(id:string,groupId?:string,offerId?:string,signal?:AbortSignal){
       const rows=z.array(z.strictObject({
         id:z.uuid(),body:z.string().max(1200),created_at:stamp,

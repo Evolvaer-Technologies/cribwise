@@ -275,6 +275,13 @@ function Contribution({
             </button>
             <button
               disabled={!signedIn || busy}
+              aria-label="Mark helpful"
+              onClick={() => save({ op:"helpful", id, enabled:true })}
+            >
+              Helpful
+            </button>
+            <button
+              disabled={!signedIn || busy}
               aria-label="Save post"
               aria-pressed={item.saved}
               onClick={() => save({ op: "bookmark", id, enabled: !item.saved })}
