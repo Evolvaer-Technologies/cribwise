@@ -69,6 +69,9 @@ main.shell:has(.signup) { width:100% }
 .signup-panel form button:disabled { opacity:.65; cursor:not-allowed }
 .signup-panel form button:enabled:hover,.signup-panel nav a:hover { box-shadow:0 0 0 2px var(--brand) }
 .signup-confirm { display:grid; gap:1rem; justify-items:start }
+.password-label-row { display:flex; align-items:center; justify-content:space-between; gap:.75rem }
+.password-label-row label { margin:0 }
+.signup-recovery { min-height:44px; padding:0; border:0; border-radius:0; color:var(--brand); background:transparent; text-decoration:underline; justify-self:end }
 @media(max-width:800px) and (orientation:portrait), (max-width:660px) {
   .signup { grid-template-columns:100%; grid-template-rows:auto 1fr; padding:.75rem; gap:.5rem }
   .signup-cover { min-height:clamp(5rem,20svh,12rem); padding:.85rem 1rem; border-radius:1.1rem }

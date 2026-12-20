@@ -78,6 +78,14 @@ test("mobile quick navigation", async ({ page }) => {
   await expect(page).toHaveURL(/\/community$/);
 });
 
+test("password recovery is visible on login", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("button", { name: "Forgot password?" })).toBeVisible();
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Back to log in" })).toBeVisible();
+});
+
 // Match individual nodes, never disable an axe rule for the rest of a page.
 const known: Record<string, [string, string][]> = {
   "/": [["heading-order", 'a[href$="#budget"] > .plan-copy > h3']],
