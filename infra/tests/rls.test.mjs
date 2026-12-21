@@ -1,3 +1,4 @@
+import { externalApiTests } from "./external-api.mjs";
 import { relocationTests } from "./relocation.mjs";
 import { communitySpaces } from "./community-spaces.mjs";
 import { communityTests } from "./community.mjs";
@@ -66,6 +67,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
   await communitySpaces(t, { admin, anon, owner, member, a, b });
   await businessTests(t, { admin, owner, member, outsider, a, b, c });
   await relocationTests(t, { admin, owner, member, outsider, racer, a, b, c });
+  await externalApiTests(t, { admin, connect, owner, member });
   await t.test("reports are private and only reviewers can issue corrections", async () => {
     const table = "public.cribwise_explanation_feedback";
     const insert = "insert into " + table + "(area,topic,version,mode,reason) values ('homes','epc',1,'deterministic','incorrect')";
@@ -207,6 +209,12 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       and p.proname like '%cribwise%'`)
     ).rows;
     assert.deepEqual(rows.map((r) => r.proname).sort(), [
+      "cribwise_api_usage",
+      "issue_cribwise_api_key",
+      "list_cribwise_api_keys",
+      "revoke_cribwise_api_key",
+      "begin_cribwise_api_request",
+      "finish_cribwise_api_request",
       "accept_cribwise_employee_invitation",
       "accept_cribwise_group_invite",
       "activate_cribwise_business",
@@ -305,6 +313,8 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       const accountWorker = r.proname === "process_cribwise_account_deletions";
       const aiPurge = r.proname === "purge_cribwise_ai_data";
       const commercialOperator = [
+        "begin_cribwise_api_request",
+        "finish_cribwise_api_request",
         "apply_cribwise_payment_webhook",
         "configure_cribwise_organization",
         "configure_cribwise_price",
