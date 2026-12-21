@@ -253,7 +253,7 @@ export async function propertyDatabase(t, admin, actor, anon, connect) {
       select relname from pg_class
       where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise_%'
         and relname not in ('cribwise_groups','cribwise_group_members','cribwise_group_invites',
-          'cribwise_group_comparisons','cribwise_listings','cribwise_library')
+          'cribwise_group_comparisons','cribwise_listings','cribwise_library','cribwise_housing_profiles')
         and (has_table_privilege('anon',oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
           or has_table_privilege('authenticated',oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'))`);
       assert.deepEqual(writes.rows, []);

@@ -11,6 +11,8 @@ import { normalizeAreas } from "../../lib/areas";
 import { AreaMap } from "../onboarding/area-map";
 import { shortcuts, type Place } from "../../lib/area-search";
 import { supabase } from "../../lib/supabase-browser";
+import { HousingProfileManager } from "./housing-profile-manager";
+import { useHousingProfiles } from "../housing-profiles";
 
 const sections = {
   details: "Personal details",
@@ -27,6 +29,7 @@ export function ProfileOverview({ editBudget }: { editBudget: boolean }) {
 }
 
 function Overview({ profile, editBudget }: { profile: Profile; editBudget: boolean }) {
+  const { activeProfile } = useHousingProfiles();
   const [editing, setEditing] = useState<Section | null>(editBudget ? "budget" : null);
   const [notice, setNotice] = useState("");
   const [deleteEmail, setDeleteEmail] = useState("");
@@ -35,8 +38,10 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
   const name = prefs.name || "Renter";
   const values = {
     details: [name, prefs.year || "No profile label"],
-    areas: profile.preferredAreas.length ? profile.preferredAreas : ["All areas"],
-    budget: [money(prefs.budget) + " per person, including bills"],
+    areas: activeProfile?.preferredAreas.length ? activeProfile.preferredAreas :
+      profile.preferredAreas.length ? profile.preferredAreas : ["All areas"],
+    budget: [activeProfile?.weeklyBudget === null ? "Not set" :
+      money(activeProfile?.weeklyBudget ?? prefs.budget) + " per person, including bills"],
     privacy: [prefs.anonymous ? "Post anonymously by default" : "Post as a fictional renter",
       prefs.shareBudget ? "Budget visible to group members" : "Budget private"],
   };
@@ -76,6 +81,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
       <Link href={profile.userId ? "/groups?private=1" : "/groups"}>{profile.userId ? "Private groups" : "Groups"}</Link>
       <Link href="/saved">Saved</Link>
     </div>
+    <HousingProfileManager />
     {profile.userId && (
       <section className="profile-account-lifecycle" aria-labelledby="account-lifecycle-title">
         <h2 id="account-lifecycle-title">Account deletion</h2>
@@ -113,9 +119,10 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
 
 function Editor({ section, profile, close }: { section: Section; profile: Profile; close: (saved: boolean) => void }) {
   const { savePreferences } = useAccount();
+  const { activeProfile, updateProfile } = useHousingProfiles();
   const dialog = useRef<HTMLDialogElement>(null);
   const prefs = profile.preferences ?? defaults;
-  const [selected, setSelected] = useState(profile.preferredAreas);
+  const [selected, setSelected] = useState(activeProfile?.preferredAreas ?? profile.preferredAreas);
   const [pending, setPending] = useState("");
   const [places, setPlaces] = useState<Place[]>(shortcuts);
   const [busy, setBusy] = useState(false);
@@ -144,7 +151,19 @@ function Editor({ section, profile, close }: { section: Section; profile: Profil
     setBusy(true);
     setError(false);
     try {
-      await savePreferences(next, section === "areas" ? normalizeAreas([...selected, pending]) : profile.preferredAreas);
+      const areas = section === "areas" ? normalizeAreas([...selected, pending]) : profile.preferredAreas;
+      if (activeProfile && (section === "areas" || section === "budget")) {
+        await updateProfile(activeProfile, {
+          name: activeProfile.name,
+          householdType: activeProfile.householdType,
+          weeklyBudget: section === "budget" ? next.budget : activeProfile.weeklyBudget,
+          preferredAreas: section === "areas" ? areas : activeProfile.preferredAreas,
+          hardConstraints: activeProfile.hardConstraints,
+          weightedPreferences: activeProfile.weightedPreferences,
+          onboardingCompleted: activeProfile.onboardingCompleted,
+        });
+      }
+      await savePreferences(next, areas);
       close(true);
     } catch {
       setError(true);
@@ -177,7 +196,7 @@ function Editor({ section, profile, close }: { section: Section; profile: Profil
             </button>)}</div>
         </>}
         {section === "budget" && <label>Weekly rent and bills per person (£)
-          <input name="budget" defaultValue={prefs.budget} type="number" min={minimum} max={maximum} required />
+          <input name="budget" defaultValue={activeProfile?.weeklyBudget ?? prefs.budget} type="number" min={minimum} max={maximum} required />
           <small>Enter £{minimum} to £{maximum}.</small>
         </label>}
         {section === "privacy" && <>

@@ -12,6 +12,8 @@ import { ThemeSwitch } from "../theme-switch";
 import { defaults, profileLabels, minimum, maximum } from "./preferences";
 import type { Profile } from "./profile";
 import { GroupStep } from "./group-step";
+import { useHousingProfiles } from "../housing-profiles";
+import type { HouseholdType } from "../../lib/housing-preferences";
 
 const steps = [
   ["Where are you looking?", "Choose up to five areas or leave this blank to explore everywhere."],
@@ -29,6 +31,7 @@ export function Setup({ start }: { start: number }) {
 function SetupForm({ start, saved }: { start: number; saved: Profile }) {
   const router = useRouter();
   const { savePreferences } = useAccount();
+  const { activeProfile, createProfile, updateProfile } = useHousingProfiles();
   const [step, setStep] = useState(start);
   const [selected, setSelected] = useState<Area[]>(saved.preferredAreas);
   const [draftArea, setDraftArea] = useState("");
@@ -67,6 +70,21 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
     setError("");
     try {
       await savePreferences({ ...profile, name: profile.name.trim() }, selected);
+      const householdType: HouseholdType = profile.year === "Sharing" ? "shared_household"
+        : profile.year === "Renting with family" ? "family"
+        : ["First year", "Second year", "Final year", "Postgraduate"].includes(profile.year) ? "student"
+        : "individual";
+      const input = {
+        name: (activeProfile?.name ?? profile.name.trim()) || "My housing profile",
+        householdType: activeProfile?.householdType ?? householdType,
+        weeklyBudget: profile.budget,
+        preferredAreas: selected,
+        hardConstraints: activeProfile?.hardConstraints ?? [],
+        weightedPreferences: activeProfile?.weightedPreferences ?? [],
+        onboardingCompleted: true,
+      };
+      if (activeProfile) await updateProfile(activeProfile, input);
+      else await createProfile(input);
       router.replace("/profile");
     } catch {
       setError(saved.userId ? "Couldn’t save to your account. Check your connection and try again." :

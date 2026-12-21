@@ -9,6 +9,7 @@ import { areas, type Area } from "../lib/areas";
 
 import { useAccount } from "./account-session";
 import { defaults } from "./onboarding/preferences";
+import { useHousingProfiles } from "./housing-profiles";
 
 export function AreaPreferences() {
   const router = useRouter();
@@ -16,10 +17,11 @@ export function AreaPreferences() {
   const [places, setPlaces] = useState<Place[]>(shortcuts);
   const [error, setError] = useState("");
   const { profile, savePreferences } = useAccount();
+  const { activeProfile, updateProfile } = useHousingProfiles();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    setSelected(profile?.preferredAreas ?? []);
-  }, [profile]);
+    setSelected(activeProfile?.preferredAreas ?? profile?.preferredAreas ?? []);
+  }, [activeProfile, profile]);
 
   function toggle(area: Area) {
     setSelected((current) => current.includes(area)
@@ -31,6 +33,9 @@ export function AreaPreferences() {
     if (!profile || busy) return;
     setBusy(true);
     try {
+      if (activeProfile) {
+        await updateProfile(activeProfile, { ...activeProfile, preferredAreas: areasToSave });
+      }
       await savePreferences(profile.preferences ?? defaults, areasToSave);
     } catch {
       setBusy(false);

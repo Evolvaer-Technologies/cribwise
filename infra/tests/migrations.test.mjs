@@ -56,10 +56,25 @@ for (const version of [0, 1, 2, 3, 4]) {
     await apply(files.slice(version));
     if (!version) await databaseTypes(admin);
     const current = await schema();
-    assert.equal(current.length, 20);
+    assert.equal(current.length, 21);
     for (const table of current.filter(name => !tables.includes(name))) {
-      if (table === "cribwise_property_features") continue;
+      if (table === "cribwise_property_features" || table === "cribwise_housing_profiles") continue;
       assert.equal((await admin.query(`select 1 from public.${table} limit 1`)).rowCount, 0, table);
+    }
+    assert.equal(
+      (await admin.query("select count(*)::int from cribwise_housing_profiles")).rows[0].count,
+      version ? 1 : 0,
+    );
+    if (version) {
+      const { rows } = await admin.query(`
+        select name,household_type,weekly_budget,preferred_areas
+        from cribwise_housing_profiles`);
+      assert.deepEqual(rows, [{
+        name: "Legacy profile",
+        household_type: "shared_household",
+        weekly_budget: 145,
+        preferred_areas: ["Leeds", "Bristol", "York", "Bath"],
+      }]);
     }
     assert.deepEqual((await admin.query("select enabled from cribwise_property_features")).rows, [{enabled:false}]);
     for (const name of tables) assert.ok(current.includes(name), name);

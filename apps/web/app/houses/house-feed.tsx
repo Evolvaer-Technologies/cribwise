@@ -6,6 +6,7 @@ import { FinancialPlanner } from "../financial-planner";
 import { Discovery, homePath, locationMatches, type SearchRecord } from "./discovery";
 import { useAccount } from "../account-session";
 import { useLibrary } from "../library";
+import { useHousingProfiles } from "../housing-profiles";
 
 import type { Feed } from "../../lib/server/listings";
 
@@ -28,6 +29,7 @@ const initial = { where: "", move: "", beds: "", rent: "" };
 
 export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?: SearchRecord[]; feed: Feed; where: string; demoSelected: boolean }) {
   const { profile } = useAccount();
+  const { activeProfile } = useHousingProfiles();
   const demo = useFlatDemo();
   const sample = feed.mode === "sample";
   const catalog = feed.mode === "sample" ? samples : feed.listings;
@@ -45,7 +47,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
   const tray = marks.tray.filter(id => catalog.some(home => home.id === id));
   const [message, setMessage] = useState("");
   const [withinBudget, setWithinBudget] = useState(false);
-  const budget = profile?.preferences?.budget;
+  const budget = activeProfile ? activeProfile.weeklyBudget ?? undefined : profile?.preferences?.budget;
   const weeklyCost = (home: Listing) => (Math.round(home.rent * 100) + Math.round(home.bills * 100)) / 100;
   const fits = (home: Listing) => budget === undefined || weeklyCost(home) <= budget;
   const [onlySaved, setOnlySaved] = useState(false);
@@ -60,8 +62,9 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
   }, [catalog]);
 
   useEffect(() => {
-    if (!where && !new URLSearchParams(location.search).has("saved")) setPreferred(profile?.preferredAreas ?? []);
-  }, [profile, where]);
+    if (!where && !new URLSearchParams(location.search).has("saved"))
+      setPreferred(activeProfile?.preferredAreas ?? profile?.preferredAreas ?? []);
+  }, [activeProfile, profile, where]);
 
   async function toggle(id: string, kind: "house" | "tray") {
     setMessage("");

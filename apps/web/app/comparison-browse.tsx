@@ -9,6 +9,7 @@ import type { PublicComparison, PublicOption } from "@evolvaer/contracts";
 import { illustrativePercentages } from "../lib/sample-poll";
 import { money } from "./flat-demo";
 import { useAccount } from "./account-session";
+import { useHousingProfiles } from "./housing-profiles";
 
 function SampleCard({ comparison, index }: { comparison: PublicComparison; index: number }) {
   const [a, b] = illustrativePercentages(comparison.publicId);
@@ -57,7 +58,8 @@ function SampleGrid({ title, items }: { title: string; items: PublicComparison[]
 
 export function ComparisonBrowse() {
   const { profile } = useAccount();
-  const selected = profile?.preferredAreas ?? null;
+  const { activeProfile } = useHousingProfiles();
+  const selected = activeProfile?.preferredAreas ?? profile?.preferredAreas ?? null;
   const [query, setQuery] = useState("");
   const [maxRent, setMaxRent] = useState("");
   const [billsIncluded, setBillsIncluded] = useState(false);

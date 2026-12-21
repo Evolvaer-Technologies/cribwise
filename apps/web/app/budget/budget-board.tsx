@@ -9,6 +9,7 @@ import Link from "next/link";
 import { minimum, maximum } from "../onboarding/preferences";
 import { useState, type CSSProperties } from "react";
 import { examples, money, people, useFlatDemo, type House } from "../flat-demo";
+import { useHousingProfiles } from "../housing-profiles";
 
 const position = (value: number) => `${100 * (value - minimum) / (maximum - minimum)}%`;
 const weekly = (house: House) => (Math.round(house.rent * 100) + Math.round(house.bills * 100)) / 100;
@@ -54,8 +55,10 @@ function SpendingChart({ houses }: { houses: House[] }) {
 }
 
 export function BudgetBoard() {
-  const { hideBudget: hidden, budgets, setBudget, houses } = useFlatDemo();
-  const budget = budgets[0];
+  const { hideBudget: hidden, budgets, houses } = useFlatDemo();
+  const { activeProfile, updateProfile } = useHousingProfiles();
+  const [budgetOverride, setBudgetOverride] = useState<number | null>(null);
+  const budget = budgetOverride ?? activeProfile?.weeklyBudget ?? budgets[0];
   const [status, setStatus] = useState("");
   const fits = houses.filter(h => weekly(h) <= budget).length;
   const lowest = Math.min(...budgets.slice(hidden ? 1 : 0));
@@ -77,10 +80,33 @@ export function BudgetBoard() {
         <div><output htmlFor="weekly-limit" className="display">{money(budget)}</output> per week</div>
         <input id="weekly-limit" type="range" min={minimum} max={maximum} value={budget}
           aria-valuetext={`${money(budget)} per week`} style={{ "--fill": position(budget) } as CSSProperties}
-          onChange={event => { setStatus(""); setBudget(event.currentTarget.valueAsNumber); }} />
+          onChange={event => {
+            const value = event.currentTarget.valueAsNumber;
+            setStatus("");
+            setBudgetOverride(value);
+          }} />
         <div className="limit-ends"><span>£{minimum}</span><span>£{maximum}</span></div>
-        <button className="cw-pill blue" onClick={() => setStatus("Kept for this browser session.")}>Keep budget</button>
-        {status && <p role="status">{status}</p>}
+        <button className="cw-pill blue" onClick={async () => {
+          if (!activeProfile) {
+            setStatus("No housing profile is selected. Create one in your profile to save this budget.");
+            return;
+          }
+          try {
+            await updateProfile(activeProfile, {
+              name: activeProfile.name,
+              householdType: activeProfile.householdType,
+              weeklyBudget: budget,
+              preferredAreas: activeProfile.preferredAreas,
+              hardConstraints: activeProfile.hardConstraints,
+              weightedPreferences: activeProfile.weightedPreferences,
+              onboardingCompleted: activeProfile.onboardingCompleted,
+            });
+            setStatus("Budget saved to your selected housing profile.");
+          } catch {
+            setStatus("Couldn’t save your budget. Check your connection and try again.");
+          }
+        }}>Keep budget</button>
+        {status && <p role={status.startsWith("Couldn’t") ? "alert" : "status"}>{status}</p>}
         <Link href="/profile?edit=budget">Edit profile budget</Link>
       </section>
       <section className="budget-fit">
@@ -110,13 +136,13 @@ export function BudgetBoard() {
     <div className="budget-grid budget-details">
       <SpendingChart houses={houses} />
       <section className="budget-limits">
-        <h2>Housemates’ weekly limits</h2>
+        <h2>Example housemate weekly limits</h2>
         <ul>{people.map((name,i) => <li key={name}>
           <span aria-hidden="true">{name[0]}</span>{name}
           <div><span style={{width:hidden && i === 0 ? 0 : `${100 * budgets[i] / maximum}%`}} /></div>
           <strong className="display">{hidden && i === 0 ? "Private" : money(budgets[i]) + "/wk"}</strong>
         </li>)}</ul>
-        <p>You’re adjusting Maya’s limit. {lowestMembers.join(" and ")} {lowestMembers.length === 1 ? "has" : "share"} the lowest shared limit at {money(lowest)}/wk.
+        <p>These example limits are separate from your selected housing profile. {lowestMembers.join(" and ")} {lowestMembers.length === 1 ? "has" : "share"} the lowest shared limit at {money(lowest)}/wk.
           {" "}{cheapest > lowest ? `The cheapest house is ${money(cheapest - lowest)} over that.` : "At least one house fits all shared budgets."}</p>
         <Link href="/groups">Vote with your group →</Link>
       </section>

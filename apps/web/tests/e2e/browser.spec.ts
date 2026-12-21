@@ -86,6 +86,32 @@ test("password recovery is visible and unavailable auth is explicit", async ({ p
   await expect(page.getByText(/Authentication is unavailable in this preview/)).toBeVisible();
 });
 
+test("guest can create a temporary housing profile and use it in comparisons", async ({ page }) => {
+  await page.goto("/profile");
+  await page.getByRole("heading", { name: "Housing profiles" }).waitFor();
+  await page.getByRole("button", { name: "+ Add profile" }).click();
+  await page.getByLabel("Profile name").fill("Family shortlist");
+  await page.getByLabel("Household type").selectOption("family");
+  await page.getByRole("button", { name: "Add requirement" }).click();
+  await page.getByRole("button", { name: "Add preference" }).click();
+  await page.getByRole("button", { name: "Save profile" }).click();
+  const profileCard = page.locator(".housing-profile-card").filter({ hasText: "Family shortlist" });
+  await expect(profileCard).toContainText("family");
+  await profileCard.getByRole("button", { name: "Use profile" }).click();
+  await page.goto("/compare");
+  await expect(page.getByRole("heading", { name: "Family shortlist" })).toBeVisible();
+  await expect(page.getByText(/Requirements: \d+ met/).first()).toBeVisible();
+  await expect(page.getByText(/Preference match:/).first()).toBeVisible();
+  await page.goto("/budget");
+  const limit = page.getByRole("slider", { name: "Your housing limit" });
+  await limit.focus();
+  await limit.press("ArrowRight");
+  await page.getByRole("button", { name: "Keep budget" }).click();
+  await expect(page.getByText("Budget saved to your selected housing profile.", { exact: true })).toBeVisible();
+  await page.goto("/compare");
+  await expect(page.getByText(/Weekly budget: £\d+ per person/)).toBeVisible();
+});
+
 for (const path of [
   "/",
   "/houses?sample=1",

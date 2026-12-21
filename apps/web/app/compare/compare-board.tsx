@@ -12,6 +12,8 @@ import { useRef, useState } from "react";
 import { ComparisonInsight, weeklyTotal, type Focus } from "./comparison-insight";
 import { listingPhoto } from "../houses/catalog";
 import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
+import { useHousingProfiles } from "../housing-profiles";
+import { evaluateHardConstraints, evaluateWeightedPreferences } from "../../lib/housing-preferences";
 
 const rows: [string, (house: House) => string][] = [
   ["Rent per week", h => money(h.rent)],
@@ -46,6 +48,7 @@ export function CompareBoard() {
         </div>
       </div>
     </section>
+    <HousingProfileMatches houses={houses} />
     <HouseBreakdown enabled={false} houses={houses} favourite={favourite}>
       <button onClick={() => add.current?.showModal()}>+ Add a listing</button>
       {(extras || choice !== null) && <button onClick={reset}>Reset selection</button>}
@@ -104,6 +107,47 @@ export function CompareBoard() {
       </form>
     </dialog>
   </>;
+}
+
+function HousingProfileMatches({ houses }: { houses: House[] }) {
+  const { activeProfile } = useHousingProfiles();
+  if (!activeProfile) return null;
+  return <section className="cw-wrap housing-match-summary" aria-labelledby="housing-match-title">
+    <div>
+      <p className="cw-kicker">Selected housing profile</p>
+      <h2 id="housing-match-title">{activeProfile.name}</h2>
+      <p>{activeProfile.householdType.replaceAll("_", " ")} · <Link href="/profile">Change profile or preferences</Link></p>
+      {activeProfile.weeklyBudget !== null && <p>Weekly budget: £{activeProfile.weeklyBudget} per person</p>}
+    </div>
+    <ul>{houses.map((house, index) => {
+      const facts = {
+        weekly_rent: house.rent,
+        contract_weeks: house.weeks,
+        bills_included: house.bills === 0,
+        area: house.area,
+      };
+      const checks = evaluateHardConstraints(activeProfile.hardConstraints, facts);
+      const counts = {
+        satisfied: checks.filter(item => item.status === "satisfied").length,
+        violated: checks.filter(item => item.status === "violated").length,
+        unknown: checks.filter(item => item.status === "unknown").length,
+        notApplicable: checks.filter(item => item.status === "not_applicable").length,
+      };
+      const weighted = evaluateWeightedPreferences(activeProfile.weightedPreferences, facts);
+      const underBudget = activeProfile.weeklyBudget === null || house.rent + house.bills <= activeProfile.weeklyBudget;
+      return <li key={`${house.name}-${index}`}>
+        <strong>{house.name}</strong>
+        <span>{activeProfile.weeklyBudget === null ? "Budget not set" : underBudget ? "Within weekly budget" : "Over weekly budget"}</span>
+        {checks.length > 0 && <span>
+          Requirements: {counts.satisfied} met · {counts.violated} not met · {counts.unknown} unknown
+          {counts.notApplicable ? ` · ${counts.notApplicable} not applicable` : ""}
+        </span>}
+        {weighted.score !== null && <span>
+          Preference match: {Math.round(weighted.score * 100)}% · {weighted.explicitCount} chosen, {weighted.inferredCount} suggested
+        </span>}
+      </li>;
+    })}</ul>
+  </section>;
 }
 
 const views = ["Bar chart", "Pie chart", "Table"] as const;

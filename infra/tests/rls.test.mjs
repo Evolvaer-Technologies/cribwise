@@ -92,11 +92,40 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       has_table_privilege('authenticated',oid,'truncate') or has_table_privilege('anon',oid,'truncate') as truncate_grant
       from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise%'`)
     ).rows;
-    assert.equal(rows.length, 20);
+    assert.equal(rows.length, 21);
     for (const row of rows) {
       assert.ok(row.relrowsecurity, row.relname);
       assert.equal(row.truncate_grant, false, row.relname);
     }
+  });
+
+  await t.test("housing profiles enforce ownership, versioning and private defaults", async () => {
+    const insert = `insert into cribwise_housing_profiles(
+      account_id,name,household_type,weekly_budget,preferred_areas,hard_constraints,weighted_preferences,is_default
+    ) values($1,$2,'individual',145,'["Leeds"]','[{"id":"rent","field":"weekly_rent","operator":"at_most","value":145}]',
+      '[{"id":"beds","field":"bedrooms","desiredValue":2,"weight":4,"direction":"prefer_more","source":"explicit"}]',$3)
+      returning id,version`;
+    const created = (await owner.query(insert, [a, "My solo search", true])).rows[0];
+    const second = (await owner.query(insert, [a, "Work commute", false])).rows[0];
+    await count(owner, "select * from cribwise_housing_profiles where account_id=$1", 2, [a]);
+    await count(member, "select * from cribwise_housing_profiles where account_id=$1", 0, [a]);
+    await count(outsider, "select * from cribwise_housing_profiles", 0);
+    await denied(member, "insert into cribwise_housing_profiles(account_id,name,household_type) values($1,'Forged','individual')", [a]);
+    await assert.rejects(owner.query("update cribwise_housing_profiles set account_id=$1 where id=$2", [c, created.id]), {
+      code: "P0001",
+      message: "Profile ownership and identity cannot be changed",
+    });
+    await owner.query("update cribwise_housing_profiles set weekly_budget=160 where id=$1", [created.id]);
+    const updated = (await owner.query("select version,weekly_budget from cribwise_housing_profiles where id=$1", [created.id])).rows[0];
+    assert.deepEqual(updated, { version: 2, weekly_budget: 160 });
+    await assert.rejects(owner.query("select set_cribwise_housing_profile_default($1,$2)", [second.id, 99]), {
+      code: "P0001",
+      message: "Profile changed or unavailable",
+    });
+    await owner.query("select set_cribwise_housing_profile_default($1,$2)", [second.id, second.version]);
+    await count(owner, "select * from cribwise_housing_profiles where account_id=$1 and is_default", 1, [a]);
+    await count(member, "delete from cribwise_housing_profiles where id=$1", 0, [created.id]);
+    await count(owner, "delete from cribwise_housing_profiles where id=$1", 1, [created.id]);
   });
 
   await t.test("fixed definer paths and narrowly granted execution", async () => {
@@ -125,16 +154,20 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "remove_cribwise_group_member",
       "request_cribwise_account_deletion",
       "revoke_cribwise_group_invite",
+      "set_cribwise_housing_profile_default",
+      "version_cribwise_housing_profile",
     ]);
     for (const r of rows) {
       const review = r.proname === "cribwise_review_duplicate";
       const passport = r.proname === "cribwise_passport";
+      const profileVersionTrigger = r.proname === "version_cribwise_housing_profile";
       const accountWorker = r.proname === "process_cribwise_account_deletions";
-      assert.equal(r.prosecdef, !review && !passport);
+      assert.equal(r.prosecdef, !review && !passport && !profileVersionTrigger);
       assert.deepEqual(r.proconfig, ['search_path=""']);
       assert.equal(r.anon_exec, passport || r.proname === "cribwise_community_read", r.proname);
       assert.equal(r.user_exec,
-        !review && r.proname !== "add_cribwise_group_owner" && !accountWorker,
+        !review && r.proname !== "add_cribwise_group_owner" &&
+          r.proname !== "version_cribwise_housing_profile" && !accountWorker,
         r.proname);
       assert.ok(!["anon", "authenticated"].includes(r.owner));
     }

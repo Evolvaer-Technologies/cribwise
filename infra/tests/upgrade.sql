@@ -1,5 +1,8 @@
 -- Populated 001 fixture for the disposable embedded cluster only.
-insert into auth.users(id) values ('10000000-0000-4000-8000-000000000001');
+insert into auth.users(id,raw_user_meta_data) values (
+  '10000000-0000-4000-8000-000000000001',
+  '{"cribwise":{"name":"Legacy profile","year":"Sharing","budget":145,"areas":["Leeds",null,{}, "","Bristol","York","Bath"]}}'
+);
 insert into public.cribwise_groups(name,owner_id) select 'Existing household',id from auth.users;
 -- The existing owner trigger creates the membership.
 insert into public.cribwise_group_invites(group_id,created_by)

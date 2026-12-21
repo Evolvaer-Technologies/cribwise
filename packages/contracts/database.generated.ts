@@ -416,6 +416,55 @@ export type Database = {
         Relationships: [
         ];
       };
+      cribwise_housing_profiles: {
+        Row: {
+          id: string;
+          account_id: string;
+          name: string;
+          household_type: string;
+          weekly_budget: number | null;
+          preferred_areas: Json;
+          hard_constraints: Json;
+          weighted_preferences: Json;
+          onboarding_completed: boolean;
+          is_default: boolean;
+          version: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          account_id: string;
+          name: string;
+          household_type: string;
+          weekly_budget?: number | null;
+          preferred_areas?: Json;
+          hard_constraints?: Json;
+          weighted_preferences?: Json;
+          onboarding_completed?: boolean;
+          is_default?: boolean;
+          version?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          account_id?: string;
+          name?: string;
+          household_type?: string;
+          weekly_budget?: number | null;
+          preferred_areas?: Json;
+          hard_constraints?: Json;
+          weighted_preferences?: Json;
+          onboarding_completed?: boolean;
+          is_default?: boolean;
+          version?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+        ];
+      };
       cribwise_insight_evidence: {
         Row: {
           scope_id: string;
@@ -972,6 +1021,7 @@ export type Database = {
       remove_cribwise_group_member: { Args: { p_group_id: string; p_user_id: string }; Returns: undefined };
       request_cribwise_account_deletion: { Args: { p_confirm_email: string }; Returns: string };
       revoke_cribwise_group_invite: { Args: { p_group_id: string; p_token: string }; Returns: undefined };
+      set_cribwise_housing_profile_default: { Args: { p_id: string; p_version: number }; Returns: string };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;

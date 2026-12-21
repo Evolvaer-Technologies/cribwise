@@ -120,3 +120,15 @@ accounts hourly at minute 17. Check `cron.job_run_details` for failures. Stop fu
 with `select cron.unschedule('cribwise-account-deletions');`. For a manual batch use
 `npm run process:account-deletions -- 10` with a server-only `SUPABASE_DB_URL`.
 Both paths permanently delete eligible accounts.
+
+## Housing profiles and preferences
+
+Migration [`033_housing_profiles.sql`](infra/migrations/033_housing_profiles.sql)
+adds private, versioned housing profiles for individual renters, couples, families,
+students, professionals, shared households, or custom templates. Profiles support
+optional areas and budgets, typed hard constraints, and weighted preferences with
+explicit/inferred provenance. Missing housing facts remain unknown; they are never
+treated as confirmed matches. Guest profiles are temporary to the current tab.
+
+See the [housing profile contract and evaluator](docs/architecture/housing-profiles.md)
+for row security, update semantics, validation rules, and tests.
