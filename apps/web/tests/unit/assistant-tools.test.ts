@@ -4,6 +4,8 @@ const explain = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/server/ai/explanations", () => ({ explainHousingDetails: explain }));
 
 import { invokeHousingTool } from "@/lib/server/ai/tools";
+import { validateAssistantReferences } from "@/lib/server/ai/tools";
+import { assistantResponse } from "@evolvaer/contracts";
 
 const answer = {
   title: "Viewing checks",
@@ -61,6 +63,78 @@ describe("authorised housing assistant tools", () => {
       expect.objectContaining({ topic: "checks", question: "What should I inspect?" }),
       { allowAI: false },
     );
+  });
+
+  it("rejects orphaned evidence and calculation references in otherwise valid responses", () => {
+    const response = assistantResponse.parse({
+      tool: "explain_housing",
+      answer: {
+        ...answer,
+        evidenceIds: [],
+        supportingFacts: [{
+          text: "A listing reports two bedrooms.",
+          evidenceIds: ["missing-evidence"],
+          calculationVersion: "missing-calculation-version",
+        }],
+      },
+      financialCalculation: null,
+      claims: [],
+      evidence: [],
+      propertyCards: [],
+      communityObservations: [],
+      calculations: [],
+      context: {
+        propertyId: null,
+        comparisonId: null,
+        groupId: null,
+        locationComparisonId: null,
+        housingProfileId: null,
+        housingProfileVersion: null,
+      },
+      suggestedActions: [],
+    });
+    expect(() => validateAssistantReferences(response)).toThrow("unresolved evidence reference");
+    const unattributed = assistantResponse.parse({
+      ...response,
+      answer: { ...response.answer, supportingFacts: [] },
+      claims: [{ id: "claim-1", text: "An unsupported factual claim.", evidenceIds: [] }],
+    });
+    expect(() => validateAssistantReferences(unattributed)).toThrow("unattributed factual claim");
+  });
+
+  it("rejects citations that do not resolve to authorised evidence", async () => {
+    explain.mockResolvedValueOnce({
+      answer: { ...answer, evidenceIds: ["invented-evidence"] },
+      context: { facts: [], offers: [], knowledge: [], property: null },
+    });
+    const request = new Request("https://cribwise.invalid/api/assistant");
+    await expect(invokeHousingTool(request, {
+      tool: "explain_housing",
+      context: { topic: "checks" },
+      question: "What should I inspect?",
+    })).rejects.toThrow("unresolved authorized evidence");
+  });
+
+  it("records privacy-minimal tool outcome telemetry without logging user text", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    const request = new Request("https://cribwise.invalid/api/assistant", {
+      headers: { authorization: "Bearer test-token" },
+    });
+    await invokeHousingTool(request, {
+      tool: "explain_housing",
+      context: { topic: "checks" },
+      question: "Private details that must not appear in telemetry",
+    });
+    expect(log).toHaveBeenCalledWith("ai.tool", expect.objectContaining({
+      operation: "housing_assistant",
+      tool: "explain_housing",
+      outcome: "completed",
+      latencyMs: expect.any(Number),
+      toolCalls: 1,
+      evidenceCount: 0,
+    }));
+    expect(JSON.stringify(log.mock.calls)).not.toContain("Private details");
+    log.mockRestore();
   });
 
   it("preserves group scoping and rejects cross-context or malformed tool requests", async () => {

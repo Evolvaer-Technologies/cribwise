@@ -3,6 +3,7 @@ import {
   assistantRequest,
   assistantResponse,
   calculateTrueCost,
+  type AssistantResponse,
   type AssistantToolName,
 } from "@evolvaer/contracts";
 import { z } from "zod";
@@ -133,6 +134,7 @@ function evidenceReferences(
   ids: string[],
   context: IntelligenceContext,
   communityObservations: z.infer<typeof communityRows>,
+  comparisonId?: string,
 ) {
   const facts = context.facts.flatMap((group) => group.records);
   return ids.map((id) => {
@@ -148,11 +150,12 @@ function evidenceReferences(
     }
     if (id.startsWith("knowledge:")) {
       const knowledge = context.knowledge.find((entry) => id === `knowledge:${entry.id}@${entry.version}`);
+      if (!knowledge) throw new Error("Assistant response contains unresolved authorized evidence");
       return {
         id,
-        label: knowledge ? `Reviewed guidance · ${knowledge.id}` : "Reviewed guidance",
+        label: `Reviewed guidance · ${knowledge.id}`,
         sourceType: "official" as const,
-        observedAt: knowledge?.sources.length
+        observedAt: knowledge.sources.length
           ? new Date(knowledge.sources.map((source) => source.checkedOn).sort().slice(-1)[0]).toISOString()
           : null,
         dateLabel: "checked" as const,
@@ -160,6 +163,11 @@ function evidenceReferences(
       };
     }
     if (id.startsWith("option:")) {
+      const option = context.options.find((item) =>
+        id === `option:${item.option}@${item.updatedAt}` ||
+        (comparisonId && id === `option:group-${comparisonId}-option-${item.option}@${item.updatedAt}`),
+      );
+      if (!option) throw new Error("Assistant response contains unresolved authorized evidence");
       const observedAt = id.slice(id.indexOf("@") + 1);
       return {
         id,
@@ -205,17 +213,37 @@ function evidenceReferences(
         limitation: "Identity record only; property characteristics are not independently verified.",
       };
     }
-    return {
-      id,
-      label: "Authorised evidence",
-      sourceType: "unknown" as const,
-      observedAt: null,
-      limitation: "Source metadata is unavailable.",
-    };
+    throw new Error("Assistant response contains unresolved authorized evidence");
   });
 }
 
-export async function invokeHousingTool(request: Request, raw: unknown) {
+export function validateAssistantReferences(result: AssistantResponse) {
+  const evidenceIdsInResponse = new Set(result.evidence.map((item) => item.id));
+  const references = [
+    ...result.answer.evidenceIds,
+    ...result.answer.supportingFacts.flatMap((fact) => fact.evidenceIds),
+    ...result.claims.flatMap((claim) => claim.evidenceIds),
+    ...result.communityObservations.map((observation) => observation.id),
+  ];
+  if (result.claims.some((claim) => claim.evidenceIds.length === 0))
+    throw new Error("Assistant response contains an unattributed factual claim");
+  if (references.some((id) => !evidenceIdsInResponse.has(id)))
+    throw new Error("Assistant response contains an unresolved evidence reference");
+  if (evidenceIdsInResponse.size !== result.evidence.length)
+    throw new Error("Assistant response contains duplicate evidence references");
+  const calculationVersions = new Set(result.calculations.map((item) => item.version));
+  if ([
+    ...result.answer.supportingFacts,
+    ...result.claims,
+  ].some((claim) =>
+    claim.calculationVersion && !calculationVersions.has(claim.calculationVersion),
+  )) throw new Error("Assistant response contains an unresolved calculation reference");
+  if (result.propertyCards.some((card) => card.id !== result.context.propertyId))
+    throw new Error("Assistant response contains a property outside its authorized context");
+  return result;
+}
+
+async function invokeHousingToolInternal(request: Request, raw: unknown) {
   const parsed = assistantRequest.parse(raw);
   const allowedTopics = topicsByTool[parsed.tool];
   if (allowedTopics && parsed.context.topic && !allowedTopics.includes(parsed.context.topic))
@@ -357,7 +385,7 @@ export async function invokeHousingTool(request: Request, raw: unknown) {
     occupancy: property.occupancy,
     limitation: "Canonical identity only. Attributes and availability require separate evidence.",
   }] : [];
-  return assistantResponse.parse({
+  const result = assistantResponse.parse({
     tool: parsed.tool,
     answer,
     financialCalculation,
@@ -367,6 +395,7 @@ export async function invokeHousingTool(request: Request, raw: unknown) {
         evidenceIds.filter((id) => id !== householdEvidenceId),
         explanationResult.context,
         communityObservations,
+        parsed.context.comparisonId,
       ),
       ...(householdEvidenceId ? [{
         id: householdEvidenceId,
@@ -398,6 +427,47 @@ export async function invokeHousingTool(request: Request, raw: unknown) {
       requiresConfirmation: false,
     })),
   });
+  return validateAssistantReferences(result);
+}
+
+export async function invokeHousingTool(request: Request, raw: unknown) {
+  const parsedTool = assistantRequest.shape.tool.safeParse(
+    raw !== null && typeof raw === "object" && "tool" in raw ? raw.tool : undefined,
+  );
+  const tool = parsedTool.success ? parsedTool.data : "invalid";
+  const start = performance.now();
+  let outcome: "completed" | "abstained" | "invalid_input" | "failed" = "failed";
+  let evidenceCount: number | null = null;
+  let claimCount: number | null = null;
+  let unattributedClaimCount: number | null = null;
+  try {
+    const result = await invokeHousingToolInternal(request, raw);
+    if (result) {
+      outcome = "completed";
+      evidenceCount = result.evidence.length;
+      claimCount = result.claims.length;
+      unattributedClaimCount = result.claims.filter((claim) => claim.evidenceIds.length === 0).length;
+    } else {
+      outcome = "abstained";
+    }
+    return result;
+  } catch (error) {
+    outcome = error instanceof z.ZodError || error instanceof InvalidFinancialInput
+      ? "invalid_input"
+      : "failed";
+    throw error;
+  } finally {
+    console.info("ai.tool", {
+      operation: "housing_assistant",
+      tool,
+      outcome,
+      latencyMs: Math.round(performance.now() - start),
+      toolCalls: 1,
+      evidenceCount,
+      claimCount,
+      unattributedClaimCount,
+    });
+  }
 }
 
 export class InvalidFinancialInput extends Error {}
