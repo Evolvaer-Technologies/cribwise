@@ -41,6 +41,7 @@ type PreferenceRow = {
   group_id: string;
   user_id: string;
   share_preferences: boolean;
+  share_budget_for_affordability: boolean;
   hard_constraints: unknown;
   weighted_preferences: unknown;
   affordability_status: "within" | "over" | "unknown" | null;
@@ -51,7 +52,23 @@ type PersonalProfile = {
   hard_constraints: unknown;
   weighted_preferences: unknown;
 };
-type PrivateInputs = { weekly_limit_minor: number | null; destinations: unknown };
+type PrivateInputs = {
+  weekly_limit_minor: number | null;
+  monthly_limit_minor: number | null;
+  upfront_limit_minor: number | null;
+  tenancy_limit_minor: number | null;
+  tenancy_weeks: number | null;
+  destinations: unknown;
+};
+type GroupProfile = { household_type: "couple" | "family" | "students" | "professionals" | "friends" | "other" };
+type BudgetTotal = { minorUnits: number | null; contributors: number; complete: boolean };
+type HouseholdBudgetTotals = {
+  memberCount: number;
+  weekly: BudgetTotal;
+  monthly: BudgetTotal;
+  upfront: BudgetTotal;
+  tenancy: BudgetTotal & { weeks: number | null };
+};
 type RequirementRow = { id: string; created_by: string; requirement: unknown };
 type RequirementVote = { requirement_id: string; user_id: string; agreed: boolean };
 type ComparisonVote = { comparison_id: string; user_id: string; selected_option: "A" | "B" };
@@ -102,6 +119,12 @@ function poundsToMinor(value: string): number | null {
   return Number.isSafeInteger(amount) && amount <= 1_000_000_000 ? amount : null;
 }
 
+function formatAggregateBudget(total: BudgetTotal): string {
+  if (total.minorUnits === null) return "unknown";
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" })
+    .format(total.minorUnits / 100);
+}
+
 function fieldValue(field: PreferenceField, value: string): string | number | boolean {
   const kind = preferenceFields[field].kind;
   if (kind === "number") return value.trim() === "" ? Number.NaN : Number(value);
@@ -111,11 +134,12 @@ function fieldValue(field: PreferenceField, value: string): string | number | bo
 
 function parsePreferences(value: unknown): PreferenceRow[] {
   return rows<PreferenceRow>(value, [
-    "group_id", "user_id", "share_preferences", "hard_constraints",
+    "group_id", "user_id", "share_preferences", "share_budget_for_affordability", "hard_constraints",
     "weighted_preferences", "affordability_status",
   ]).filter(item =>
     typeof item.group_id === "string" && typeof item.user_id === "string" &&
     typeof item.share_preferences === "boolean" &&
+    typeof item.share_budget_for_affordability === "boolean" &&
     (item.affordability_status === null || ["within", "over", "unknown"].includes(item.affordability_status)),
   );
 }
@@ -127,10 +151,43 @@ function parsePersonalProfiles(value: unknown): PersonalProfile[] {
 }
 
 function parsePrivateInputs(value: unknown): PrivateInputs | null {
-  const item = rows<PrivateInputs>(value, ["weekly_limit_minor", "destinations"])[0];
-  if (!item || (item.weekly_limit_minor !== null &&
-      (!Number.isSafeInteger(item.weekly_limit_minor) || item.weekly_limit_minor < 0))) return null;
+  const item = rows<PrivateInputs>(value, [
+    "weekly_limit_minor", "monthly_limit_minor", "upfront_limit_minor",
+    "tenancy_limit_minor", "tenancy_weeks", "destinations",
+  ])[0];
+  if (!item || [item.weekly_limit_minor, item.monthly_limit_minor, item.upfront_limit_minor,
+    item.tenancy_limit_minor].some(amount => amount !== null &&
+      (!Number.isSafeInteger(amount) || amount < 0)) ||
+      (item.tenancy_weeks !== null && (!Number.isInteger(item.tenancy_weeks) ||
+        item.tenancy_weeks < 1 || item.tenancy_weeks > 520))) return null;
   return item;
+}
+
+function parseHouseholdBudgetTotals(value: unknown): HouseholdBudgetTotals | null {
+  if (!isRecord(value) || !Number.isInteger(value.memberCount) || Number(value.memberCount) < 1) return null;
+  const parseTotal = (raw: unknown): BudgetTotal | null => {
+    if (!isRecord(raw) ||
+      !(raw.minorUnits === null || (Number.isSafeInteger(raw.minorUnits) && Number(raw.minorUnits) >= 0)) ||
+      !Number.isInteger(raw.contributors) || Number(raw.contributors) < 0 ||
+      typeof raw.complete !== "boolean") return null;
+    return {
+      minorUnits: raw.minorUnits === null ? null : Number(raw.minorUnits),
+      contributors: Number(raw.contributors),
+      complete: raw.complete,
+    };
+  };
+  const weekly = parseTotal(value.weekly);
+  const monthly = parseTotal(value.monthly);
+  const upfront = parseTotal(value.upfront);
+  const tenancy = parseTotal(value.tenancy);
+  if (!weekly || !monthly || !upfront || !tenancy ||
+      !isRecord(value.tenancy) ||
+      !(value.tenancy.weeks === null || Number.isInteger(value.tenancy.weeks))) return null;
+  return {
+    memberCount: Number(value.memberCount),
+    weekly, monthly, upfront,
+    tenancy: { ...tenancy, weeks: value.tenancy.weeks === null ? null : Number(value.tenancy.weeks) },
+  };
 }
 
 function parseRequirement(value: RequirementRow): HardConstraint | null {
@@ -144,7 +201,7 @@ function parseRequirement(value: RequirementRow): HardConstraint | null {
 }
 
 function parseAllocation(value: unknown): AllocationPlan | null {
-  if (!isRecord(value) || !["equal", "custom", "room"].includes(String(value.mode)) ||
+  if (!isRecord(value) || !["equal", "custom", "room", "proportional", "hybrid"].includes(String(value.mode)) ||
       !Number.isSafeInteger(value.totalMinor) || Number(value.totalMinor) < 0 ||
       !Array.isArray(value.shares)) return null;
   const shares = value.shares.flatMap(item => isRecord(item) &&
@@ -158,16 +215,21 @@ function parseAllocation(value: unknown): AllocationPlan | null {
 
 export function HouseholdDecisionPanel({
   groupId,
+  groupOwnerId,
   memberIds,
   comparisons,
   userId,
 }: {
   groupId: string;
+  groupOwnerId: string;
   memberIds: string[];
   comparisons: Comparison[];
   userId: string;
 }) {
   const [preferenceRows, setPreferenceRows] = useState<PreferenceRow[]>([]);
+  const [groupProfile, setGroupProfile] = useState<GroupProfile>({ household_type: "other" });
+  const [groupProfileExists, setGroupProfileExists] = useState(false);
+  const [householdBudgetTotals, setHouseholdBudgetTotals] = useState<HouseholdBudgetTotals | null>(null);
   const [personalProfiles, setPersonalProfiles] = useState<PersonalProfile[]>([]);
   const [selectedHousingProfile, setSelectedHousingProfile] = useState("");
   const [privateInputs, setPrivateInputs] = useState<PrivateInputs | null>(null);
@@ -192,6 +254,11 @@ export function HouseholdDecisionPanel({
   const [sharePreferences, setSharePreferences] = useState(false);
   const [affordabilityStatus, setAffordabilityStatus] = useState<"within" | "over" | "unknown">("unknown");
   const [privateLimit, setPrivateLimit] = useState("");
+  const [privateMonthlyLimit, setPrivateMonthlyLimit] = useState("");
+  const [privateUpfrontLimit, setPrivateUpfrontLimit] = useState("");
+  const [privateTenancyLimit, setPrivateTenancyLimit] = useState("");
+  const [privateTenancyWeeks, setPrivateTenancyWeeks] = useState("");
+  const [shareBudget, setShareBudget] = useState(false);
   const [privateDestinations, setPrivateDestinations] = useState("");
   const [fairness, setFairness] = useState("0.5");
   const [requirementField, setRequirementField] = useState<PreferenceField>("weekly_rent");
@@ -212,12 +279,15 @@ export function HouseholdDecisionPanel({
     let cancelled = false;
     const load = async () => {
       const [preferences, privateResult, requirements, requirementVoteRows, comparisonVoteRows, allocations,
-        allocationVoteRows, profiles, shortlistRows, discussionRows, viewingRows, viewingResponseRows] =
+        allocationVoteRows, profiles, shortlistRows, discussionRows, viewingRows, viewingResponseRows,
+        groupProfileResult, budgetTotalsResult] =
         await Promise.all([
           client.from("cribwise_group_member_preferences").select(
-            "group_id,user_id,share_preferences,hard_constraints,weighted_preferences,affordability_status",
+            "group_id,user_id,share_preferences,share_budget_for_affordability,hard_constraints,weighted_preferences,affordability_status",
           ).eq("group_id", groupId),
-          client.from("cribwise_group_private_inputs").select("weekly_limit_minor,destinations")
+          client.from("cribwise_group_private_inputs").select(
+            "weekly_limit_minor,monthly_limit_minor,upfront_limit_minor,tenancy_limit_minor,tenancy_weeks,destinations",
+          )
             .eq("group_id", groupId).eq("user_id", userId),
           client.from("cribwise_group_requirements").select("id,created_by,requirement")
             .eq("group_id", groupId).order("created_at"),
@@ -241,16 +311,26 @@ export function HouseholdDecisionPanel({
             .order("starts_at"),
           client.from("cribwise_group_viewing_responses")
             .select("viewing_id,user_id,response").eq("group_id", groupId),
+          client.from("cribwise_group_profiles").select("household_type")
+            .eq("group_id", groupId),
+          client.rpc("get_cribwise_group_budget_totals", { p_group_id: groupId }),
         ]);
       const error = [preferences, privateResult, requirements, requirementVoteRows,
         comparisonVoteRows, allocations, allocationVoteRows, profiles, shortlistRows, discussionRows,
-        viewingRows, viewingResponseRows].find(result => result.error)?.error;
+        viewingRows, viewingResponseRows, groupProfileResult, budgetTotalsResult]
+        .find(result => result.error)?.error;
       if (cancelled) return;
       if (error) {
         setMessage(`Could not load household decisions: ${error.message}`);
         return;
       }
       setPreferenceRows(parsePreferences(preferences.data));
+      const savedGroupProfile = Array.isArray(groupProfileResult.data) ? groupProfileResult.data[0] : null;
+      setGroupProfileExists(Boolean(savedGroupProfile));
+      if (savedGroupProfile && ["couple", "family", "students", "professionals", "friends", "other"]
+        .includes(savedGroupProfile.household_type))
+        setGroupProfile({ household_type: savedGroupProfile.household_type as GroupProfile["household_type"] });
+      setHouseholdBudgetTotals(parseHouseholdBudgetTotals(budgetTotalsResult.data));
       setPersonalProfiles(parsePersonalProfiles(profiles.data));
       setPrivateInputs(parsePrivateInputs(privateResult.data));
       setRequirementRows(rows<RequirementRow>(requirements.data, ["id", "created_by", "requirement"]));
@@ -267,10 +347,19 @@ export function HouseholdDecisionPanel({
         ["viewing_id", "user_id", "response"]));
       const own = parsePreferences(preferences.data).find(item => item.user_id === userId);
       setSharePreferences(own?.share_preferences ?? false);
+      setShareBudget(own?.share_budget_for_affordability ?? false);
       setAffordabilityStatus(own?.affordability_status ?? "unknown");
       const privateData = parsePrivateInputs(privateResult.data);
       setPrivateLimit(privateData?.weekly_limit_minor === null || !privateData
         ? "" : (privateData.weekly_limit_minor / 100).toFixed(2));
+      setPrivateMonthlyLimit(privateData?.monthly_limit_minor === null || !privateData
+        ? "" : (privateData.monthly_limit_minor / 100).toFixed(2));
+      setPrivateUpfrontLimit(privateData?.upfront_limit_minor === null || !privateData
+        ? "" : (privateData.upfront_limit_minor / 100).toFixed(2));
+      setPrivateTenancyLimit(privateData?.tenancy_limit_minor === null || !privateData
+        ? "" : (privateData.tenancy_limit_minor / 100).toFixed(2));
+      setPrivateTenancyWeeks(privateData?.tenancy_weeks === null || !privateData
+        ? "" : String(privateData.tenancy_weeks));
       setPrivateDestinations(Array.isArray(privateData?.destinations)
         ? privateData.destinations.flatMap(item => isRecord(item) && typeof item.label === "string" ? [item.label] : []).join("\n")
         : "");
@@ -346,6 +435,7 @@ export function HouseholdDecisionPanel({
     nextWeighted: WeightedPreference[],
     shared = sharePreferences,
     status = affordabilityStatus,
+    budgetShared = shareBudget,
   ): Promise<boolean> {
     const validation = validateHousingPreferences(nextHard, nextWeighted);
     if (!validation.ok) {
@@ -358,6 +448,7 @@ export function HouseholdDecisionPanel({
       group_id: groupId,
       user_id: userId,
       share_preferences: shared,
+      share_budget_for_affordability: budgetShared,
       hard_constraints: validation.hardConstraints,
       weighted_preferences: validation.weightedPreferences,
       affordability_status: shared ? status : null,
@@ -412,13 +503,29 @@ export function HouseholdDecisionPanel({
   async function savePrivateInputs(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
-    const limit = privateLimit ? poundsToMinor(privateLimit) : null;
-    if (privateLimit && limit === null) return setMessage("Enter a weekly budget using up to two decimal places.");
+    const parseOptionalMoney = (raw: string) => raw.trim() ? poundsToMinor(raw.trim()) : null;
+    const weekly = parseOptionalMoney(privateLimit);
+    const monthly = parseOptionalMoney(privateMonthlyLimit);
+    const upfront = parseOptionalMoney(privateUpfrontLimit);
+    const tenancy = parseOptionalMoney(privateTenancyLimit);
+    if ([privateLimit, privateMonthlyLimit, privateUpfrontLimit, privateTenancyLimit]
+      .some((raw, index) => raw.trim() !== "" &&
+        [weekly, monthly, upfront, tenancy][index] === null))
+      return setMessage("Enter each budget using up to two decimal places.");
+    const tenancyWeeks = privateTenancyWeeks.trim() ? Number(privateTenancyWeeks) : null;
+    if ((tenancy !== null && (tenancyWeeks === null || !Number.isInteger(tenancyWeeks) ||
+        tenancyWeeks < 1 || tenancyWeeks > 520)) ||
+        (tenancy === null && tenancyWeeks !== null))
+      return setMessage("Set a tenancy budget period from 1 to 520 weeks, and only when providing a tenancy budget.");
     setBusy(true);
     const { error } = await supabase.from("cribwise_group_private_inputs").upsert({
       group_id: groupId,
       user_id: userId,
-      weekly_limit_minor: limit,
+      weekly_limit_minor: weekly,
+      monthly_limit_minor: monthly,
+      upfront_limit_minor: upfront,
+      tenancy_limit_minor: tenancy,
+      tenancy_weeks: tenancyWeeks,
       destinations: privateDestinations.split("\n").map(label => label.trim()).filter(Boolean)
         .slice(0, 8).map(label => ({ label: label.slice(0, 120) })),
     }, { onConflict: "group_id,user_id" });
@@ -439,9 +546,42 @@ export function HouseholdDecisionPanel({
     if (error) setMessage(`Could not delete private inputs: ${error.message}`);
     else {
       setPrivateLimit("");
+      setPrivateMonthlyLimit("");
+      setPrivateUpfrontLimit("");
+      setPrivateTenancyLimit("");
+      setPrivateTenancyWeeks("");
       setPrivateDestinations("");
       setMessage("Your private budget and destinations were deleted.");
       setRevision(value => value + 1);
+    }
+  }
+
+  async function saveHouseholdType(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || userId !== groupOwnerId) return;
+    setBusy(true);
+    const { error } = await supabase.from("cribwise_group_profiles").upsert({
+      group_id: groupId,
+      household_type: groupProfile.household_type,
+    }, { onConflict: "group_id" });
+    setBusy(false);
+    if (error) setMessage(`Could not save household configuration: ${error.message}`);
+    else {
+      setGroupProfileExists(true);
+      setMessage("Household type updated.");
+    }
+  }
+
+  async function clearHouseholdType() {
+    if (!supabase || userId !== groupOwnerId) return;
+    setBusy(true);
+    const { error } = await supabase.from("cribwise_group_profiles").delete().eq("group_id", groupId);
+    setBusy(false);
+    if (error) setMessage(`Could not clear household configuration: ${error.message}`);
+    else {
+      setGroupProfileExists(false);
+      setGroupProfile({ household_type: "other" });
+      setMessage("Household type configuration cleared.");
     }
   }
 
@@ -598,8 +738,14 @@ export function HouseholdDecisionPanel({
     const sharesMinor: Record<string, number> = {};
     for (const memberId of memberIds) {
       if (allocationMode === "equal") continue;
-      const amount = poundsToMinor(requestedShares[memberId] ?? "");
-      if (amount === null) return setMessage("Enter a valid whole-penny share for every member.");
+      const raw = requestedShares[memberId] ?? "";
+      const amount = allocationMode === "proportional"
+        ? (/^\d{1,9}$/.test(raw) ? Number(raw) : null)
+        : poundsToMinor(raw);
+      if (amount === null || !Number.isSafeInteger(amount))
+        return setMessage(allocationMode === "proportional"
+          ? "Enter a whole-number weight for every member."
+          : "Enter a valid whole-penny share for every member.");
       sharesMinor[memberId] = amount;
     }
     let allocation: ReturnType<typeof calculateHouseholdAllocation>;
@@ -617,7 +763,7 @@ export function HouseholdDecisionPanel({
         id: crypto.randomUUID(),
         category: "rent",
         amount: total,
-        ...(allocationMode === "custom" ? {
+        ...(allocationMode !== "equal" && allocationMode !== "room" ? {
           rule: {
             kind: "fixed" as const,
             shares: allocation.shares.map(share => ({
@@ -676,6 +822,30 @@ export function HouseholdDecisionPanel({
       <h2 id="household-decisions-title">Household decisions</h2>
       <p>Each person keeps their own requirements. Shared results only use preferences that members chose to share.</p>
       {message && <p className="group-message" role="status">{message}</p>}
+      <section className="group-form" aria-labelledby="household-profile-title">
+        <h3 id="household-profile-title">Household profile</h3>
+        {userId === groupOwnerId ? <form onSubmit={saveHouseholdType}>
+        <label>Living arrangement
+          <select value={groupProfile.household_type} disabled={busy}
+            onChange={event => setGroupProfile({
+              household_type: event.target.value as GroupProfile["household_type"],
+            })}>
+            <option value="couple">Couple</option>
+            <option value="family">Family</option>
+            <option value="students">Students</option>
+            <option value="professionals">Professionals</option>
+            <option value="friends">Friends</option>
+            <option value="other">Other shared household</option>
+          </select>
+        </label>
+        <button type="submit" disabled={busy}>Save household profile</button>
+        {groupProfileExists && <button type="button" disabled={busy} onClick={() => void clearHouseholdType()}>
+          Clear optional household profile
+        </button>}
+      </form> : <p>{groupProfileExists
+          ? `Living arrangement: ${groupProfile.household_type}`
+          : "No household type has been set."}</p>}
+      </section>
       {comparisons.length > 0 && <ContextualAssistant
         key={`${groupId}:${comparisons[0].id}`}
         context={{ groupId, comparisonId: comparisons[0].id, topic: "weekly" }}
@@ -723,6 +893,18 @@ export function HouseholdDecisionPanel({
             <option value="over">Above my private budget</option>
           </select>
         </label>
+        <label className="group-check">
+          <input type="checkbox" checked={shareBudget} disabled={busy}
+            onChange={async event => {
+              const share = event.target.checked;
+              if (await savePreferences(
+                ownValidation.hardConstraints, ownValidation.weightedPreferences,
+                sharePreferences, affordabilityStatus, share,
+              )) setShareBudget(share);
+            }} />
+          Share only aggregate budget totals with this group
+        </label>
+        <p>Budget-sharing consent is separate from sharing preferences. Other members can see group totals and completeness, never your individual amount.</p>
         <form className="group-form" onSubmit={addConstraint}>
           <h3>Add a personal hard requirement</h3>
           <label>Attribute<select value={field} onChange={event => setField(event.target.value as PreferenceField)}>
@@ -781,18 +963,36 @@ export function HouseholdDecisionPanel({
             ownValidation.weightedPreferences.filter(item => item.id !== preference.id),
           )}>Remove</button>
         </p>)}
-        <button type="button" disabled={busy || (!ownValidation.hardConstraints.length && !ownValidation.weightedPreferences.length)}
-          onClick={() => void savePreferences([], [], false, "unknown")}>
+        <button type="button" disabled={busy || (!ownValidation.hardConstraints.length &&
+          !ownValidation.weightedPreferences.length && !sharePreferences && !shareBudget)}
+          onClick={() => void savePreferences([], [], false, "unknown", false)}>
           Reset and make my preferences private
         </button>
       </details>
 
       <details>
         <summary>Your private budget and destinations</summary>
-        <p>Only you can read these fields. They never enter household scoring or shared affordability summaries.</p>
+        <p>Your amounts and destinations remain private. If you separately opt in above, only aggregate budget totals are shared.</p>
         <form className="group-form" onSubmit={savePrivateInputs}>
           <label>Private maximum weekly contribution (£)
             <input inputMode="decimal" value={privateLimit} onChange={event => setPrivateLimit(event.target.value)} placeholder="Optional" />
+          </label>
+          <label>Private maximum monthly contribution (£)
+            <input inputMode="decimal" value={privateMonthlyLimit}
+              onChange={event => setPrivateMonthlyLimit(event.target.value)} placeholder="Optional" />
+          </label>
+          <label>Private upfront affordability (£)
+            <input inputMode="decimal" value={privateUpfrontLimit}
+              onChange={event => setPrivateUpfrontLimit(event.target.value)} placeholder="Optional" />
+          </label>
+          <label>Private tenancy-period affordability (£)
+            <input inputMode="decimal" value={privateTenancyLimit}
+              onChange={event => setPrivateTenancyLimit(event.target.value)} placeholder="Optional" />
+          </label>
+          <label>Tenancy period (weeks)
+            <input type="number" min="1" max="520" step="1" value={privateTenancyWeeks}
+              onChange={event => setPrivateTenancyWeeks(event.target.value)}
+              placeholder="Required with tenancy affordability" />
           </label>
           <label>Private destinations (one per line)
             <textarea value={privateDestinations} onChange={event => setPrivateDestinations(event.target.value)}
@@ -807,6 +1007,19 @@ export function HouseholdDecisionPanel({
 
       <section aria-labelledby="collective-suitability-title">
         <h3 id="collective-suitability-title">Collective suitability and conflicts</h3>
+        <h4>Consented household budget totals</h4>
+        {householdBudgetTotals ? <>
+          <p>Totals include only members who opted in. Completeness indicates whether every current member contributed a value.</p>
+          <ul>
+            <li>Weekly: {formatAggregateBudget(householdBudgetTotals.weekly)} · {householdBudgetTotals.weekly.complete ? "complete" : "partial"}</li>
+            <li>Monthly: {formatAggregateBudget(householdBudgetTotals.monthly)} · {householdBudgetTotals.monthly.complete ? "complete" : "partial"}</li>
+            <li>Upfront: {formatAggregateBudget(householdBudgetTotals.upfront)} · {householdBudgetTotals.upfront.complete ? "complete" : "partial"}</li>
+            <li>Tenancy: {formatAggregateBudget(householdBudgetTotals.tenancy)}
+              {householdBudgetTotals.tenancy.weeks === null ? "" : ` over ${householdBudgetTotals.tenancy.weeks} weeks`}
+              {" · "}{householdBudgetTotals.tenancy.complete ? "complete" : "partial"}</li>
+          </ul>
+          <p>True Cost affordability is not calculated from rent alone. This group comparison has no authorised True Cost result to compare against yet.</p>
+        </> : <p>No consented household budget totals are available.</p>}
         <h4>Shared affordability indicators</h4>
         <p>These are self-reported statuses only; individual budget amounts remain private.</p>
         <ul>{memberIds.map(memberId => {
@@ -843,6 +1056,7 @@ export function HouseholdDecisionPanel({
                 ? "not enough shared preferences to score" : `${result.collectiveSuitability}/100`}
               {" · "}{result.scoredMembers} of {result.memberCount} members scored
             </p>
+            <p>Affordability against True Cost: unknown; no authorised True Cost result is attached to this comparison.</p>
             <ul>{result.memberResults.map(item => <li key={item.memberId}>
               Member {item.memberId.slice(0, 8)}: {item.decision.suitabilityScore === null
                 ? "no score (no usable explicit preferences)" : `${item.decision.suitabilityScore}/100`}
@@ -1001,11 +1215,17 @@ export function HouseholdDecisionPanel({
           <label>Allocation method<select value={allocationMode}
             onChange={event => setAllocationMode(event.target.value as AllocationMode)}>
             <option value="equal">Equal shares</option><option value="custom">Custom shares</option>
+            <option value="proportional">Proportional shares</option>
+            <option value="hybrid">Fixed contributions plus equal remainder</option>
             <option value="room">Room-based shares</option>
           </select></label>
           {allocationMode !== "equal" && memberIds.map(memberId => <label key={memberId}>
-            Member {memberId.slice(0, 8)} share (£)
-            <input inputMode="decimal" value={requestedShares[memberId] ?? ""}
+            Member {memberId.slice(0, 8)} {allocationMode === "proportional"
+              ? "weight" : allocationMode === "hybrid" ? "fixed contribution (£)" : "share (£)"}
+            <input inputMode={allocationMode === "proportional" ? "numeric" : "decimal"}
+              type={allocationMode === "proportional" ? "number" : "text"}
+              min="0" step={allocationMode === "proportional" ? "1" : undefined}
+              value={requestedShares[memberId] ?? ""}
               onChange={event => setRequestedShares(current => ({ ...current, [memberId]: event.target.value }))} required />
           </label>)}
           <button type="submit" disabled={busy}>Propose allocation</button>

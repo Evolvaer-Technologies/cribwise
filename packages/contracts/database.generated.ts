@@ -559,6 +559,7 @@ export type Database = {
           weighted_preferences: Json;
           affordability_status: string | null;
           updated_at: string;
+          share_budget_for_affordability: boolean;
         };
         Insert: {
           group_id: string;
@@ -568,6 +569,7 @@ export type Database = {
           weighted_preferences?: Json;
           affordability_status?: string | null;
           updated_at?: string;
+          share_budget_for_affordability?: boolean;
         };
         Update: {
           group_id?: string;
@@ -577,6 +579,7 @@ export type Database = {
           weighted_preferences?: Json;
           affordability_status?: string | null;
           updated_at?: string;
+          share_budget_for_affordability?: boolean;
         };
         Relationships: [
           {
@@ -624,6 +627,10 @@ export type Database = {
           weekly_limit_minor: number | null;
           destinations: Json;
           updated_at: string;
+          monthly_limit_minor: number | null;
+          upfront_limit_minor: number | null;
+          tenancy_limit_minor: number | null;
+          tenancy_weeks: number | null;
         };
         Insert: {
           group_id: string;
@@ -631,6 +638,10 @@ export type Database = {
           weekly_limit_minor?: number | null;
           destinations?: Json;
           updated_at?: string;
+          monthly_limit_minor?: number | null;
+          upfront_limit_minor?: number | null;
+          tenancy_limit_minor?: number | null;
+          tenancy_weeks?: number | null;
         };
         Update: {
           group_id?: string;
@@ -638,6 +649,10 @@ export type Database = {
           weekly_limit_minor?: number | null;
           destinations?: Json;
           updated_at?: string;
+          monthly_limit_minor?: number | null;
+          upfront_limit_minor?: number | null;
+          tenancy_limit_minor?: number | null;
+          tenancy_weeks?: number | null;
         };
         Relationships: [
           {
@@ -646,6 +661,32 @@ export type Database = {
             isOneToOne: true;
             referencedRelation: "cribwise_group_members";
             referencedColumns: ["group_id","user_id"];
+          },
+        ];
+      };
+      cribwise_group_profiles: {
+        Row: {
+          group_id: string;
+          household_type: string;
+          updated_at: string;
+        };
+        Insert: {
+          group_id: string;
+          household_type: string;
+          updated_at?: string;
+        };
+        Update: {
+          group_id?: string;
+          household_type?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_group_profiles_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: true;
+            referencedRelation: "cribwise_groups";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -1654,6 +1695,7 @@ export type Database = {
       cribwise_community_write: { Args: { p_action: Json }; Returns: string };
       cribwise_passport: { Args: { p_id: string; p_section: string; p_offset: number; p_limit: number; p_field: string; p_note: string }; Returns: Json };
       delete_cribwise_group: { Args: { p_group_id: string }; Returns: undefined };
+      get_cribwise_group_budget_totals: { Args: { p_group_id: string }; Returns: Json };
       leave_cribwise_group: { Args: { p_group_id: string }; Returns: undefined };
       remove_cribwise_group_member: { Args: { p_group_id: string; p_user_id: string }; Returns: undefined };
       request_cribwise_account_deletion: { Args: { p_confirm_email: string }; Returns: string };

@@ -10,6 +10,7 @@ const auth = vi.hoisted(() => ({
   listeners: [] as Array<(_event: string, _session: { user: { id: string } }) => void>,
   session: { user: { id: "member" }, access_token: "test-token" },
   tables: [] as string[],
+  rpcs: [] as { name: string; args: Record<string, unknown> }[],
 }));
 vi.mock("@/app/site-frame", () => ({ SiteHeader: () => null, SiteFooter: () => null }));
 vi.mock("@/app/account/account-page", () => ({ AccountPage: () => null }));
@@ -28,6 +29,10 @@ vi.mock("@/lib/supabase-browser", () => ({
         } } } };
       },
     },
+    rpc: (name: string, args: Record<string, unknown>) => {
+      auth.rpcs.push({ name, args });
+      return Promise.resolve({ data: null, error: null });
+    },
     from: (table: string) => {
       auth.tables.push(table);
       const data =
@@ -40,6 +45,8 @@ vi.mock("@/lib/supabase-browser", () => ({
                 { user_id: "member", role: "owner" },
                 { user_id: "other", role: "member" },
               ]
+            : table === "cribwise_group_profiles"
+              ? []
             : [
                 {
                   id: "c",
@@ -138,6 +145,10 @@ it("reads the selected private group snapshot without writing shares and resets 
   render(<GroupsClient />);
   await userEvent.click(await screen.findByRole("button", { name: "Synthetic household" }));
   await screen.findByRole("heading", { name: "Group comparisons" });
+  expect(auth.rpcs).toContainEqual({
+    name: "get_cribwise_group_budget_totals",
+    args: { p_group_id: "g" },
+  });
   const reads = auth.tables.length;
   const method = await open();
   expect(screen.getByDisplayValue("200")).toBeTruthy();

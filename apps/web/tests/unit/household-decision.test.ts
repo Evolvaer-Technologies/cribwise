@@ -58,11 +58,30 @@ describe("household decision engine", () => {
     expect(evaluateHouseholdCandidate(candidate, [member, { ...member, memberId: memberB }], [requirement], 0)
       .sharedRequirementResults[0]).toMatchObject({ status: "pending", satisfied: null });
     const unanimous = { ...requirement, approvals: [...requirement.approvals, { memberId: memberB, agreed: true }] };
-    expect(evaluateHouseholdCandidate(candidate, [member, { ...member, memberId: memberB }], [unanimous], 0)
-      .sharedRequirementResults[0]).toMatchObject({ status: "agreed", satisfied: null });
+    const unknownResult = evaluateHouseholdCandidate(
+      candidate, [member, { ...member, memberId: memberB }], [unanimous], 0,
+    );
+    expect(unknownResult.sharedRequirementResults[0]).toMatchObject({ status: "agreed", satisfied: null });
+    expect(unknownResult.mandatoryStatus).toBe("unknown");
+    expect(unknownResult.evidenceCoverage).toMatchObject({ covered: 0, percent: 0 });
+    expect(unknownResult.evidenceCoverage.relevant).toBeGreaterThan(0);
+    expect(unknownResult.limitations).toContain(
+      "At least one mandatory requirement is unknown because the property evidence is missing or conflicting.",
+    );
     expect(evaluateHouseholdCandidate(candidate, [member], [{
       ...requirement, approvals: [{ memberId: memberA, agreed: false }],
     }], 0).sharedRequirementResults[0].status).toBe("declined");
+    const violated = evaluateHouseholdCandidate(
+      listingCandidate({ id: "priced-home", label: "Priced home", weeklyRent: 100 }),
+      [member],
+      [{
+        ...requirement,
+        constraint: { id: "rent-cap", field: "weekly_rent", operator: "at_most", value: 90 },
+      }],
+      0,
+    );
+    expect(violated.mandatoryStatus).toBe("violated");
+    expect(violated.sharedRequirementResults[0]).toMatchObject({ status: "agreed", satisfied: 0 });
   });
 
   it("reconciles all allocation modes in minor units and handles remainders deterministically", () => {
@@ -77,12 +96,32 @@ describe("household decision engine", () => {
     expect(calculateHouseholdAllocation([memberA, memberB], 101, "room", {
       [memberA]: 70, [memberB]: 31,
     }).shares).toEqual([{ memberId: memberA, amountMinor: 70 }, { memberId: memberB, amountMinor: 31 }]);
+    expect(calculateHouseholdAllocation([memberA, memberB, memberC], 10, "proportional", {
+      [memberA]: 1, [memberB]: 1, [memberC]: 1,
+    }).shares).toEqual([
+      { memberId: memberA, amountMinor: 4 },
+      { memberId: memberB, amountMinor: 3 },
+      { memberId: memberC, amountMinor: 3 },
+    ]);
+    expect(calculateHouseholdAllocation([memberA, memberB, memberC], 101, "hybrid", {
+      [memberA]: 20, [memberB]: 30, [memberC]: 40,
+    }).shares).toEqual([
+      { memberId: memberA, amountMinor: 24 },
+      { memberId: memberB, amountMinor: 34 },
+      { memberId: memberC, amountMinor: 43 },
+    ]);
     expect(() => calculateHouseholdAllocation([memberA, memberB], 101, "custom", {
       [memberA]: 70, [memberB]: 30,
     })).toThrow(/add up/);
     expect(() => calculateHouseholdAllocation([memberA, memberB], 101, "custom", {
       [memberA]: -1, [memberB]: 102,
     })).toThrow(/whole-penny/);
+    expect(() => calculateHouseholdAllocation([memberA, memberB], 101, "proportional", {
+      [memberA]: 0, [memberB]: 0,
+    })).toThrow(/greater than zero/);
+    expect(() => calculateHouseholdAllocation([memberA, memberB], 101, "hybrid", {
+      [memberA]: 70, [memberB]: 32,
+    })).toThrow(/exceed/);
   });
 
   it("requires unanimous allocation approval from exactly the current members", () => {

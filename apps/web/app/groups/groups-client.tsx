@@ -503,6 +503,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
                 <HouseholdDecisionPanel
                   key={user.id + selected.id}
                   groupId={selected.id}
+                  groupOwnerId={selected.owner_id}
                   userId={user.id}
                   memberIds={members.map(member => member.user_id)}
                   comparisons={comparisons}

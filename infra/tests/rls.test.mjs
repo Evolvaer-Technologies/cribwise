@@ -92,7 +92,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       has_table_privilege('authenticated',oid,'truncate') or has_table_privilege('anon',oid,'truncate') as truncate_grant
       from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise%'`)
     ).rows;
-    assert.equal(rows.length, 36);
+    assert.equal(rows.length, 37);
     for (const row of rows) {
       assert.ok(row.relrowsecurity, row.relname);
       assert.equal(row.truncate_grant, false, row.relname);
@@ -214,6 +214,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "cribwise_passport",
       "cribwise_review_duplicate",
       "delete_cribwise_group",
+      "get_cribwise_group_budget_totals",
       "leave_cribwise_group",
       "process_cribwise_account_deletions",
       "purge_cribwise_ai_data",
@@ -545,6 +546,14 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await owner.query(insertGroup, [household, a]);
     const token = (await owner.query(invite, [household])).rows[0].token;
     await member.query(accept, [token]);
+    await owner.query(`insert into cribwise_group_profiles(group_id,household_type)
+      values($1,'couple')`, [household]);
+    await count(member, "select * from cribwise_group_profiles where group_id=$1", 1, [household]);
+    await count(outsider, "select * from cribwise_group_profiles where group_id=$1", 0, [household]);
+    await count(member, `update cribwise_group_profiles set household_type='family'
+      where group_id=$1 returning group_id`, 0, [household]);
+    await denied(member, `insert into cribwise_group_profiles(group_id,household_type)
+      values($1,'family')`, [household]);
     const privatePreference = `insert into cribwise_group_member_preferences(
       group_id,user_id,share_preferences,hard_constraints,weighted_preferences,affordability_status
     ) values($1,$2,false,'[{"field":"weekly_rent","operator":"at_most","value":100}]',
@@ -561,6 +570,20 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       values($1,$2)`, [household, b]);
     await owner.query(`update cribwise_group_member_preferences set share_preferences=true,
       affordability_status='within' where group_id=$1 and user_id=$2`, [household, a]);
+    await owner.query(`update cribwise_group_member_preferences
+      set share_budget_for_affordability=true where group_id=$1 and user_id=$2`, [household, a]);
+    const aggregate = (await member.query(
+      "select get_cribwise_group_budget_totals($1) as totals", [household],
+    )).rows[0].totals;
+    assert.deepEqual(aggregate.weekly, {
+      minorUnits: 50000, contributors: 1, complete: false,
+    });
+    assert.deepEqual(aggregate.monthly, {
+      minorUnits: null, contributors: 0, complete: false,
+    });
+    await assert.rejects(outsider.query(
+      "select get_cribwise_group_budget_totals($1)", [household],
+    ), { code: "P0001", message: "Household unavailable" });
     await count(member, "select * from cribwise_group_member_preferences where group_id=$1", 1, [household]);
     await count(outsider, "select * from cribwise_group_member_preferences where group_id=$1", 0, [household]);
     await assert.rejects(owner.query(`update cribwise_group_member_preferences
@@ -625,6 +648,9 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     ) values($1,$2,$3,'attending')`, [viewing, household, c]), { code: "42501" });
 
     await owner.query(remove, [household, b]);
+    await assert.rejects(member.query(
+      "select get_cribwise_group_budget_totals($1)", [household],
+    ), { code: "P0001", message: "Household unavailable" });
     await count(member, "select * from cribwise_group_member_preferences where group_id=$1", 0, [household]);
     await count(member, "select * from cribwise_group_private_inputs where group_id=$1", 0, [household]);
     await count(owner, "select * from cribwise_group_requirement_votes where user_id=$1", 0, [b]);
