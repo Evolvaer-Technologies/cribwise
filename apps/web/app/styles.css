@@ -163,6 +163,33 @@ p { max-width: 62ch; color: var(--secondary); margin-block: .75rem; }
 .cost-planner-option small { color: var(--secondary); }
 .cost-planner-gap { color: var(--text); font-weight: 700; }
 @media (min-width: 640px) { .cost-planner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.comparison-dashboard, .comparison-scenario, .comparison-history, .comparison-report { margin-top: 1.25rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--subtle); }
+.comparison-dashboard h3, .comparison-history h3, .comparison-report h3 { margin-top: 0; }
+.comparison-perspective-grid, .comparison-scenario-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.comparison-perspective-grid article, .comparison-scenario-grid fieldset { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.comparison-perspective-grid h4 { margin: 0 0 .5rem; }
+.comparison-perspective-grid p { overflow-wrap: anywhere; }
+.comparison-scenario > summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.comparison-scenario-grid label, .scenario-priorities label { display: grid; gap: .35rem; margin-block: .75rem; }
+.comparison-scenario-grid input[type="number"] { width: 100%; min-height: 44px; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.comparison-scenario-grid legend, .scenario-priorities legend { padding-inline: .25rem; font-weight: 700; }
+.scenario-result, .scenario-explanation { padding: .75rem; border-radius: 8px; background: var(--subtle); }
+.scenario-priorities { margin-top: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: 8px; }
+.scenario-priorities input { width: 100%; }
+.comparison-history ol { padding-left: 1.5rem; }
+.comparison-history details { margin-block: .5rem; }
+.comparison-history summary, .comparison-report summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.report-private-choice { display: flex; gap: .65rem; align-items: flex-start; margin-block: 1rem; }
+.report-private-choice input { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin-top: .2rem; }
+.report-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.comparison-report pre { max-width: 100%; overflow-wrap: anywhere; white-space: pre-wrap; font: inherit; }
+.printable-report { display: none; }
+@media (min-width: 640px) {
+  .comparison-perspective-grid, .comparison-scenario-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .comparison-perspective-grid, .comparison-scenario-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .decision-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
 .decision-actions > button:not(.button) { min-height: 44px; color: var(--brand); }
 .decision-panel small { display: block; margin-top: .75rem; }
@@ -262,7 +289,11 @@ dd { font-weight: 600; overflow-wrap: anywhere; }
   @page { margin: 14mm; }
   body { background: white; color: #172b38; font-size: 10pt; }
   .shell { width: 100%; }
-  .masthead, .footer, .comparison-sidebar, .cost-planner, .decision-panel, .actions, .review-action, .gallery-thumbnails, .gallery-dialog, .skip { display: none !important; }
+  .masthead, .footer, .comparison-sidebar, .cost-planner:not(.housing-decision-summary), .comparison-scenario, .comparison-history, .decision-panel, .actions, .review-action, .gallery-thumbnails, .gallery-dialog, .skip { display: none !important; }
+  .housing-decision-summary > :not(.comparison-report) { display: none !important; }
+  .comparison-report > :not(h3):not(.printable-report) { display: none !important; }
+  .printable-report { display: block; }
+  .comparison-report { break-inside: avoid; background: white; }
   .comparison-layout { display: block; }
   .comparison-layout .content { padding: 0; }
   .comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }

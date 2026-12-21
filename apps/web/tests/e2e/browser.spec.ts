@@ -41,6 +41,23 @@ test("guest manual creation and editing keep the same comparison", async ({ page
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(detail);
   await expect(page.getByRole("table").first()).toContainText("Updated Oak");
+  await expect(page.getByRole("heading", { name: "Comparison perspectives" })).toBeVisible();
+  const perspectiveGrid = page.locator(".comparison-perspective-grid");
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await perspectiveGrid.evaluate(element =>
+    getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  expect(await perspectiveGrid.evaluate(element =>
+    getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length)).toBe(3);
+  await page.getByText("Preview report", { exact: true }).click();
+  await expect(page.locator(".printable-report")).toContainText("Weekly rent: withheld by default");
+  await page.getByText("Simulate hypothetical changes", { exact: true }).click();
+  await page.getByLabel("Weekly utilities for Updated Oak").fill("20");
+  await page.getByLabel("Household size for Updated Oak").fill("2");
+  await expect(page.locator(".scenario-result").first()).toContainText("£81.00/week");
+  await page.getByRole("button", { name: "Save current snapshot" }).click();
+  await expect(page.getByText("Historical snapshot saved to this private comparison.")).toBeVisible();
+  await expect(page.getByText(/Historical ·/)).toBeVisible();
 });
 
 test("public example and missing AI use local comparisons", async ({ page }) => {

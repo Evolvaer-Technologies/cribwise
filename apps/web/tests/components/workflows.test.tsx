@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SessionProvider } from "@/app/account-session";
 import { ComparisonTable } from "@/app/my-comparisons/comparison-table";
@@ -93,6 +93,55 @@ test.each([
   });
   render(<LocalComparisonView id="fixture" />, { wrapper: SessionProvider });
   expect(screen.getByRole("region", { name: "Comparison summary" }).textContent).toContain(expected);
+});
+
+test("comparison dashboard labels unavailable dimensions instead of inferring them", () => {
+  library.mockReturnValue({ ready: true, comparisons: [comparison], signedIn: false });
+  render(<LocalComparisonView id="fixture" />, { wrapper: SessionProvider });
+  expect(screen.getByRole("heading", { name: "Comparison perspectives" })).toBeTruthy();
+  expect(screen.getByText(/No energy certificate is linked/)).toBeTruthy();
+  expect(screen.getByText(/No canonical property identity is attached/)).toBeTruthy();
+  expect(screen.getByText(/Rent-baseline agreement:/)).toBeTruthy();
+});
+
+test("scenario inputs affect hypothetical per-person estimates without changing saved comparison facts", async () => {
+  library.mockReturnValue({ ready: true, comparisons: [comparison], signedIn: false });
+  render(<LocalComparisonView id="fixture" />, { wrapper: SessionProvider });
+  await userEvent.click(screen.getByText("Simulate hypothetical changes"));
+  fireEvent.change(screen.getByLabelText("Weekly utilities for Oak House"), { target: { value: "20" } });
+  fireEvent.change(screen.getByLabelText("Household size for Oak House"), { target: { value: "2" } });
+  expect(screen.getByText(/Hypothetical cost per person: £81(?:\.00)?\/week/)).toBeTruthy();
+  expect(screen.getByRole("table").textContent).toContain("£7,242");
+  expect(screen.getByText(/Scenario assumptions never replace saved listing facts/)).toBeTruthy();
+});
+
+test("comparison report withholds costs until explicitly authorized", async () => {
+  library.mockReturnValue({ ready: true, comparisons: [comparison], signedIn: false });
+  render(<LocalComparisonView id="fixture" />, { wrapper: SessionProvider });
+  await userEvent.click(screen.getByText("Preview report"));
+  const report = screen.getByRole("region", { name: "Accessible comparison report" });
+  expect(report.querySelector(".printable-report")?.textContent).toContain("Weekly rent: withheld by default");
+  await userEvent.click(screen.getByLabelText(/Include saved price details/));
+  expect(report.querySelector(".printable-report")?.textContent).toContain("Weekly rent: £142");
+});
+
+test("saving a comparison snapshot persists profile and calculation versions", async () => {
+  const save = vi.fn().mockResolvedValue(undefined);
+  library.mockReturnValue({ ready: true, comparisons: [comparison], signedIn: false, save });
+  const view = render(<LocalComparisonView id="fixture" />, { wrapper: SessionProvider });
+  await userEvent.click(screen.getByRole("button", { name: "Save current snapshot" }));
+  await screen.findByText("Historical snapshot saved to this private comparison.");
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  const saved = save.mock.calls[0][0];
+  expect(saved.history[0]).toMatchObject({
+    engineVersion: "comparison-decision-v1",
+    normalisationVersion: "housing-normalisation-v1",
+    scenario: { version: "comparison-scenario-v1" },
+  });
+  library.mockReturnValue({ ready: true, comparisons: [saved], signedIn: false, save });
+  view.rerender(<LocalComparisonView id="fixture" />);
+  await userEvent.click(screen.getByText(/Historical ·/));
+  expect(screen.getByText(/This is a historical result, not a current recommendation/)).toBeTruthy();
 });
 
 function insight(focus: Focus, houses = [oak, mill]) {

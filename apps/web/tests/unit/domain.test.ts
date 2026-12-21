@@ -59,6 +59,53 @@ test("invalid records are dropped, invalid amounts remain unknown", () => {
   expect(result[0].options[1]).toMatchObject({ weeklyRent: 0, deposit: 0 });
 });
 
+test("comparison history preserves versioned snapshots and rejects malformed snapshots", () => {
+  const snapshot = {
+    id: "snapshot-1",
+    createdAt: "2026-12-20T12:00:00.000Z",
+    profileId: "profile-1",
+    profileVersion: 3,
+    engineVersion: "comparison-decision-v1",
+    normalisationVersion: "housing-normalisation-v1",
+    evidenceReferences: ["fixture:A", "fixture:B"],
+    tradeoffDecision: "insufficient_evidence",
+    nonDominatedIds: ["fixture:A", "fixture:B"],
+    results: ["fixture:A", "fixture:B"].map((candidateId, index) => ({
+      candidateId,
+      label: index ? "The Mill" : "Oak House",
+      suitabilityScore: null,
+      constraints: [],
+      evidenceCoverage: {
+        covered: 1,
+        relevant: 5,
+        missing: ["monthly_cost"],
+        conflicting: [],
+        stale: [],
+      },
+    })),
+    scenario: {
+      version: "comparison-scenario-v1",
+      assumptions: ["fixture:A", "fixture:B"].map(candidateId => ({
+        candidateId,
+        rentChangeWeekly: 0,
+        utilitiesWeekly: null,
+        commuteChangeMinutes: 0,
+        occupancy: 1,
+        weeklyCostPerPerson: null,
+        monthlyCostPerPersonMinor: null,
+        commuteMinutes: null,
+        suitabilityScore: null,
+      })),
+      priorityWeights: [{ preferenceId: "rent", weight: 4 }],
+      tradeoffDecision: "insufficient_evidence",
+    },
+  };
+  expect(normalizeLocalComparisons([{ ...draft, history: [snapshot] }])[0].history)
+    .toMatchObject([{ profileVersion: 3, engineVersion: "comparison-decision-v1" }]);
+  expect(normalizeLocalComparisons([{ ...draft, history: [{ ...snapshot, profileVersion: -1 }] }]))
+    .toEqual([]);
+});
+
 test.each([
   [79, 130],
   [80, 80],

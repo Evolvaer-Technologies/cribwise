@@ -36,6 +36,38 @@ saved-comparison view does not infer a Property Passport association. Passport
 and Community Intelligence adapters remain available for candidates with an
 explicit canonical identity; report volume is never a ranking input.
 
+## Advanced comparison experience
+
+The saved comparison view presents financial, energy, transport, lifestyle,
+tenancy, community, evidence and personalised perspectives. Unlinked or absent
+energy and community evidence is described as unavailable rather than inferred.
+The dashboard uses responsive cards, with unknown, conflicting and stale facts
+kept distinct.
+
+Hypothetical scenarios are evaluated by `comparison-scenario-v1`. Rent and
+utility changes are treated as household weekly values and divided evenly by
+the user-entered occupancy; journey-time changes and temporary preference
+weights are also applied. Scenario observations are labeled hypothetical, use
+user-supplied evidence, and never modify saved listing facts. Missing utility
+estimates leave scenario cost unknown.
+
+Explanation text comes from the deterministic scores, constraints, evidence
+coverage and Pareto results. A rent-only baseline is measured for pairwise
+ranking agreement, but does not influence suitability. Users can save up to 20
+private snapshots inside their existing comparison record. Each snapshot stores
+the profile ID/version, evidence references, engine and normalization versions,
+results, and hypothetical scenario assumptions; historical results are clearly
+distinguished from the current evaluation. Account snapshots persist in the
+account's private library payload. Guest snapshots follow the existing
+guest-comparison lifetime and are cleared on refresh or tab close. Existing
+comparison storage already supports a private JSON payload, so no database
+migration is needed.
+
+The report is a text summary that can be copied, shared with the browser's
+native share sheet, or printed. Saved price details, profile preferences,
+financial limits, and destination labels are withheld unless the user checks an
+explicit inclusion control. Reports do not create public comparison URLs.
+
 ## Evaluation
 
 Mandatory constraints are evaluated independently as satisfied, violated,
@@ -61,8 +93,13 @@ Commercial relationships are not inputs to the registry, score, or Pareto
 analysis. The engine is deterministic; explanatory text may describe its results
 but an LLM is not used to calculate rankings.
 
+The scenario helper tests occupancy arithmetic, missing utilities, invalid
+inputs, and ranking agreement versus the rent-only baseline. Component tests
+cover unavailable dimensions, hypothetical-vs-saved separation, report privacy,
+and historical snapshot persistence. The browser suite covers responsive and
+accessible interaction on the existing comparison routes.
+
 ## Validation
 
-Run `npx vitest run tests/unit/comparison-decision.test.ts`,
-`npm run typecheck`, and `npm run test:e2e -w @evolvaer/web -- --grep
-"guest can create a temporary housing profile"`.
+Run `npm run test:unit -w @evolvaer/web`, `npm run typecheck`, and
+`npm run test:e2e -w @evolvaer/web`.

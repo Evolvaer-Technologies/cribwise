@@ -17,13 +17,24 @@ import { PhotoGallery } from "../../c/[publicId]/photo-gallery";
 import { sampleComparisons } from "../../../lib/demo-comparison";
 import { assessFinancialPreferences } from "../../../lib/housing-intelligence";
 import {
+  analyzeScenarioTradeoffs,
+  compareRankingStability,
+  COMPARISON_SCENARIO_VERSION,
+  simulateComparisonCandidate,
+  type ScenarioAdjustment,
+} from "../../../lib/comparison-scenarios";
+import {
   analyzeTradeoffs,
   comparisonObservation,
+  COMPARISON_ENGINE_VERSION,
   evaluateCandidate,
   listingCandidate,
   locationObservations,
+  NORMALISATION_VERSION,
   type ComparisonEvidence,
+  type ComparisonCandidate,
 } from "../../../lib/comparison-decision";
+import type { ComparisonSnapshot } from "../../../lib/local-comparisons";
 
 const pounds = (amount: number) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 2 }).format(amount);
@@ -157,24 +168,52 @@ function shortlistFacts(options: LocalOption[]) {
 function SavedComparisonDecision({
   comparison,
   commuteResults,
+  onSaveSnapshot,
 }: {
   comparison: LocalComparison;
   commuteResults: (CommuteEstimate | null)[];
+  onSaveSnapshot: (snapshot: ComparisonSnapshot) => Promise<void>;
 }) {
   const { activeProfile, loading, error } = useHousingProfiles();
-  if (loading) return <p role="status">Loading your housing preferences…</p>;
-  if (error) return <p role="alert">Could not load housing preferences: {error}</p>;
-  if (activeProfile && !activeProfile.recommendationsEnabled)
-    return <p role="status">Recommendation matching is paused for your selected profile.</p>;
-  const constraints = activeProfile?.hardConstraints ?? [];
-  const preferences = activeProfile?.weightedPreferences ?? [];
-  const financial = activeProfile?.financialPreferences;
+  const [adjustments, setAdjustments] = useState<ScenarioAdjustment[]>(() =>
+    comparison.options.map(option => ({
+      rentChangeWeekly: 0,
+      utilitiesWeekly: option.bills === "included" ? 0 : null,
+      commuteChangeMinutes: 0,
+      occupancy: 1,
+    })));
+  const [priorityWeights, setPriorityWeights] = useState<Record<string, number>>({});
+  const [includePrivateDetails, setIncludePrivateDetails] = useState(false);
+  const [reportMessage, setReportMessage] = useState("");
+  const [historyMessage, setHistoryMessage] = useState("");
+  const [scenarioError, setScenarioError] = useState("");
+  const initialAdjustments = () => comparison.options.map(option => ({
+    rentChangeWeekly: 0,
+    utilitiesWeekly: option.bills === "included" ? 0 : null,
+    commuteChangeMinutes: 0,
+    occupancy: 1,
+  }));
+  const comparisonKey = JSON.stringify([comparison.id, comparison.options]);
+  useEffect(() => {
+    setAdjustments(initialAdjustments());
+    setPriorityWeights({});
+    setScenarioError("");
+  }, [comparisonKey]);
+
+  const matchingEnabled = !loading && !error && activeProfile?.recommendationsEnabled !== false;
+  const constraints = matchingEnabled ? activeProfile?.hardConstraints ?? [] : [];
+  const preferences = matchingEnabled ? activeProfile?.weightedPreferences ?? [] : [];
+  const scenarioPreferences = preferences.map(item => ({
+    ...item,
+    weight: priorityWeights[item.id] ?? item.weight,
+  }));
+  const financial = matchingEnabled ? activeProfile?.financialPreferences : null;
   const financialAssessment = financial ? assessFinancialPreferences(financial, {
     monthlyMinor: null,
     monthlyComplete: false,
     upfrontMinor: null,
   }) : null;
-  const candidates = comparison.options.map((option, index) => {
+  const candidates: ComparisonCandidate[] = comparison.options.map((option, index) => {
     const evidence: ComparisonEvidence[] = [{
       source: "listing",
       verification: "unverified",
@@ -210,20 +249,220 @@ function SavedComparisonDecision({
         ...(commuteResults[index] ? locationObservations(commuteResults[index]) : []),
       ],
     });
-    return evaluateCandidate(candidate, constraints, preferences);
+    return candidate;
   });
-  const tradeoffs = analyzeTradeoffs(candidates, preferences);
-  const optionName = (candidateId: string) =>
-    comparison.options.find((_, index) => `${comparison.id}:${optionSide(index)}` === candidateId)?.name;
+  const decisions = candidates.map(candidate => evaluateCandidate(candidate, constraints, preferences));
+  const tradeoffs = analyzeTradeoffs(decisions, preferences);
+  const simulated = candidates.map((candidate, index) => simulateComparisonCandidate(
+    candidate, adjustments[index] ?? {
+      rentChangeWeekly: 0, utilitiesWeekly: null, commuteChangeMinutes: 0, occupancy: 1,
+    }, constraints, scenarioPreferences,
+  ));
+  const scenarioTradeoffs = analyzeScenarioTradeoffs(simulated, scenarioPreferences);
+  const baselineValues = new Map(candidates.map((candidate, index) =>
+    [candidate.id, comparison.options[index].weeklyRent]));
+  const stability = compareRankingStability(decisions, baselineValues);
+  const labels = new Map(candidates.map(candidate => [candidate.id, candidate.label]));
+  const optionName = (candidateId: string) => labels.get(candidateId);
+  const history = comparison.history ?? [];
+
+  function reportText() {
+    const lines = [
+      `${comparison.title} | Kribwise comparison`,
+      `Created ${new Date(comparison.createdAt).toLocaleDateString("en-GB")}`,
+      "",
+      ...comparison.options.flatMap((option, index) => [
+        `Option ${optionSide(index)}: ${option.name}${option.area ? ` · ${option.area}` : ""}`,
+        `Weekly rent: ${includePrivateDetails
+          ? option.weeklyRent === null ? "not provided" : pounds(option.weeklyRent)
+          : "withheld by default"}`,
+        `Bills: ${includePrivateDetails ? option.bills : "withheld by default"} · Deposit: ${includePrivateDetails
+          ? option.deposit === null ? "not provided" : pounds(option.deposit)
+          : "withheld by default"}`,
+        `Contract: ${option.contractWeeks === null ? "not provided" : `${option.contractWeeks} weeks`}`,
+        `Journey time: ${includePrivateDetails
+          ? option.commuteMinutes === null ? "not provided" : `${option.commuteMinutes} minutes`
+          : "withheld by default"}`,
+        "",
+      ]),
+      "Energy rating: not available in this comparison.",
+      "Community evidence: not linked; no canonical property identity is stored.",
+      "",
+      "This summary reflects user-entered comparison details. Verify them with the provider.",
+    ];
+    if (includePrivateDetails && matchingEnabled && activeProfile) {
+      lines.splice(2, 0,
+        `Personal profile: ${activeProfile.name} · version ${activeProfile.version}`,
+        `Hard requirements: ${constraints.length ? constraints.map(item =>
+          `${item.field} ${item.operator} ${String(item.value)}`).join("; ") : "none"}`,
+        `Priorities: ${preferences.length ? preferences.map(item =>
+          `${item.field} ${item.direction} ${String(item.desiredValue)} (weight ${item.weight})`).join("; ") : "none"}`,
+        `Monthly limit: ${financial?.maximumMonthlyExpenditureMinor === null ||
+          financial?.maximumMonthlyExpenditureMinor === undefined ? "not set" : pounds(financial.maximumMonthlyExpenditureMinor / 100)}`,
+        `Upfront limit: ${financial?.upfrontAffordabilityMinor === null ||
+          financial?.upfrontAffordabilityMinor === undefined ? "not set" : pounds(financial.upfrontAffordabilityMinor / 100)}`,
+        `Monthly contribution: ${financial?.monthlyContributionMinor === null ||
+          financial?.monthlyContributionMinor === undefined ? "not set" : pounds(financial.monthlyContributionMinor / 100)}`,
+        `Monthly buffer: ${financial?.monthlyBufferMinor === null ||
+          financial?.monthlyBufferMinor === undefined ? "not set" : pounds(financial.monthlyBufferMinor / 100)}`,
+        `Regular destinations: ${activeProfile.destinationPreferences.map(item => item.locationLabel).join(", ") || "none"}`,
+        "",
+      );
+      lines.push("Personalised evaluation:");
+      decisions.forEach((decision, index) => {
+        lines.push(`Option ${optionSide(index)}: ${decision.suitabilityScore === null
+          ? "not scored" : `${decision.suitabilityScore}% suitability`}`);
+      });
+    }
+    return lines.join("\n");
+  }
+
+  async function shareReport() {
+    const text = reportText();
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: `${comparison.title} | Kribwise`, text });
+        setReportMessage("Report shared.");
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setReportMessage("Report copied. You can paste it into a message.");
+    } catch (cause) {
+      if (cause instanceof DOMException && cause.name === "AbortError") return;
+      setReportMessage("Could not share the report. Try Copy report instead.");
+    }
+  }
+
+  async function copyReport() {
+    try {
+      await navigator.clipboard.writeText(reportText());
+      setReportMessage("Report copied. You can paste it into a message.");
+    } catch {
+      setReportMessage("Could not copy the report. Your browser may block clipboard access.");
+    }
+  }
+
+  async function saveSnapshot() {
+    const snapshot: ComparisonSnapshot = {
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      profileId: matchingEnabled ? activeProfile?.id ?? null : null,
+      profileVersion: matchingEnabled ? activeProfile?.version ?? null : null,
+      engineVersion: COMPARISON_ENGINE_VERSION,
+      normalisationVersion: NORMALISATION_VERSION,
+      evidenceReferences: [...new Set(candidates.flatMap(candidate =>
+        candidate.observations.flatMap(item => item.evidence.map(evidence => evidence.reference)
+          .filter((reference): reference is string => !!reference))))].slice(0, 300),
+      tradeoffDecision: tradeoffs.decision,
+      nonDominatedIds: tradeoffs.nonDominatedIds,
+      results: decisions.map((decision, index) => ({
+        candidateId: decision.candidateId,
+        label: comparison.options[index].name,
+        suitabilityScore: decision.suitabilityScore,
+        constraints: decision.constraints.map(item => ({ field: item.field, status: item.status })),
+        evidenceCoverage: {
+          covered: decision.evidenceCoverage.covered,
+          relevant: decision.evidenceCoverage.relevant,
+          missing: decision.evidenceCoverage.missing,
+          conflicting: decision.evidenceCoverage.conflicting,
+          stale: decision.evidenceCoverage.stale,
+        },
+      })),
+      scenario: {
+        version: COMPARISON_SCENARIO_VERSION,
+        assumptions: simulated.map((result, index) => ({
+          candidateId: result.decision.candidateId,
+          ...(adjustments[index] ?? {
+            rentChangeWeekly: 0,
+            utilitiesWeekly: null,
+            commuteChangeMinutes: 0,
+            occupancy: 1,
+          }),
+          weeklyCostPerPerson: result.weeklyCostPerPerson,
+          monthlyCostPerPersonMinor: result.monthlyCostPerPersonMinor,
+          commuteMinutes: result.commuteMinutes,
+          suitabilityScore: result.decision.suitabilityScore,
+        })),
+        priorityWeights: scenarioPreferences.map(item => ({ preferenceId: item.id, weight: item.weight })),
+        tradeoffDecision: scenarioTradeoffs.decision,
+      },
+    };
+    try {
+      await onSaveSnapshot(snapshot);
+      setHistoryMessage("Historical snapshot saved to this private comparison.");
+    } catch {
+      setHistoryMessage("Could not save this comparison snapshot.");
+    }
+  }
+
+  function updateAdjustment(index: number, patch: Partial<ScenarioAdjustment>) {
+    setAdjustments(current => current.map((item, currentIndex) =>
+      currentIndex === index ? { ...item, ...patch } : item));
+  }
+
+  function updateScenarioNumber(
+    index: number,
+    field: keyof ScenarioAdjustment,
+    value: string,
+  ) {
+    if (field === "utilitiesWeekly" && value.trim() === "") {
+      updateAdjustment(index, { utilitiesWeekly: null });
+      setScenarioError("");
+      return;
+    }
+    const number = Number(value);
+    const limits = {
+      rentChangeWeekly: [-100_000, 100_000],
+      utilitiesWeekly: [0, 100_000],
+      commuteChangeMinutes: [-240, 240],
+      occupancy: [1, 20],
+    } as const;
+    const [minimum, maximum] = limits[field];
+    if (!Number.isFinite(number) || number < minimum || number > maximum ||
+        (field === "occupancy" && !Number.isInteger(number))) {
+      setScenarioError(`Enter a ${field === "occupancy" ? "whole number" : "number"} from ${minimum} to ${maximum}.`);
+      return;
+    }
+    updateAdjustment(index, { [field]: number });
+    setScenarioError("");
+  }
+
+  const scenarioOrder = [...simulated]
+    .filter(result => result.decision.suitabilityScore !== null)
+    .sort((a, b) => (b.decision.suitabilityScore ?? 0) - (a.decision.suitabilityScore ?? 0))
+    .map(result => result.decision.candidateId);
+  const currentOrder = [...decisions]
+    .filter(result => result.suitabilityScore !== null)
+    .sort((a, b) => (b.suitabilityScore ?? 0) - (a.suitabilityScore ?? 0))
+    .map(result => result.candidateId);
+  const rankingChanged = currentOrder.join("|") !== scenarioOrder.join("|");
+  const changedAssumptions = adjustments.flatMap((item, index) => {
+    const changes = [
+      item.rentChangeWeekly !== 0 && `rent change for ${comparison.options[index].name}`,
+      item.utilitiesWeekly !== (comparison.options[index].bills === "included" ? 0 : null) &&
+        `utilities estimate for ${comparison.options[index].name}`,
+      item.commuteChangeMinutes !== 0 && `journey-time change for ${comparison.options[index].name}`,
+      item.occupancy !== 1 && `household size for ${comparison.options[index].name}`,
+    ].filter((value): value is string => typeof value === "string");
+    return changes;
+  });
+  const changedPriorities = scenarioPreferences.filter(item =>
+    item.weight !== preferences.find(original => original.id === item.id)?.weight);
+
+  if (loading) return <p role="status">Loading your housing preferences…</p>;
+  if (error) return <p role="alert">Could not load housing preferences: {error}</p>;
+  const paused = activeProfile && !activeProfile.recommendationsEnabled;
+
   return <section className="cost-planner housing-decision-summary" aria-labelledby="decision-analysis-title">
     <p className="eyebrow">Deterministic comparison</p>
     <h2 id="decision-analysis-title">Suitability and evidence</h2>
     <p>Scores use known, applicable preferences only. Evidence coverage is separate; missing or stale facts do not count as confirmed matches.</p>
+    {paused && <p role="status">Recommendation matching is paused for your selected profile. Personal preferences are excluded from this analysis.</p>}
     {financialAssessment && <p>Private financial limits: monthly {financialAssessment.monthlyLimit.replace("_", " ")} ·
       {" "}upfront {financialAssessment.upfrontLimit.replace("_", " ")}.
       {" "}The saved details lack a complete cost inventory, so configured limits remain unknown.</p>}
     <div className="cost-planner-grid">
-      {candidates.map((decision, index) => <article className="cost-planner-option" key={decision.candidateId}>
+      {decisions.map((decision, index) => <article className="cost-planner-option" key={decision.candidateId}>
         <strong>{optionSide(index)} · {comparison.options[index].name}</strong>
         {decision.suitabilityScore === null
           ? <p>No scored preferences yet.</p>
@@ -254,8 +493,185 @@ function SavedComparisonDecision({
         ? "No option is best across every compared objective."
         : "There is not enough comparable evidence to identify a single leading option."}
       {" "}Non-dominated options: {tradeoffs.nonDominatedIds.map(optionName).filter(Boolean).join(", ") || "none"}.</p>
-    <small>Engine {candidates[0]?.engineVersion ?? "comparison-decision-v1"} ·
-      {" "}normalisation {candidates[0]?.normalisationVersion ?? "housing-normalisation-v1"}.</small>
+    <p>Rent-baseline agreement: {stability.agreementPercent === null
+        ? "not measurable with the available preference scores and rents."
+        : `${stability.agreementPercent}% across ${stability.comparablePairs} comparable pair${stability.comparablePairs === 1 ? "" : "s"}.`}
+        {" "}Rent is a simple baseline, not an input to personalised suitability.</p>
+    <small>Engine {COMPARISON_ENGINE_VERSION} · normalisation {NORMALISATION_VERSION}.</small>
+    <section className="comparison-dashboard" aria-labelledby="perspectives-title">
+        <h3 id="perspectives-title">Comparison perspectives</h3>
+        <div className="comparison-perspective-grid">
+          <article><h4>Financial</h4>{comparison.options.map((item, index) =>
+            <p key={index}><strong>{optionSide(index)} · {item.name}</strong><br />
+              Rent {item.weeklyRent === null ? "unknown" : `${pounds(item.weeklyRent)}/week`} ·
+              {" "}deposit {item.deposit === null ? "unknown" : pounds(item.deposit)} · bills {item.bills}.
+            </p>)}
+            <small>Other utilities and fees are not assumed. See scenarios for estimates.</small></article>
+          <article><h4>Energy</h4><p>No energy certificate is linked to these saved options. Ratings and energy costs remain unknown.</p></article>
+          <article><h4>Transport</h4>{comparison.options.map((item, index) =>
+            <p key={index}><strong>{optionSide(index)} · {item.name}</strong><br />
+              {commuteResults[index]?.availability === "available"
+                ? `Estimated annual travel ${commuteResults[index].annualTravelMinutes ?? "unknown"} minutes · monthly travel cost ${commuteResults[index].monthly ? pounds(commuteResults[index].monthly.minorUnits / 100) : "unknown"}.`
+                : item.commuteMinutes === null ? "No route estimate is available." : `Entered journey: ${item.commuteMinutes} minutes.`}
+            </p>)}</article>
+          <article><h4>Lifestyle</h4>{comparison.options.map((item, index) =>
+            <p key={index}><strong>{optionSide(index)} · {item.name}</strong><br />
+              Room: {item.roomType || "not provided"} · internet: {item.internet}.
+              {(item.pros || item.concerns) && <><br />Your notes: {[item.pros, item.concerns].filter(Boolean).join(" · ")}</>}
+            </p>)}</article>
+          <article><h4>Tenancy</h4>{comparison.options.map((item, index) =>
+            <p key={index}><strong>{optionSide(index)} · {item.name}</strong><br />
+              Contract {item.contractWeeks === null ? "unknown" : `${item.contractWeeks} weeks`} ·
+              {" "}bills {item.bills} · internet {item.internet}.
+            </p>)}</article>
+          <article><h4>Community</h4><p>No canonical property identity is attached to these options; community observations are not available.</p></article>
+          <article><h4>Evidence</h4>{decisions.map((decision, index) =>
+            <p key={decision.candidateId}><strong>{optionSide(index)} · {comparison.options[index].name}</strong><br />
+              {decision.evidenceCoverage.covered}/{decision.evidenceCoverage.relevant} covered ·
+              {" "}{decision.evidenceCoverage.missing.length} missing ·
+              {" "}{decision.evidenceCoverage.conflicting.length} conflicting ·
+              {" "}{decision.evidenceCoverage.stale.length} outdated.
+            </p>)}</article>
+          <article><h4>Personalised</h4>{decisions.map((decision, index) =>
+            <p key={decision.candidateId}><strong>{optionSide(index)} · {comparison.options[index].name}</strong><br />
+              {decision.suitabilityScore === null ? "No known applicable preferences to score." : `${decision.suitabilityScore}% suitability.`}
+              {" "}{decision.constraints.length ? `${decision.constraints.filter(item => item.status === "satisfied").length} requirements satisfied, ${decision.constraints.filter(item => item.status === "violated").length} violated, ${decision.constraints.filter(item => item.status === "unknown").length} unknown.` : "No mandatory requirements set."}
+            </p>)}</article>
+        </div>
+    </section>
+    <details className="comparison-scenario">
+        <summary>Simulate hypothetical changes</summary>
+        <p>Scenario assumptions never replace saved listing facts. They stay in page state unless you choose to save a private history snapshot. Rent and utilities are treated as household weekly amounts, then divided evenly across the household size you enter.</p>
+        <div className="comparison-scenario-grid">
+          {comparison.options.map((option, index) => {
+            const adjustment = adjustments[index] ?? {
+              rentChangeWeekly: 0,
+              utilitiesWeekly: option.bills === "included" ? 0 : null,
+              commuteChangeMinutes: 0,
+              occupancy: 1,
+            };
+            return <fieldset key={candidates[index].id}>
+              <legend>Option {optionSide(index)} · {option.name}</legend>
+              <label>Hypothetical weekly rent change (£)
+                <input aria-label={`Rent change per week for ${option.name}`} type="number" min="-100000" max="100000" step="0.01"
+                  value={adjustment.rentChangeWeekly} onChange={event =>
+                    updateScenarioNumber(index, "rentChangeWeekly", event.target.value)} />
+              </label>
+              <label>Estimated weekly utilities (£, household)
+                <input aria-label={`Weekly utilities for ${option.name}`} type="number" min="0" max="100000" step="0.01"
+                  value={adjustment.utilitiesWeekly ?? ""} placeholder="Unknown"
+                  onChange={event =>
+                    updateScenarioNumber(index, "utilitiesWeekly", event.target.value)} />
+              </label>
+              <label>Hypothetical journey-time change (minutes)
+                <input aria-label={`Journey time change for ${option.name}`} type="number" min="-240" max="240" step="1"
+                  value={adjustment.commuteChangeMinutes} onChange={event =>
+                    updateScenarioNumber(index, "commuteChangeMinutes", event.target.value)} />
+              </label>
+              <label>Household size
+                <input aria-label={`Household size for ${option.name}`} type="number" min="1" max="20" step="1"
+                  value={adjustment.occupancy} onChange={event =>
+                    updateScenarioNumber(index, "occupancy", event.target.value)} />
+              </label>
+              <p className="scenario-result">
+                Hypothetical cost per person: {simulated[index].weeklyCostPerPerson === null
+                  ? "unknown; enter utilities if they are not included"
+                  : `${pounds(simulated[index].weeklyCostPerPerson)}/week · ${pounds(simulated[index].monthlyCostPerPersonMinor! / 100)}/month`}.
+                {" "}Estimated journey {simulated[index].commuteMinutes === null
+                  ? "unknown" : `${simulated[index].commuteMinutes} minutes`}.
+              </p>
+              <p>{simulated[index].decision.suitabilityScore === null
+                ? "Scenario preference score unavailable."
+                : `Scenario suitability ${simulated[index].decision.suitabilityScore}%.`}</p>
+            </fieldset>;
+          })}
+        </div>
+        {scenarioError && <p role="alert">{scenarioError}</p>}
+        <p>Included bills start at £0. Override that assumption if the listing excludes utilities or the estimate is incomplete.</p>
+        {scenarioPreferences.length > 0 && <fieldset className="scenario-priorities">
+          <legend>Hypothetical preference priorities</legend>
+          {scenarioPreferences.map(item => <label key={item.id}>
+            {item.field.replaceAll("_", " ")} · {item.source} · weight {item.weight}
+            <input type="range" min="1" max="10" step="1" value={item.weight}
+              aria-label={`Scenario priority for ${item.field.replaceAll("_", " ")}`}
+              onChange={event => setPriorityWeights(current => ({
+                ...current, [item.id]: Number(event.target.value),
+              }))} />
+          </label>)}
+        </fieldset>}
+        <p className="scenario-explanation">
+          {rankingChanged
+            ? `The scenario changes the preference-score order to ${scenarioOrder.map(optionName).filter(Boolean).join(" then ") || "no ranked options"}.`
+            : scenarioOrder.length
+              ? "The scenario does not change the available preference-score order."
+              : "No preference-score order is available to compare."}
+          {changedAssumptions.length > 0
+            ? ` Changed assumptions: ${changedAssumptions.join(", ")}.` : ""}
+          {changedPriorities.length > 0
+            ? ` Adjusted priorities: ${changedPriorities.map(item =>
+              `${item.field.replaceAll("_", " ")} to weight ${item.weight}`).join(", ")}.` : ""}
+          {scenarioOrder.length > 0 && simulated.find(item =>
+            item.decision.candidateId === scenarioOrder[0])?.decision.criterionContributions.length
+            ? ` ${optionName(scenarioOrder[0])} scores strongest on ${simulated.find(item =>
+              item.decision.candidateId === scenarioOrder[0])?.decision.criterionContributions
+              .slice().sort((a, b) => b.weightedPoints - a.weightedPoints)
+              .slice(0, 2).map(item => item.label.toLowerCase()).join(" and ")} among its known preferences.`
+            : ""}
+          {" "}{scenarioTradeoffs.decision === "tradeoff"
+            ? "The options still involve trade-offs."
+            : scenarioTradeoffs.decision === "insufficient_evidence"
+              ? "There is not enough comparable information to establish a scenario leader."
+              : `Scenario trade-off analysis: ${scenarioTradeoffs.decision.replaceAll("_", " ")}.`}
+          {" "}Unknown values are not treated as confirmed matches.
+        </p>
+    </details>
+    <section className="comparison-history" aria-labelledby="comparison-history-title">
+        <h3 id="comparison-history-title">Comparison history</h3>
+        <p>Save a private snapshot to preserve these results, profile version, calculation versions and evidence references. New snapshots do not overwrite older results.</p>
+        <button type="button" onClick={() => void saveSnapshot()}>Save current snapshot</button>
+        {historyMessage && <p role="status">{historyMessage}</p>}
+        {history.length === 0 ? <p>No historical snapshots yet.</p> :
+          <ol>{history.map(snapshot => <li key={snapshot.id}>
+            <details>
+              <summary>Historical · {new Date(snapshot.createdAt).toLocaleString("en-GB")} ·
+                {" "}profile {snapshot.profileVersion === null ? "not used" : `v${snapshot.profileVersion}`} ·
+                {" "}{snapshot.engineVersion}</summary>
+              <p>This is a historical result, not a current recommendation. Normalisation: {snapshot.normalisationVersion}.
+                {" "}Evidence references recorded: {snapshot.evidenceReferences.length}.</p>
+              <ul>{snapshot.results.map(result => <li key={result.candidateId}>
+                {result.label}: {result.suitabilityScore === null ? "not scored" : `${result.suitabilityScore}% suitability`} ·
+                {" "}{result.evidenceCoverage.covered}/{result.evidenceCoverage.relevant} evidence covered ·
+                {" "}{result.constraints.length} requirements evaluated.
+                {(result.evidenceCoverage.missing.length > 0 ||
+                  result.evidenceCoverage.conflicting.length > 0 ||
+                  result.evidenceCoverage.stale.length > 0) &&
+                  ` Missing: ${result.evidenceCoverage.missing.join(", ") || "none"}; conflicting: ${result.evidenceCoverage.conflicting.join(", ") || "none"}; outdated: ${result.evidenceCoverage.stale.join(", ") || "none"}.`}
+              </li>)}</ul>
+              {snapshot.scenario && <p>Stored hypothetical scenario ({snapshot.scenario.version}) ·
+                {" "}{snapshot.scenario.assumptions.length} option assumptions. These are not verified listing facts.</p>}
+            </details>
+          </li>)}</ol>}
+    </section>
+    <section className="comparison-report" aria-labelledby="comparison-report-title">
+        <h3 id="comparison-report-title">Accessible comparison report</h3>
+        <p>Share or copy a concise text summary. It excludes saved price details, preferences, financial limits and destination labels by default.</p>
+        <label className="report-private-choice">
+          <input type="checkbox" checked={includePrivateDetails}
+            onChange={event => setIncludePrivateDetails(event.target.checked)} />
+          Include saved price details, private preferences, financial limits and destination labels in the report
+        </label>
+        <div className="report-actions">
+          <button type="button" onClick={() => void copyReport()}>Copy report</button>
+          <button type="button" onClick={() => void shareReport()}>Share report</button>
+          <button type="button" onClick={() => window.print()}>Print report</button>
+        </div>
+        {reportMessage && <p role="status">{reportMessage}</p>}
+        <pre className="printable-report">{reportText()}</pre>
+        <details>
+          <summary>Preview report</summary>
+          <pre>{reportText()}</pre>
+        </details>
+    </section>
   </section>;
 }
 
@@ -403,6 +819,14 @@ export function LocalComparisonView({ id }: { id: string }) {
     }
   }
 
+  async function saveComparisonSnapshot(snapshot: ComparisonSnapshot) {
+    if (!comparison) throw new Error("Comparison unavailable.");
+    await library.save({
+      ...comparison,
+      history: [snapshot, ...(comparison.history ?? [])].slice(0, 20),
+    });
+  }
+
   if (!ready) return <section className="content"><p>Loading comparison…</p></section>;
   if (!comparison) return (
     <section className="content">
@@ -439,7 +863,8 @@ export function LocalComparisonView({ id }: { id: string }) {
       </div>
       {reviewMessage && <p role="status">{reviewMessage}</p>}
       <FactSummary options={comparison.options} destination={comparison.destination} />
-      <SavedComparisonDecision comparison={comparison} commuteResults={commuteResults} />
+      <SavedComparisonDecision comparison={comparison} commuteResults={commuteResults}
+        onSaveSnapshot={saveComparisonSnapshot} />
       <CostPlanner options={comparison.options} />
       <CommutePlanner key={comparison.id} homes={comparison.options.map(o=>({name:o.name,commuteMode:o.commuteMode,commuteMinutes:o.commuteMinutes}))}
         destinations={activeProfile?.destinationPreferences}
