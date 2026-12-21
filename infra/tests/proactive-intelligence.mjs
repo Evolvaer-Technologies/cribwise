@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { runBatch } from "../workers/enrichment.mjs";
-import { proactiveEventHandlers, publishProactiveEvent } from "../workers/proactive-intelligence.mjs";
+import {
+  proactiveEventHandlers,
+  publishProactiveEvent,
+  recordDecisionSnapshot,
+  recordFinancialSnapshot,
+} from "../workers/proactive-intelligence.mjs";
 
 const future = (days = 10) => new Date(Date.now() + days * 86400000).toISOString();
 const past = (days = 10) => new Date(Date.now() - days * 86400000).toISOString();
 
 function listingEvent({ propertyId = null, availability = "reported_available", validUntil = future(),
-  occurredAt = new Date(Date.now() + 100).toISOString(), amount = 15000, area = "Monitor area" } = {}) {
+  occurredAt = new Date(Date.now() + 100).toISOString(), amount = 15000, area = "Monitor area",
+  beds = 2 } = {}) {
   return {
     version: "kw1601.1",
     idempotencyKey: randomUUID(),
@@ -35,7 +41,7 @@ function listingEvent({ propertyId = null, availability = "reported_available", 
       currency: "GBP",
       period: "week",
       area,
-      beds: 2,
+      beds,
       source: "fixture",
       published: true,
       previousAvailability: "reported_available",
@@ -51,6 +57,8 @@ async function alerts(client) {
 }
 
 export async function proactiveIntelligence(t, { admin, alice, bob, anon, personal, published, a }) {
+  let monitoringProfileId;
+  let monitoringProfileSubscription;
   await t.test("subscriptions enforce ownership, status controls and private defaults", async () => {
     const sub = (await alice.query(
       "select public.create_cribwise_monitor_subscription('property',$1) as id",
@@ -335,6 +343,274 @@ export async function proactiveIntelligence(t, { admin, alice, bob, anon, person
     )).rows[0].items;
     assert.equal(subscriptions.find((item) => item.id === expiring).status, "expired");
     assert.equal((await alerts(alice)).some((item) => item.subscription_id === expiring), false);
+  });
+
+  await t.test("saved profiles receive constraint results for matching authorized listings", async () => {
+    const profileId = randomUUID();
+    monitoringProfileId = profileId;
+    const locationId = randomUUID();
+    await admin.query(
+      `insert into kw_location.location_records(
+        id,kind,label,canonical_key,latitude,longitude,source,confidence)
+       values($1,'town','Monitor destination','monitor-destination',$2,$3,'user_confirmed',100)`,
+      [locationId, 51.5074, -0.1278],
+    );
+    await alice.query(
+      `insert into public.cribwise_housing_profiles(
+        id,account_id,name,household_type,weekly_budget,preferred_areas,hard_constraints,
+        destination_preferences,is_default)
+       values($1,$2,'Monitoring profile','individual',200,'[]'::jsonb,$3::jsonb,$4::jsonb,false)`,
+      [profileId, a, JSON.stringify([
+        { id: "rent-cap", field: "weekly_rent", operator: "at_most", value: 200 },
+        { id: "bedroom-min", field: "bedrooms", operator: "at_least", value: 2 },
+        { id: "unknown-deposit", field: "deposit", operator: "at_most", value: 100 },
+      ]), JSON.stringify([{ locationId }])],
+    );
+    const preSubscriptionEvents = await runBatch(admin, proactiveEventHandlers(admin));
+    assert.ok(preSubscriptionEvents.every((item) => item === "succeeded"));
+    const profileSubscription = (await alice.query(
+      "select public.create_cribwise_monitor_profile_subscription($1) as id",
+      [profileId],
+    )).rows[0].id;
+    monitoringProfileSubscription = profileSubscription;
+    await assert.rejects(bob.query(
+      "select public.create_cribwise_monitor_profile_subscription($1)",
+      [profileId],
+    ), /Subscription target unavailable/);
+    assert.equal((await alice.query(
+      "select public.list_cribwise_monitor_profile_subscriptions() as items",
+    )).rows[0].items.find((item) => item.id === profileSubscription).profile_id, profileId);
+
+    await publishProactiveEvent(admin, listingEvent({ propertyId: published }));
+    await runBatch(admin, proactiveEventHandlers(admin));
+    const first = (await alerts(alice)).find((item) => item.subscription_id === profileSubscription);
+    assert.deepEqual(first.matchResult.constraintResults.map((item) => item.status),
+      ["satisfied", "satisfied", "unknown"]);
+    assert.equal(first.matchResult.preferredArea, "not_set");
+    assert.equal((await alerts(bob)).some((item) => item.subscription_id === profileSubscription), false);
+
+    await publishProactiveEvent(admin, listingEvent({
+      propertyId: published,
+      amount: 25000,
+      beds: 1,
+    }));
+    await runBatch(admin, proactiveEventHandlers(admin));
+    const second = (await alerts(alice)).find((item) =>
+      item.subscription_id === profileSubscription && item.changes.currentAmountMinor === 25000);
+    assert.deepEqual(second.matchResult.constraintResults.map((item) => item.status),
+      ["violated", "violated", "unknown"]);
+  });
+
+  await t.test("profile community alerts retain consent and verification details", async () => {
+    const entryId = randomUUID();
+    const candidateId = randomUUID();
+    const jobId = randomUUID();
+    await admin.query("insert into kw_community.members(account) values($1) on conflict do nothing", [a]);
+    await admin.query(
+      `insert into kw_community.entries(id,author,anonymous,category,body,state)
+       values($1,$2,true,'General','A consented property observation.','published')`,
+      [entryId, a],
+    );
+    await admin.query(
+      `insert into kw_community.processing_permissions(
+        entry_id,account,publish_permission,intelligence_permission,purpose,policy_version)
+       values($1,$2,true,true,'property_intelligence','monitor-profile-v1')`,
+      [entryId, a],
+    );
+    await admin.query(
+      `insert into kw_community.extraction_jobs(id,entry_id,source_revision,source_hash)
+       values($1,$2,1,$3)`,
+      [jobId, entryId, randomUUID().replaceAll("-", "").padEnd(64, "0")],
+    );
+    await admin.query("begin");
+    try {
+      await admin.query("alter table kw_community.extraction_candidates disable trigger user");
+      await admin.query(
+        `insert into kw_community.extraction_candidates(
+           id,job_id,entry_id,source_revision,statement_type,status)
+         values($1,$2,$3,1,'objective','accepted')`,
+        [candidateId, jobId, entryId],
+      );
+      await admin.query("alter table kw_community.extraction_candidates enable trigger user");
+      await admin.query("commit");
+    } catch (error) {
+      await admin.query("rollback");
+      throw error;
+    }
+    await admin.query(
+      `insert into kw_community.passport_enrichment(
+         property_id,candidate_id,taxonomy_version,attribute_id,status,limitation,processing_version)
+       values($1,$2,'test-v1','heating','published','Consented profile observation.','profile-community-v1')`,
+      [published, candidateId],
+    );
+    await runBatch(admin, proactiveEventHandlers(admin));
+    const communityAlert = (await alerts(alice)).find((item) =>
+      item.category === "community" && item.subscription_id === monitoringProfileSubscription &&
+      item.matchResult.kind === "community_observation");
+    assert.ok(communityAlert);
+    assert.equal(communityAlert.matchResult.verification, "corroborated");
+    assert.match(communityAlert.matchResult.limitation, /not an official property fact/);
+  });
+
+  await t.test("material financial changes alert with changed inputs and below-threshold changes do not", async () => {
+    const scenarioId = randomUUID();
+    const profileId = monitoringProfileId;
+    await recordFinancialSnapshot(admin, {
+      profileId,
+      scenarioId,
+      propertyId: published,
+      currency: "GBP",
+      monthlyTotalMinor: 14000,
+      costInputs: { rent: 10000, utilities: 4000 },
+      calculationVersion: "true-cost-v2",
+    });
+    await recordFinancialSnapshot(admin, {
+      profileId,
+      scenarioId,
+      propertyId: published,
+      currency: "GBP",
+      monthlyTotalMinor: 15000,
+      costInputs: { rent: 10000, utilities: 5000 },
+      calculationVersion: "true-cost-v2",
+    });
+    assert.equal((await runBatch(admin, proactiveEventHandlers(admin))).length, 0);
+
+    await recordFinancialSnapshot(admin, {
+      profileId,
+      scenarioId,
+      propertyId: published,
+      currency: "GBP",
+      monthlyTotalMinor: 17000,
+      costInputs: { rent: 10000, utilities: 6000 },
+      calculationVersion: "true-cost-v3",
+    });
+    await runBatch(admin, proactiveEventHandlers(admin));
+    const financial = (await alerts(alice)).find((item) =>
+      item.category === "financial" && item.changes.scenarioId === scenarioId);
+    assert.ok(financial);
+    assert.equal(financial.changes.monthlyDeltaMinor, 2000);
+    assert.equal(financial.matchResult.changedInputs, "utilities");
+    assert.match(financial.matchResult.explanation, /utilities/);
+    assert.equal(financial.matchResult.calculationVersion, "true-cost-v3");
+    await assert.rejects(bob.query(
+      `select public.record_cribwise_monitor_financial_snapshot(
+        $1,$2,'GBP',17000,'{}'::jsonb,'true-cost-v3',clock_timestamp(),null,null)`,
+      [profileId, scenarioId],
+    ), /Profile unavailable/);
+    await assert.rejects(alice.query(
+      `select public.record_cribwise_monitor_financial_snapshot(
+        $1,$2,'GBP',17000,'{}'::jsonb,'true-cost-v3',clock_timestamp(),null,$3)`,
+      [profileId, randomUUID(), randomUUID()],
+    ), /Property unavailable/);
+  });
+
+  await t.test("transport alerts match saved destinations and identify periodic source data", async () => {
+    const profileId = monitoringProfileId;
+    const providerId = `monitor-${randomUUID()}`;
+    await admin.query(
+      `insert into kw_transport.providers(id,name,mode,schedule_source)
+       values($1,'Monitoring provider','train','scheduled')`,
+      [providerId],
+    );
+    const destination = (await alice.query(
+      `select destination_preferences->0->>'locationId' as location_id
+       from public.cribwise_housing_profiles where id=$1`,
+      [profileId],
+    )).rows[0].location_id;
+    const location = (await admin.query(
+      "select latitude,longitude from kw_location.location_records where id=$1",
+      [destination],
+    )).rows[0];
+    await admin.query(
+      `insert into kw_transport.journey_snapshots(
+        provider_id,origin_label,destination_label,destination_latitude,destination_longitude,
+        departure_at,arrival_at,modes,status,fare_status,fare_minor,currency)
+       values($1,'Home','Saved destination',$2,$3,clock_timestamp(),
+        clock_timestamp()+interval '30 minutes','[]'::jsonb,'available','confirmed',625,'GBP')`,
+      [providerId, location.latitude, location.longitude],
+    );
+    await admin.query("select pg_sleep(0.01)");
+    await admin.query(
+      `insert into kw_transport.journey_snapshots(
+        provider_id,origin_label,destination_label,destination_latitude,destination_longitude,
+        departure_at,arrival_at,modes,status,fare_status,fare_minor,currency)
+       values($1,'Home','Saved destination',$2,$3,clock_timestamp(),
+        clock_timestamp()+interval '40 minutes','[]'::jsonb,'available','confirmed',725,'GBP')`,
+      [providerId, location.latitude, location.longitude],
+    );
+    await runBatch(admin, proactiveEventHandlers(admin));
+    const transport = (await alerts(alice)).find((item) => item.category === "transport");
+    assert.ok(transport);
+    assert.equal(transport.matchResult.journeyMinutes, 40);
+    assert.equal(transport.matchResult.previousJourneyMinutes, 30);
+    assert.equal(transport.matchResult.currentAmountMinor, 725);
+    assert.equal(transport.matchResult.previousAmountMinor, 625);
+    assert.equal(transport.matchResult.dataCadence, "periodic");
+    assert.equal(transport.matchResult.timetableSource, "periodic");
+  });
+
+  await t.test("decision snapshots generate grounded change explanations", async () => {
+    const profileId = monitoringProfileId;
+    const comparisonId = randomUUID();
+    await alice.query(
+      `insert into public.cribwise_library(user_id,kind,item_id,payload)
+       values($1,'comparison',$2,$3::jsonb)`,
+      [a, comparisonId, JSON.stringify({ id: comparisonId, options: ["candidate-a", "candidate-b"] })],
+    );
+    await runBatch(admin, proactiveEventHandlers(admin));
+    const first = [
+      { candidateId: "candidate-a", rank: 1, suitability: 0.8, constraintStatus: "satisfied", evidenceCoverage: 80 },
+      { candidateId: "candidate-b", rank: 2, suitability: 0.7, constraintStatus: "unknown", evidenceCoverage: 50 },
+    ];
+    await recordDecisionSnapshot(admin, {
+      profileId,
+      comparisonId,
+      evidenceVersion: "passport-v1",
+      calculationVersion: "comparison-v1",
+      results: first,
+    });
+    await recordDecisionSnapshot(admin, {
+      profileId,
+      comparisonId,
+      evidenceVersion: "passport-v2",
+      calculationVersion: "comparison-v2",
+      results: [
+        { candidateId: "candidate-b", rank: 1, suitability: 0.82, constraintStatus: "violated", evidenceCoverage: 90 },
+        { candidateId: "candidate-a", rank: 2, suitability: 0.8, constraintStatus: "satisfied", evidenceCoverage: 80 },
+      ],
+    });
+    await runBatch(admin, proactiveEventHandlers(admin));
+    const decision = (await alerts(alice)).find((item) =>
+      item.category === "comparison" && item.changes.profileId === profileId);
+    assert.ok(decision);
+    assert.equal(decision.matchResult.topCandidate, "candidate-b");
+    assert.equal(decision.matchResult.previousTopCandidate, "candidate-a");
+    assert.match(decision.matchResult.explanation,
+      /changed factors: ranking, suitability, constraints, evidence, calculation/);
+    assert.equal(decision.changes.previousEvidenceVersion, "passport-v1");
+    await assert.rejects(recordDecisionSnapshot(admin, {
+      profileId,
+      comparisonId,
+      evidenceVersion: "invalid",
+      calculationVersion: "comparison-v3",
+      results: [{ ...first[0], rank: 1 }, { ...first[1], rank: 1 }],
+    }), /Invalid decision results/);
+    await recordDecisionSnapshot(admin, {
+      profileId,
+      comparisonId,
+      evidenceVersion: "passport-v2",
+      calculationVersion: "comparison-v2",
+      results: [
+        { candidateId: "candidate-b", rank: 1, suitability: 0.82, constraintStatus: "violated", evidenceCoverage: 90 },
+        { candidateId: "candidate-a", rank: 2, suitability: 0.75, constraintStatus: "violated", evidenceCoverage: 60 },
+      ],
+    });
+    await runBatch(admin, proactiveEventHandlers(admin));
+    const secondary = (await alerts(alice)).find((item) =>
+      item.category === "comparison" && item.changes.previousTopCandidate === "candidate-b");
+    assert.ok(secondary);
+    assert.equal(secondary.changes.topCandidate, "candidate-b");
+    assert.match(secondary.matchResult.explanation, /changed factors: suitability, constraints, evidence/);
   });
 
   await t.test("failed event jobs remain available for bounded operator review", async () => {

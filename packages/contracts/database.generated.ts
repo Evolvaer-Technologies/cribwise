@@ -1888,7 +1888,8 @@ export type Database = {
       accept_cribwise_group_invite: { Args: { p_token: string }; Returns: string };
       cancel_cribwise_account_deletion: { Args: {  }; Returns: undefined };
       create_cribwise_group_invite: { Args: { p_group_id: string }; Returns: string };
-      create_cribwise_monitor_subscription: { Args: { p_target_type: string; p_property_id: string; p_comparison_id: string; p_group_id: string; p_search: Json; p_expires_at: string }; Returns: string };
+      create_cribwise_monitor_profile_subscription: { Args: { p_profile_id: string; p_expires_at: string }; Returns: string };
+      create_cribwise_monitor_subscription: { Args: { p_target_type: string; p_property_id: string | null; p_comparison_id: string | null; p_group_id: string | null; p_search: Json | null; p_expires_at: string }; Returns: string };
       cribwise_assistant_retrieve: { Args: { p_query: Json }; Returns: Json };
       cribwise_community_preference: { Args: { p_change: Json }; Returns: Json };
       cribwise_community_read: { Args: { p_query: Json }; Returns: Json };
@@ -1899,8 +1900,10 @@ export type Database = {
       get_cribwise_group_budget_totals: { Args: { p_group_id: string }; Returns: Json };
       leave_cribwise_group: { Args: { p_group_id: string }; Returns: undefined };
       list_cribwise_monitor_alerts: { Args: { p_limit: number }; Returns: Json };
+      list_cribwise_monitor_profile_subscriptions: { Args: {  }; Returns: Json };
       list_cribwise_monitor_subscriptions: { Args: {  }; Returns: Json };
       mark_cribwise_monitor_alert_read: { Args: { p_id: string }; Returns: undefined };
+      record_cribwise_monitor_financial_snapshot: { Args: { p_profile_id: string; p_scenario_id: string; p_currency: string; p_monthly_total_minor: number; p_cost_inputs: Json; p_calculation_version: string; p_observed_at: string; p_valid_until: string | null; p_property_id: string | null }; Returns: string };
       remove_cribwise_group_member: { Args: { p_group_id: string; p_user_id: string }; Returns: undefined };
       request_cribwise_account_deletion: { Args: { p_confirm_email: string }; Returns: string };
       reset_cribwise_housing_profile: { Args: { p_id: string; p_version: number }; Returns: undefined };

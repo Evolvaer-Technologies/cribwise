@@ -1,6 +1,37 @@
 import { z } from "zod";
 
-export const proactiveEventVersion = "kw1601.1" as const;
+export const proactiveEventVersion = "kw1607.1" as const;
+export const supportedProactiveEventVersions = ["kw1601.1", proactiveEventVersion] as const;
+const kw1607ChangeKeys = new Set([
+  "monthlyDeltaMinor",
+  "profileId",
+  "scenarioId",
+  "changedInputs",
+  "changePercent",
+  "calculationVersion",
+  "previousCalculationVersion",
+  "evidenceVersion",
+  "previousEvidenceVersion",
+  "topCandidate",
+  "previousTopCandidate",
+  "suitability",
+  "previousSuitability",
+  "constraintStatus",
+  "previousConstraintStatus",
+  "evidenceCoverage",
+  "previousEvidenceCoverage",
+  "explanation",
+  "locationId",
+  "latitude",
+  "longitude",
+  "journeyMinutes",
+  "fareStatus",
+  "timetableSource",
+  "dataCadence",
+  "serviceStatus",
+  "routeStatus",
+  "snapshotId",
+]);
 
 export const proactiveEventCategory = z.enum([
   "listing",
@@ -11,6 +42,7 @@ export const proactiveEventCategory = z.enum([
   "location",
   "preference",
   "comparison",
+  "transport",
 ]);
 
 export const proactiveEventSubjectType = z.enum([
@@ -22,11 +54,13 @@ export const proactiveEventSubjectType = z.enum([
   "location",
   "preference",
   "comparison",
+  "transport",
 ]);
 
 const changeKeys = [
   "previousAmountMinor",
   "currentAmountMinor",
+  "monthlyDeltaMinor",
   "currency",
   "period",
   "previousAvailability",
@@ -48,6 +82,33 @@ const changeKeys = [
   "confidence",
   "previousRevision",
   "currentRevision",
+  "profileId",
+  "scenarioId",
+  "changedInputs",
+  "changePercent",
+  "calculationVersion",
+  "previousCalculationVersion",
+  "evidenceVersion",
+  "previousEvidenceVersion",
+  "topCandidate",
+  "previousTopCandidate",
+  "suitability",
+  "previousSuitability",
+  "constraintStatus",
+  "previousConstraintStatus",
+  "evidenceCoverage",
+  "previousEvidenceCoverage",
+  "explanation",
+  "locationId",
+  "latitude",
+  "longitude",
+  "journeyMinutes",
+  "fareStatus",
+  "timetableSource",
+  "dataCadence",
+  "serviceStatus",
+  "routeStatus",
+  "snapshotId",
 ] as const;
 
 const scalar = z.union([
@@ -58,7 +119,7 @@ const scalar = z.union([
 ]);
 
 export const proactiveEvent = z.strictObject({
-  version: z.literal(proactiveEventVersion),
+  version: z.enum(supportedProactiveEventVersions),
   idempotencyKey: z.uuid(),
   category: proactiveEventCategory,
   subjectType: proactiveEventSubjectType,
@@ -101,6 +162,14 @@ export const proactiveEvent = z.strictObject({
       }
     }
   }),
+}).superRefine((event, context) => {
+  if (event.version === "kw1601.1" &&
+      (event.category === "transport" || Object.keys(event.changes).some(key => kw1607ChangeKeys.has(key)))) {
+    context.addIssue({ code: "custom", message: "Use kw1607.1 for personalized monitoring events." });
+  }
+  if (event.category === "transport" && event.subjectType !== "transport") {
+    context.addIssue({ code: "custom", message: "Transport events must use the transport subject type." });
+  }
 });
 
 export type ProactiveEvent = z.infer<typeof proactiveEvent>;

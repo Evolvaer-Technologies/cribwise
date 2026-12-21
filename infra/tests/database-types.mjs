@@ -14,6 +14,7 @@ const tsTypes = {
   int2: "number",
   integer: "number",
   int8: "number",
+  bigint: "number",
   numeric: "number",
   jsonb: "Json",
   void: "undefined",
@@ -47,7 +48,8 @@ export async function databaseTypes(db) {
   const functions = (
     await db.query(`
     select proname, proargnames, prorettype::regtype::text as result,
-      array(select t::regtype::text from unnest(proargtypes) t) as args
+      array(select t::regtype::text from unnest(proargtypes) t) as args,
+      pg_get_expr(proargdefaults, 0) as defaults
     from pg_proc where pronamespace='public'::regnamespace and proname like '%cribwise%'
     order by proname collate "C"`)
   ).rows;
@@ -86,8 +88,40 @@ export async function databaseTypes(db) {
   }
   lines.push("    };", "    Views: Record<never, never>;", "    Functions: {");
   for (const f of functions) {
-    const args = f.args.map((type, i) => f.proargnames[i] + ": " + ts(type)).join("; ");
+    const defaults = f.defaults ? splitSqlExpressions(f.defaults) : [];
+    const firstDefault = f.args.length - defaults.length;
+    const args = f.args.map((type, i) => {
+      const defaultValue = defaults[i - firstDefault]?.trim() ?? "";
+      const nullable = /^null(?:\s*::|$)/i.test(defaultValue);
+      return f.proargnames[i] + ": " + ts(type) + (nullable ? " | null" : "");
+    }).join("; ");
     lines.push(`      ${f.proname}: { Args: { ${args} }; Returns: ${ts(f.result)} };`);
+  }
+
+  function splitSqlExpressions(value) {
+    const expressions = [];
+    let start = 0;
+    let depth = 0;
+    let quoted = false;
+    for (let i = 0; i < value.length; i++) {
+      if (value[i] === "'" && value[i + 1] === "'") {
+        i++;
+        continue;
+      }
+      if (value[i] === "'") {
+        quoted = !quoted;
+        continue;
+      }
+      if (quoted) continue;
+      if (value[i] === "(" || value[i] === "[" || value[i] === "{") depth++;
+      else if (value[i] === ")" || value[i] === "]" || value[i] === "}") depth--;
+      else if (value[i] === "," && depth === 0) {
+        expressions.push(value.slice(start, i).trim());
+        start = i + 1;
+      }
+    }
+    expressions.push(value.slice(start).trim());
+    return expressions;
   }
   lines.push(
     "    };",

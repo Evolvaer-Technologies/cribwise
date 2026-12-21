@@ -46,4 +46,21 @@ describe("proactive event contract", () => {
     expect(proactiveEvent.safeParse({ ...event, version: "kw1601.2" }).success).toBe(false);
     expect(proactiveEvent.safeParse({ ...event, idempotencyKey: "not-a-uuid" }).success).toBe(false);
   });
+
+  it("accepts transport changes only under the additive personalized contract version", () => {
+    const transportEvent = {
+      ...event,
+      version: "kw1607.1",
+      category: "transport",
+      subjectType: "transport",
+      changes: {
+        serviceStatus: "available",
+        dataCadence: "periodic",
+        journeyMinutes: 30,
+      },
+    };
+    expect(proactiveEvent.safeParse(transportEvent).success).toBe(true);
+    expect(proactiveEvent.safeParse({ ...transportEvent, version: "kw1601.1" }).success).toBe(false);
+    expect(proactiveEvent.safeParse({ ...transportEvent, subjectType: "listing" }).success).toBe(false);
+  });
 });
