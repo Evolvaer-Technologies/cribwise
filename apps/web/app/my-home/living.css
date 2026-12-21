@@ -1,0 +1,28 @@
+.living {
+  width: min(92%, 64rem);
+  margin: 2.5rem auto;
+  color: var(--copy);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+dialog.living { max-width: 32rem; margin: auto; background: var(--card); padding: 1.5rem; border: 1px solid var(--border); border-radius: var(--radius); }
+dialog.living::backdrop { background: rgb(18 18 27 / 55%); }
+.living h1 { font-size: clamp(2.2rem, 6vw, 4rem); letter-spacing: -.045em; margin: .5rem 0; }
+.living :is(article, .living-panel) {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: clamp(.9rem, 3vw, 1.6rem); margin: 1rem 0;
+}
+.living .living-summary { background: #304ffe; color: white; display: flex; flex-wrap: wrap; gap: 2rem; }
+.living-summary strong { display: block; font-size: 1.6rem; }
+.living label { display: block; margin: .6rem 0; }
+.living :is(button,input,select) {
+  min-height: 44px; max-width: 100%; padding: .5rem .75rem; margin: .25rem;
+  border: 1px solid var(--border); border-radius: var(--radius); font: inherit; box-sizing: border-box;
+}
+.living button { background: #304ffe; color: white; cursor: pointer; font-weight: 600; }
+.living button:disabled { opacity: .6; cursor: default; }
+.living summary { cursor: pointer; padding: .6rem 0; font-weight: 600; }
+.living :focus-visible { outline: 3px solid #ffda51; outline-offset: 2px; box-shadow: 0 0 0 2px #12121b; }
+.living code { word-break: break-all; }
+.living .living-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+

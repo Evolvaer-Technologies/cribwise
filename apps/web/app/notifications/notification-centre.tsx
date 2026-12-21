@@ -24,11 +24,11 @@ const alertSchema = z.object({
   title: z.string().min(1).max(100),
   summary: z.string().min(1).max(180),
   deep_link: z.enum([
-    "/houses", "/compare", "/community", "/budget", "/register", "/my-comparisons", "/notifications",
+    "/houses", "/compare", "/community", "/budget", "/register", "/my-comparisons", "/notifications", "/my-home",
   ]),
-  created_at: z.iso.datetime(),
-  occurred_at: z.iso.datetime(),
-  read_at: z.iso.datetime().nullable(),
+  created_at: z.iso.datetime({ offset: true }),
+  occurred_at: z.iso.datetime({ offset: true }),
+  read_at: z.iso.datetime({ offset: true }).nullable(),
 });
 const preferencesSchema = z.object({
   categories: z.array(categorySchema),
@@ -48,7 +48,7 @@ const subscriptionSchema = z.object({
   profile_id: z.uuid().optional(),
   property_id: z.uuid().nullable().optional(),
   comparison_id: z.string().nullable().optional(),
-  expires_at: z.iso.datetime(),
+  expires_at: z.iso.datetime({ offset: true }),
 });
 type Alert = z.infer<typeof alertSchema>;
 type Preferences = z.infer<typeof preferencesSchema>;

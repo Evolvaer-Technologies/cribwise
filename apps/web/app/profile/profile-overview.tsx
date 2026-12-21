@@ -80,6 +80,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
       <Link className="cw-pill blue" href="/compare">Compare homes →</Link>
       <Link href="/houses">Browse houses</Link>
       <Link href={profile.userId ? "/groups?private=1" : "/groups"}>{profile.userId ? "Private groups" : "Groups"}</Link>
+      {profile.userId && process.env.NEXT_PUBLIC_LIVING_ENABLED === "true" && <Link href="/my-home">My Home</Link>}
       <Link href="/saved">Saved</Link>
       {profile.userId && <Link href="/developers">Developer portal</Link>}
       {profile.userId && process.env.NEXT_PUBLIC_RELOCATION_ENABLED === "true" &&

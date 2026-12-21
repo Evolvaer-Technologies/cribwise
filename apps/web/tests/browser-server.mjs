@@ -27,6 +27,11 @@ if (process.argv.includes("--api-smoke")) Object.assign(env, {
   KRIBWISE_API_SANDBOX_ENABLED: "true",
   KRIBWISE_EXTERNAL_API_ENABLED: "true",
 });
+if (process.argv.includes("--living-smoke")) Object.assign(env, {
+  NEXT_PUBLIC_LIVING_ENABLED: "true",
+  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:34822",
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-only",
+});
 const bundleOnly = process.argv.includes("--bundle-only");
 const markers = {
   OPENAI_API_KEY: "kw103-fake-openai-canary",

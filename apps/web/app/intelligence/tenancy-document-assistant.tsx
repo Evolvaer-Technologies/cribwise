@@ -11,7 +11,7 @@ import { supabase } from "../../lib/supabase-browser";
 
 type StoredDocument = TenancyDocument & { clauses: ReturnType<typeof tenancyClause.parse>[] };
 
-export function TenancyDocumentAssistant() {
+export function TenancyDocumentAssistant({ residenceId }: { residenceId?: string } = {}) {
   const [documents, setDocuments] = useState<StoredDocument[]>([]);
   const [token, setToken] = useState("");
   const [loading, setLoading] = useState(true);
@@ -43,10 +43,28 @@ export function TenancyDocumentAssistant() {
     if (activeUser.current && activeUser.current !== userId) setDocuments([]);
     activeUser.current = userId;
     setToken(session.session.access_token);
-    const { data, error } = await client.from("cribwise_tenancy_documents")
+    let ids: string[] | undefined;
+    if (residenceId) {
+      const linked = await client.rpc("cribwise_home_documents", { p_home: residenceId, p_document: null });
+      if (!isMounted() || activeUser.current !== userId) return;
+      if (linked.error || !Array.isArray(linked.data)) {
+        setStatus("Private home documents unavailable.");
+        setDocuments([]);
+        setLoading(false);
+        return;
+      }
+      if (!linked.data.length) {
+        setDocuments([]);
+        setLoading(false);
+        return;
+      }
+      ids = linked.data;
+    }
+    const query = client.from("cribwise_tenancy_documents")
       .select("id,filename,clauses,expires_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
+    const { data, error } = await (ids ? query.in("id", ids) : query);
     if (!isMounted() || activeUser.current !== userId) return;
     if (error) {
       setStatus(`Private documents are unavailable: ${error.message}`);
@@ -107,7 +125,14 @@ export function TenancyDocumentAssistant() {
       });
       if (!response.ok) throw Error(response.status === 413
         ? "The document is too large." : "The document could not be uploaded.");
-      await response.json();
+      const uploaded = await response.json();
+      if (residenceId) {
+        const linked = await supabase?.rpc("cribwise_home_documents", { p_home: residenceId, p_document: uploaded.id });
+        if (!linked || linked.error) {
+          await supabase?.from("cribwise_tenancy_documents").delete().eq("id", uploaded.id);
+          throw Error("Could not link the document to this home.");
+        }
+      }
       await loadDocuments();
       setStatus("Document saved privately. It will be automatically deleted after seven days.");
     } catch (error) {
@@ -115,6 +140,22 @@ export function TenancyDocumentAssistant() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function downloadDocument(id: string) {
+    if (!supabase || busy || !activeUser.current) return;
+    const account = activeUser.current;
+    setBusy(true);
+    const { data, error } = await supabase.from("cribwise_tenancy_documents")
+      .select("content").eq("user_id", account).eq("id", id).single();
+    if (!isMounted() || activeUser.current !== account) return;
+    setBusy(false);
+    if (error || !data) return setStatus("This document is unavailable or expired.");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([data.content], { type: "text/plain;charset=utf-8" }));
+    link.download = "private-tenancy.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
   async function removeDocument(documentId: string) {
@@ -154,6 +195,7 @@ export function TenancyDocumentAssistant() {
             <p>{explanation.legalNotice}</p>
           </details>;
         })}
+        <button type="button" disabled={busy} onClick={() => void downloadDocument(document.id)}>Download private text</button>
         <button type="button" disabled={busy} onClick={() => void removeDocument(document.id)}>Delete document now</button>
       </article>)}
       {status && <p role="status">{status}</p>}

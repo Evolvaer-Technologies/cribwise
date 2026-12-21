@@ -1,0 +1,176 @@
+import { useEffect, useRef, useState } from "react";
+import { livingExpense, livingPence, type LivingExpense, type PrivateResidence } from "@evolvaer/contracts";
+import { ContextualHelp } from "../intelligence/explanations";
+import { supabase } from "@/lib/supabase-browser";
+
+const money = (pence: number) => "£" + (pence / 100).toFixed(2);
+type Share = LivingExpense["shares"][number];
+const recorded = (s: Share) => s.contributions.reduce((n, entry) => n + entry.amountMinor, 0);
+
+export function Expenses({ home, revision }: { home: PrivateResidence; revision: number }) {
+  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [items, setItems] = useState<LivingExpense[]>();
+  const [notice, setNotice] = useState("");
+  const [changes, setChanges] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const owner = home.role === "owner";
+  useEffect(() => {
+    if (!month || !supabase) return;
+    let active = true;
+    void supabase.rpc("list_cribwise_home_expenses", { p_home: home.id, p_month: month + "-01" })
+      .then(({ data, error }) => {
+        if (!active) return;
+        const result = livingExpense.array().safeParse(data);
+        if (error || !result.success) {
+          setItems(undefined);
+          setNotice("Expense records unavailable.");
+        } else setItems(result.data);
+      });
+    return () => { active = false; };
+  }, [month, home.id, changes, revision]);
+  async function save(task: (db: NonNullable<typeof supabase>) => PromiseLike<{ error: unknown }>, form?: HTMLFormElement) {
+    if (!supabase || busy) return false;
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await task(supabase);
+      if (result.error) throw Error();
+      form?.reset();
+      setChanges(n => n + 1);
+      setNotice("Home records updated.");
+      return true;
+    } catch { setNotice("Could not save. Check dates, amounts, permissions and existing contributions."); return false; }
+    finally { setBusy(false); }
+  }
+  const shares = items?.flatMap(x => x.shares) ?? [];
+  const mine = shares.filter(s => s.memberId === home.memberId && s.accepted);
+  const due = mine.reduce((n,s) => n + s.amountMinor, 0);
+  const paid = mine.reduce((n,s) => n + recorded(s), 0);
+  return <section>
+    <label>Expense month <input type="month" value={month} onChange={e => {
+      setItems(undefined); setMonth(e.target.value); setNotice("");
+    }} /></label>
+    {items && <div className="living-panel living-summary">
+      <span>My agreed shares<strong>{money(due)}</strong></span>
+      <span>Recorded<strong>{money(paid)}</strong></span>
+      <span>Remaining<strong>{money(due - paid)}</strong></span>
+      <span>Awaiting agreement<strong>{shares.filter(s => !s.accepted).length}</strong></span>
+    </div>}
+    <p>Records only. Kribwise does not hold or move money. In-app reminders use the Cost changes setting.</p>
+    <ContextualHelp label="How are my totals calculated?">
+      <p>These totals include only your agreed shares due in the selected month. The remaining amount subtracts the contributions you recorded. Proposals stay separate until you agree.</p>
+      <p>Monthly repeats keep the original day or use the last day of a shorter month. Record the billed amount as a utility expense and add usage separately to avoid counting it twice.</p>
+    </ContextualHelp>
+    <fieldset disabled={busy} style={{ border: 0, padding: 0, minWidth: 0 }}>
+      {owner && <details className="living-panel">
+        <summary>Add expense</summary>
+        <form onSubmit={async e => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          const data = new FormData(form);
+          const first = String(data.get("first"));
+          try {
+            const amount = livingPence(String(data.get("amount")));
+            const allocations = home.members.filter(m => data.get(m.id)).map(m =>
+              ({ memberId: m.id, amountMinor: livingPence(String(data.get(m.id))) }));
+            if (!allocations.length) allocations.push({ memberId: home.memberId, amountMinor: amount });
+            if (allocations.reduce((n,a) => n + a.amountMinor, 0) !== amount)
+              return setNotice("The shares must add up to the expense amount.");
+            const ok = await save(db => db.rpc("add_cribwise_home_expense", {
+              p_home: home.id, p_label: data.get("label"), p_category: data.get("category"), p_amount: amount,
+              p_first: first, p_frequency: data.get("frequency"),
+              p_until: data.get("frequency") === "once" ? first : data.get("until") || null,
+              p_allocations: allocations,
+            }), form);
+            if (ok) setMonth(first.slice(0,7));
+          } catch { setNotice("Enter positive amounts in pounds with up to two decimal places."); }
+        }}>
+          <label>Item <input required name="label" maxLength={100} /></label>
+          <label>Category <select name="category"><option>rent</option><option>utility</option><option>household</option></select></label>
+          <label>Amount per occurrence (£) <Pounds name="amount" required /></label>
+          <label>First due date <input type="date" name="first" required /></label>
+          <label>Repeat <select name="frequency">
+            {["once","weekly","monthly","yearly"].map(f => <option key={f}>{f}</option>)}
+          </select></label>
+          <label>Repeat through (required for repeats, up to five years) <input type="date" name="until" /></label>
+          <p>Leave all shares blank to assign the item to yourself. Each allocated member can see the item total and their own share.</p>
+          {home.members.map(m => <label key={m.id}>{m.name} · {m.id.slice(0,6)} (£) <Pounds name={m.id} /></label>)}
+          <button>Add to household records</button>
+        </form>
+      </details>}
+      <p role="status">{notice}</p>
+      {items?.length === 0 && <p>No expenses this month.</p>}
+      {items?.map(item => <article key={item.id}>
+        <h3>{item.label} · {money(item.amountMinor)}</h3>
+        <p>{item.category} · Due {item.due} · {item.frequency}{item.frequency !== "once" && " through " + item.until}</p>
+        {item.shares.map(s => <div key={s.id}>
+          <strong>{s.name} · {money(s.amountMinor)}</strong> · {s.accepted ? "Agreed" : "Proposed"}
+          {s.contributions.map(c => <p key={c.id}>Recorded {money(c.amountMinor)} on {new Date(c.recordedAt).toLocaleDateString()}</p>)}
+          {s.memberId === home.memberId && (!s.accepted
+            ? <button onClick={() => save(db => db.rpc("confirm_cribwise_home_share", { p_allocation: s.id }))}>Agree to share</button>
+            : recorded(s) < s.amountMinor && <Contribution share={s} save={save} />)}
+        </div>)}
+        {owner && item.category === "utility" && <Utility item={item} save={save} />}
+        {owner && <button onClick={() => {
+          if (window.confirm("Remove this and all later occurrences? Entries with recorded contributions are protected."))
+            void save(db => db.rpc("stop_cribwise_home_expense", { p_series: item.series, p_from: item.due }));
+        }}>Remove from this date</button>}
+      </article>)}
+    </fieldset>
+  </section>;
+}
+
+function Pounds({ name, required }: { name: string; required?: boolean }) {
+  return <input name={name} inputMode="decimal" required={required} pattern="[0-9]{1,9}([.][0-9]{1,2})?" />;
+}
+type Save = (task: (db: NonNullable<typeof supabase>) => PromiseLike<{ error: unknown }>, form?: HTMLFormElement) => Promise<boolean>;
+function Contribution({ share, save }: { share: Share; save: Save }) {
+  const request = useRef("");
+  const [notice, setNotice] = useState("");
+  return <form onSubmit={async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    try {
+      const amount = livingPence(String(new FormData(form).get("amount")));
+      if (amount > share.amountMinor - recorded(share)) return setNotice("Amount exceeds remaining share.");
+      request.current ||= crypto.randomUUID();
+      setNotice("");
+      if (await save(db => db.rpc("record_cribwise_home_contribution", {
+        p_allocation: share.id, p_amount: amount, p_request: request.current,
+      }), form)) request.current = "";
+    } catch { setNotice("Check the amount."); }
+  }}>
+    <label>My contribution (£) <Pounds name="amount" required /></label>
+    <button>Record contribution</button><span role="status">{notice}</span>
+  </form>;
+}
+
+function Utility({ item, save }: { item: LivingExpense; save: Save }) {
+  const [kind, setKind] = useState("electricity");
+  const o = item.observation;
+  if (o) return <p>{o.utility} · {o.start} to {o.end} · {o.quantity} {o.unit} · {o.source} ·
+    recorded {new Date(o.recordedAt).toLocaleDateString()}</p>;
+  return <details><summary>Record private utility consumption</summary>
+    <form onSubmit={e => {
+      e.preventDefault();
+      const data = new FormData(e.currentTarget);
+      void save(db => db.rpc("record_cribwise_home_utility", {
+        p_expense: item.id, p_utility: kind, p_quantity: data.get("quantity"), p_unit: data.get("unit"),
+        p_start: data.get("start"), p_end: data.get("end"), p_source: data.get("source"),
+      }));
+    }}>
+      <label>Utility <select value={kind} onChange={e => setKind(e.target.value)}>
+        <option>electricity</option><option>gas</option><option>water</option>
+      </select></label>
+      <label>Period start <input type="date" required name="start" /></label>
+      <label>Period end (inclusive) <input type="date" required name="end" /></label>
+      <label>Consumption <input required inputMode="decimal" name="quantity" pattern="[0-9]{1,9}([.][0-9]{1,6})?" /></label>
+      <label>Unit <select key={kind} name="unit">
+        {kind !== "water" && <option>kWh</option>}{kind !== "electricity" && <option value="m3">m³</option>}
+        {kind === "water" && <option>litres</option>}
+      </select></label>
+      <label>Source <select name="source"><option>bill</option><option>meter</option><option>estimate</option></select></label>
+      <button>Save observation</button>
+    </form>
+  </details>;
+}

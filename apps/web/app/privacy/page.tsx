@@ -34,6 +34,17 @@ export default function PrivacyPage() {
         <p>The comparison controls and suggested questions run in your browser. If you submit a written question to Kribwise AI, our server checks your account and sends the question to OpenAI to identify a comparison topic and any weekly limit. We do not attach your listings, account details or notes to the question. Leave personal details out of your message.</p>
         <p>We limit paid requests using a coded account identifier and request times. We record the model, response time, outcome and usage estimates without the text of your question. For up to 30 seconds, we can reuse a topic and weekly limit for the same question from the same account.</p>
       </>],
+      ["living", "Private household management", <>
+        <p>My Home keeps your move private. A home does not publish an occupancy record on a listing.
+          Only share the single-use invitation code with someone you want to join. Members can see the household
+          name and nicknames. They can see the item total and their own proposed share for expenses assigned to them.</p>
+        <p>The workspace owner can see allocations and recorded contributions. Tenancy dates, linked document text
+          and utility readings stay private to the owner. In-app reminders appear in the recipient’s notification centre.
+          Kribwise does not collect or transfer household funds.</p>
+        <p>Leaving a household removes access and replaces your nickname on past ledger entries.
+          Deleting the workspace removes its records for everyone. Account documents keep their own seven-day
+          expiry unless deleted sooner. Downloaded copies remain on your device.</p>
+      </>],
       ["partners", "Optional partner services", <>
         <p>Partner ads appear separately from home recommendations. You can visit without a referral code.
           With your agreement we send the named partner a random code to attribute a purchase for up to 30 days.

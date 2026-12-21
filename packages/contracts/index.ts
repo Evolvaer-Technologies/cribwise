@@ -41,3 +41,4 @@ export * from "./commerce";
 export * from "./business";
 
 export * from "./external-v1";
+export * from "./living";

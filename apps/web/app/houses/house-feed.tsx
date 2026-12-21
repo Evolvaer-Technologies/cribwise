@@ -1,5 +1,7 @@
 "use client";
 
+import { MoveIn } from "../my-home/residence";
+import "../my-home/living.css";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
 import { FinancialPlanner } from "../financial-planner";
@@ -304,6 +306,8 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
                   <button className="cw-pill blue" disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,"tray")}>{added ? "✓ Added" : "Add to compare"}</button>
                   <a href={h.listingUrl ?? sources[h.source]} target="_blank" rel="noopener noreferrer">{h.source} ↗</a>
                 </div>
+                {process.env.NEXT_PUBLIC_LIVING_ENABLED === "true" && feed.mode === "published" && profile?.userId &&
+                  <MoveIn id={h.id} name={h.name} />}
                 {feed.mode === "published" && profile?.userId && activeProfile?.feedbackProcessingAllowed && (
                   <div className="housing-feedback">
                     {rejecting === h.id ? <>

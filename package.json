@@ -7,6 +7,7 @@
     "generate:openapi": "node --experimental-strip-types scripts/generate-openapi.mjs",
     "check:openapi": "node --experimental-strip-types scripts/generate-openapi.mjs --check",
     "test:api-smoke": "cd apps/web && node tests/api-smoke.mjs",
+    "test:living-smoke": "cd apps/web && node tests/living-smoke.mjs",
     "test": "npm run test -w @evolvaer/web --",
     "test:unit": "npm run test:unit -w @evolvaer/web --",
     "test:integration": "npm run test:integration -w @evolvaer/web --",

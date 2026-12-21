@@ -1,0 +1,124 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { privateResidence, type PrivateResidence } from "@evolvaer/contracts";
+import { supabase } from "@/lib/supabase-browser";
+import { useAccount } from "../account-session";
+import { TenancyDocumentAssistant } from "../intelligence/tenancy-document-assistant";
+import { TenancyForm } from "./residence";
+import { Expenses } from "./expenses";
+
+export function MyHome() {
+  const { profile } = useAccount();
+  const [homes, setHomes] = useState<PrivateResidence[]>([]);
+  const [selected, setSelected] = useState("");
+  const [notice, setNotice] = useState("Loading homes…");
+  const [revision, setRevision] = useState(0);
+  const reload = useCallback((id: string) => {
+    setSelected(id);
+    setRevision(n => n + 1);
+  }, []);
+  useEffect(() => {
+    if (!profile?.userId || !supabase) return;
+    let current = true;
+    void supabase.rpc("list_cribwise_residences").then(({ data, error }) => {
+      if (!current) return;
+      const result = privateResidence.array().safeParse(data);
+      setHomes(!error && result.success ? result.data : []);
+      setNotice(error || !result.success ? "Homes unavailable. Please retry." : "");
+    });
+    const refresh = () => setRevision(n => n + 1);
+    window.addEventListener("focus", refresh);
+    return () => { current = false; window.removeEventListener("focus", refresh); };
+  }, [profile?.userId, revision]);
+  if (!profile?.userId) return <p><Link href="/login">Sign in</Link> to manage a private home.</p>;
+  const home = homes.find(h => h.id === selected) ?? homes[0];
+  return <>
+    <h1>My Home</h1>
+    <div className="living-actions">
+      {home && <label>Household <select value={home.id} onChange={e => setSelected(e.target.value)}>
+        {homes.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
+      </select></label>}
+      <Link href="/houses">Browse homes</Link>
+      <Link href="/notifications">Reminders</Link>
+    </div>
+    <p role="status">{notice}</p>
+    {home && <Household key={home.id} home={home} reload={reload} revision={revision} />}
+    <details className="living-panel" key={"create-" + homes.length}>
+      <summary>Add a private home</summary>
+      <TenancyForm saved={reload} />
+    </details>
+    <details className="living-panel" key={"join-" + homes.length}>
+      <summary>Join a household</summary>
+      <p>Existing members will see your nickname. Only join if you recognise the invitation.</p>
+      <form onSubmit={async e => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        const result = await supabase?.rpc("join_cribwise_residence", {
+          p_token: String(data.get("code")).trim(), p_nickname: String(data.get("name")),
+        });
+        if (!result || result.error) return setNotice("Invitation unavailable or expired.");
+        reload(result.data);
+      }}>
+        <label>Single-use code <input required autoComplete="off" name="code" maxLength={64} /></label>
+        <label>Nickname <input required name="name" maxLength={60} /></label>
+        <button>Join home</button>
+      </form>
+    </details>
+  </>;
+}
+
+function Household({ home, reload, revision }: { home: PrivateResidence; reload: (id: string) => void; revision: number }) {
+  const owner = home.role === "owner";
+  const [token, setToken] = useState("");
+  const [notice, setNotice] = useState("");
+  async function invitation(create: boolean) {
+    const result = await supabase?.rpc("invite_cribwise_resident", { p_home: home.id, p_create: create });
+    setToken(result?.data ?? "");
+    setNotice(!result || result.error ? "Invitation unavailable." : create ? "Code ready." : "Code cancelled.");
+  }
+  async function remove(id: string) {
+    if (!window.confirm("End membership? Previous allocations and contributions stay in the ledger.")) return;
+    const result = await supabase?.rpc("remove_cribwise_resident", { p_home: home.id, p_member: id });
+    if (!result || result.error) return setNotice("Could not end membership.");
+    setToken("");
+    reload(home.id);
+  }
+  return <>
+    <Expenses key={home.id} home={home} revision={revision} />
+    <details className="living-panel">
+      <summary>Household members ({home.members.length})</summary>
+      {home.members.map(m => <p key={m.id}>{m.name} {m.id === home.memberId && "(you)"}
+        {(owner ? m.id !== home.memberId : m.id === home.memberId) &&
+          <button onClick={() => remove(m.id)}>{owner ? "Remove" : "Leave household"}</button>}
+      </p>)}
+      {owner && <>
+        <p>Share privately. Anyone with the code can join once within 24 hours. A replacement invalidates the previous code.</p>
+        <button onClick={() => invitation(true)}>Create or replace code</button>
+        <button onClick={() => invitation(false)}>Cancel code</button>
+        {token && <p><code>{token}</code></p>}
+      </>}
+      <p role="status">{notice}</p>
+    </details>
+    {owner && <>
+      <details className="living-panel">
+        <summary>Private tenancy · {home.tenancy?.start} – {home.tenancy?.end ?? "open-ended"}</summary>
+        <TenancyForm home={home} saved={reload} />
+      </details>
+      <details className="living-panel">
+        <summary>Private document vault</summary>
+        <TenancyDocumentAssistant residenceId={home.id} />
+      </details>
+      <details className="living-panel">
+        <summary>Delete this home</summary>
+        <p>Deletes household records for everyone. Private document originals retain their separate seven-day expiry. Delete them in the vault first for immediate removal.</p>
+        <button onClick={async () => {
+          if (!window.confirm("Permanently delete this household and all expense records?")) return;
+          const result = await supabase?.rpc("delete_cribwise_residence", { p_home: home.id });
+          if (!result || result.error) return setNotice("Deletion unavailable.");
+          reload("");
+        }}>Delete home permanently</button>
+      </details>
+    </>}
+  </>;
+}

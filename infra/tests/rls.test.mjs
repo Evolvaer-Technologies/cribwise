@@ -1,3 +1,4 @@
+import { livingTests } from "./living.mjs";
 import { partnerTests } from "./partners.mjs";
 import { externalApiTests } from "./external-api.mjs";
 import { relocationTests } from "./relocation.mjs";
@@ -70,6 +71,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
   await relocationTests(t, { admin, owner, member, outsider, racer, a, b, c });
   await externalApiTests(t, { admin, connect, owner, member });
   await partnerTests(t, { admin, owner, member, anon, connect });
+  await livingTests(t, { admin, owner, member, outsider, anon, a, b });
   await t.test("reports are private and only reviewers can issue corrections", async () => {
     const table = "public.cribwise_explanation_feedback";
     const insert = "insert into " + table + "(area,topic,version,mode,reason) values ('homes','epc',1,'deterministic','incorrect')";
@@ -212,6 +214,20 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     ).rows;
     assert.deepEqual(rows.map((r) => r.proname).sort(), [
       "cribwise_api_usage",
+      "create_cribwise_residence",
+      "list_cribwise_residences",
+      "invite_cribwise_resident",
+      "join_cribwise_residence",
+      "remove_cribwise_resident",
+      "delete_cribwise_residence",
+      "add_cribwise_home_expense",
+      "confirm_cribwise_home_share",
+      "record_cribwise_home_contribution",
+      "stop_cribwise_home_expense",
+      "cribwise_home_documents",
+      "update_cribwise_tenancy",
+      "record_cribwise_home_utility",
+      "list_cribwise_home_expenses",
       "list_cribwise_partner_services",
       "open_cribwise_partner_service",
       "cribwise_partner_permissions",

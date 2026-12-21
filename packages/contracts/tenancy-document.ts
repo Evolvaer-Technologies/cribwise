@@ -21,7 +21,7 @@ export const tenancyDocument = z.strictObject({
   id: EntityIdSchema,
   filename: z.string().min(1).max(160),
   clauses: z.array(tenancyClause).max(32),
-  expires_at: z.iso.datetime(),
+  expires_at: z.iso.datetime({ offset: true }),
 });
 export type TenancyClause = z.infer<typeof tenancyClause>;
 export type TenancyDocument = z.infer<typeof tenancyDocument>;
