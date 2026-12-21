@@ -98,6 +98,64 @@ describe("authorised housing assistant tools", () => {
     expect(explain).toHaveBeenCalledTimes(1);
   });
 
+  it("explains household budget fit from consented aggregates only", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-test-key");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
+      memberCount: 2,
+      weekly: { minorUnits: 30000, contributors: 2, complete: true },
+      monthly: { minorUnits: 130000, contributors: 2, complete: true },
+      upfront: { minorUnits: null, contributors: 0, complete: false },
+      tenancy: { minorUnits: null, contributors: 0, weeks: null, complete: false },
+    })));
+    explain.mockResolvedValueOnce({
+      answer,
+      context: {
+        facts: [],
+        offers: [],
+        knowledge: [],
+        property: null,
+        options: [{
+          option: 1,
+          updatedAt: "2030-01-01T00:00:00.000Z",
+          calculated: {
+            amount: { currency: "GBP", minorUnits: 100000 },
+            version: "true-cost-v1",
+          },
+        }],
+      },
+    });
+    const request = new Request("https://cribwise.invalid/api/assistant", {
+      headers: { authorization: "Bearer unit-test-token" },
+    });
+    const result = await invokeHousingTool(request, {
+      tool: "explain_housing",
+      context: {
+        groupId: "00000000-0000-4000-8000-000000000002",
+        comparisonId: "00000000-0000-4000-8000-000000000001",
+        topic: "weekly",
+      },
+      question: "Is this option within our budget?",
+    });
+    expect(result?.answer).toMatchObject({
+      mode: "deterministic",
+      summary: expect.stringContaining("within the consented combined monthly budget by £300.00"),
+    });
+    expect(result?.evidence).toEqual(expect.arrayContaining([expect.objectContaining({
+        label: "Consented household budget aggregate",
+        limitation: expect.stringContaining("individual budgets and member identities are not disclosed"),
+      })]));
+    expect(result?.evidence).toEqual(expect.arrayContaining([expect.objectContaining({
+      label: "Saved comparison record",
+      sourceType: "comparison",
+    })]));
+    expect(JSON.stringify(result)).not.toContain("unit-test-token");
+    expect(fetch).toHaveBeenCalledWith(
+      new URL("/rest/v1/rpc/get_cribwise_group_budget_totals", "https://project.supabase.co"),
+      expect.objectContaining({ method: "POST", cache: "no-store" }),
+    );
+  });
+
   it("restricts each registered tool to its authorised domain and context", async () => {
     const request = new Request("https://cribwise.invalid/api/assistant", {
       headers: { authorization: "******" },

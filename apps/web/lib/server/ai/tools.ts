@@ -51,6 +51,53 @@ function rejectToolInput(): never {
 }
 
 const communityRows = assistantResponse.shape.communityObservations;
+const groupBudgetTotals = z.strictObject({
+  memberCount: z.number().int().positive(),
+  weekly: z.strictObject({
+    minorUnits: z.number().int().nonnegative().nullable(),
+    contributors: z.number().int().nonnegative(),
+    complete: z.boolean(),
+  }),
+  monthly: z.strictObject({
+    minorUnits: z.number().int().nonnegative().nullable(),
+    contributors: z.number().int().nonnegative(),
+    complete: z.boolean(),
+  }),
+  upfront: z.strictObject({
+    minorUnits: z.number().int().nonnegative().nullable(),
+    contributors: z.number().int().nonnegative(),
+    complete: z.boolean(),
+  }),
+  tenancy: z.strictObject({
+    minorUnits: z.number().int().nonnegative().nullable(),
+    contributors: z.number().int().nonnegative(),
+    weeks: z.number().int().positive().nullable(),
+    complete: z.boolean(),
+  }),
+});
+
+async function retrieveGroupBudget(request: Request, groupId: string) {
+  const authorization = request.headers.get("authorization");
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!authorization || !key || !url) throw Error("Household budget unavailable");
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(6000)]);
+  const response = await fetch(new URL("/rest/v1/rpc/get_cribwise_group_budget_totals", url), {
+    method: "POST",
+    headers: {
+      authorization,
+      apikey: key,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ p_group_id: groupId }),
+    signal,
+    redirect: "error",
+    cache: "no-store",
+  });
+  if (!response.ok) throw Error("Household budget unavailable");
+  return groupBudgetTotals.parse(await boundedJson(response, 4096, signal));
+}
+
 async function retrieveCommunity(request: Request, question: string, propertyId: string) {
   const authorization = request.headers.get("authorization");
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -203,10 +250,75 @@ export async function invokeHousingTool(request: Request, raw: unknown) {
     }
   }
   const explanationResult = await explainHousingDetails(request, context, {
-    allowAI: parsed.tool === "explain_housing" && parsed.allowAI,
+    allowAI: parsed.tool === "explain_housing" && !parsed.context.groupId && parsed.allowAI,
   });
   if (!explanationResult) return null;
-  const { answer } = explanationResult;
+  const householdBudget = parsed.context.groupId &&
+    (context.topic === "weekly" || context.topic === "affordability") &&
+    /\b(?:afford(?:ability|able)?|budget|costs?)\b/i.test(parsed.question)
+    ? await retrieveGroupBudget(request, parsed.context.groupId)
+    : null;
+  const householdEvidenceId = householdBudget
+    ? `household-budget:${parsed.context.comparisonId}`
+    : null;
+  const householdFacts = householdBudget && householdEvidenceId
+    ? [
+        {
+          id: "household-monthly-budget",
+          text: householdBudget.monthly.complete && householdBudget.monthly.minorUnits !== null
+            ? `The consented combined monthly budget is £${(householdBudget.monthly.minorUnits / 100).toFixed(2)}.`
+            : "A complete consented combined monthly budget is not available, so monthly affordability is unknown.",
+          evidenceIds: [householdEvidenceId],
+          calculationVersion: "household-affordability-v1",
+        },
+        ...explanationResult.context.options.flatMap((option) => {
+          const amount = option.calculated?.amount;
+          if (!amount) return [];
+          const comparisonEvidenceId =
+            `option:group-${parsed.context.comparisonId}-option-${option.option}@${option.updatedAt}`;
+          const rentText = `Option ${option.option} monthly rent is ${amount.currency} ${(amount.minorUnits / 100).toFixed(2)} before bills and other expenses.`;
+          const monthlyBudget = householdBudget.monthly;
+          const comparisonText = amount.currency === "GBP" &&
+            monthlyBudget.complete && monthlyBudget.minorUnits !== null
+            ? amount.minorUnits <= monthlyBudget.minorUnits
+              ? ` This rent is within the consented combined monthly budget by £${((monthlyBudget.minorUnits - amount.minorUnits) / 100).toFixed(2)}.`
+              : ` This rent is above the consented combined monthly budget by £${((amount.minorUnits - monthlyBudget.minorUnits) / 100).toFixed(2)}.`
+            : "";
+          return [{
+            id: `household-option-${option.option}-rent`,
+            text: rentText + comparisonText,
+            evidenceIds: [comparisonEvidenceId],
+            calculationVersion: option.calculated?.version ?? "household-affordability-v1",
+          }];
+        }),
+      ]
+    : [];
+  const answer = householdBudget
+    ? {
+        title: "Household rent-only affordability check",
+        summary: householdFacts.map((fact) => fact.text).join(" "),
+        supportingFacts: householdFacts.map((fact) => ({
+          text: fact.text,
+          evidenceIds: fact.evidenceIds,
+          calculationVersion: fact.calculationVersion,
+        })),
+        personalImplications: [
+          "This uses consented household-level totals only. It does not expose any member’s individual budget or preferences.",
+        ],
+        uncertainties: [
+          householdBudget.monthly.complete
+            ? "Rent-only comparison; bills, upfront costs and other expenses are not included."
+            : "At least one member has not shared a monthly budget for this group; collective affordability remains unknown.",
+        ],
+        recommendedQuestions: [
+          "Are bills and other recurring costs included in each option’s rent?",
+          "What upfront costs and tenancy length should the household include?",
+        ],
+        evidenceIds: [...new Set(householdFacts.flatMap((fact) => fact.evidenceIds))],
+        knowledgeReferences: [],
+        mode: "deterministic" as const,
+      }
+    : explanationResult.answer;
   const communityObservations = parsed.tool === "community_observations"
     ? await retrieveCommunity(
         request,
@@ -250,7 +362,20 @@ export async function invokeHousingTool(request: Request, raw: unknown) {
     answer,
     financialCalculation,
     claims,
-    evidence: evidenceReferences(evidenceIds, explanationResult.context, communityObservations),
+    evidence: [
+      ...evidenceReferences(
+        evidenceIds.filter((id) => id !== householdEvidenceId),
+        explanationResult.context,
+        communityObservations,
+      ),
+      ...(householdEvidenceId ? [{
+        id: householdEvidenceId,
+        label: "Consented household budget aggregate",
+        sourceType: "calculation" as const,
+        observedAt: null,
+        limitation: "Group-level total only; individual budgets and member identities are not disclosed.",
+      }] : []),
+    ],
     propertyCards,
     communityObservations,
     calculations: answer.supportingFacts.flatMap((fact, index) =>

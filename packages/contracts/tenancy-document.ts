@@ -3,6 +3,8 @@ import { EntityIdSchema } from "./property";
 
 export const tenancyClause = z.strictObject({
   paragraph: z.int().positive(),
+  page: z.int().positive().nullable().optional(),
+  section: z.string().trim().min(1).max(120).nullable().optional(),
   heading: z.string().trim().min(1).max(64),
   excerpt: z.string().trim().min(1).max(800),
 });
@@ -37,28 +39,61 @@ const categories: [RegExp, string, string][] = [
 ];
 
 export function extractTenancyClauses(text: string): TenancyClause[] {
-  const paragraphs = text.replace(/\r\n?/g, "\n").split(/\n\s*\n/);
+  const normalised = text.replace(/\r\n?/g, "\n");
+  const hasPageReferences = normalised.includes("\f") ||
+    /^(?:<!--\s*page\s*[:#]?\s*\d+\s*-->|-{2,}\s*page\s+\d+\s*-{2,})$/im.test(normalised);
+  const pageChunks = normalised.split("\f");
   const matches: TenancyClause[] = [];
-  for (const [index, raw] of paragraphs.entries()) {
-    const paragraph = raw.replace(/[ \t]+/g, " ").trim();
-    if (!paragraph) continue;
-    const category = categories.find(([pattern]) => pattern.test(paragraph));
-    if (!category) continue;
-    matches.push(tenancyClause.parse({
-      paragraph: index + 1,
-      heading: category[1],
-      excerpt: paragraph.slice(0, 800),
-    }));
-    if (matches.length >= 32) break;
+  let paragraphNumber = 0;
+  let section: string | null = null;
+  for (const [chunkIndex, chunk] of pageChunks.entries()) {
+    let page = hasPageReferences ? chunkIndex + 1 : null;
+    for (const raw of chunk.split(/\n\s*\n/)) {
+      const contentLines: string[] = [];
+      for (const line of raw.split("\n")) {
+        const pageMarker = line.trim().match(
+          /^(?:<!--\s*page\s*[:#]?\s*(\d+)\s*-->|-{2,}\s*page\s+(\d+)\s*-{2,})$/i,
+        );
+        if (pageMarker) {
+          page = Number(pageMarker[1] ?? pageMarker[2]);
+          continue;
+        }
+        const headingMarker = line.match(/^#{1,6}\s+(.+?)\s*#*\s*$/);
+        if (headingMarker) {
+          section = headingMarker[1].slice(0, 120);
+          continue;
+        }
+        contentLines.push(line);
+      }
+      const paragraph = contentLines.join(" ").replace(/[ \t]+/g, " ").trim();
+      if (!paragraph) continue;
+      paragraphNumber++;
+      const category = categories.find(([pattern]) => pattern.test(paragraph));
+      if (!category) continue;
+      matches.push(tenancyClause.parse({
+        paragraph: paragraphNumber,
+        page,
+        section,
+        heading: category[1],
+        excerpt: paragraph.slice(0, 800),
+      }));
+      if (matches.length >= 32) return matches;
+    }
   }
   return matches;
 }
 
 export function explainTenancyClause(clause: TenancyClause) {
   const parsed = tenancyClause.parse(clause);
+  const references = [
+    parsed.page ? `page ${parsed.page}` : null,
+    parsed.section ? `section "${parsed.section}"` : null,
+    `paragraph ${parsed.paragraph}`,
+  ].filter(Boolean);
   return {
     heading: parsed.heading,
-    documentStatement: `This passage from paragraph ${parsed.paragraph} discusses ${parsed.heading.toLowerCase()}.`,
+    sourceReference: references.join(", "),
+    documentStatement: `This passage from ${references.join(", ")} discusses ${parsed.heading.toLowerCase()}.`,
     questions: [categories.find(([, heading]) => heading === parsed.heading)?.[2] ??
       "Which part of this agreement should the landlord or a qualified adviser clarify?"],
     legalNotice:

@@ -133,7 +133,7 @@ export function TenancyDocumentAssistant() {
     <section className="kw-contextual-assistant" aria-labelledby="tenancy-document-title">
       <h3 id="tenancy-document-title">Private tenancy document check</h3>
       <p>Upload .txt or .md text only (up to 100 KB). Files stay private to your account, are not sent to an AI model, and are deleted after seven days. The text is untrusted and may contain errors.</p>
-      <p>Extracted passages are linked to paragraph numbers. This identifies what the document says; it does not determine legal effect or replace qualified legal advice.</p>
+      <p>Extracted passages are linked to paragraph numbers and Markdown sections. Page numbers appear only when the text contains page breaks or explicit page markers; plain text cannot establish original pagination. This identifies what the document says, not its legal effect.</p>
       <label>Choose a tenancy document<input type="file" accept=".txt,.md,text/plain,text/markdown"
         disabled={busy || !token} onChange={event => void upload(event)} /></label>
       {loading && <p role="status">Loading private documents…</p>}
@@ -146,9 +146,9 @@ export function TenancyDocumentAssistant() {
           const clause = tenancyClause.parse(raw);
           const explanation = explainTenancyClause(clause);
           return <details key={`${clause.paragraph}-${index}`}>
-            <summary>{explanation.heading} · paragraph {clause.paragraph}</summary>
+            <summary>{explanation.heading} · {explanation.sourceReference}</summary>
             <blockquote>{clause.excerpt}</blockquote>
-            <p><strong>Source:</strong> {document.filename}, paragraph {clause.paragraph} (extracted from uploaded text).</p>
+            <p><strong>Source:</strong> {document.filename}, {explanation.sourceReference} (extracted from uploaded text).</p>
             <p>{explanation.documentStatement}</p>
             <ul><li>{explanation.questions[0]}</li></ul>
             <p>{explanation.legalNotice}</p>

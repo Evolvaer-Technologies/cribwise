@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ContextualAssistant } from "@/app/intelligence/contextual-assistant";
 
@@ -114,6 +114,8 @@ it("requires explicit profile consent and renders validated deterministic cost r
     housingProfileVersion: 3,
     topic: "checks",
   }} />);
+  expect(screen.getByRole("link", { name: "Review and edit your housing profile" }).getAttribute("href"))
+    .toBe("/profile");
 
   const consent = await screen.findByLabelText(/Include this profile’s household type/);
   await user.click(consent);
@@ -182,4 +184,26 @@ it("keeps guest conversations in the browser and never sends private context", a
   expect(fetch.mock.calls[0][0]).toBe("/api/assistant/guest");
   expect(fetch.mock.calls[0][1].headers).not.toHaveProperty("Authorization");
   expect(mocks.insert).not.toHaveBeenCalled();
+});
+
+it("saves simple-language and reviewed interface-language preferences locally", async () => {
+  const stored = new Map<string, string>();
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+    },
+  });
+  const user = userEvent.setup();
+  render(<ContextualAssistant context={{ topic: "checks" }} />);
+  await user.click(screen.getByText("Explanation settings"));
+  await user.selectOptions(screen.getByLabelText("Detail"), "simple");
+  await user.selectOptions(screen.getByLabelText("Language"), "es");
+  expect(screen.getByRole("heading", {
+    name: "Pregunta sobre esta decisión de vivienda",
+  })).toBeTruthy();
+  await waitFor(() => expect(
+    JSON.parse(stored.get("cribwise-explanation-settings") ?? "{}"),
+  ).toMatchObject({ detail: "simple", language: "es" }));
 });

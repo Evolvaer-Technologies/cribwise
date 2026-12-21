@@ -1,10 +1,14 @@
 "use client";
 import Link from "next/link";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { DirectoryEntry } from "../../lib/server/homes";
 import type { Listing } from "./catalog";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 import { ContextualAssistant } from "../intelligence/contextual-assistant";
+import {
+  housingSearchInterpretation,
+  type HousingSearchInterpretation,
+} from "@evolvaer/contracts";
 
 export type SearchRecord = Pick<
   DirectoryEntry,
@@ -46,27 +50,70 @@ export function Discovery({
   records,
   term,
   onArea,
+  onSearch,
   showRecords,
 }: {
   catalog: Listing[];
   records: SearchRecord[];
   term: string;
   onArea: (area: string) => void;
+  onSearch: (filters: HousingSearchInterpretation["filters"]) => void;
   showRecords: boolean;
 }) {
   const { paths } = useContext(Recent);
+  const [prompt, setPrompt] = useState("");
+  const [searchStatus, setSearchStatus] = useState("");
+  const [searching, setSearching] = useState(false);
   const areas = Array.from(new Set(catalog.map((item) => item.area))).slice(0, 6);
   const standalone = records.filter((item) => !item.listingId);
   const names = new Map(catalog.map((home) => [homePath(home), home.name]));
   for (const item of standalone) names.set("/houses/property-" + item.propertyId, item.label!);
   const recent = paths.filter((path) => names.has(path));
   const historical = standalone.filter((item) => locationMatches(term, undefined, item));
+  async function interpret(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (searching || !prompt.trim()) return;
+    setSearching(true);
+    setSearchStatus("");
+    try {
+      const response = await fetch("/api/assistant/discover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ question: prompt }),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!response.ok) throw Error("Could not interpret those search details.");
+      const result = housingSearchInterpretation.parse(await response.json());
+      onSearch(result.filters);
+      setSearchStatus(result.clarification ?? result.notice);
+    } catch (error) {
+      setSearchStatus(error instanceof Error ? error.message : "Could not interpret those search details.");
+    } finally {
+      setSearching(false);
+    }
+  }
   return (
     <div className="discover-homes">
       <ExplanationPanel
         area="homes"
         basis="Explore includes published rental listings and canonical property records. Availability, identity matches and listing details should be confirmed before acting."
       />
+      <form className="kw-assistant-form" onSubmit={(event) => void interpret(event)}>
+        <label htmlFor="natural-housing-search">Describe the home you’re looking for</label>
+        <textarea
+          id="natural-housing-search"
+          value={prompt}
+          maxLength={300}
+          rows={2}
+          placeholder="For example: 2 bedrooms near Bristol, under £200 per week"
+          onChange={(event) => setPrompt(event.target.value)}
+        />
+        <button type="submit" disabled={searching || !prompt.trim()}>
+          {searching ? "Interpreting…" : "Interpret search"}
+        </button>
+        {searchStatus && <p role="status">{searchStatus}</p>}
+      </form>
       {!!recent.length && (
         <nav aria-label="Recently viewed homes">
           <strong>Recently viewed</strong>

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as assistantPost } from "@/app/api/assistant/route";
 import { POST as guestAssistantPost } from "@/app/api/assistant/guest/route";
+import { POST as discoverAssistantPost } from "@/app/api/assistant/discover/route";
 import { POST as documentPost } from "@/app/api/tenancy-documents/route";
 
 const mocks = vi.hoisted(() => ({
@@ -91,6 +92,7 @@ describe("grounded assistant API routes", () => {
       propertyCards: [],
       communityObservations: [],
     });
+
     expect((await guestAssistantPost(request(
       "/api/assistant/guest",
       { ...payload, propertyId: "private-property-id" },
@@ -98,6 +100,22 @@ describe("grounded assistant API routes", () => {
     ))).status).toBe(400);
     expect((await guestAssistantPost(request("/api/assistant/guest", payload))).status).toBe(400);
     expect(mocks.invoke).not.toHaveBeenCalled();
+  });
+
+  it("interprets discovery intent as filters without inventing property results", async () => {
+    const response = await discoverAssistantPost(request("/api/assistant/discover", {
+      question: "2 bedrooms near Bristol under £200 per week",
+    }, ""));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      filters: { location: "Bristol", minBedrooms: 2, maxWeeklyRentMinor: 20000 },
+      missingEssential: [],
+      notice: expect.stringContaining("not search results"),
+    });
+    expect((await discoverAssistantPost(request("/api/assistant/discover", {
+      question: "Find me a home",
+      unexpected: "private property",
+    }, ""))).status).toBe(400);
   });
 
   it("verifies upload ownership and stores only validated text with extracted, bounded passages", async () => {

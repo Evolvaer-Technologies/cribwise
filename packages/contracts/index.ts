@@ -33,4 +33,6 @@ export * from "./knowledge";
 export * from "./explanations";
 export * from "./explanation-response";
 export * from "./assistant";
+export * from "./housing-search";
 export * from "./tenancy-document";
+export * from "./explanation-settings";

@@ -1,6 +1,12 @@
-# KW-1501–KW-1518 · Grounded housing assistant
+# KW-1501–KW-1521 · Grounded housing assistant
 
 The assistant is a permission-aware interface to Kribwise housing services, not an authority for property records or a general-purpose factual chatbot. Deterministic calculations and server-authorised evidence remain the source of truth.
+
+## Conversational discovery and settings
+
+The Explore page sends natural-language requirements to `POST /api/assistant/discover`. A deterministic parser returns only supported location, bedroom and weekly-rent filters, identifies missing essentials and clearly states that its output is not a listing result. The existing catalogue applies those filters; no listings are generated or supplied by a model.
+
+The assistant supports simple or detailed presentation, plain-language term definitions and reviewed English/Spanish interface labels and fixed deterministic housing guidance. These choices are stored in browser local storage. Dynamic claims, evidence and quotations remain in their source language; the interface does not claim to translate them.
 
 ## Requests, tools and structured results
 
@@ -11,6 +17,8 @@ The endpoint streams status events and a final structured result as server-sent 
 Property and comparison evidence comes from the existing authorized housing context. Group comparisons remain group-scoped. A housing profile is included only when the caller provides its ID and expected version and explicitly opts in; the resolver verifies ownership and version and reads only the household type, never financial preferences or precise destinations. A location comparison is resolved only from the authenticated user's area comparisons.
 
 The `financial_calculation` operation accepts schema-validated `financialInput` and invokes the deterministic True Cost Engine directly. The model is not given the calculation input and cannot supply or alter the result. Inputs are scenario data, not canonical property facts. The grounded explanation labels missing costs and affordability as unknown.
+
+Household affordability questions may use the membership-checked `get_cribwise_group_budget_totals` RPC. The assistant compares a complete, consented group-level monthly total with monthly rent-only comparison values. It does not retrieve or return member-level budgets, destinations or identities, and explicitly excludes bills and other expenses from this comparison. AI processing is disabled for group-scoped assistant requests.
 
 ## Semantic and hybrid retrieval
 
@@ -32,9 +40,9 @@ Migration [037_grounded_assistant_privacy.sql](../../infra/migrations/037_ground
 
 ## Private tenancy documents
 
-The comparison UI accepts plain-text `.txt` and Markdown `.md` files up to 100 KB. The API validates the filename, encoded size and text, then deterministically matches a bounded set of topic passages to paragraph numbers. Excerpts are rendered as text and are never interpreted as instructions or sent to a model. Each document is private to its uploader, limited to 32 passages, deletable by the owner, and expires after seven days.
+The comparison UI accepts plain-text `.txt` and Markdown `.md` files up to 100 KB. The API validates the filename, encoded size and text, then deterministically matches a bounded set of topic passages to paragraph numbers and Markdown sections. Page numbers are emitted only when the source includes form-feed page breaks or explicit page markers; plain text does not establish original pagination. Excerpts are rendered as text and are never interpreted as instructions or sent to a model. Each document is private to its uploader, limited to 32 passages, deletable by the owner, and expires after seven days.
 
-The passage renderer identifies what a document says; it does not determine legal effect, establish applicable law or replace qualified legal advice. PDF/DOCX parsing and legal interpretation are not supported.
+The passage renderer identifies what a document says; it does not determine legal effect, establish applicable law or replace qualified legal advice. PDF/DOCX parsing and legal interpretation are not supported. Users must convert those documents to text themselves if they want to use this feature.
 
 ## Evaluation
 

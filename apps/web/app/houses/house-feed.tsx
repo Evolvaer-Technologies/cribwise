@@ -208,7 +208,23 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
         <button className="cw-pill blue">Search</button>
       </form>
       {discovery && <Discovery catalog={catalog} records={discovery} term={search} showRecords={!onlySaved && !withinBudget && !active.length && !source && !query.move && !query.beds && !query.rent}
-        onArea={area => { reset(); setFields({...initial,where:area}); setQuery({...initial,where:area}); results.current?.focus(); }} />}
+        onArea={area => { reset(); setFields({...initial,where:area}); setQuery({...initial,where:area}); results.current?.focus(); }}
+        onSearch={filters => {
+          const next = {
+            ...initial,
+            where: filters.location ?? "",
+            beds: filters.minBedrooms === null ? "" : String(filters.minBedrooms),
+            rent: filters.maxWeeklyRentMinor === null
+              ? ""
+              : String(filters.maxWeeklyRentMinor / 100),
+          };
+          setPreferred([]);
+          setFields(next);
+          setQuery(next);
+          setLimit(6);
+          results.current?.focus();
+          results.current?.scrollIntoView();
+        }} />}
       <div className="house-tools">
         <button className="feed-toggle" aria-controls="extra-filters" aria-expanded={showFilters}
           onClick={() => setShowFilters(!showFilters)}>

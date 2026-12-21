@@ -1,9 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import {
   assistantConversation,
+  defaultExplanationSettings,
+  explanationSettings,
+  presentExplanationText,
   assistantResponse,
   type AssistantContext,
+  type ExplanationSettings,
   type AssistantMessage,
   type AssistantResponse,
   type AssistantToolName,
@@ -79,6 +84,10 @@ export function ContextualAssistant({
   const [allowAI, setAllowAI] = useState(false);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
+  const [settings, setSettings] = useState<ExplanationSettings>(defaultExplanationSettings);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [settingsStatus, setSettingsStatus] = useState("");
+  const [expandedAnswers, setExpandedAnswers] = useState<number[]>([]);
   const selectedContext: AssistantContext = {
     propertyId: context.propertyId,
     comparisonId: context.comparisonId,
@@ -105,6 +114,26 @@ export function ContextualAssistant({
   ]);
   const guestAllowed = !context.propertyId && !context.comparisonId && !context.groupId &&
     !context.locationComparisonId && !context.housingProfileId;
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("cribwise-explanation-settings");
+      if (saved) setSettings(explanationSettings.parse(JSON.parse(saved)));
+    } catch {
+      setSettingsStatus("Saved explanation settings could not be read; using the defaults.");
+    } finally {
+      setSettingsLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!settingsLoaded) return;
+    try {
+      window.localStorage.setItem("cribwise-explanation-settings", JSON.stringify(settings));
+    } catch {
+      setSettingsStatus("Settings apply for this visit but could not be saved in this browser.");
+    }
+  }, [settings, settingsLoaded]);
 
   useEffect(() => {
     setIncludeProfileContext(false);
@@ -393,8 +422,47 @@ export function ContextualAssistant({
 
   return (
     <section className="kw-contextual-assistant" aria-labelledby="contextual-assistant-title">
-      <h3 id="contextual-assistant-title">{heading}</h3>
+      <h3 id="contextual-assistant-title">{presentExplanationText(heading, settings)}</h3>
       <p>Answers use authorised Kribwise evidence and calculations. Missing facts stay unknown. Basic explanations are available without paid AI.</p>
+      {context.housingProfileId && <p>
+        <Link href="/profile">{presentExplanationText("Review and edit your housing profile", settings)}</Link>
+        {" · Changes are made only when you save them in your profile."}
+      </p>}
+      <details>
+        <summary>{presentExplanationText("Explanation settings", settings)}</summary>
+        <label>{presentExplanationText("Detail", settings)}
+          <select value={settings.detail} onChange={event => setSettings(current => ({
+            ...current,
+            detail: event.target.value as ExplanationSettings["detail"],
+          }))}>
+            <option value="simple">{presentExplanationText("Simple", settings)}</option>
+            <option value="detailed">{presentExplanationText("Detailed", settings)}</option>
+          </select>
+        </label>
+        <label>{presentExplanationText("Terminology", settings)}
+          <select value={settings.terminology} onChange={event => setSettings(current => ({
+            ...current,
+            terminology: event.target.value as ExplanationSettings["terminology"],
+          }))}>
+            <option value="plain">{presentExplanationText("Plain language", settings)}</option>
+            <option value="technical">{presentExplanationText("Technical terms", settings)}</option>
+          </select>
+        </label>
+        <label>{presentExplanationText("Language", settings)}
+          <select value={settings.language} onChange={event => setSettings(current => ({
+            ...current,
+            language: event.target.value as ExplanationSettings["language"],
+          }))}>
+            <option value="en">{presentExplanationText("English", settings)}</option>
+            <option value="es">{presentExplanationText("Spanish", settings)}</option>
+          </select>
+        </label>
+        <p>{presentExplanationText(
+          "Settings are saved in this browser. Generated answers, evidence and quotations remain in their original language.",
+          settings,
+        )}</p>
+        {settingsStatus && <p role="status">{settingsStatus}</p>}
+      </details>
       {guestMode && <p>Guest mode uses general guidance only. It cannot access property, account or community records, and this conversation stays in this tab.</p>}
       {!guestMode && conversationHistory.length > 0 && <label>
         Conversation history
@@ -415,21 +483,25 @@ export function ContextualAssistant({
         <p key={`${index}-user`}><strong>You asked:</strong> {item.content}</p>
       ) : (
         <article className="kw-assistant-answer" key={`${index}-answer`}>
-          <strong>{item.content.title}</strong>
-          <p>{item.content.summary}</p>
-          {item.propertyCards?.map(card => <div key={card.id} className="kw-assistant-property-card">
+          {(() => {
+            const fullDetails = settings.detail === "detailed" || expandedAnswers.includes(index);
+            return <>
+          <strong>{presentExplanationText(item.content.title, settings)}</strong>
+          <p>{presentExplanationText(item.content.summary, settings)}</p>
+          {item.propertyCards?.slice(0, fullDetails ? undefined : 1).map(card => <div key={card.id} className="kw-assistant-property-card">
             <strong>{card.label}</strong>
             <p>Canonical property · {card.level}</p>
-            <p>{card.limitation}</p>
+            <p>{presentExplanationText(card.limitation, settings)}</p>
           </div>)}
-          {(item.claims?.length ? item.claims : item.content.supportingFacts).map((fact, factIndex) => <p key={factIndex}>
-            {fact.text}
+          {(item.claims?.length ? item.claims : item.content.supportingFacts)
+            .slice(0, fullDetails ? undefined : 1).map((fact, factIndex) => <p key={factIndex}>
+            {presentExplanationText(fact.text, settings)}
             {fact.evidenceIds.length > 0 && <small> Evidence: {fact.evidenceIds.join(", ")}</small>}
             {fact.calculationVersion && <small> Calculation version: {fact.calculationVersion}</small>}
           </p>)}
           {item.evidence?.length ? <div>
-            <strong>Evidence references</strong>
-            <ul>{item.evidence.map(reference => <li key={reference.id}>
+            <strong>{presentExplanationText("Evidence references", settings)}</strong>
+            <ul>{item.evidence.slice(0, fullDetails ? undefined : 2).map(reference => <li key={reference.id}>
               {reference.label}{reference.sourceType ? ` · ${reference.sourceType.replaceAll("_", " ")}` : ""}
               {reference.observedAt && <> · {reference.dateLabel ?? "observed"} <time dateTime={reference.observedAt}>
                 {new Date(reference.observedAt).toLocaleDateString()}
@@ -439,7 +511,7 @@ export function ContextualAssistant({
             </li>)}</ul>
           </div> : null}
           {item.content.knowledgeReferences.length > 0 && <div>
-            <strong>Reviewed guidance sources</strong>
+            <strong>{presentExplanationText("Reviewed guidance sources", settings)}</strong>
             <ul>{item.content.knowledgeReferences.flatMap(entry => entry.sources.map(source => (
               <li key={`${entry.id}-${source.url}`}>
                 <a href={source.url} target="_blank" rel="noreferrer">{source.name}</a>
@@ -449,8 +521,8 @@ export function ContextualAssistant({
             )))}</ul>
           </div>}
           {item.communityObservations?.length ? <div>
-            <strong>Eligible community observations</strong>
-            <ul>{item.communityObservations.map(observation => <li key={observation.id}>
+            <strong>{presentExplanationText("Eligible community observations", settings)}</strong>
+            <ul>{item.communityObservations.slice(0, fullDetails ? undefined : 1).map(observation => <li key={observation.id}>
               {observation.category}
               {observation.subject && ` · ${observation.subject}`}
               {observation.value && ` · ${observation.value}${observation.unit ? ` ${observation.unit}` : ""}`}
@@ -461,9 +533,9 @@ export function ContextualAssistant({
             </li>)}</ul>
           </div> : null}
           {item.calculations?.length ? <div>
-            <strong>Calculation records</strong>
-            <ul>{item.calculations.map(calculation => <li key={calculation.id}>
-              {calculation.statement} ({calculation.version})
+            <strong>{presentExplanationText("Calculation records", settings)}</strong>
+            <ul>{item.calculations.slice(0, fullDetails ? undefined : 1).map(calculation => <li key={calculation.id}>
+              {presentExplanationText(`${calculation.statement} (${calculation.version})`, settings)}
             </li>)}</ul>
           </div> : null}
           {item.context && <small>
@@ -476,13 +548,16 @@ export function ContextualAssistant({
                 `housing profile · version ${item.context.housingProfileVersion}`,
             ].filter(Boolean).join(", ") || "general question"}
           </small>}
-          {item.content.personalImplications.map((text, i) => <p key={`implication-${i}`}>{text}</p>)}
+          {item.content.personalImplications.slice(0, fullDetails ? undefined : 1)
+            .map((text, i) => <p key={`implication-${i}`}>{presentExplanationText(text, settings)}</p>)}
           {item.content.uncertainties.length > 0 && <div>
-            <strong>Uncertainty</strong>
-            <ul>{item.content.uncertainties.map((text, i) => <li key={i}>{text}</li>)}</ul>
+            <strong>{presentExplanationText("Uncertainty", settings)}</strong>
+            <ul>{item.content.uncertainties.slice(0, fullDetails ? undefined : 1)
+              .map((text, i) => <li key={i}>{presentExplanationText(text, settings)}</li>)}</ul>
           </div>}
-          <strong>Questions to check</strong>
-          <ul>{item.content.recommendedQuestions.map((text, i) => <li key={i}>{text}</li>)}</ul>
+          <strong>{presentExplanationText("Questions to check", settings)}</strong>
+          <ul>{item.content.recommendedQuestions.slice(0, fullDetails ? undefined : 1)
+            .map((text, i) => <li key={i}>{presentExplanationText(text, settings)}</li>)}</ul>
           {item.financialCalculation && <div>
             <strong>Deterministic cost calculation</strong>
             <p>Calculation version: {item.financialCalculation.version}</p>
@@ -498,13 +573,25 @@ export function ContextualAssistant({
             {item.financialCalculation.unknownExpenseCategories.length > 0 && <p>
               Unknown expenses: {item.financialCalculation.unknownExpenseCategories.join(", ")}
             </p>}
-            <ul>{item.financialCalculation.assumptions.map((text, i) => <li key={i}>{text}</li>)}</ul>
+            <ul>{item.financialCalculation.assumptions.slice(0, fullDetails ? undefined : 2)
+              .map((text, i) => <li key={i}>{presentExplanationText(text, settings)}</li>)}</ul>
           </div>}
           {item.suggestedActions?.length ? <div>
             <strong>Suggested next questions</strong>
             <ul>{item.suggestedActions.map(action => <li key={action.id}>{action.label}</li>)}</ul>
           </div> : null}
           <small>{item.content.mode === "assisted" ? "AI prioritised grounded advice" : "Deterministic explanation"}</small>
+          {settings.detail === "simple" && <button type="button" onClick={() =>
+            setExpandedAnswers(current => current.includes(index)
+              ? current.filter(itemIndex => itemIndex !== index)
+              : [...current, index])}>
+            {presentExplanationText(
+              fullDetails ? "Hide full details" : "Show full details",
+              settings,
+            )}
+          </button>}
+            </>;
+          })()}
         </article>
       ))}
       <form className="kw-assistant-form" onSubmit={ask}>
