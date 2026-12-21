@@ -36,3 +36,4 @@ export * from "./assistant";
 export * from "./housing-search";
 export * from "./tenancy-document";
 export * from "./explanation-settings";
+export * from "./proactive-event";

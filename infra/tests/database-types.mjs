@@ -8,6 +8,7 @@ const tsTypes = {
   text: "string",
   date: "string",
   timestamptz: "string",
+  "timestamp with time zone": "string",
   bool: "boolean",
   int4: "number",
   int2: "number",

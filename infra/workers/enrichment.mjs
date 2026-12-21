@@ -6,6 +6,7 @@ export const jobTypes = Object.freeze([
   "process_community_observation",
   "recalculate_derived_intelligence",
   "invalidate_insights",
+  "process_intelligence_event",
 ]);
 
 // Bound pool checkout plus network time. A lost response may still commit in PostgreSQL.
@@ -26,6 +27,15 @@ async function workerQuery(db, sql, args) {
 }
 
 export async function enqueue(db, job) {
+  if (job.type === "process_intelligence_event") {
+    if (typeof job.eventId !== "string") throw new Error("Event jobs must be published transactionally");
+    const { rows } = await db.query(
+      "select id from cribwise_jobs.queue where event_id=$1 and job_type='process_intelligence_event'",
+      [job.eventId],
+    );
+    if (!rows[0]) throw new Error("Proactive event job unavailable");
+    return rows[0].id;
+  }
   const { rows } = await db.query(
     `select cribwise_jobs.enqueue($1,$2,$3,$4,$5,$6,$7,coalesce($8,now()),$9,$10) as id`,
     [
@@ -59,6 +69,7 @@ async function execute(db, row, handler, deadline) {
       scopeId: row.scope_id,
       propertyId: row.property_id,
       observationId: row.observation_id,
+      eventId: row.event_id,
       type: row.job_type,
       version: row.processing_version,
       key: row.idempotency_key,

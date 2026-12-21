@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { enqueue, runBatch, jobTypes, PermanentFailure } from "../workers/enrichment.mjs";
+import { publishProactiveEvent } from "../workers/proactive-intelligence.mjs";
 
 export async function enrichmentJobs(
   t,
@@ -36,6 +37,30 @@ export async function enrichmentJobs(
       id,
     ]);
   const effects = new Map();
+  const proactiveEventData = {
+    version: "kw1601.1",
+    idempotencyKey: randomUUID(),
+    category: "location",
+    subjectType: "location",
+    subjectId: randomUUID(),
+    ownerId: null,
+    groupId: null,
+    propertyId: null,
+    previousVersion: null,
+    currentVersion: "fixture-1",
+    changedFields: ["location_created"],
+    occurredAt: new Date().toISOString(),
+    provenance: {
+      sourceType: "provider",
+      sourceId: null,
+      sourceRevision: "fixture-1",
+      verification: "unverified",
+      observedAt: null,
+      validUntil: null,
+    },
+    changes: { kind: "area", canonicalKey: "fixture-area" },
+  };
+  let proactiveEvent;
   const once = async (input) => {
     assert.equal(input.lease_token, undefined);
     if (!effects.has(input.jobId)) effects.set(input.jobId, input.type);
@@ -48,9 +73,14 @@ export async function enrichmentJobs(
       "process_community_observation",
       "recalculate_derived_intelligence",
       "invalidate_insights",
+      "process_intelligence_event",
     ]);
     await admin.query("delete from cribwise_jobs.queue");
-    assert.equal((await admin.query("select 1 from cribwise_jobs.queue")).rowCount, 0);
+    proactiveEvent = await publishProactiveEvent(admin, proactiveEventData);
+    assert.equal((await admin.query(
+      "select 1 from cribwise_jobs.queue where event_id=$1",
+      [proactiveEvent],
+    )).rowCount, 1);
   });
   await t.test(
     "a worker with execute grants can run one batch without table or enqueue rights",
@@ -101,10 +131,14 @@ export async function enrichmentJobs(
     );
     assert.deepEqual(await runBatch(admin, {}), []);
     for (const type of jobTypes)
-      await enqueue(admin, { ...job(type), observationId: type === jobTypes[3] ? observationId : null });
+      await enqueue(admin, {
+        ...job(type),
+        observationId: type === jobTypes[3] ? observationId : null,
+        ...(type === "process_intelligence_event" ? { eventId: proactiveEvent } : {}),
+      });
     const handlers = Object.fromEntries(jobTypes.map((type) => [type, once]));
     assert.deepEqual(await runBatch(admin, handlers, { concurrency: 4 }), Array(4).fill("succeeded"));
-    assert.deepEqual(await runBatch(admin, handlers), ["succeeded", "succeeded"]);
+    assert.deepEqual(await runBatch(admin, handlers, { concurrency: 4 }), Array(3).fill("succeeded"));
     assert.deepEqual(new Set(effects.values()), new Set(jobTypes));
   });
   await t.test("duplicate enqueue is atomic and schedule and priority survive replay", async () => {

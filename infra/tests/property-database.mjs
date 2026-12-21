@@ -2,6 +2,7 @@ import {propertyDiscussions} from "./property-discussions.mjs";
 import { energyTariffs } from "./energy-tariffs.mjs";
 import { providerDatabase } from "./providers.mjs";
 import { enrichmentJobs } from "./enrichment-jobs.mjs";
+import { proactiveIntelligence } from "./proactive-intelligence.mjs";
 import { passportDatabase } from "./passport.mjs";
 import { deduplication } from "./deduplication.mjs";
 import assert from "node:assert/strict";
@@ -293,6 +294,7 @@ export async function propertyDatabase(t, admin, actor, anon, connect) {
   await energyTariffs(t, admin, alice, anon);
   await providerDatabase(t, {admin, alice, anon, bob, personal, room, flat, connect});
   await enrichmentJobs(t, { admin, connect, alice, anon, personal, room, sibling, bobHome });
+  await proactiveIntelligence(t, { admin, alice, bob, anon, personal, published, a });
 
   await t.test("account cleanup removes the private graph without deleting the catalogue", async () => {
     await admin.query("delete from auth.users where id=$1", [a]);
