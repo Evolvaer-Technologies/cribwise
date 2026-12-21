@@ -81,6 +81,15 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
         preferredAreas: selected,
         hardConstraints: activeProfile?.hardConstraints ?? [],
         weightedPreferences: activeProfile?.weightedPreferences ?? [],
+        destinationPreferences: activeProfile?.destinationPreferences ?? [],
+        financialPreferences: activeProfile?.financialPreferences ?? {
+          maximumMonthlyExpenditureMinor: null,
+          upfrontAffordabilityMinor: null,
+          monthlyContributionMinor: null,
+          monthlyBufferMinor: null,
+        },
+        recommendationsEnabled: activeProfile?.recommendationsEnabled ?? true,
+        feedbackProcessingAllowed: activeProfile?.feedbackProcessingAllowed ?? false,
         onboardingCompleted: true,
       };
       if (activeProfile) await updateProfile(activeProfile, input);

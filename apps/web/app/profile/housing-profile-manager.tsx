@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   householdTypes,
+  emptyFinancialPreferences,
   preferenceFields,
   validateHousingPreferences,
+  type DestinationPreference,
+  type FinancialPreferences,
   type HardConstraint,
   type HousingProfile,
   type HouseholdType,
@@ -13,6 +16,10 @@ import {
   type WeightedPreference,
 } from "../../lib/housing-preferences";
 import { useHousingProfiles, type HousingProfileInput } from "../housing-profiles";
+import { supabase } from "../../lib/supabase-browser";
+import { suggestHousingPreferences, type HousingFeedbackEvent } from "../../lib/housing-intelligence";
+import { recordHousingFeedback } from "../../lib/housing-feedback";
+import { useAccount } from "../account-session";
 
 const templates: Record<HouseholdType, string> = {
   individual: "A private shortlist for one renter.",
@@ -31,8 +38,60 @@ const emptyDraft = (): HousingProfileInput => ({
   preferredAreas: [],
   hardConstraints: [],
   weightedPreferences: [],
+  destinationPreferences: [],
+  financialPreferences: emptyFinancialPreferences,
+  recommendationsEnabled: true,
+  feedbackProcessingAllowed: false,
   onboardingCompleted: false,
 });
+
+function moneyInput(minor: number | null) {
+  return minor === null ? "" : (minor / 100).toFixed(2);
+}
+
+function moneyMinor(raw: FormDataEntryValue | null): number | null {
+  const value = String(raw ?? "").trim();
+  if (!value) return null;
+  if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(value)) return Number.NaN;
+  return Math.round(Number(value) * 100);
+}
+
+type LocationOption = {
+  id: string;
+  label: string;
+  precision: string;
+};
+
+function feedbackRows(value: unknown): HousingFeedbackEvent[] {
+  if (!Array.isArray(value)) throw new Error("Saved preference activity is invalid.");
+  return value.flatMap(item => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const row = item as Record<string, unknown>;
+    if (!["shortlist_add", "recommendation_rejection", "recommendation_usefulness",
+      "suggestion_accept", "suggestion_dismiss"].includes(String(row.event_type))) return [];
+    return [{
+      eventType: row.event_type as HousingFeedbackEvent["eventType"],
+      listingId: typeof row.subject_listing_id === "string" ? row.subject_listing_id : null,
+      reason: typeof row.reason === "string" ? row.reason as HousingFeedbackEvent["reason"] : null,
+      observedWeeklyRentMinor: typeof row.observed_weekly_rent_minor === "number"
+        ? row.observed_weekly_rent_minor : null,
+      observedArea: typeof row.observed_area === "string" ? row.observed_area : null,
+      useful: typeof row.useful === "boolean" ? row.useful : null,
+      suggestionKey: typeof row.suggestion_key === "string" ? row.suggestion_key : null,
+    }];
+  });
+}
+
+function parseLocationOptions(value: unknown): LocationOption[] {
+  if (!Array.isArray(value)) throw new Error("Location search returned an invalid response.");
+  return value.flatMap(item => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const row = item as Record<string, unknown>;
+    if (typeof row.id !== "string" || typeof row.label !== "string" ||
+        typeof row.precision !== "string" || !/^[0-9a-f-]{36}$/i.test(row.id)) return [];
+    return [{ id: row.id, label: row.label, precision: row.precision }];
+  });
+}
 
 function readValue(field: PreferenceField, raw: string): PreferenceValue {
   const kind = preferenceFields[field].kind;
@@ -47,10 +106,19 @@ function starterValue(field: PreferenceField) {
 }
 
 export function HousingProfileManager() {
-  const { profiles, activeProfile, loading, error: storedError, selectProfile, createProfile, updateProfile, deleteProfile, setDefaultProfile } = useHousingProfiles();
+  const { profile: accountProfile } = useAccount();
+  const { profiles, activeProfile, loading, error: storedError, selectProfile, createProfile, updateProfile, resetProfile, deleteProfile, setDefaultProfile } = useHousingProfiles();
   const [editing, setEditing] = useState<HousingProfile | null>(null);
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState<HousingProfileInput>(emptyDraft);
+  const [locationQuery, setLocationQuery] = useState("");
+  const [locationOptions, setLocationOptions] = useState<LocationOption[]>([]);
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [destinationKind, setDestinationKind] = useState<DestinationPreference["kind"]>("work");
+  const [destinationDays, setDestinationDays] = useState([1, 2, 3, 4, 5]);
+  const [arrivalBy, setArrivalBy] = useState("09:00");
+  const [departureAfter, setDepartureAfter] = useState("17:00");
+  const [weeksPerYear, setWeeksPerYear] = useState("52");
   const [constraintField, setConstraintField] = useState<PreferenceField>("weekly_rent");
   const [constraintOperator, setConstraintOperator] = useState<HardConstraint["operator"]>("at_most");
   const [constraintValue, setConstraintValue] = useState("150");
@@ -65,6 +133,86 @@ export function HousingProfileManager() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [feedbackEvents, setFeedbackEvents] = useState<HousingFeedbackEvent[]>([]);
+
+  useEffect(() => {
+    let current = true;
+    async function loadFeedback() {
+      if (!activeProfile?.feedbackProcessingAllowed || !accountProfile?.userId || !supabase) {
+        setFeedbackEvents([]);
+        return;
+      }
+      const { data, error: loadError } = await supabase.from("cribwise_housing_feedback_events")
+        .select("event_type,subject_listing_id,reason,observed_weekly_rent_minor,observed_area,useful,suggestion_key")
+        .eq("profile_id", activeProfile.id).order("created_at", { ascending: false }).limit(200);
+      if (loadError) {
+        if (current) setError("Could not load private preference activity.");
+        return;
+      }
+      try {
+        const parsed = feedbackRows(data);
+        if (current) setFeedbackEvents(parsed);
+      } catch {
+        if (current) setError("Saved preference activity could not be read.");
+      }
+    }
+    void loadFeedback();
+    return () => { current = false; };
+  }, [activeProfile, accountProfile?.userId]);
+
+  async function searchLocations() {
+    const search = locationQuery.trim();
+    if (!search || locationBusy) return;
+    if (!supabase) {
+      setError("Canonical location search is unavailable in this preview.");
+      return;
+    }
+    setLocationBusy(true);
+    setError("");
+    try {
+      const { data, error: searchError } = await supabase.rpc("cribwise_community_read", {
+        p_query: { tab: "AreaDiscovery", search },
+      });
+      if (searchError) throw searchError;
+      const options = parseLocationOptions(data);
+      setLocationOptions(options);
+      if (!options.length) setNotice("No canonical locations matched. Try a broader area name.");
+    } catch {
+      setError("Could not search canonical locations. Try again.");
+    } finally {
+      setLocationBusy(false);
+    }
+  }
+
+  function addDestination(location: LocationOption) {
+    const weeks = Number(weeksPerYear);
+    if (!destinationDays.length || destinationDays.length > 7 || !Number.isInteger(weeks) ||
+        weeks < 1 || weeks > 52 || arrivalBy === departureAfter) {
+      setError("Check destination days, times and weeks per year.");
+      return;
+    }
+    const overnight = departureAfter < arrivalBy;
+    const next: DestinationPreference = {
+      id: crypto.randomUUID(),
+      locationId: location.id,
+      locationLabel: location.label,
+      locationPrecision: location.precision,
+      kind: destinationKind,
+      daysOfWeek: [...destinationDays].sort((a, b) => a - b),
+      weeksPerYear: weeks,
+      arrivalBy,
+      departureAfter,
+      overnight,
+    };
+    if (draft.destinationPreferences.length >= 8) {
+      setError("Add no more than eight regular destinations.");
+      return;
+    }
+    setDraft({ ...draft, destinationPreferences: [...draft.destinationPreferences, next] });
+    setLocationOptions([]);
+    setLocationQuery("");
+    setError("");
+  }
 
   function beginCreate() {
     setEditing(null);
@@ -83,6 +231,10 @@ export function HousingProfileManager() {
       preferredAreas: profile.preferredAreas,
       hardConstraints: profile.hardConstraints,
       weightedPreferences: profile.weightedPreferences,
+      destinationPreferences: profile.destinationPreferences,
+      financialPreferences: profile.financialPreferences,
+      recommendationsEnabled: profile.recommendationsEnabled,
+      feedbackProcessingAllowed: profile.feedbackProcessingAllowed,
       onboardingCompleted: profile.onboardingCompleted,
     });
     setCreating(false);
@@ -98,12 +250,24 @@ export function HousingProfileManager() {
     const budgetText = String(form.get("weeklyBudget") ?? "").trim();
     const weeklyBudget = budgetText ? Number(budgetText) : null;
     const areas = String(form.get("preferredAreas") ?? "").split(",").map(area => area.trim()).filter(Boolean);
+    const financialPreferences: FinancialPreferences = {
+      maximumMonthlyExpenditureMinor: moneyMinor(form.get("maximumMonthlyExpenditure")),
+      upfrontAffordabilityMinor: moneyMinor(form.get("upfrontAffordability")),
+      monthlyContributionMinor: moneyMinor(form.get("monthlyContribution")),
+      monthlyBufferMinor: moneyMinor(form.get("monthlyBuffer")),
+    };
     const validated = validateHousingPreferences(draft.hardConstraints, draft.weightedPreferences);
     if (!name || name.length > 80) return setError("Give this profile a name of 1–80 characters.");
     if (weeklyBudget !== null && (!Number.isInteger(weeklyBudget) || weeklyBudget < 80 || weeklyBudget > 500))
       return setError("Weekly budget must be a whole amount from £80 to £500, or left blank.");
     if (areas.length > 5 || areas.some(area => area.length > 80))
       return setError("Add up to five areas, each no longer than 80 characters.");
+    if (Object.values(financialPreferences).some(value => value !== null &&
+        (!Number.isSafeInteger(value) || value < 0 || value > 1_000_000_000)) ||
+        (financialPreferences.maximumMonthlyExpenditureMinor !== null &&
+          financialPreferences.monthlyBufferMinor !== null &&
+          financialPreferences.monthlyBufferMinor > financialPreferences.maximumMonthlyExpenditureMinor))
+      return setError("Check monthly expenditure, upfront affordability, contribution and buffer amounts.");
     if (!validated.ok) return setError(validated.errors.join(" "));
 
     const input: HousingProfileInput = {
@@ -113,6 +277,7 @@ export function HousingProfileManager() {
       preferredAreas: [...new Set(areas)],
       hardConstraints: validated.hardConstraints,
       weightedPreferences: validated.weightedPreferences,
+      financialPreferences,
     };
     setBusy(true);
     setError("");
@@ -207,9 +372,160 @@ export function HousingProfileManager() {
     }
   }
 
+  async function resetPreferences(profile: HousingProfile) {
+    if (!window.confirm(`Reset preferences and private feedback for ${profile.name}?`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await resetProfile(profile);
+      setFeedbackEvents([]);
+      setNotice("Preferences and private feedback reset.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not reset this profile.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function exportProfile(profile: HousingProfile) {
+    setError("");
+    try {
+      const bundle: Record<string, unknown> = { profile };
+      if (accountProfile?.userId && supabase) {
+        const [events, versions] = await Promise.all([
+          supabase.from("cribwise_housing_feedback_events").select("*").eq("profile_id", profile.id),
+          supabase.from("cribwise_housing_profile_versions").select("version,configuration,created_at")
+            .eq("profile_id", profile.id).order("version", { ascending: true }),
+        ]);
+        if (events.error) throw events.error;
+        if (versions.error) throw versions.error;
+        bundle.feedbackEvents = events.data;
+        bundle.versions = versions.data;
+      }
+      const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `housing-profile-${profile.id}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setNotice("A private copy of this profile was downloaded.");
+    } catch {
+      setError("Could not export this profile and its private history.");
+    }
+  }
+
+  async function applySuggestion(suggestion: ReturnType<typeof suggestHousingPreferences>[number]) {
+    if (!activeProfile || busy) return;
+    if (!window.confirm(`${suggestion.explanation} Add this as an optional preference? It will not become a requirement.`))
+      return;
+    setBusy(true);
+    setError("");
+    try {
+      const updated = await updateProfile(activeProfile, {
+        name: activeProfile.name,
+        householdType: activeProfile.householdType,
+        weeklyBudget: activeProfile.weeklyBudget,
+        preferredAreas: activeProfile.preferredAreas,
+        hardConstraints: activeProfile.hardConstraints,
+        weightedPreferences: [...activeProfile.weightedPreferences, suggestion.preference],
+        destinationPreferences: activeProfile.destinationPreferences,
+        financialPreferences: activeProfile.financialPreferences,
+        recommendationsEnabled: activeProfile.recommendationsEnabled,
+        feedbackProcessingAllowed: activeProfile.feedbackProcessingAllowed,
+        onboardingCompleted: activeProfile.onboardingCompleted,
+      });
+      await recordHousingFeedback(accountProfile?.userId ?? null, updated, {
+        eventType: "suggestion_accept",
+        listingId: null,
+        reason: null,
+        observedWeeklyRentMinor: null,
+        observedArea: null,
+        useful: null,
+        suggestionKey: suggestion.key,
+      });
+      setFeedbackEvents(previous => [{
+        eventType: "suggestion_accept",
+        listingId: null,
+        reason: null,
+        observedWeeklyRentMinor: null,
+        observedArea: null,
+        useful: null,
+        suggestionKey: suggestion.key,
+      }, ...previous]);
+      setNotice("Preference suggestion added. Review it in your profile.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not apply this preference suggestion.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function dismissSuggestion(key: string) {
+    if (!activeProfile || busy) return;
+    setBusy(true);
+    try {
+      await recordHousingFeedback(accountProfile?.userId ?? null, activeProfile, {
+        eventType: "suggestion_dismiss",
+        listingId: null,
+        reason: null,
+        observedWeeklyRentMinor: null,
+        observedArea: null,
+        useful: null,
+        suggestionKey: key,
+      });
+      setFeedbackEvents(previous => [{
+        eventType: "suggestion_dismiss",
+        listingId: null,
+        reason: null,
+        observedWeeklyRentMinor: null,
+        observedArea: null,
+        useful: null,
+        suggestionKey: key,
+      }, ...previous]);
+    } catch {
+      setError("Could not dismiss this suggestion.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeActiveProfile(
+    patch: Partial<Pick<HousingProfileInput, "recommendationsEnabled" | "feedbackProcessingAllowed">>,
+  ) {
+    if (!activeProfile || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await updateProfile(activeProfile, {
+        name: activeProfile.name,
+        householdType: activeProfile.householdType,
+        weeklyBudget: activeProfile.weeklyBudget,
+        preferredAreas: activeProfile.preferredAreas,
+        hardConstraints: activeProfile.hardConstraints,
+        weightedPreferences: activeProfile.weightedPreferences,
+        destinationPreferences: activeProfile.destinationPreferences,
+        financialPreferences: activeProfile.financialPreferences,
+        recommendationsEnabled: patch.recommendationsEnabled ?? activeProfile.recommendationsEnabled,
+        feedbackProcessingAllowed: patch.feedbackProcessingAllowed ?? activeProfile.feedbackProcessingAllowed,
+        onboardingCompleted: activeProfile.onboardingCompleted,
+      });
+      if (patch.feedbackProcessingAllowed === false) setFeedbackEvents([]);
+      setNotice("Profile privacy settings saved.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update profile controls.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const formOpen = creating || editing !== null;
   const chosenField = preferenceFields[constraintField];
   const chosenWeightField = preferenceFields[weightField];
+  const suggestions = activeProfile?.feedbackProcessingAllowed
+    ? suggestHousingPreferences(feedbackEvents, activeProfile.weightedPreferences)
+      .filter(suggestion => !feedbackEvents.some(event =>
+        event.suggestionKey === suggestion.key && ["suggestion_accept", "suggestion_dismiss"].includes(event.eventType)))
+    : [];
 
   return <section className="housing-profiles" aria-labelledby="housing-profiles-title">
     <div className="housing-profiles-heading">
@@ -223,6 +539,32 @@ export function HousingProfileManager() {
     {loading && <p role="status">Loading housing profiles…</p>}
     {(storedError || error) && <p role="alert">{error || storedError}</p>}
     {notice && <p role="status">{notice}</p>}
+    {activeProfile && <section className="housing-preference-dashboard" aria-labelledby="preference-dashboard-title">
+      <h3 id="preference-dashboard-title">Preference dashboard · version {activeProfile.version}</h3>
+      <p>Hard requirements exclude only homes with known violations; missing facts stay unknown. Weighted preferences influence match summaries but never become mandatory. Destination schedules seed the private commute planner. Financial limits compare only when True Cost inputs are complete.</p>
+      <div className="housing-profile-actions">
+        <button type="button" disabled={busy} onClick={() => void changeActiveProfile({
+          recommendationsEnabled: !activeProfile.recommendationsEnabled,
+        })}>{activeProfile.recommendationsEnabled ? "Pause recommendations" : "Enable recommendations"}</button>
+        <button type="button" disabled={busy} onClick={() => void changeActiveProfile({
+          feedbackProcessingAllowed: !activeProfile.feedbackProcessingAllowed,
+        })}>{activeProfile.feedbackProcessingAllowed ? "Turn off activity suggestions" : "Allow private activity suggestions"}</button>
+      </div>
+      <p>{activeProfile.feedbackProcessingAllowed
+        ? "Opt-in is on. Only shortlist additions and explicit feedback are used; repeated patterns are suggestions requiring your confirmation."
+        : "Activity processing is off. No recommendation interactions are used to suggest preferences."}</p>
+      {activeProfile.feedbackProcessingAllowed && !accountProfile?.userId &&
+        <p>Guest activity is not saved or used for suggestions. Sign in to enable private, versioned feedback.</p>}
+      {suggestions.length > 0 && <div>
+        <h4>Optional preference suggestions</h4>
+        {suggestions.map(suggestion => <article key={suggestion.key}>
+          <strong>{preferenceFields[suggestion.preference.field].label}</strong>
+          <p>{suggestion.explanation} · Based on {suggestion.sampleSize} separate homes. This is not applied unless you confirm.</p>
+          <button type="button" disabled={busy} onClick={() => void applySuggestion(suggestion)}>Review and add</button>
+          <button type="button" disabled={busy} onClick={() => void dismissSuggestion(suggestion.key)}>Not now</button>
+        </article>)}
+      </div>}
+    </section>}
     {!loading && profiles.length === 0 && <p>No housing profiles yet. Create one when you’re ready.</p>}
     <div className="housing-profile-list">
       {profiles.map(profile => <article key={profile.id} className="housing-profile-card" data-active={activeProfile?.id === profile.id}>
@@ -246,6 +588,8 @@ export function HousingProfileManager() {
         </ul>
         <div className="housing-profile-actions">
           <button type="button" onClick={() => beginEdit(profile)}>Edit</button>
+          <button type="button" disabled={busy} onClick={() => void exportProfile(profile)}>Download data</button>
+          <button type="button" disabled={busy} onClick={() => void resetPreferences(profile)}>Reset preferences</button>
           {!profile.isDefault && <button type="button" disabled={busy} onClick={() => void makeDefault(profile)}>Make default</button>}
           {pendingDelete === profile.id
             ? <><span>Delete this profile?</span>
@@ -272,6 +616,67 @@ export function HousingProfileManager() {
       <label>Preferred areas (comma-separated, optional)
         <input name="preferredAreas" maxLength={420} defaultValue={draft.preferredAreas.join(", ")} />
       </label>
+
+      <fieldset>
+        <legend>Regular destinations and schedules · private</legend>
+        <p>Find a canonical area using Location Intelligence. Your destination and routine stay private and are not shared with groups or sent to listing providers.</p>
+        <div className="housing-preference-builder">
+          <label>Search a destination area
+            <input value={locationQuery} maxLength={200} onChange={event => setLocationQuery(event.target.value)} placeholder="Town, neighbourhood or address" />
+          </label>
+          <button type="button" disabled={locationBusy || !locationQuery.trim()} onClick={() => void searchLocations()}>
+            {locationBusy ? "Searching…" : "Search locations"}
+          </button>
+        </div>
+        {locationOptions.length > 0 && <ul aria-label="Canonical location matches">
+          {locationOptions.map(location => <li key={location.id}>
+            {location.label} · {location.precision}
+            <button type="button" onClick={() => addDestination(location)}>Use location</button>
+          </li>)}
+        </ul>}
+        {locationOptions.length > 0 && <div className="housing-preference-builder">
+          <label>Destination type
+            <select value={destinationKind} onChange={event => setDestinationKind(event.target.value as DestinationPreference["kind"])}>
+              <option value="work">Work</option><option value="school">School</option>
+              <option value="university">University</option><option value="other">Other regular destination</option>
+            </select>
+          </label>
+          <label>Weeks per year<input type="number" min="1" max="52" value={weeksPerYear} onChange={event => setWeeksPerYear(event.target.value)} /></label>
+          <label>Arrive by<input type="time" value={arrivalBy} onChange={event => setArrivalBy(event.target.value)} /></label>
+          <label>Leave after<input type="time" value={departureAfter} onChange={event => setDepartureAfter(event.target.value)} /></label>
+        </div>}
+        {locationOptions.length > 0 && <div className="housing-profile-actions">
+          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, index) =>
+            <label key={day}><input type="checkbox" checked={destinationDays.includes(index + 1)}
+              onChange={event => setDestinationDays(current => event.target.checked
+                ? [...current, index + 1].sort()
+                : current.filter(value => value !== index + 1))} />{day}</label>)}
+        </div>}
+        <ul>{draft.destinationPreferences.map(destination => <li key={destination.id}>
+          {destination.kind} · {destination.locationLabel} · {destination.daysOfWeek.length} days/week · {destination.weeksPerYear} weeks/year ·
+          {destination.arrivalBy}–{destination.departureAfter}{destination.overnight ? " · overnight" : ""}
+          <button type="button" aria-label={`Remove destination ${destination.locationLabel}`}
+            onClick={() => setDraft({ ...draft, destinationPreferences: draft.destinationPreferences.filter(item => item.id !== destination.id) })}>Remove</button>
+        </li>)}</ul>
+        <p>Journey times and costs are not inferred from straight-line distance. The Compare commute planner uses these schedules with per-home route details you provide.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Financial preferences · private</legend>
+        <p>Amounts are personal planning limits. They are never shared with group members. Monthly comparisons use the existing True Cost calculation when its inputs are available; missing costs remain unknown.</p>
+        <label>Maximum monthly expenditure (£)
+          <input name="maximumMonthlyExpenditure" inputMode="decimal" defaultValue={moneyInput(draft.financialPreferences.maximumMonthlyExpenditureMinor)} placeholder="Optional" />
+        </label>
+        <label>Upfront affordability (£)
+          <input name="upfrontAffordability" inputMode="decimal" defaultValue={moneyInput(draft.financialPreferences.upfrontAffordabilityMinor)} placeholder="Optional" />
+        </label>
+        <label>My monthly contribution (£)
+          <input name="monthlyContribution" inputMode="decimal" defaultValue={moneyInput(draft.financialPreferences.monthlyContributionMinor)} placeholder="Optional" />
+        </label>
+        <label>Monthly buffer to keep aside (£)
+          <input name="monthlyBuffer" inputMode="decimal" defaultValue={moneyInput(draft.financialPreferences.monthlyBufferMinor)} placeholder="Optional" />
+        </label>
+      </fieldset>
 
       <fieldset>
         <legend>Hard constraints · mandatory</legend>
@@ -374,6 +779,18 @@ export function HousingProfileManager() {
           onChange={event => setDraft({ ...draft, onboardingCompleted: event.target.checked })} />
         Mark optional preference setup complete
       </label>
+      <fieldset>
+        <legend>Recommendation and privacy controls</legend>
+        <label><input type="checkbox" checked={draft.recommendationsEnabled}
+          onChange={event => setDraft({ ...draft, recommendationsEnabled: event.target.checked })} />
+          Use this profile to evaluate recommendations
+        </label>
+        <label><input type="checkbox" checked={draft.feedbackProcessingAllowed}
+          onChange={event => setDraft({ ...draft, feedbackProcessingAllowed: event.target.checked })} />
+          Allow my shortlist actions and explicit feedback to inform private preference suggestions
+        </label>
+        <p>Off by default. Ordinary clicks are weak signals and will not change your preferences. Turning permission off stops new events and suggestions; use Reset preferences to clear saved activity.</p>
+      </fieldset>
       <div className="housing-profile-actions">
         <button className="cw-pill blue" disabled={busy}>Save profile</button>
         <button type="button" disabled={busy} onClick={() => void skipOnboarding()}>Skip setup for now</button>

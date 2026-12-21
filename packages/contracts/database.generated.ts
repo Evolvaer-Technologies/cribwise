@@ -416,6 +416,98 @@ export type Database = {
         Relationships: [
         ];
       };
+      cribwise_housing_feedback_events: {
+        Row: {
+          id: string;
+          account_id: string;
+          profile_id: string;
+          profile_version: number;
+          event_type: string;
+          subject_listing_id: string | null;
+          reason: string | null;
+          observed_weekly_rent_minor: number | null;
+          observed_area: string | null;
+          useful: boolean | null;
+          suggestion_key: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          account_id: string;
+          profile_id: string;
+          profile_version: number;
+          event_type: string;
+          subject_listing_id?: string | null;
+          reason?: string | null;
+          observed_weekly_rent_minor?: number | null;
+          observed_area?: string | null;
+          useful?: boolean | null;
+          suggestion_key?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          account_id?: string;
+          profile_id?: string;
+          profile_version?: number;
+          event_type?: string;
+          subject_listing_id?: string | null;
+          reason?: string | null;
+          observed_weekly_rent_minor?: number | null;
+          observed_area?: string | null;
+          useful?: boolean | null;
+          suggestion_key?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_housing_feedback_event_profile_id_profile_version_fkey";
+            columns: ["profile_id","profile_version"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_housing_profile_versions";
+            referencedColumns: ["profile_id","version"];
+          },
+          {
+            foreignKeyName: "cribwise_housing_feedback_events_subject_listing_id_fkey";
+            columns: ["subject_listing_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_listings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cribwise_housing_profile_versions: {
+        Row: {
+          profile_id: string;
+          account_id: string;
+          version: number;
+          configuration: Json;
+          created_at: string;
+        };
+        Insert: {
+          profile_id: string;
+          account_id: string;
+          version: number;
+          configuration: Json;
+          created_at?: string;
+        };
+        Update: {
+          profile_id?: string;
+          account_id?: string;
+          version?: number;
+          configuration?: Json;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_housing_profile_versions_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_housing_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       cribwise_housing_profiles: {
         Row: {
           id: string;
@@ -431,6 +523,10 @@ export type Database = {
           version: number;
           created_at: string;
           updated_at: string;
+          destination_preferences: Json;
+          financial_preferences: Json;
+          recommendations_enabled: boolean;
+          feedback_processing_allowed: boolean;
         };
         Insert: {
           id?: string;
@@ -446,6 +542,10 @@ export type Database = {
           version?: number;
           created_at?: string;
           updated_at?: string;
+          destination_preferences?: Json;
+          financial_preferences?: Json;
+          recommendations_enabled?: boolean;
+          feedback_processing_allowed?: boolean;
         };
         Update: {
           id?: string;
@@ -461,6 +561,10 @@ export type Database = {
           version?: number;
           created_at?: string;
           updated_at?: string;
+          destination_preferences?: Json;
+          financial_preferences?: Json;
+          recommendations_enabled?: boolean;
+          feedback_processing_allowed?: boolean;
         };
         Relationships: [
         ];
@@ -1020,6 +1124,7 @@ export type Database = {
       leave_cribwise_group: { Args: { p_group_id: string }; Returns: undefined };
       remove_cribwise_group_member: { Args: { p_group_id: string; p_user_id: string }; Returns: undefined };
       request_cribwise_account_deletion: { Args: { p_confirm_email: string }; Returns: string };
+      reset_cribwise_housing_profile: { Args: { p_id: string; p_version: number }; Returns: undefined };
       revoke_cribwise_group_invite: { Args: { p_group_id: string; p_token: string }; Returns: undefined };
       set_cribwise_housing_profile_default: { Args: { p_id: string; p_version: number }; Returns: string };
     };

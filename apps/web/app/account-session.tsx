@@ -24,7 +24,9 @@ function SessionScope({ session, children }: { session: Session; children: React
 
 function SessionHousingScope({ preferences, children }: { preferences: Profile["preferences"] | undefined; children: ReactNode }) {
   const { activeProfile } = useHousingProfiles();
-  const weeklyBudget = activeProfile ? activeProfile.weeklyBudget ?? undefined : preferences?.budget;
+  const weeklyBudget = activeProfile?.recommendationsEnabled
+    ? activeProfile.weeklyBudget ?? undefined
+    : preferences?.budget;
   return <FlatDemoProvider sharedBudget={preferences?.shareBudget ? weeklyBudget : undefined}
     hideBudget={!!preferences && !preferences.shareBudget} anonymous={preferences?.anonymous}>
     {children}

@@ -13,7 +13,11 @@ import { ComparisonInsight, weeklyTotal, type Focus } from "./comparison-insight
 import { listingPhoto } from "../houses/catalog";
 import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
 import { useHousingProfiles } from "../housing-profiles";
+import { calculateTrueCost } from "@evolvaer/contracts";
 import { evaluateHardConstraints, evaluateWeightedPreferences } from "../../lib/housing-preferences";
+import { assessFinancialPreferences, destinationScheduleSummary } from "../../lib/housing-intelligence";
+import { recordHousingFeedback } from "../../lib/housing-feedback";
+import { useAccount } from "../account-session";
 
 const rows: [string, (house: House) => string][] = [
   ["Rent per week", h => money(h.rent)],
@@ -111,15 +115,86 @@ export function CompareBoard() {
 
 function HousingProfileMatches({ houses }: { houses: House[] }) {
   const { activeProfile } = useHousingProfiles();
+  const { profile: account } = useAccount();
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [feedbackPending, setFeedbackPending] = useState(false);
   if (!activeProfile) return null;
+  const selectedProfile = activeProfile;
+  async function submitUsefulness(useful: boolean) {
+    if (feedbackPending) return;
+    setFeedbackPending(true);
+    setFeedbackMessage("");
+    try {
+      const saved = await recordHousingFeedback(account?.userId ?? null, selectedProfile, {
+        eventType: "recommendation_usefulness",
+        listingId: null,
+        reason: null,
+        observedWeeklyRentMinor: null,
+        observedArea: null,
+        useful,
+        suggestionKey: null,
+      });
+      setFeedbackMessage(saved ? "Thanks. Your private feedback was recorded." :
+        "Feedback storage is off or this guest profile cannot save activity.");
+    } catch {
+      setFeedbackMessage("Could not save your feedback. Please try again.");
+    } finally {
+      setFeedbackPending(false);
+    }
+  }
+  const schedules = destinationScheduleSummary(activeProfile.destinationPreferences);
+  const financial = activeProfile.financialPreferences;
   return <section className="cw-wrap housing-match-summary" aria-labelledby="housing-match-title">
     <div>
       <p className="cw-kicker">Selected housing profile</p>
       <h2 id="housing-match-title">{activeProfile.name}</h2>
       <p>{activeProfile.householdType.replaceAll("_", " ")} · <Link href="/profile">Change profile or preferences</Link></p>
       {activeProfile.weeklyBudget !== null && <p>Weekly budget: £{activeProfile.weeklyBudget} per person</p>}
+      {!activeProfile.recommendationsEnabled && <p>Recommendation matching is paused for this profile.</p>}
+      {schedules.length > 0 && <div>
+        <h3>Saved destination schedules</h3>
+        <ul>{schedules.map(schedule => <li key={schedule.id}>
+          {schedule.kind} · {schedule.location} · {schedule.frequencyPerWeek} days/week · {schedule.weeksPerYear} weeks/year ·
+          {schedule.arrivalBy}–{schedule.departureAfter}{schedule.overnight ? " · overnight" : ""}
+        </li>)}</ul>
+        <p>Use your schedule with private, per-home route inputs in the commute planner below.</p>
+      </div>}
+      {activeProfile.recommendationsEnabled && Object.values(financial).some(value => value !== null) && <div>
+        <h3>Private financial limits</h3>
+        {houses.map((house, index) => {
+          const cost = calculateTrueCost({
+            currency: "GBP",
+            rent: {
+              period: "week",
+              amount: { status: "known", value: { currency: "GBP", minorUnits: Math.round((house.rent + house.bills) * 100) } },
+              source: "estimated",
+              basis: "person",
+              bills: { status: "included" },
+            },
+            counts: { people: 1 },
+            expenses: [],
+            inventoryComplete: false,
+            evidence: [],
+          });
+          const monthlyMinor = cost.knownSubtotal?.monthly.minorUnits ?? null;
+          const assessment = assessFinancialPreferences(financial, {
+            monthlyMinor,
+            monthlyComplete: cost.unknownExpenseCategories.length === 0,
+            upfrontMinor: null,
+          });
+          return <p key={`${house.name}-${index}`}>
+            {house.name}: known rent-and-bills subtotal {monthlyMinor === null
+              ? "unknown"
+              : money(monthlyMinor / 100) + "/month"}.
+            {assessment.monthlyLimit !== "not_set" && ` Monthly cap: ${assessment.monthlyLimit}.`}
+            {assessment.contribution !== "not_set" && ` Contribution fit: ${assessment.contribution}.`}
+            {assessment.upfrontLimit !== "not_set" && " Upfront affordability: unknown because deposit and payment schedule are unavailable."}
+          </p>;
+        })}
+        <p>These are True Cost known subtotals, not all-in totals. Missing utilities, travel and upfront costs remain unknown.</p>
+      </div>}
     </div>
-    <ul>{houses.map((house, index) => {
+    {!activeProfile.recommendationsEnabled ? null : <ul>{houses.map((house, index) => {
       const facts = {
         weekly_rent: house.rent,
         contract_weeks: house.weeks,
@@ -146,7 +221,13 @@ function HousingProfileMatches({ houses }: { houses: House[] }) {
           Preference match: {Math.round(weighted.score * 100)}% · {weighted.explicitCount} chosen, {weighted.inferredCount} suggested
         </span>}
       </li>;
-    })}</ul>
+    })}</ul>}
+    {activeProfile.feedbackProcessingAllowed && account?.userId && <div>
+      <p>Was this comparison useful? Your answer stays private and only informs suggestions you can review.</p>
+      <button type="button" disabled={feedbackPending} onClick={() => void submitUsefulness(true)}>Yes</button>
+      <button type="button" disabled={feedbackPending} onClick={() => void submitUsefulness(false)}>No</button>
+      {feedbackMessage && <p role="status">{feedbackMessage}</p>}
+    </div>}
   </section>;
 }
 
@@ -195,6 +276,7 @@ function homePhoto(home: ComparedHome) {
 }
 
 export function HouseBreakdown({ houses, favourite, enabled, children }: { children?: React.ReactNode; enabled: boolean; houses: ComparedHome[]; favourite?: House | null }) {
+  const { activeProfile } = useHousingProfiles();
   const [view, setView] = useState<typeof views[number]>("Bar chart");
   const [weekly, setWeekly] = useState(false);
   const [focus, setFocus] = useState<Focus>("contract");
@@ -255,7 +337,8 @@ export function HouseBreakdown({ houses, favourite, enabled, children }: { child
         })}
       </section>
       {children && <div className="compare-actions demo-actions">{children}</div>}
-      <CommutePlanner homes={houses.map(h=>({name:h.name}))} />
+      <CommutePlanner homes={houses.map(h=>({name:h.name}))}
+        destinations={activeProfile?.destinationPreferences ?? []} />
       <ContributionPlanner homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
       <ComparisonInsight enabled={enabled} houses={houses} weekly={weekly} focus={focus} onSelect={select} />
       <section id="breakdown" className="line-items">

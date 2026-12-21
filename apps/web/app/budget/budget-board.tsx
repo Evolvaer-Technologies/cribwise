@@ -99,6 +99,10 @@ export function BudgetBoard() {
               preferredAreas: activeProfile.preferredAreas,
               hardConstraints: activeProfile.hardConstraints,
               weightedPreferences: activeProfile.weightedPreferences,
+              destinationPreferences: activeProfile.destinationPreferences,
+              financialPreferences: activeProfile.financialPreferences,
+              recommendationsEnabled: activeProfile.recommendationsEnabled,
+              feedbackProcessingAllowed: activeProfile.feedbackProcessingAllowed,
               onboardingCompleted: activeProfile.onboardingCompleted,
             });
             setStatus("Budget saved to your selected housing profile.");

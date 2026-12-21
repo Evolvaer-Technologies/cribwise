@@ -39,6 +39,24 @@ export type WeightedPreference = {
   acceptableRange?: { min: number; max: number };
   source: "explicit" | "inferred";
 };
+export type DestinationPreference = {
+  id: string;
+  locationId: string;
+  locationLabel: string;
+  locationPrecision: string;
+  kind: "work" | "school" | "university" | "other";
+  daysOfWeek: number[];
+  weeksPerYear: number;
+  arrivalBy: string | null;
+  departureAfter: string | null;
+  overnight: boolean;
+};
+export type FinancialPreferences = {
+  maximumMonthlyExpenditureMinor: number | null;
+  upfrontAffordabilityMinor: number | null;
+  monthlyContributionMinor: number | null;
+  monthlyBufferMinor: number | null;
+};
 export type HousingProfile = {
   id: string;
   name: string;
@@ -47,11 +65,66 @@ export type HousingProfile = {
   preferredAreas: string[];
   hardConstraints: HardConstraint[];
   weightedPreferences: WeightedPreference[];
+  destinationPreferences: DestinationPreference[];
+  financialPreferences: FinancialPreferences;
+  recommendationsEnabled: boolean;
+  feedbackProcessingAllowed: boolean;
   onboardingCompleted: boolean;
   isDefault: boolean;
   version: number;
   updatedAt: string;
 };
+
+export const emptyFinancialPreferences: FinancialPreferences = {
+  maximumMonthlyExpenditureMinor: null,
+  upfrontAffordabilityMinor: null,
+  monthlyContributionMinor: null,
+  monthlyBufferMinor: null,
+};
+
+const isClockTime = (value: unknown): value is string =>
+  typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+function validDestinationPreferences(value: unknown): value is DestinationPreference[] {
+  if (!Array.isArray(value) || value.length > 8) return false;
+  return value.every(item => isRecord(item) &&
+    typeof item.id === "string" && item.id.length > 0 && item.id.length <= 64 &&
+    typeof item.locationId === "string" && /^[0-9a-f-]{36}$/i.test(item.locationId) &&
+    typeof item.locationLabel === "string" && item.locationLabel.trim().length > 0 &&
+      item.locationLabel.length <= 200 &&
+    typeof item.locationPrecision === "string" && item.locationPrecision.length <= 32 &&
+    ["work", "school", "university", "other"].includes(String(item.kind)) &&
+    Array.isArray(item.daysOfWeek) && item.daysOfWeek.length > 0 && item.daysOfWeek.length <= 7 &&
+      item.daysOfWeek.every(day => Number.isInteger(day) && day >= 1 && day <= 7) &&
+      new Set(item.daysOfWeek).size === item.daysOfWeek.length &&
+    typeof item.weeksPerYear === "number" && Number.isInteger(item.weeksPerYear) &&
+      item.weeksPerYear >= 1 && item.weeksPerYear <= 52 &&
+    (item.arrivalBy === null || isClockTime(item.arrivalBy)) &&
+    (item.departureAfter === null || isClockTime(item.departureAfter)) &&
+    typeof item.overnight === "boolean" &&
+    (!(item.arrivalBy && item.departureAfter) || item.arrivalBy !== item.departureAfter) &&
+    (!(item.arrivalBy && item.departureAfter) ||
+      item.overnight === (item.departureAfter < item.arrivalBy)) &&
+    (!item.overnight || (!!item.arrivalBy && !!item.departureAfter &&
+      item.departureAfter < item.arrivalBy)) &&
+    ((item.arrivalBy === null) === (item.departureAfter === null)));
+}
+
+function validFinancialPreferences(value: unknown): value is FinancialPreferences {
+  if (!isRecord(value)) return false;
+  const fields: (keyof FinancialPreferences)[] = [
+    "maximumMonthlyExpenditureMinor",
+    "upfrontAffordabilityMinor",
+    "monthlyContributionMinor",
+    "monthlyBufferMinor",
+  ];
+  return fields.every(field => value[field] === null ||
+    (Number.isSafeInteger(value[field]) && (value[field] as number) >= 0 &&
+      (value[field] as number) <= 1_000_000_000)) &&
+    !(typeof value.maximumMonthlyExpenditureMinor === "number" &&
+      typeof value.monthlyBufferMinor === "number" &&
+      value.monthlyBufferMinor > value.maximumMonthlyExpenditureMinor);
+}
 
 const fieldNames = Object.keys(preferenceFields) as PreferenceField[];
 const operators = ["equals", "at_least", "at_most"] as const;
@@ -168,6 +241,13 @@ export function normaliseHousingProfile(value: unknown): HousingProfile | null {
     return null;
   const validated = validateHousingPreferences(value.hardConstraints, value.weightedPreferences);
   if (!validated.ok) return null;
+  const destinationPreferences = value.destinationPreferences ?? [];
+  const financialPreferences = value.financialPreferences ?? emptyFinancialPreferences;
+  if (!validDestinationPreferences(destinationPreferences) ||
+      !validFinancialPreferences(financialPreferences) ||
+      (value.recommendationsEnabled !== undefined && typeof value.recommendationsEnabled !== "boolean") ||
+      (value.feedbackProcessingAllowed !== undefined && typeof value.feedbackProcessingAllowed !== "boolean"))
+    return null;
   return {
     id: value.id,
     name: value.name.trim().slice(0, 80),
@@ -176,6 +256,10 @@ export function normaliseHousingProfile(value: unknown): HousingProfile | null {
     preferredAreas: [...new Set((value.preferredAreas as string[]).map(area => area.trim()))],
     hardConstraints: validated.hardConstraints,
     weightedPreferences: validated.weightedPreferences,
+    destinationPreferences,
+    financialPreferences,
+    recommendationsEnabled: value.recommendationsEnabled !== false,
+    feedbackProcessingAllowed: value.feedbackProcessingAllowed === true,
     onboardingCompleted: value.onboardingCompleted,
     isDefault: value.isDefault,
     version: value.version as number,

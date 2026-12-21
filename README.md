@@ -123,12 +123,15 @@ Both paths permanently delete eligible accounts.
 
 ## Housing profiles and preferences
 
-Migration [`033_housing_profiles.sql`](infra/migrations/033_housing_profiles.sql)
-adds private, versioned housing profiles for individual renters, couples, families,
+Migrations [`033_housing_profiles.sql`](infra/migrations/033_housing_profiles.sql)
+and [`034_adaptive_housing_preferences.sql`](infra/migrations/034_adaptive_housing_preferences.sql)
+add private, versioned housing profiles for individual renters, couples, families,
 students, professionals, shared households, or custom templates. Profiles support
 optional areas and budgets, typed hard constraints, and weighted preferences with
-explicit/inferred provenance. Missing housing facts remain unknown; they are never
-treated as confirmed matches. Guest profiles are temporary to the current tab.
+explicit/inferred provenance, private destination schedules and financial limits.
+Activity suggestions are opt-in and require confirmation. Missing housing facts remain
+unknown; they are never treated as confirmed matches. Guest profiles are temporary to
+the current tab.
 
 See the [housing profile contract and evaluator](docs/architecture/housing-profiles.md)
 for row security, update semantics, validation rules, and tests.

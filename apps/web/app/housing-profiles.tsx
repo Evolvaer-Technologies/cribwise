@@ -2,7 +2,16 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "../lib/supabase-browser";
-import { normaliseHousingProfile, type HousingProfile, type HouseholdType, type HardConstraint, type WeightedPreference } from "../lib/housing-preferences";
+import {
+  emptyFinancialPreferences,
+  normaliseHousingProfile,
+  type DestinationPreference,
+  type FinancialPreferences,
+  type HousingProfile,
+  type HouseholdType,
+  type HardConstraint,
+  type WeightedPreference,
+} from "../lib/housing-preferences";
 
 export type HousingProfileInput = {
   name: string;
@@ -11,6 +20,10 @@ export type HousingProfileInput = {
   preferredAreas: string[];
   hardConstraints: HardConstraint[];
   weightedPreferences: WeightedPreference[];
+  destinationPreferences: DestinationPreference[];
+  financialPreferences: FinancialPreferences;
+  recommendationsEnabled: boolean;
+  feedbackProcessingAllowed: boolean;
   onboardingCompleted: boolean;
 };
 
@@ -22,6 +35,7 @@ type HousingProfilesContextValue = {
   selectProfile: (id: string) => void;
   createProfile: (input: HousingProfileInput) => Promise<HousingProfile>;
   updateProfile: (profile: HousingProfile, input: HousingProfileInput) => Promise<HousingProfile>;
+  resetProfile: (profile: HousingProfile) => Promise<void>;
   deleteProfile: (profile: HousingProfile) => Promise<void>;
   setDefaultProfile: (profile: HousingProfile) => Promise<void>;
 };
@@ -38,6 +52,10 @@ type ProfileRow = {
   preferred_areas: unknown;
   hard_constraints: unknown;
   weighted_preferences: unknown;
+  destination_preferences: unknown;
+  financial_preferences: unknown;
+  recommendations_enabled: boolean;
+  feedback_processing_allowed: boolean;
   onboarding_completed: boolean;
   is_default: boolean;
   version: number;
@@ -53,6 +71,10 @@ function fromRow(row: ProfileRow): HousingProfile | null {
     preferredAreas: row.preferred_areas,
     hardConstraints: row.hard_constraints,
     weightedPreferences: row.weighted_preferences,
+    destinationPreferences: row.destination_preferences,
+    financialPreferences: row.financial_preferences,
+    recommendationsEnabled: row.recommendations_enabled,
+    feedbackProcessingAllowed: row.feedback_processing_allowed,
     onboardingCompleted: row.onboarding_completed,
     isDefault: row.is_default,
     version: row.version,
@@ -68,6 +90,10 @@ function toRowInput(input: HousingProfileInput) {
     preferred_areas: input.preferredAreas,
     hard_constraints: input.hardConstraints,
     weighted_preferences: input.weightedPreferences,
+    destination_preferences: input.destinationPreferences,
+    financial_preferences: input.financialPreferences,
+    recommendations_enabled: input.recommendationsEnabled,
+    feedback_processing_allowed: input.feedbackProcessingAllowed,
     onboarding_completed: input.onboardingCompleted,
   };
 }
@@ -81,6 +107,10 @@ function guestProfile(id = `guest-${crypto.randomUUID()}`, isDefault = false): H
     preferredAreas: [],
     hardConstraints: [],
     weightedPreferences: [],
+    destinationPreferences: [],
+    financialPreferences: emptyFinancialPreferences,
+    recommendationsEnabled: true,
+    feedbackProcessingAllowed: false,
     onboardingCompleted: false,
     isDefault,
     version: 1,
@@ -224,6 +254,43 @@ export function HousingProfilesProvider({ accountId, children }: { accountId: st
     return updated;
   }, [accountId, persistGuest, profiles]);
 
+  const resetProfile = useCallback(async (profile: HousingProfile) => {
+    setError("");
+    if (accountId) {
+      if (!supabase) throw new Error("Account storage is unavailable.");
+      const { error: resetError } = await supabase.rpc("reset_cribwise_housing_profile", {
+        p_id: profile.id,
+        p_version: profile.version,
+      });
+      if (resetError) throw resetError;
+      const { data, error: queryError } = await supabase.from("cribwise_housing_profiles")
+        .select("*").eq("id", profile.id).eq("account_id", accountId).maybeSingle();
+      if (queryError) throw queryError;
+      const updated = data ? fromRow(data as ProfileRow) : null;
+      if (!updated) throw new Error("The reset profile could not be reloaded.");
+      setProfiles(previous => previous.map(item => item.id === updated.id ? updated : item));
+      return;
+    }
+
+    const updated: HousingProfile = {
+      ...profile,
+      weeklyBudget: null,
+      preferredAreas: [],
+      hardConstraints: [],
+      weightedPreferences: [],
+      destinationPreferences: [],
+      financialPreferences: emptyFinancialPreferences,
+      recommendationsEnabled: true,
+      feedbackProcessingAllowed: false,
+      onboardingCompleted: false,
+      version: profile.version + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    const next = profiles.map(item => item.id === profile.id ? updated : item);
+    persistGuest(next);
+    setProfiles(next);
+  }, [accountId, persistGuest, profiles]);
+
   const deleteProfile = useCallback(async (profile: HousingProfile) => {
     setError("");
     if (accountId) {
@@ -270,8 +337,8 @@ export function HousingProfilesProvider({ accountId, children }: { accountId: st
   const activeProfile = profiles.find(profile => profile.id === activeId) ??
     profiles.find(profile => profile.isDefault) ?? profiles[0] ?? null;
   const value = useMemo(() => ({
-    profiles, activeProfile, loading, error, selectProfile, createProfile, updateProfile, deleteProfile, setDefaultProfile,
-  }), [profiles, activeProfile, loading, error, selectProfile, createProfile, updateProfile, deleteProfile, setDefaultProfile]);
+    profiles, activeProfile, loading, error, selectProfile, createProfile, updateProfile, resetProfile, deleteProfile, setDefaultProfile,
+  }), [profiles, activeProfile, loading, error, selectProfile, createProfile, updateProfile, resetProfile, deleteProfile, setDefaultProfile]);
 
   return <HousingProfilesContext.Provider value={value}>{children}</HousingProfilesContext.Provider>;
 }

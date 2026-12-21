@@ -7,6 +7,7 @@ import {
   type CommuteJourney,
   type Money,
 } from "@evolvaer/contracts";
+import type { DestinationPreference } from "../../lib/housing-preferences";
 import "./commute-planner.css";
 
 type Home = { name: string; commuteMinutes?: number | null; commuteMode?: string };
@@ -43,13 +44,14 @@ type Leg = ReturnType<typeof leg>;
 const transit = (l: Leg) => ["transit", "mixed", "parkRide"].includes(l.mode);
 const drive = (l: Leg) => ["drive", "parkRide"].includes(l.mode);
 type Kind = CommutePlan["destinations"][number]["kind"];
-function visit(homes: Home[], first = false) {
+function visit(homes: Home[], first = false, preference?: DestinationPreference) {
   return {
-    kind: "work" as Kind,
-    days: [1, 2, 3, 4, 5],
-    start: "09:00",
-    end: "17:00",
-    weeks: "52",
+    kind: (preference?.kind ?? "work") as Kind,
+    label: preference?.locationLabel ?? "",
+    days: preference?.daysOfWeek ?? [1, 2, 3, 4, 5],
+    start: preference?.arrivalBy ?? "09:00",
+    end: preference?.departureAfter ?? "17:00",
+    weeks: String(preference?.weeksPerYear ?? 52),
     routes: homes.map((h) => ({ outbound: leg(first ? h : undefined), return: leg() })),
   };
 }
@@ -238,8 +240,10 @@ function Result({
     </div>
   );
 }
-function Planner({ homes }: { homes: Home[] }) {
-  const [visits, setVisits] = useState(() => [visit(homes, true)]);
+function Planner({ homes, destinations }: { homes: Home[]; destinations: DestinationPreference[] }) {
+  const [visits, setVisits] = useState(() => destinations.length
+    ? destinations.map((destination, index) => visit(homes, index === 0, destination))
+    : [visit(homes, true)]);
   const [passes, setPasses] = useState(() => homes.map(() => ""));
   const [index, setIndex] = useState(0);
   function update(i: number, patch: Partial<Visit>) {
@@ -272,7 +276,7 @@ function Planner({ homes }: { homes: Home[] }) {
       </label>
       {visits.map((v, i) => (
         <fieldset className="kw-stack" key={i}>
-          <legend>Destination {i + 1}</legend>
+          <legend>Destination {i + 1}{v.label ? ` · ${v.label}` : ""}</legend>
           <p>These days and times apply to all homes.</p>
           <div className="kw-grid">
             <label>
@@ -362,12 +366,13 @@ function Planner({ homes }: { homes: Home[] }) {
     </div>
   );
 }
-export function CommutePlanner({ homes }: { homes: Home[] }) {
+export function CommutePlanner({ homes, destinations = [] }: { homes: Home[]; destinations?: DestinationPreference[] }) {
   const [open, setOpen] = useState(false);
   return (
     <details className="kw-panel kw-commute" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>Compare commuting costs</summary>
-      {open && homes.length > 0 && <Planner homes={homes} key={JSON.stringify(homes)} />}
+      {open && homes.length > 0 && <Planner homes={homes} destinations={destinations}
+        key={JSON.stringify([homes, destinations])} />}
     </details>
   );
 }

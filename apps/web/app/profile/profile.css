@@ -58,6 +58,14 @@
 .housing-range-fields label { min-width:0 }
 .housing-profile-editor .housing-onboarding-complete { display:flex; align-items:center; gap:.5rem }
 .housing-profile-editor .housing-onboarding-complete input { display:inline-block; width:1.1rem; margin:0 }
+.housing-preference-dashboard { margin-top:.9rem; padding:.85rem; border:1px solid var(--border); border-radius:.85rem; background:var(--surface) }
+.housing-preference-dashboard h3,.housing-preference-dashboard h4 { margin:.25rem 0 }
+.housing-preference-dashboard article { padding:.65rem 0; border-top:1px solid var(--border) }
+.housing-preference-dashboard article p { margin:.25rem 0 .5rem }
+.housing-preference-dashboard button,.housing-profile-actions button,.housing-profile-editor button { min-height:44px }
+.housing-profile-editor .housing-preference-builder label input[type=time] { min-width:0 }
+.housing-profile-editor fieldset>ul { padding-left:1rem }
+.housing-profile-editor fieldset>ul li { margin:.35rem 0 }
 @media(max-width:650px) {
   .profile-body { padding-top:.65rem }
   .profile-grid { grid-template-columns:100%; gap:.7rem }

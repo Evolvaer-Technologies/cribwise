@@ -7,6 +7,8 @@ import { Discovery, homePath, locationMatches, type SearchRecord } from "./disco
 import { useAccount } from "../account-session";
 import { useLibrary } from "../library";
 import { useHousingProfiles } from "../housing-profiles";
+import { recordHousingFeedback } from "../../lib/housing-feedback";
+import { evaluateHardConstraints, evaluateWeightedPreferences } from "../../lib/housing-preferences";
 
 import type { Feed } from "../../lib/server/listings";
 
@@ -47,7 +49,11 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
   const tray = marks.tray.filter(id => catalog.some(home => home.id === id));
   const [message, setMessage] = useState("");
   const [withinBudget, setWithinBudget] = useState(false);
-  const budget = activeProfile ? activeProfile.weeklyBudget ?? undefined : profile?.preferences?.budget;
+  const [rejecting, setRejecting] = useState("");
+  const [rejectionReason, setRejectionReason] = useState<"too_expensive" | "too_small" | "wrong_area" | "commute" | "condition" | "other">("too_expensive");
+  const budget = activeProfile?.recommendationsEnabled
+    ? activeProfile.weeklyBudget ?? undefined
+    : profile?.preferences?.budget;
   const weeklyCost = (home: Listing) => (Math.round(home.rent * 100) + Math.round(home.bills * 100)) / 100;
   const fits = (home: Listing) => budget === undefined || weeklyCost(home) <= budget;
   const [onlySaved, setOnlySaved] = useState(false);
@@ -63,7 +69,9 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
 
   useEffect(() => {
     if (!where && !new URLSearchParams(location.search).has("saved"))
-      setPreferred(activeProfile?.preferredAreas ?? profile?.preferredAreas ?? []);
+      setPreferred(activeProfile
+        ? activeProfile.recommendationsEnabled ? activeProfile.preferredAreas : []
+        : profile?.preferredAreas ?? []);
   }, [activeProfile, profile, where]);
 
   async function toggle(id: string, kind: "house" | "tray") {
@@ -77,9 +85,45 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
       const listing = catalog.find(item => item.id === id);
       if (!listing || feed.mode !== "published") return;
       await library.toggle(kind, listing);
+      if (kind === "tray" && !tray.includes(id) && activeProfile) {
+        try {
+          await recordHousingFeedback(profile?.userId ?? null, activeProfile, {
+            eventType: "shortlist_add",
+            listingId: id,
+            reason: null,
+            observedWeeklyRentMinor: Math.round(listing.rent * 100),
+            observedArea: listing.area,
+            useful: null,
+            suggestionKey: null,
+          });
+        } catch {
+          setMessage("Home added, but opted-in preference activity could not be saved.");
+        }
+      }
       if (!library.signedIn) setMessage("Guest selections clear when you close or refresh this tab.");
     } catch {
       setMessage("Couldn’t update your selection. Please try again.");
+    }
+  }
+
+  async function rejectListing(id: string) {
+    const listing = catalog.find(item => item.id === id);
+    if (!listing || feed.mode !== "published" || !activeProfile) return;
+    try {
+      const saved = await recordHousingFeedback(profile?.userId ?? null, activeProfile, {
+        eventType: "recommendation_rejection",
+        listingId: id,
+        reason: rejectionReason,
+        observedWeeklyRentMinor: Math.round(listing.rent * 100),
+        observedArea: listing.area,
+        useful: null,
+        suggestionKey: null,
+      });
+      setMessage(saved ? "Private rejection reason recorded." :
+        "Feedback permission is off or this guest profile cannot save activity.");
+      setRejecting("");
+    } catch {
+      setMessage("Could not save your rejection reason. Please try again.");
     }
   }
 
@@ -105,7 +149,28 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
       (!onlySaved || saved.includes(h.id)) && (!withinBudget || fits(h)) &&
       Object.entries(filters).every(([label, test]) => !active.includes(label) || test(h));
   });
-  if (order === "Best match" && budget !== undefined) matches.sort((a,b) => Number(fits(b)) - Number(fits(a)));
+  if (order === "Best match") matches.sort((a, b) => {
+    if (activeProfile?.recommendationsEnabled) {
+      const facts = (home: Listing) => ({
+        weekly_rent: home.rent,
+        bedrooms: home.beds,
+        contract_weeks: home.weeks,
+        bills_included: home.bills === 0,
+        area: home.area,
+      });
+      const aFacts = facts(a);
+      const bFacts = facts(b);
+      const aViolations = evaluateHardConstraints(activeProfile.hardConstraints, aFacts)
+        .filter(item => item.status === "violated").length;
+      const bViolations = evaluateHardConstraints(activeProfile.hardConstraints, bFacts)
+        .filter(item => item.status === "violated").length;
+      if (aViolations !== bViolations) return aViolations - bViolations;
+      const aScore = evaluateWeightedPreferences(activeProfile.weightedPreferences, aFacts).score ?? -1;
+      const bScore = evaluateWeightedPreferences(activeProfile.weightedPreferences, bFacts).score ?? -1;
+      if (aScore !== bScore) return bScore - aScore;
+    }
+    return budget === undefined ? 0 : Number(fits(b)) - Number(fits(a));
+  });
   if (order === "Lowest rent") matches.sort((a,b) => a.rent - b.rent);
   if (order === "Lowest total") matches.sort((a,b) => total(a) - total(b));
   if (order === "Shortest commute") matches.sort((a,b) => parseInt(a.commute) - parseInt(b.commute));
@@ -223,6 +288,24 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
                   <button className="cw-pill blue" disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,"tray")}>{added ? "✓ Added" : "Add to compare"}</button>
                   <a href={h.listingUrl ?? sources[h.source]} target="_blank" rel="noopener noreferrer">{h.source} ↗</a>
                 </div>
+                {feed.mode === "published" && profile?.userId && activeProfile?.feedbackProcessingAllowed && (
+                  <div className="housing-feedback">
+                    {rejecting === h.id ? <>
+                      <label>Why is this home unsuitable?
+                        <select value={rejectionReason} onChange={event => setRejectionReason(event.target.value as typeof rejectionReason)}>
+                          <option value="too_expensive">Too expensive</option>
+                          <option value="too_small">Too small</option>
+                          <option value="wrong_area">Wrong area</option>
+                          <option value="commute">Commute does not work</option>
+                          <option value="condition">Condition or features</option>
+                          <option value="other">Other reason</option>
+                        </select>
+                      </label>
+                      <button type="button" onClick={() => void rejectListing(h.id)}>Save private feedback</button>
+                      <button type="button" onClick={() => setRejecting("")}>Cancel</button>
+                    </> : <button type="button" onClick={() => setRejecting(h.id)}>Not suitable</button>}
+                  </div>
+                )}
               </div>
             </article>;
           })}

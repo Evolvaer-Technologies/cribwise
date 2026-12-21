@@ -160,6 +160,10 @@ function Editor({ section, profile, close }: { section: Section; profile: Profil
           preferredAreas: section === "areas" ? areas : activeProfile.preferredAreas,
           hardConstraints: activeProfile.hardConstraints,
           weightedPreferences: activeProfile.weightedPreferences,
+          destinationPreferences: activeProfile.destinationPreferences,
+          financialPreferences: activeProfile.financialPreferences,
+          recommendationsEnabled: activeProfile.recommendationsEnabled,
+          feedbackProcessingAllowed: activeProfile.feedbackProcessingAllowed,
           onboardingCompleted: activeProfile.onboardingCompleted,
         });
       }

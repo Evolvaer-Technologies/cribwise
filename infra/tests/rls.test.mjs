@@ -92,7 +92,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       has_table_privilege('authenticated',oid,'truncate') or has_table_privilege('anon',oid,'truncate') as truncate_grant
       from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise%'`)
     ).rows;
-    assert.equal(rows.length, 21);
+    assert.equal(rows.length, 23);
     for (const row of rows) {
       assert.ok(row.relrowsecurity, row.relname);
       assert.equal(row.truncate_grant, false, row.relname);
@@ -110,6 +110,38 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await count(owner, "select * from cribwise_housing_profiles where account_id=$1", 2, [a]);
     await count(member, "select * from cribwise_housing_profiles where account_id=$1", 0, [a]);
     await count(outsider, "select * from cribwise_housing_profiles", 0);
+    await count(owner, "select * from cribwise_housing_profile_versions where profile_id=$1", 1, [created.id]);
+    await count(member, "select * from cribwise_housing_profile_versions where profile_id=$1", 0, [created.id]);
+    await denied(owner, "update cribwise_housing_profile_versions set version=99 where profile_id=$1", [created.id]);
+    await denied(owner, `insert into cribwise_housing_feedback_events(
+      account_id,profile_id,profile_version,event_type,subject_listing_id
+    ) select $1,$2,version,'shortlist_add',(select id from cribwise_listings limit 1)
+      from cribwise_housing_profiles where id=$2`, [a, created.id]);
+    const optedIn = (await owner.query(`update cribwise_housing_profiles
+      set feedback_processing_allowed=true where id=$1 returning version`, [created.id])).rows[0];
+    const listingId = (await admin.query("select id from cribwise_listings limit 1")).rows[0].id;
+    const event = `insert into cribwise_housing_feedback_events(
+      account_id,profile_id,profile_version,event_type,subject_listing_id
+    ) values($1,$2,$3,'shortlist_add',$4) returning id`;
+    const eventId = (await owner.query(event, [a, created.id, optedIn.version, listingId])).rows[0].id;
+    await count(member, "select * from cribwise_housing_feedback_events where id=$1", 0, [eventId]);
+    await count(owner, "select * from cribwise_housing_feedback_events where profile_id=$1", 1, [created.id]);
+    await count(owner, "select * from cribwise_housing_profile_versions where profile_id=$1", 2, [created.id]);
+    await count(owner, "delete from cribwise_housing_feedback_events where id=$1", 1, [eventId]);
+    const disposableListing = (await admin.query(`insert into cribwise_listings(
+      name,area,rent,bills,weeks,commute,beds,move,source,listing_url,image_url,published
+    ) values('Feedback test','Test area',100,0,51,'12 min walk',1,'Sep 2027','OpenRent',
+      'https://example.invalid/feedback-test','https://example.invalid/feedback-test.jpg',true)
+      returning id`)).rows[0].id;
+    const cascadeEventId = (await owner.query(event, [
+      a, created.id, optedIn.version, disposableListing,
+    ])).rows[0].id;
+    await admin.query("delete from cribwise_listings where id=$1", [disposableListing]);
+    await count(owner, "select * from cribwise_housing_feedback_events where id=$1", 0, [cascadeEventId]);
+    await assert.rejects(owner.query(`insert into cribwise_housing_feedback_events(
+      account_id,profile_id,profile_version,event_type,subject_listing_id,reason
+    ) values($1,$2,$3,'recommendation_rejection',$4,'protected_trait')`,
+    [a, created.id, optedIn.version, listingId]), { code: "23514" });
     await denied(member, "insert into cribwise_housing_profiles(account_id,name,household_type) values($1,'Forged','individual')", [a]);
     await assert.rejects(owner.query("update cribwise_housing_profiles set account_id=$1 where id=$2", [c, created.id]), {
       code: "P0001",
@@ -117,7 +149,39 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     });
     await owner.query("update cribwise_housing_profiles set weekly_budget=160 where id=$1", [created.id]);
     const updated = (await owner.query("select version,weekly_budget from cribwise_housing_profiles where id=$1", [created.id])).rows[0];
-    assert.deepEqual(updated, { version: 2, weekly_budget: 160 });
+    assert.deepEqual(updated, { version: 3, weekly_budget: 160 });
+    await denied(owner, `insert into cribwise_housing_feedback_events(
+      account_id,profile_id,profile_version,event_type,subject_listing_id
+    ) values($1,$2,$3,'shortlist_add',$4)`, [a, created.id, optedIn.version, listingId]);
+    const resetEventVersion = (await owner.query(event, [a, created.id, updated.version, listingId])).rows[0].id;
+    await assert.rejects(owner.query("select reset_cribwise_housing_profile($1,$2)", [created.id, optedIn.version]), {
+      code: "P0001",
+      message: "Profile changed or unavailable",
+    });
+    await owner.query("select reset_cribwise_housing_profile($1,$2)", [created.id, updated.version]);
+    const reset = (await owner.query(`select version,weekly_budget,preferred_areas,hard_constraints,
+      weighted_preferences,destination_preferences,financial_preferences,
+      recommendations_enabled,feedback_processing_allowed,onboarding_completed
+      from cribwise_housing_profiles where id=$1`, [created.id])).rows[0];
+    assert.deepEqual(reset, {
+      version: 4,
+      weekly_budget: null,
+      preferred_areas: [],
+      hard_constraints: [],
+      weighted_preferences: [],
+      destination_preferences: [],
+      financial_preferences: {
+        maximumMonthlyExpenditureMinor: null,
+        upfrontAffordabilityMinor: null,
+        monthlyContributionMinor: null,
+        monthlyBufferMinor: null,
+      },
+      recommendations_enabled: true,
+      feedback_processing_allowed: false,
+      onboarding_completed: false,
+    });
+    await count(owner, "select * from cribwise_housing_feedback_events where id=$1", 0, [resetEventVersion]);
+    await count(owner, "select * from cribwise_housing_profile_versions where profile_id=$1", 4, [created.id]);
     await assert.rejects(owner.query("select set_cribwise_housing_profile_default($1,$2)", [second.id, 99]), {
       code: "P0001",
       message: "Profile changed or unavailable",
@@ -126,6 +190,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await count(owner, "select * from cribwise_housing_profiles where account_id=$1 and is_default", 1, [a]);
     await count(member, "delete from cribwise_housing_profiles where id=$1", 0, [created.id]);
     await count(owner, "delete from cribwise_housing_profiles where id=$1", 1, [created.id]);
+    await count(owner, "select * from cribwise_housing_profile_versions where profile_id=$1", 0, [created.id]);
   });
 
   await t.test("fixed definer paths and narrowly granted execution", async () => {
@@ -153,22 +218,28 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "process_cribwise_account_deletions",
       "remove_cribwise_group_member",
       "request_cribwise_account_deletion",
+      "reset_cribwise_housing_profile",
       "revoke_cribwise_group_invite",
       "set_cribwise_housing_profile_default",
+      "snapshot_cribwise_housing_profile",
       "version_cribwise_housing_profile",
     ]);
     for (const r of rows) {
       const review = r.proname === "cribwise_review_duplicate";
       const passport = r.proname === "cribwise_passport";
       const profileVersionTrigger = r.proname === "version_cribwise_housing_profile";
+      const profileSnapshotTrigger = r.proname === "snapshot_cribwise_housing_profile";
+      const profileReset = r.proname === "reset_cribwise_housing_profile";
       const accountWorker = r.proname === "process_cribwise_account_deletions";
-      assert.equal(r.prosecdef, !review && !passport && !profileVersionTrigger);
+      assert.equal(r.prosecdef, profileSnapshotTrigger ||
+        (!review && !passport && !profileVersionTrigger));
       assert.deepEqual(r.proconfig, ['search_path=""']);
       assert.equal(r.anon_exec, passport || r.proname === "cribwise_community_read", r.proname);
       assert.equal(r.user_exec,
         !review && r.proname !== "add_cribwise_group_owner" &&
-          r.proname !== "version_cribwise_housing_profile" && !accountWorker,
+          r.proname !== "version_cribwise_housing_profile" && !profileSnapshotTrigger && !accountWorker,
         r.proname);
+      if (profileReset) assert.equal(r.user_exec, true);
       assert.ok(!["anon", "authenticated"].includes(r.owner));
     }
     for (const role of ["anon", "authenticated"]) {

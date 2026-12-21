@@ -59,7 +59,9 @@ function SampleGrid({ title, items }: { title: string; items: PublicComparison[]
 export function ComparisonBrowse() {
   const { profile } = useAccount();
   const { activeProfile } = useHousingProfiles();
-  const selected = activeProfile?.preferredAreas ?? profile?.preferredAreas ?? null;
+  const selected = activeProfile?.recommendationsEnabled
+    ? activeProfile.preferredAreas
+    : profile?.preferredAreas ?? null;
   const [query, setQuery] = useState("");
   const [maxRent, setMaxRent] = useState("");
   const [billsIncluded, setBillsIncluded] = useState(false);
