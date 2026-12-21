@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const explain = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/server/ai/explanations", () => ({ explainHousing: explain }));
+vi.mock("@/lib/server/ai/explanations", () => ({ explainHousingDetails: explain }));
 
 import { invokeHousingTool } from "@/lib/server/ai/tools";
 
@@ -18,8 +18,16 @@ const answer = {
 };
 
 describe("authorised housing assistant tools", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
-    explain.mockReset().mockResolvedValue(answer);
+    explain.mockReset().mockResolvedValue({
+      answer,
+      context: { facts: [], offers: [], knowledge: [], property: null },
+    });
   });
 
   it("uses the authorised context service and constrains viewing checklists", async () => {
@@ -116,6 +124,63 @@ describe("authorised housing assistant tools", () => {
       expect.objectContaining({ topic: "journey" }),
       { allowAI: false },
     );
+  });
+
+  it("returns only typed, dated community observations with provenance limitations", async () => {
+    const propertyId = "00000000-0000-4000-8000-000000000001";
+    const reportedAt = "2026-12-19T12:00:00.000Z";
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-test-key");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json([{
+      id: "00000000-0000-4000-8000-000000000002",
+      category: "Current resident experience",
+      subject: "heating",
+      value: "slow to warm",
+      unit: null,
+      observationPeriod: "Winter 2026",
+      relationship: "current_resident",
+      level: "building",
+      reportedAt,
+      limitation: "Community-reported; not independently verified.",
+    }])));
+    explain.mockResolvedValueOnce({
+      answer,
+      context: {
+        facts: [],
+        offers: [],
+        knowledge: [],
+        property: {
+          id: propertyId,
+          canonicalId: propertyId,
+          level: "building",
+          physicalType: "flat",
+          occupancy: "unknown",
+        },
+      },
+    });
+    const request = new Request("https://cribwise.invalid/api/assistant", {
+      headers: { authorization: "Bearer token" },
+    });
+    const result = await invokeHousingTool(request, {
+      tool: "community_observations",
+      context: { propertyId },
+      question: "What do residents report about heating?",
+    });
+
+    expect(result?.communityObservations).toMatchObject([{
+      category: "Current resident experience",
+      level: "building",
+      reportedAt,
+      limitation: expect.stringContaining("not independently verified"),
+    }]);
+    expect(result?.evidence).toMatchObject([{
+      sourceType: "community_report",
+      observedAt: null,
+    }]);
+    expect(result?.claims).toMatchObject([{
+      id: "community-claim-1",
+      evidenceIds: ["00000000-0000-4000-8000-000000000002"],
+    }]);
   });
 
   it("calculates supplied financial inputs deterministically and only for the financial tool", async () => {

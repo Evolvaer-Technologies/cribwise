@@ -207,6 +207,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "add_cribwise_group_owner",
       "cancel_cribwise_account_deletion",
       "create_cribwise_group_invite",
+      "cribwise_assistant_retrieve",
       "cribwise_community_preference",
       "cribwise_community_read",
       "cribwise_community_write",

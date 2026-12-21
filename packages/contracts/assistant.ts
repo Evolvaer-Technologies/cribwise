@@ -55,6 +55,39 @@ const assistantClaim = z.strictObject({
 const assistantEvidence = z.strictObject({
   id: z.string().min(1),
   label: z.string().min(1),
+  sourceType: z.enum([
+    "official",
+    "listing",
+    "community_report",
+    "comparison",
+    "calculation",
+    "user_supplied",
+    "unknown",
+  ]).optional(),
+  observedAt: z.iso.datetime().nullable().optional(),
+  dateLabel: z.enum(["observed", "checked", "updated"]).optional(),
+  limitation: z.string().min(1).nullable().optional(),
+});
+const assistantPropertyCard = z.strictObject({
+  id: EntityIdSchema,
+  canonicalId: EntityIdSchema,
+  level: z.enum(["building", "dwelling", "room"]),
+  label: z.string().min(1),
+  physicalType: z.string().nullable(),
+  occupancy: z.string().nullable(),
+  limitation: z.string().min(1),
+});
+const assistantCommunityObservation = z.strictObject({
+  id: EntityIdSchema,
+  category: z.string().min(1).max(64),
+  subject: z.string().max(120).nullable(),
+  value: z.string().max(120).nullable(),
+  unit: z.string().max(40).nullable(),
+  observationPeriod: z.string().max(80).nullable(),
+  relationship: z.string().max(64).nullable(),
+  level: z.enum(["building", "dwelling", "room"]),
+  reportedAt: z.iso.datetime(),
+  limitation: z.string().min(1),
 });
 const assistantCalculation = z.strictObject({
   id: z.string().min(1),
@@ -81,6 +114,8 @@ export const assistantResponse = z.strictObject({
   financialCalculation: assistantFinancialCalculation.nullable(),
   claims: z.array(assistantClaim).max(100),
   evidence: z.array(assistantEvidence).max(100),
+  propertyCards: z.array(assistantPropertyCard).max(4).default([]),
+  communityObservations: z.array(assistantCommunityObservation).max(12).default([]),
   calculations: z.array(assistantCalculation).max(100),
   context: assistantContextReference,
   suggestedActions: z.array(assistantSuggestedAction).max(20),
@@ -93,6 +128,8 @@ export const assistantMessage = z.discriminatedUnion("role", [
     financialCalculation: assistantFinancialCalculation.optional(),
     claims: assistantResponse.shape.claims.optional(),
     evidence: assistantResponse.shape.evidence.optional(),
+    propertyCards: assistantResponse.shape.propertyCards.optional(),
+    communityObservations: assistantResponse.shape.communityObservations.optional(),
     calculations: assistantResponse.shape.calculations.optional(),
     context: assistantContextReference.optional(),
     suggestedActions: assistantResponse.shape.suggestedActions.optional(),

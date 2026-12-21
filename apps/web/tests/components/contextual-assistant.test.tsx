@@ -59,7 +59,7 @@ afterEach(() => {
 });
 
 it("requires explicit profile consent and renders validated deterministic cost results", async () => {
-  const fetch = vi.fn().mockResolvedValue(Response.json({
+  const result = {
     tool: "financial_calculation",
     answer: {
       title: "Housing costs",
@@ -84,6 +84,8 @@ it("requires explicit profile consent and renders validated deterministic cost r
     },
     claims: [],
     evidence: [],
+    propertyCards: [],
+    communityObservations: [],
     calculations: [],
     context: {
       propertyId: null,
@@ -99,7 +101,12 @@ it("requires explicit profile consent and renders validated deterministic cost r
       label: "Confirm the bills.",
       requiresConfirmation: false,
     }],
-  }));
+  };
+  const fetch = vi.fn().mockResolvedValue(new Response(
+    `event: status\ndata: {"status":"retrieving_authorized_evidence"}\n\n` +
+    `event: result\ndata: ${JSON.stringify(result)}\n\n`,
+    { headers: { "Content-Type": "text/event-stream" } },
+  ));
   vi.stubGlobal("fetch", fetch);
   const user = userEvent.setup();
   render(<ContextualAssistant context={{
@@ -131,4 +138,48 @@ it("requires explicit profile consent and renders validated deterministic cost r
   });
   expect(mocks.insert).toHaveBeenCalledOnce();
   expect(JSON.stringify(mocks.insert.mock.calls[0][0])).not.toContain("financialInput");
+});
+
+it("keeps guest conversations in the browser and never sends private context", async () => {
+  mocks.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
+  const fetch = vi.fn().mockResolvedValue(Response.json({
+    tool: "explain_housing",
+    answer: {
+      title: "Housing questions",
+      summary: "Separate confirmed information from unknowns.",
+      supportingFacts: [],
+      personalImplications: ["General guidance only."],
+      uncertainties: ["No private records were accessed."],
+      recommendedQuestions: ["What should I confirm?"],
+      evidenceIds: [],
+      knowledgeReferences: [],
+      mode: "deterministic",
+    },
+    financialCalculation: null,
+    claims: [],
+    evidence: [],
+    propertyCards: [],
+    communityObservations: [],
+    calculations: [],
+    context: {
+      propertyId: null,
+      comparisonId: null,
+      groupId: null,
+      locationComparisonId: null,
+      housingProfileId: null,
+      housingProfileVersion: null,
+    },
+    suggestedActions: [],
+  }));
+  vi.stubGlobal("fetch", fetch);
+  const user = userEvent.setup();
+  render(<ContextualAssistant context={{ topic: "checks" }} />);
+  await screen.findByText(/Guest mode · general guidance only/);
+  await user.type(screen.getByLabelText("What would you like to understand?"), "How do I compare costs?");
+  await user.click(screen.getByRole("button", { name: "Ask" }));
+  expect(await screen.findByText("Temporary guest conversation · not saved.")).toBeTruthy();
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(fetch.mock.calls[0][0]).toBe("/api/assistant/guest");
+  expect(fetch.mock.calls[0][1].headers).not.toHaveProperty("Authorization");
+  expect(mocks.insert).not.toHaveBeenCalled();
 });

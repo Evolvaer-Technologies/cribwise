@@ -1888,6 +1888,7 @@ export type Database = {
       accept_cribwise_group_invite: { Args: { p_token: string }; Returns: string };
       cancel_cribwise_account_deletion: { Args: {  }; Returns: undefined };
       create_cribwise_group_invite: { Args: { p_group_id: string }; Returns: string };
+      cribwise_assistant_retrieve: { Args: { p_query: Json }; Returns: Json };
       cribwise_community_preference: { Args: { p_change: Json }; Returns: Json };
       cribwise_community_read: { Args: { p_query: Json }; Returns: Json };
       cribwise_community_write: { Args: { p_action: Json }; Returns: string };

@@ -80,6 +80,25 @@ it("orders by distinct attribute overlap then id regardless of input order", () 
     expect(kb.relevant(context)).toEqual([]);
   }
 });
+it("uses curated concept aliases for semantic retrieval without bypassing review scopes", () => {
+  const kb = createKnowledgeBase([
+    approve(entry("energy-tariffs")),
+    approve(entry("kwh")),
+    approve(entry("council-tax"), "legal"),
+  ]);
+  expect(kb.relevant({ ...context, attributes: ["electricity"] }).map((e) => e.id))
+    .toEqual(["energy-tariffs", "kwh"]);
+  expect(kb.relevant({
+    ...context,
+    jurisdiction: "Scotland",
+    attributes: ["electricity"],
+  }).map((e) => e.id)).toEqual(["energy-tariffs", "kwh"]);
+  expect(kb.relevant({
+    ...context,
+    asOf: "2026-12-18",
+    attributes: ["electricity"],
+  })).toEqual([]);
+});
 it("ignores drafts and never revives older publications after expiry or withdrawal", () => {
   const a = approve(entry("kwh"));
   const b = approve({

@@ -73,7 +73,7 @@ function intentFor(question = "") {
   return null;
 }
 
-export async function explainHousing(
+export async function explainHousingDetails(
   request: Request,
   input: ContextInput,
   options: { allowAI?: boolean; jurisdiction?: Region } = {},
@@ -95,14 +95,14 @@ export async function explainHousing(
       config = aiConfig();
     } catch {
       console.info("ai.fallback", { operation: "housing_explanation_v1", reason: "configuration" });
-      return render(data);
+      return { answer: render(data), context: authorized.context };
     }
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(config.timeout)]);
     const { job, validate } = planner(data, intent);
     try {
       const provider = createAIProvider(config.provider, key);
       const plan = await classify(job, validate, authorized.principalId, provider, config, signal);
-      return render(data, plan);
+      return { answer: render(data, plan), context: authorized.context };
     } catch (error) {
       if (!(error instanceof Unavailable) && !(error instanceof ProviderUnavailable)) throw error;
       console.info("ai.fallback", {
@@ -111,5 +111,13 @@ export async function explainHousing(
       });
     }
   }
-  return render(data);
+  return { answer: render(data), context: authorized.context };
+}
+
+export async function explainHousing(
+  request: Request,
+  input: ContextInput,
+  options: { allowAI?: boolean; jurisdiction?: Region } = {},
+) {
+  return (await explainHousingDetails(request, input, options))?.answer ?? null;
 }

@@ -33,6 +33,24 @@ const labels: Partial<Record<PassportFact["attribute"], RegExp>> = {
   maintenance: /^(pending|resolved)$/i,
   insulation: /^(poor|average|good)$/i,
 };
+function knowledgeAttributes(question: string | undefined, topic: string | null, fields: readonly string[]) {
+  const attributes = new Set(fields);
+  const patterns: [RegExp, string[]][] = [
+    [/\b(epc|energy rating|energy|heating|electricity|gas|insulation|kwh|kilowatt)\b/i,
+      ["energy", "epc", "energyRating", "tariff", "unitRate", "standingCharge", "consumption", "kWh"]],
+    [/\b(rent|bills?|utilities|budget|afford|cost|fees?)\b/i,
+      ["rent", "housingCost", "budget", "householdBudget", "deposit", "contract", "fees"]],
+    [/\b(council tax|tax band|council)\b/i, ["councilTax", "tax", "band", "billingAuthority"]],
+    [/\b(water|meter|water bill)\b/i, ["water", "waterBill", "meter", "metered"]],
+    [/\b(broadband|internet|wi-?fi)\b/i, ["broadband", "internet", "wifi", "connectivity"]],
+    [/\b(tenanc\w*|lease|contract|notice|landlord)\b/i, ["tenancy", "contract", "lease", "fees"]],
+  ];
+  for (const [pattern, values] of patterns)
+    if (pattern.test(question ?? "")) values.forEach((value) => attributes.add(value));
+  if (topic === "deposit") attributes.add("deposit");
+  if (topic === "contract") attributes.add("tenancy");
+  return [...attributes];
+}
 function project(f: PassportFact) {
   // Only typed values and controlled labels cross into explanation context.
   const omitted = typeof f.value === "string" && !labels[f.attribute]?.test(f.value);
@@ -113,20 +131,30 @@ async function assemble(request: Request, raw: ContextInput, region?: Jurisdicti
     choice.knowledge && jurisdiction
       ? housingKnowledge.lookup(choice.knowledge, { jurisdiction, asOf: asOf.slice(0, 10) })
       : null;
-  if (choice.knowledge && !entry) missing.add("reviewed_knowledge");
-  const knowledge = entry
-    ? [
-        {
-          id: entry.id,
-          version: entry.version,
-          definition: entry.definition,
-          sources: entry.sources,
-          effectiveDate: entry.effectiveDate,
-          reviewDate: entry.reviewDate,
-          purpose: entry.purpose,
-        },
-      ]
+  const relatedKnowledge = jurisdiction
+    ? housingKnowledge.relevant({
+        jurisdiction,
+        asOf: asOf.slice(0, 10),
+        attributes: knowledgeAttributes(input.question, choice.topic, choice.fields),
+        limit: 4,
+      })
     : [];
+  const knowledgeContent = [
+    ...(entry ? [entry] : []),
+    ...relatedKnowledge.filter((candidate) => candidate.id !== entry?.id),
+  ].slice(0, 4);
+  if (choice.knowledge && !knowledgeContent.length) missing.add("reviewed_knowledge");
+  const knowledge = knowledgeContent.map((item) => ({
+    id: item.id,
+    version: item.version,
+    category: item.category,
+    definition: item.definition,
+    explanation: item.explanation,
+    sources: item.sources,
+    effectiveDate: item.effectiveDate,
+    reviewDate: item.reviewDate,
+    purpose: item.purpose,
+  }));
   const identity = sources.identity;
   const attributes = identity
     ? {
@@ -217,6 +245,15 @@ async function assemble(request: Request, raw: ContextInput, region?: Jurisdicti
     asOf,
     jurisdiction,
     topic: choice.topic,
+    property: identity
+      ? {
+          id: identity.id,
+          canonicalId: identity.canonicalId,
+          level: identity.level,
+          physicalType: identity.physicalType,
+          occupancy: identity.occupancy,
+        }
+      : null,
     activeHousingProfile: sources.profile
       ? { householdType: sources.profile.householdType, version: sources.profile.version }
       : null,

@@ -20,6 +20,22 @@ const key = (value: string) =>
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, " ");
+const concepts = [
+  ["energy", "energyrating", "epc", "electricity", "gas", "heating", "insulation", "kwh",
+    "kilowatt", "consumption", "tariff", "unitrate", "standingcharge"],
+  ["rent", "housingcost", "budget", "affordability", "householdbudget", "deposit",
+    "tenancy", "contract", "lease", "fees"],
+  ["counciltax", "council_tax", "tax", "band", "billingauthority"],
+  ["water", "waterbill", "meter", "metered"],
+  ["broadband", "internet", "wifi", "connectivity"],
+];
+function expandConcepts(values: Iterable<string>) {
+  const expanded = new Set([...values].map(key));
+  for (const concept of concepts)
+    if (concept.some((alias) => expanded.has(key(alias))))
+      for (const alias of concept) expanded.add(key(alias));
+  return expanded;
+}
 type Context = z.input<typeof knowledgeContext>;
 
 // Construct only from trusted version-controlled content. Review access is internal.
@@ -72,12 +88,15 @@ export function createKnowledgeBase(entries: readonly KnowledgeEntry[]) {
     },
     relevant(raw: z.input<typeof knowledgeQuery>) {
       const q = knowledgeQuery.parse(raw);
-      const wanted = new Set(q.attributes.map(key));
+      const exact = new Set(q.attributes.map(key));
+      const wanted = expandConcepts(q.attributes);
       return current({ asOf: q.asOf, jurisdiction: q.jurisdiction })
         .filter((e) => !q.category || e.category === q.category)
         .map((e) => ({
           e,
-          score: [...new Set(e.attributes.map(key))].filter((a) => wanted.has(a)).length,
+          score:
+            [...new Set(e.attributes.map(key))].filter((a) => exact.has(a)).length * 10 +
+            [...new Set(e.attributes.map(key))].filter((a) => wanted.has(a)).length,
         }))
         .filter(({ score }) => (wanted.size ? score > 0 : !!q.category))
         .sort((a, b) => b.score - a.score || (a.e.id < b.e.id ? -1 : 1))

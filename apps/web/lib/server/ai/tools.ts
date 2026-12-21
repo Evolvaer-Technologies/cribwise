@@ -6,8 +6,10 @@ import {
   type AssistantToolName,
 } from "@evolvaer/contracts";
 import { z } from "zod";
-import { explainHousing } from "./explanations";
+import { boundedJson } from "./input";
+import { explainHousingDetails } from "./explanations";
 import { contextInput } from "../context/topics";
+import type { IntelligenceContext } from "../context";
 
 const topicByTool: Partial<Record<AssistantToolName, string>> = {
   viewing_checklist: "checks",
@@ -48,6 +50,124 @@ function rejectToolInput(): never {
   throw Error("Unreachable");
 }
 
+const communityRows = assistantResponse.shape.communityObservations;
+async function retrieveCommunity(request: Request, question: string, propertyId: string) {
+  const authorization = request.headers.get("authorization");
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!authorization || !key || !url) throw Error("Unavailable");
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(6000)]);
+  const response = await fetch(new URL("/rest/v1/rpc/cribwise_assistant_retrieve", url), {
+    method: "POST",
+    headers: {
+      authorization,
+      apikey: key,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ p_query: { question, propertyId } }),
+    signal,
+    redirect: "error",
+    cache: "no-store",
+  });
+  if (!response.ok) throw Error("Community evidence unavailable");
+  return communityRows.parse(await boundedJson(response, 32768, signal));
+}
+
+function sourceType(source: string): "official" | "listing" | "community_report" | "comparison" | "calculation" | "user_supplied" | "unknown" {
+  if (source === "official") return "official";
+  if (source === "listing" || source === "advertised") return "listing";
+  if (source === "community") return "community_report";
+  if (source === "calculation") return "calculation";
+  if (source === "personal") return "user_supplied";
+  return "unknown";
+}
+
+function evidenceReferences(
+  ids: string[],
+  context: IntelligenceContext,
+  communityObservations: z.infer<typeof communityRows>,
+) {
+  const facts = context.facts.flatMap((group) => group.records);
+  return ids.map((id) => {
+    const community = communityObservations.find((item) => item.id === id);
+    if (community) {
+      return {
+        id,
+        label: "Eligible community observation",
+        sourceType: "community_report" as const,
+        observedAt: null,
+        limitation: community.limitation,
+      };
+    }
+    if (id.startsWith("knowledge:")) {
+      const knowledge = context.knowledge.find((entry) => id === `knowledge:${entry.id}@${entry.version}`);
+      return {
+        id,
+        label: knowledge ? `Reviewed guidance · ${knowledge.id}` : "Reviewed guidance",
+        sourceType: "official" as const,
+        observedAt: knowledge?.sources.length
+          ? new Date(knowledge.sources.map((source) => source.checkedOn).sort().slice(-1)[0]).toISOString()
+          : null,
+        dateLabel: "checked" as const,
+        limitation: "Reviewed guidance applies only to its stated jurisdiction and review period.",
+      };
+    }
+    if (id.startsWith("option:")) {
+      const observedAt = id.slice(id.indexOf("@") + 1);
+      return {
+        id,
+        label: "Saved comparison record",
+        sourceType: "comparison" as const,
+        observedAt: Number.isNaN(Date.parse(observedAt)) ? null : new Date(observedAt).toISOString(),
+        dateLabel: "updated" as const,
+        limitation: "User-saved comparison details; not independently verified.",
+      };
+    }
+    const fact = facts.find((item) => `${item.id}@${item.revision}` === id);
+    if (fact) {
+      const limitation = fact.verification !== "independently_verified"
+        ? "Reported information; not independently verified."
+        : fact.freshness === "stale"
+          ? "This observation is marked out of date."
+          : null;
+      return {
+        id,
+        label: `${fact.source.replaceAll("_", " ")} · ${fact.attribute.replaceAll("_", " ")}`,
+        sourceType: sourceType(fact.source),
+        observedAt: fact.observedAt,
+        dateLabel: "observed" as const,
+        limitation,
+      };
+    }
+    const offer = context.offers.find((item) => item.id === id);
+    if (offer) {
+      return {
+        id,
+        label: "Property rental offer",
+        sourceType: sourceType(offer.source),
+        observedAt: null,
+        limitation: `Advertised terms are ${offer.verification.replaceAll("_", " ")}; confirm with the provider.`,
+      };
+    }
+    if (context.property?.id === id) {
+      return {
+        id,
+        label: "Canonical property record",
+        sourceType: "unknown" as const,
+        observedAt: null,
+        limitation: "Identity record only; property characteristics are not independently verified.",
+      };
+    }
+    return {
+      id,
+      label: "Authorised evidence",
+      sourceType: "unknown" as const,
+      observedAt: null,
+      limitation: "Source metadata is unavailable.",
+    };
+  });
+}
+
 export async function invokeHousingTool(request: Request, raw: unknown) {
   const parsed = assistantRequest.parse(raw);
   const allowedTopics = topicsByTool[parsed.tool];
@@ -82,25 +202,57 @@ export async function invokeHousingTool(request: Request, raw: unknown) {
       throw error;
     }
   }
-  const answer = await explainHousing(request, context, {
+  const explanationResult = await explainHousingDetails(request, context, {
     allowAI: parsed.tool === "explain_housing" && parsed.allowAI,
   });
-  if (!answer) return null;
-  const evidenceIds = [...new Set(answer.evidenceIds)];
-  return assistantResponse.parse({
-    tool: parsed.tool,
-    answer,
-    financialCalculation,
-    claims: answer.supportingFacts.map((fact, index) => ({
+  if (!explanationResult) return null;
+  const { answer } = explanationResult;
+  const communityObservations = parsed.tool === "community_observations"
+    ? await retrieveCommunity(
+        request,
+        parsed.question,
+        explanationResult.context.property?.canonicalId ?? parsed.context.propertyId!,
+      )
+    : [];
+  const evidenceIds = [...new Set([
+    ...answer.evidenceIds,
+    ...communityObservations.map((observation) => observation.id),
+  ])];
+  const claims = [
+    ...answer.supportingFacts.map((fact, index) => ({
       id: `claim-${index + 1}`,
       text: fact.text,
       evidenceIds: fact.evidenceIds,
       ...(fact.calculationVersion ? { calculationVersion: fact.calculationVersion } : {}),
     })),
-    evidence: evidenceIds.map((id) => ({
-      id,
-      label: id.startsWith("option:") ? "Authorised comparison record" : "Authorised property evidence",
+    ...communityObservations.map((observation, index) => ({
+      id: `community-claim-${index + 1}`,
+      text: [
+        observation.category,
+        observation.subject,
+        observation.value && `${observation.value}${observation.unit ? ` ${observation.unit}` : ""}`,
+      ].filter(Boolean).join(" · "),
+      evidenceIds: [observation.id],
     })),
+  ];
+  const property = explanationResult.context.property;
+  const propertyCards = property ? [{
+    id: property.id,
+    canonicalId: property.canonicalId,
+    level: property.level,
+    label: `${property.physicalType.replaceAll("_", " ")} · ${property.level}`,
+    physicalType: property.physicalType,
+    occupancy: property.occupancy,
+    limitation: "Canonical identity only. Attributes and availability require separate evidence.",
+  }] : [];
+  return assistantResponse.parse({
+    tool: parsed.tool,
+    answer,
+    financialCalculation,
+    claims,
+    evidence: evidenceReferences(evidenceIds, explanationResult.context, communityObservations),
+    propertyCards,
+    communityObservations,
     calculations: answer.supportingFacts.flatMap((fact, index) =>
       fact.calculationVersion
         ? [{ id: `calculation-${index + 1}`, version: fact.calculationVersion, statement: fact.text }]

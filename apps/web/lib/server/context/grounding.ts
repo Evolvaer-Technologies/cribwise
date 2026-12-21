@@ -191,7 +191,11 @@ export function ground(c: IntelligenceContext, propertyId?: string) {
     break;
   }
   for (const fact of facts) if (fact.calculationVersion) checkRent(c, fact);
-  for (const entry of c.knowledge) add("reviewed definition", entry.definition);
+  for (const entry of c.knowledge) {
+    const id = `knowledge:${entry.id}@${entry.version}`;
+    add("reviewed definition", entry.definition, [id]);
+    add("reviewed guidance", entry.explanation || entry.definition, [id]);
+  }
 
   const advice: [string, string][] = [];
   if (c.uncertainty.includes("conflicting_claims"))

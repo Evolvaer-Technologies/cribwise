@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as assistantPost } from "@/app/api/assistant/route";
+import { POST as guestAssistantPost } from "@/app/api/assistant/guest/route";
 import { POST as documentPost } from "@/app/api/tenancy-documents/route";
 
 const mocks = vi.hoisted(() => ({
@@ -70,7 +71,33 @@ describe("grounded assistant API routes", () => {
     const response = await assistantPost(request("/api/assistant", body));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    const stream = await response.text();
+    expect(stream).toContain('event: status\ndata: {"status":"retrieving_authorized_evidence"}');
+    expect(stream).toContain("event: result");
+    expect(stream).toContain('"propertyCards":[]');
     expect(mocks.invoke).toHaveBeenCalledWith(expect.any(Request), expect.objectContaining(body));
+  });
+
+  it("serves only non-persistent general guidance in the unauthenticated guest mode", async () => {
+    const payload = { question: "How do I compare housing costs?" };
+    const response = await guestAssistantPost(request("/api/assistant/guest", payload, ""));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(await response.json()).toMatchObject({
+      tool: "explain_housing",
+      answer: { mode: "deterministic", evidenceIds: [] },
+      context: { propertyId: null, comparisonId: null, groupId: null },
+      propertyCards: [],
+      communityObservations: [],
+    });
+    expect((await guestAssistantPost(request(
+      "/api/assistant/guest",
+      { ...payload, propertyId: "private-property-id" },
+      "",
+    ))).status).toBe(400);
+    expect((await guestAssistantPost(request("/api/assistant/guest", payload))).status).toBe(400);
+    expect(mocks.invoke).not.toHaveBeenCalled();
   });
 
   it("verifies upload ownership and stores only validated text with extracted, bounded passages", async () => {

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { DirectoryEntry } from "../../lib/server/homes";
 import type { Listing } from "./catalog";
+import { ExplanationPanel } from "../intelligence/explanation-panel";
+import { ContextualAssistant } from "../intelligence/contextual-assistant";
 
 export type SearchRecord = Pick<
   DirectoryEntry,
@@ -61,6 +63,10 @@ export function Discovery({
   const historical = standalone.filter((item) => locationMatches(term, undefined, item));
   return (
     <div className="discover-homes">
+      <ExplanationPanel
+        area="homes"
+        basis="Explore includes published rental listings and canonical property records. Availability, identity matches and listing details should be confirmed before acting."
+      />
       {!!recent.length && (
         <nav aria-label="Recently viewed homes">
           <strong>Recently viewed</strong>
@@ -93,6 +99,10 @@ export function Discovery({
           </nav>
         </details>
       )}
+      <ContextualAssistant
+        context={{ topic: "checks" }}
+        heading="Ask a general housing question"
+      />
     </div>
   );
 }

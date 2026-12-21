@@ -130,7 +130,10 @@ test("KW-708 paired explanations v1", async () => {
           ...answer.personalImplications,
           ...answer.recommendedQuestions,
         ].join(" ");
-        const refs = row.refs.map((n) => (row.options ? "option:" + n + "@" + past : id(n) + "@1"));
+        const refs = [
+          ...row.refs.map((n) => (row.options ? "option:" + n + "@" + past : id(n) + "@1")),
+          ...(row.knowledge ?? []).map((reference) => "knowledge:" + reference),
+        ];
         const amounts = statements.join(" ").match(/£[\d,]+\.\d\d/g) ?? [];
         const knowledge = answer.knowledgeReferences.map((e) => e.id + "@" + e.version);
         const sentences = prose.split(/[.!?](?:\s|$)/).filter(Boolean);

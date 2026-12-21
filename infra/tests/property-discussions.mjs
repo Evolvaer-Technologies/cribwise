@@ -96,6 +96,31 @@ export async function propertyDiscussions(t,{admin,alice,bob,anon,a,b,group,grou
     await write(bob,{op:"approve",id,revision:1});
     assert.deepEqual((await passport(anon,published)).find(x=>x.id===id)?.payload,structured);
     assert.equal((await admin.query("select count(*) from cribwise_jobs.queue where job_type='process_community_observation'")).rows[0].count, "1");
+    await assert.rejects(anon.query(
+      "select public.cribwise_assistant_retrieve($1)",
+      [{question:"household expense",propertyId:published}],
+    ),{code:"42501"});
+    assert.deepEqual((await alice.query(
+      "select public.cribwise_assistant_retrieve($1) as data",
+      [{question:"household expense",propertyId:published}],
+    )).rows[0].data,[]);
+    await write(alice,{op:"permission",entryId:id,purpose:"property_intelligence",
+      policyVersion:"test-v1",publish:true,intelligence:true});
+    const retrieved=(await alice.query(
+      "select public.cribwise_assistant_retrieve($1) as data",
+      [{question:"household expense",propertyId:published}],
+    )).rows[0].data;
+    assert.equal(retrieved.length,1);
+    assert.equal(retrieved[0].id,id);
+    assert.equal(retrieved[0].category,structured.category);
+    assert.equal(retrieved[0].level,"building");
+    assert.match(retrieved[0].limitation,/not independently verified/);
+    assert.equal("body" in retrieved[0],false);
+    assert.equal("author" in retrieved[0],false);
+    assert.deepEqual((await alice.query(
+      "select public.cribwise_assistant_retrieve($1) as data",
+      [{question:"household expense",propertyId:home}],
+    )).rows[0].data,[]);
   });
   await admin.query("delete from cribwise_properties where id=any($1)",[[bedroom,flat1,flat2]]);
 }

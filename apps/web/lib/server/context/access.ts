@@ -197,7 +197,9 @@ export async function authorizedSources(
   ]);
   return {
     principalId: principal.id,
-    identity: identity?.identity,
+    identity: identity
+      ? { ...identity.identity, canonicalId: identity.canonicalId }
+      : undefined,
     profile: profileContext,
     locationComparison: locationContext,
     evidence,
