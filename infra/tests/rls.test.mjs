@@ -92,7 +92,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       has_table_privilege('authenticated',oid,'truncate') or has_table_privilege('anon',oid,'truncate') as truncate_grant
       from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise%'`)
     ).rows;
-    assert.equal(rows.length, 23);
+    assert.equal(rows.length, 34);
     for (const row of rows) {
       assert.ok(row.relrowsecurity, row.relname);
       assert.equal(row.truncate_grant, false, row.relname);
@@ -531,6 +531,102 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await count(member, "select * from cribwise_group_members where group_id=$1", 0, [stagingDelete]);
     await owner.query("select delete_cribwise_group($1)", [stagingLeave]);
     await owner.query("select delete_cribwise_group($1)", [stagingRemove]);
+  });
+
+  await t.test("household preferences, decisions and allocations respect opt-in and membership RLS", async () => {
+    const household = randomUUID();
+    await owner.query(insertGroup, [household, a]);
+    const token = (await owner.query(invite, [household])).rows[0].token;
+    await member.query(accept, [token]);
+    const privatePreference = `insert into cribwise_group_member_preferences(
+      group_id,user_id,share_preferences,hard_constraints,weighted_preferences,affordability_status
+    ) values($1,$2,false,'[{"field":"weekly_rent","operator":"at_most","value":100}]',
+      '[{"field":"area","weight":3}]',null)`;
+    await owner.query(privatePreference, [household, a]);
+    await count(owner, "select * from cribwise_group_member_preferences where group_id=$1", 1, [household]);
+    await count(member, "select * from cribwise_group_member_preferences where group_id=$1", 0, [household]);
+    await denied(member, privatePreference, [household, a]);
+    await owner.query(`insert into cribwise_group_private_inputs(group_id,user_id,weekly_limit_minor,destinations)
+      values($1,$2,50000,'[{"label":"Private destination"}]')`, [household, a]);
+    await count(member, "select * from cribwise_group_private_inputs where group_id=$1", 0, [household]);
+    await count(outsider, "select * from cribwise_group_private_inputs", 0);
+    await denied(owner, `insert into cribwise_group_private_inputs(group_id,user_id)
+      values($1,$2)`, [household, b]);
+    await owner.query(`update cribwise_group_member_preferences set share_preferences=true,
+      affordability_status='within' where group_id=$1 and user_id=$2`, [household, a]);
+    await count(member, "select * from cribwise_group_member_preferences where group_id=$1", 1, [household]);
+    await count(outsider, "select * from cribwise_group_member_preferences where group_id=$1", 0, [household]);
+    await assert.rejects(owner.query(`update cribwise_group_member_preferences
+      set share_preferences=false,affordability_status='within' where group_id=$1 and user_id=$2`,
+    [household, a]), { code: "23514" });
+
+    const requirement = (await owner.query(`insert into cribwise_group_requirements(group_id,created_by,requirement)
+      values($1,$2,'{"field":"pets_allowed","operator":"equals","value":true}') returning id`, [household, a])).rows[0].id;
+    await count(member, "select * from cribwise_group_requirements where group_id=$1", 1, [household]);
+    await owner.query(`insert into cribwise_group_requirement_votes(requirement_id,group_id,user_id,agreed)
+      values($1,$2,$3,true)`, [requirement, household, a]);
+    await member.query(`insert into cribwise_group_requirement_votes(requirement_id,group_id,user_id,agreed)
+      values($1,$2,$3,false)`, [requirement, household, b]);
+    await count(owner, "select * from cribwise_group_requirement_votes where requirement_id=$1", 2, [requirement]);
+    await denied(member, `insert into cribwise_group_requirement_votes(requirement_id,group_id,user_id,agreed)
+      values($1,$2,$3,true)`, [requirement, household, a]);
+
+    const comparison = (await owner.query(share, [household, a])).rows[0].id;
+    await member.query(`insert into cribwise_group_votes(comparison_id,group_id,user_id,selected_option)
+      values($1,$2,$3,'B')`, [comparison, household, b]);
+    await count(owner, "select * from cribwise_group_votes where comparison_id=$1", 1, [comparison]);
+    const allocation = (await owner.query(`insert into cribwise_group_allocations(
+      group_id,comparison_id,created_by,plan
+    ) values($1,$2,$3,'{"mode":"equal","totalMinor":101,"shares":[{"memberId":"a","amountMinor":51},{"memberId":"b","amountMinor":50}]}')
+      returning id`, [household, comparison, a])).rows[0].id;
+    await owner.query(`insert into cribwise_group_allocation_votes(allocation_id,group_id,user_id,agreed)
+      values($1,$2,$3,true)`, [allocation, household, a]);
+    await member.query(`insert into cribwise_group_allocation_votes(allocation_id,group_id,user_id,agreed)
+      values($1,$2,$3,true)`, [allocation, household, b]);
+    await count(owner, "select * from cribwise_group_allocation_votes where allocation_id=$1", 2, [allocation]);
+    await assert.rejects(owner.query(`insert into cribwise_group_votes(comparison_id,group_id,user_id,selected_option)
+      values($1,$2,$3,'A')`, [comparison, other, a]), { code: "42501" });
+
+    await owner.query(`insert into cribwise_group_shortlists(group_id,comparison_id,user_id,selected_option)
+      values($1,$2,$3,'A')`, [household, comparison, a]);
+    await count(member, "select * from cribwise_group_shortlists where comparison_id=$1", 1, [comparison]);
+    await denied(member, `insert into cribwise_group_shortlists(group_id,comparison_id,user_id,selected_option)
+      values($1,$2,$3,'B')`, [household, comparison, a]);
+    const ownerComment = (await owner.query(`insert into cribwise_group_discussions(
+      group_id,comparison_id,created_by,body
+    ) values($1,$2,$3,'Let us compare the viewing notes.') returning id`,
+    [household, comparison, a])).rows[0].id;
+    const memberComment = (await member.query(`insert into cribwise_group_discussions(
+      group_id,comparison_id,created_by,body
+    ) values($1,$2,$3,'I can visit on Saturday.') returning id`,
+    [household, comparison, b])).rows[0].id;
+    await count(member, "select * from cribwise_group_discussions where comparison_id=$1", 2, [comparison]);
+    await count(outsider, "select * from cribwise_group_discussions where comparison_id=$1", 0, [comparison]);
+    await assert.rejects(owner.query(`insert into cribwise_group_discussions(group_id,created_by,body)
+      values($1,$2,'   ')`, [household, a]), { code: "23514" });
+
+    const viewing = (await owner.query(`insert into cribwise_group_viewings(
+      group_id,comparison_id,created_by,starts_at,notes
+    ) values($1,$2,$3,now()+interval '3 days','Meet at the property entrance.') returning id`,
+    [household, comparison, a])).rows[0].id;
+    await member.query(`insert into cribwise_group_viewing_responses(viewing_id,group_id,user_id,response)
+      values($1,$2,$3,'attending')`, [viewing, household, b]);
+    await count(member, "select * from cribwise_group_viewings where id=$1", 1, [viewing]);
+    await count(owner, "select * from cribwise_group_viewing_responses where viewing_id=$1", 1, [viewing]);
+    await assert.rejects(outsider.query(`insert into cribwise_group_viewing_responses(
+      viewing_id,group_id,user_id,response
+    ) values($1,$2,$3,'attending')`, [viewing, household, c]), { code: "42501" });
+
+    await owner.query(remove, [household, b]);
+    await count(member, "select * from cribwise_group_member_preferences where group_id=$1", 0, [household]);
+    await count(member, "select * from cribwise_group_private_inputs where group_id=$1", 0, [household]);
+    await count(owner, "select * from cribwise_group_requirement_votes where user_id=$1", 0, [b]);
+    await count(owner, "select * from cribwise_group_votes where user_id=$1", 0, [b]);
+    await count(owner, "select * from cribwise_group_allocation_votes where user_id=$1", 0, [b]);
+    await count(owner, "select * from cribwise_group_discussions where id=$1", 1, [ownerComment]);
+    await count(owner, "select * from cribwise_group_discussions where id=$1", 0, [memberComment]);
+    await count(owner, "select * from cribwise_group_viewing_responses where viewing_id=$1", 0, [viewing]);
+    await owner.query("select delete_cribwise_group($1)", [household]);
   });
 
   await t.test("account deletion can be cancelled or processed server-side", async () => {

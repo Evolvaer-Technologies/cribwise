@@ -292,6 +292,108 @@ export type Database = {
         Relationships: [
         ];
       };
+      cribwise_group_allocation_votes: {
+        Row: {
+          allocation_id: string;
+          group_id: string;
+          user_id: string;
+          agreed: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          allocation_id: string;
+          group_id: string;
+          user_id: string;
+          agreed: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          allocation_id?: string;
+          group_id?: string;
+          user_id?: string;
+          agreed?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_group_allocation_votes_allocation_id_fkey";
+            columns: ["allocation_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_allocations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_allocation_votes_allocation_id_group_id_fkey";
+            columns: ["allocation_id","group_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_allocations";
+            referencedColumns: ["id","group_id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_allocation_votes_group_id_user_id_fkey";
+            columns: ["group_id","user_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_members";
+            referencedColumns: ["group_id","user_id"];
+          },
+        ];
+      };
+      cribwise_group_allocations: {
+        Row: {
+          id: string;
+          group_id: string;
+          comparison_id: string | null;
+          created_by: string;
+          plan: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          group_id: string;
+          comparison_id?: string | null;
+          created_by: string;
+          plan: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          group_id?: string;
+          comparison_id?: string | null;
+          created_by?: string;
+          plan?: Json;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_group_allocations_comparison_id_fkey";
+            columns: ["comparison_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_comparisons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_allocations_comparison_id_group_id_fkey";
+            columns: ["comparison_id","group_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_comparisons";
+            referencedColumns: ["id","group_id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_allocations_group_id_created_by_fkey";
+            columns: ["group_id","created_by"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_members";
+            referencedColumns: ["group_id","user_id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_allocations_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_groups";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       cribwise_group_comparisons: {
         Row: {
           id: string;
@@ -330,6 +432,48 @@ export type Database = {
           },
         ];
       };
+      cribwise_group_discussions: {
+        Row: {
+          id: string;
+          group_id: string;
+          comparison_id: string | null;
+          created_by: string;
+          body: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          group_id: string;
+          comparison_id?: string | null;
+          created_by: string;
+          body: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          group_id?: string;
+          comparison_id?: string | null;
+          created_by?: string;
+          body?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_group_discussions_comparison_id_group_id_fkey";
+            columns: ["comparison_id","group_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_comparisons";
+            referencedColumns: ["id","group_id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_discussions_group_id_created_by_fkey";
+            columns: ["group_id","created_by"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_members";
+            referencedColumns: ["group_id","user_id"];
+          },
+        ];
+      };
       cribwise_group_invites: {
         Row: {
           token: string;
@@ -365,6 +509,44 @@ export type Database = {
           },
         ];
       };
+      cribwise_group_member_preferences: {
+        Row: {
+          group_id: string;
+          user_id: string;
+          share_preferences: boolean;
+          hard_constraints: Json;
+          weighted_preferences: Json;
+          affordability_status: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          group_id: string;
+          user_id: string;
+          share_preferences?: boolean;
+          hard_constraints?: Json;
+          weighted_preferences?: Json;
+          affordability_status?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          group_id?: string;
+          user_id?: string;
+          share_preferences?: boolean;
+          hard_constraints?: Json;
+          weighted_preferences?: Json;
+          affordability_status?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_group_member_preferences_group_id_user_id_fkey";
+            columns: ["group_id","user_id"];
+            isOneToOne: true;
+            referencedRelation: "cribwise_group_members";
+            referencedColumns: ["group_id","user_id"];
+          },
+        ];
+      };
       cribwise_group_members: {
         Row: {
           group_id: string;
@@ -391,6 +573,285 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "cribwise_groups";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      cribwise_group_private_inputs: {
+        Row: {
+          group_id: string;
+          user_id: string;
+          weekly_limit_minor: number | null;
+          destinations: Json;
+          updated_at: string;
+        };
+        Insert: {
+          group_id: string;
+          user_id: string;
+          weekly_limit_minor?: number | null;
+          destinations?: Json;
+          updated_at?: string;
+        };
+        Update: {
+          group_id?: string;
+          user_id?: string;
+          weekly_limit_minor?: number | null;
+          destinations?: Json;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_group_private_inputs_group_id_user_id_fkey";
+            columns: ["group_id","user_id"];
+            isOneToOne: true;
+            referencedRelation: "cribwise_group_members";
+            referencedColumns: ["group_id","user_id"];
+          },
+        ];
+      };
+      cribwise_group_requirement_votes: {
+        Row: {
+          requirement_id: string;
+          group_id: string;
+          user_id: string;
+          agreed: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          requirement_id: string;
+          group_id: string;
+          user_id: string;
+          agreed: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          requirement_id?: string;
+          group_id?: string;
+          user_id?: string;
+          agreed?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_group_requirement_votes_group_id_user_id_fkey";
+            columns: ["group_id","user_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_members";
+            referencedColumns: ["group_id","user_id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_requirement_votes_requirement_id_group_id_fkey";
+            columns: ["requirement_id","group_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_requirements";
+            referencedColumns: ["id","group_id"];
+          },
+        ];
+      };
+      cribwise_group_requirements: {
+        Row: {
+          id: string;
+          group_id: string;
+          created_by: string;
+          requirement: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          group_id: string;
+          created_by: string;
+          requirement: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          group_id?: string;
+          created_by?: string;
+          requirement?: Json;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_group_requirements_group_id_created_by_fkey";
+            columns: ["group_id","created_by"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_members";
+            referencedColumns: ["group_id","user_id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_requirements_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_groups";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cribwise_group_shortlists: {
+        Row: {
+          group_id: string;
+          comparison_id: string;
+          user_id: string;
+          selected_option: string;
+          created_at: string;
+        };
+        Insert: {
+          group_id: string;
+          comparison_id: string;
+          user_id: string;
+          selected_option: string;
+          created_at?: string;
+        };
+        Update: {
+          group_id?: string;
+          comparison_id?: string;
+          user_id?: string;
+          selected_option?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_group_shortlists_comparison_id_group_id_fkey";
+            columns: ["comparison_id","group_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_comparisons";
+            referencedColumns: ["id","group_id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_shortlists_group_id_user_id_fkey";
+            columns: ["group_id","user_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_members";
+            referencedColumns: ["group_id","user_id"];
+          },
+        ];
+      };
+      cribwise_group_viewing_responses: {
+        Row: {
+          viewing_id: string;
+          group_id: string;
+          user_id: string;
+          response: string;
+          updated_at: string;
+        };
+        Insert: {
+          viewing_id: string;
+          group_id: string;
+          user_id: string;
+          response: string;
+          updated_at?: string;
+        };
+        Update: {
+          viewing_id?: string;
+          group_id?: string;
+          user_id?: string;
+          response?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_group_viewing_responses_group_id_user_id_fkey";
+            columns: ["group_id","user_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_members";
+            referencedColumns: ["group_id","user_id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_viewing_responses_viewing_id_group_id_fkey";
+            columns: ["viewing_id","group_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_viewings";
+            referencedColumns: ["id","group_id"];
+          },
+        ];
+      };
+      cribwise_group_viewings: {
+        Row: {
+          id: string;
+          group_id: string;
+          comparison_id: string;
+          created_by: string;
+          starts_at: string;
+          notes: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          group_id: string;
+          comparison_id: string;
+          created_by: string;
+          starts_at: string;
+          notes?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          group_id?: string;
+          comparison_id?: string;
+          created_by?: string;
+          starts_at?: string;
+          notes?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_group_viewings_comparison_id_group_id_fkey";
+            columns: ["comparison_id","group_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_comparisons";
+            referencedColumns: ["id","group_id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_viewings_group_id_created_by_fkey";
+            columns: ["group_id","created_by"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_members";
+            referencedColumns: ["group_id","user_id"];
+          },
+        ];
+      };
+      cribwise_group_votes: {
+        Row: {
+          comparison_id: string;
+          group_id: string;
+          user_id: string;
+          selected_option: string;
+          updated_at: string;
+        };
+        Insert: {
+          comparison_id: string;
+          group_id: string;
+          user_id: string;
+          selected_option: string;
+          updated_at?: string;
+        };
+        Update: {
+          comparison_id?: string;
+          group_id?: string;
+          user_id?: string;
+          selected_option?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_group_votes_comparison_id_fkey";
+            columns: ["comparison_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_comparisons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_votes_comparison_id_group_id_fkey";
+            columns: ["comparison_id","group_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_comparisons";
+            referencedColumns: ["id","group_id"];
+          },
+          {
+            foreignKeyName: "cribwise_group_votes_group_id_user_id_fkey";
+            columns: ["group_id","user_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_members";
+            referencedColumns: ["group_id","user_id"];
           },
         ];
       };

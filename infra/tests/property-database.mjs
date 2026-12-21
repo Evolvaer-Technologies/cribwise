@@ -253,7 +253,11 @@ export async function propertyDatabase(t, admin, actor, anon, connect) {
       select relname from pg_class
       where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise_%'
         and relname not in ('cribwise_groups','cribwise_group_members','cribwise_group_invites',
-          'cribwise_group_comparisons','cribwise_listings','cribwise_library','cribwise_housing_profiles',
+          'cribwise_group_comparisons','cribwise_group_member_preferences','cribwise_group_private_inputs',
+          'cribwise_group_requirements','cribwise_group_requirement_votes','cribwise_group_votes',
+          'cribwise_group_allocations','cribwise_group_allocation_votes','cribwise_group_shortlists',
+          'cribwise_group_discussions','cribwise_group_viewings','cribwise_group_viewing_responses','cribwise_listings',
+          'cribwise_library','cribwise_housing_profiles',
           'cribwise_housing_profile_versions','cribwise_housing_feedback_events')
         and (has_table_privilege('anon',oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
           or has_table_privilege('authenticated',oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'))`);

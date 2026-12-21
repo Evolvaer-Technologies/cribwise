@@ -118,7 +118,7 @@ it("clears private inputs when closing and changing homes and never saves income
 it("reads the selected private group snapshot without writing shares and resets on account switch", async () => {
   render(<GroupsClient />);
   await userEvent.click(await screen.findByRole("button", { name: "Synthetic household" }));
-  await screen.findByText("Shortlist");
+  await screen.findByRole("heading", { name: "Group comparisons" });
   const reads = auth.tables.length;
   const method = await open();
   expect(screen.getByDisplayValue("200")).toBeTruthy();

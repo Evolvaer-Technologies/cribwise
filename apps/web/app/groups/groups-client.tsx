@@ -15,6 +15,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase-browser";
 import { type LocalOption } from "../../lib/local-comparisons";
 import { PhotoGallery } from "../c/[publicId]/photo-gallery";
+import { HouseholdDecisionPanel } from "./household-decision-panel";
 
 type Group = { id: string; name: string; owner_id: string };
 type GroupMember = { user_id: string; role: "owner" | "member"; joined_at: string };
@@ -499,6 +500,13 @@ export function GroupsClient({ invite }: { invite?: string }) {
                   homes={comparisons.length === 0 ? [{ name: "Custom weekly costs" }] : comparisons.flatMap(c => [c.option_a, c.option_b].map(o => ({
                     name: c.title + " · " + o.displayName, rent: o.rent, bills: o.bills === "included" ? 0 : undefined
                   })))} />
+                <HouseholdDecisionPanel
+                  key={user.id + selected.id}
+                  groupId={selected.id}
+                  userId={user.id}
+                  memberIds={members.map(member => member.user_id)}
+                  comparisons={comparisons}
+                />
                 <h3>Group comparisons</h3>
                 {comparisons.length === 0 && <p>No comparisons in this group yet.</p>}
                 <ul className="group-comparisons">
