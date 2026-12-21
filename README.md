@@ -174,3 +174,16 @@ return page only reads the authenticated purchase status; only a verified webhoo
 activate entitlements. Test signature rejection, replay, delayed events, refunds,
 organisation membership changes, and concurrent usage reservations before enabling
 live payment processing. The adapter intentionally supports test mode only.
+
+## Employer and relocation foundation
+
+Apply migrations [`045_business_tenant_foundation.sql`](infra/migrations/045_business_tenant_foundation.sql)
+through [`050_business_sponsored_entitlements.sql`](infra/migrations/050_business_sponsored_entitlements.sql)
+after the commercial infrastructure migration. The foundation extends existing authenticated
+organisation membership with owner, manager, coordinator and participant roles. It also adds
+tenant-isolated organisation profiles, workplaces, shifts, relocation programmes, expiring
+invitations and organisation sponsorship grants.
+
+Employer administration is available only through narrowly granted RPCs. Direct business-table
+access remains denied to clients. Sponsored entitlements do not expose employee preferences,
+finances, conversations, documents or housing intelligence.

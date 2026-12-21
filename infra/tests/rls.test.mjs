@@ -1,5 +1,6 @@
 import { communitySpaces } from "./community-spaces.mjs";
 import { communityTests } from "./community.mjs";
+import { businessTests } from "./business.mjs";
 import { propertyDatabase } from "./property-database.mjs";
 import { processAccountDeletionBatch } from "../workers/account-deletion.mjs";
 import { test } from "node:test";
@@ -60,24 +61,25 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await actor(c),
     await actor(d),
   ];
-  await communityTests(t, {admin, anon, owner, member, outsider, a, b, c});
-  await communitySpaces(t, {admin, anon, owner, member, a, b});
+  await communityTests(t, { admin, anon, owner, member, outsider, a, b, c });
+  await communitySpaces(t, { admin, anon, owner, member, a, b });
+  await businessTests(t, { admin, owner, member, outsider, a, b, c });
   await t.test("reports are private and only reviewers can issue corrections", async () => {
     const table = "public.cribwise_explanation_feedback";
     const insert = "insert into " + table + "(area,topic,version,mode,reason) values ('homes','epc',1,'deterministic','incorrect')";
-    await assert.rejects(anon.query(insert), {code: "42501"});
-    const {rows:[report]} = await owner.query(insert + " returning *");
+    await assert.rejects(anon.query(insert), { code: "42501" });
+    const { rows: [report] } = await owner.query(insert + " returning *");
     assert.equal(report.user_id, a);
     assert.equal(report.status, "pending");
     await count(member, "select * from " + table, 0);
-    await assert.rejects(owner.query("update " + table + " set status='dismissed'"), {code: "42501"});
-    await assert.rejects(owner.query("insert into " + table + "(user_id,status) values ($1,'corrected')",[b]), {code: "42501"});
-    await assert.rejects(owner.query(insert.replace("incorrect","verified")), {code: "23514"});
-    await admin.query("update " + table + " set status='corrected',reviewed_at=now(),correction='Check date' where id=$1",[report.id]);
+    await assert.rejects(owner.query("update " + table + " set status='dismissed'"), { code: "42501" });
+    await assert.rejects(owner.query("insert into " + table + "(user_id,status) values ($1,'corrected')", [b]), { code: "42501" });
+    await assert.rejects(owner.query(insert.replace("incorrect", "verified")), { code: "23514" });
+    await admin.query("update " + table + " set status='corrected',reviewed_at=now(),correction='Check date' where id=$1", [report.id]);
     await count(owner, "select * from " + table + " where correction='Check date'", 1);
     await count(outsider, "select * from " + table, 0);
-    await owner.query(insert.replace("incorrect","not_useful"));
-    await owner.query(insert.replace("incorrect","useful"));
+    await owner.query(insert.replace("incorrect", "not_useful"));
+    await owner.query(insert.replace("incorrect", "useful"));
     const scores = await admin.query(sql("../../evaluation/explanation-usefulness.sql"));
     assert.equal(scores.rowCount, 1);
     assert.equal(Number(scores.rows[0].ratings), 1);
@@ -141,7 +143,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await assert.rejects(owner.query(`insert into cribwise_housing_feedback_events(
       account_id,profile_id,profile_version,event_type,subject_listing_id,reason
     ) values($1,$2,$3,'recommendation_rejection',$4,'protected_trait')`,
-    [a, created.id, optedIn.version, listingId]), { code: "23514" });
+      [a, created.id, optedIn.version, listingId]), { code: "23514" });
     await denied(member, "insert into cribwise_housing_profiles(account_id,name,household_type) values($1,'Forged','individual')", [a]);
     await assert.rejects(owner.query("update cribwise_housing_profiles set account_id=$1 where id=$2", [c, created.id]), {
       code: "P0001",
@@ -203,8 +205,12 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       and p.proname like '%cribwise%'`)
     ).rows;
     assert.deepEqual(rows.map((r) => r.proname).sort(), [
+      "accept_cribwise_employee_invitation",
       "accept_cribwise_group_invite",
+      "activate_cribwise_business",
       "add_cribwise_group_owner",
+      "add_cribwise_programme_participant",
+      "associate_cribwise_programme_workplace",
       "apply_cribwise_payment_webhook",
       "attach_cribwise_checkout_session",
       "cancel_cribwise_account_deletion",
@@ -215,7 +221,11 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "configure_cribwise_product",
       "configure_cribwise_product_capability",
       "configure_cribwise_usage_policy",
+      "create_cribwise_business_shift",
+      "create_cribwise_business_workplace",
       "create_cribwise_commerce_purchase",
+      "create_cribwise_employee_invitation",
+      "create_cribwise_relocation_programme",
       "create_cribwise_email_unsubscribe_token",
       "create_cribwise_group_invite",
       "create_cribwise_monitor_profile_subscription",
@@ -235,21 +245,29 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "get_cribwise_purchase_status",
       "grant_cribwise_promotion",
       "leave_cribwise_group",
+      "list_cribwise_business_members",
+      "list_cribwise_business_organizations",
+      "list_cribwise_business_sponsorships",
+      "list_cribwise_business_workplaces",
       "list_cribwise_commercial_catalog",
       "list_cribwise_commercial_entitlements",
       "list_cribwise_monitor_alerts",
       "list_cribwise_monitor_profile_subscriptions",
       "list_cribwise_monitor_subscriptions",
+      "list_cribwise_relocation_programmes",
       "mark_cribwise_monitor_alert_read",
       "prepare_cribwise_notification_email",
       "process_cribwise_account_deletions",
       "purge_cribwise_ai_data",
       "record_cribwise_monitor_financial_snapshot",
+      "register_cribwise_business",
       "register_cribwise_notification_device",
       "remove_cribwise_group_member",
       "request_cribwise_account_deletion",
       "reserve_cribwise_usage",
       "reset_cribwise_housing_profile",
+      "revoke_cribwise_business_sponsorship",
+      "revoke_cribwise_employee_invitation",
       "revoke_cribwise_entitlement",
       "revoke_cribwise_group_invite",
       "revoke_cribwise_notification_device",
@@ -257,13 +275,18 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "set_cribwise_housing_profile_default",
       "set_cribwise_monitor_profile_subscription",
       "set_cribwise_monitor_subscription",
+      "set_cribwise_business_member",
+      "set_cribwise_business_workplace_active",
       "set_cribwise_notification_preferences",
       "set_cribwise_organization_member",
+      "set_cribwise_relocation_programme_status",
       "set_cribwise_tenancy_document_expiry",
       "snapshot_cribwise_housing_profile",
+      "sponsor_cribwise_business_entitlement",
       "unsubscribe_cribwise_email",
+      "update_cribwise_business_profile",
       "version_cribwise_housing_profile",
-    ]);
+    ].sort());
     for (const r of rows) {
       const review = r.proname === "cribwise_review_duplicate";
       const passport = r.proname === "cribwise_passport";
@@ -295,9 +318,9 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
         r.proname === "unsubscribe_cribwise_email", r.proname);
       assert.equal(r.user_exec,
         !review && r.proname !== "add_cribwise_group_owner" &&
-          r.proname !== "version_cribwise_housing_profile" && !profileSnapshotTrigger &&
-          !accountWorker && !aiPurge && !aiRetentionTrigger && !notificationWorker &&
-          !commercialOperator,
+        r.proname !== "version_cribwise_housing_profile" && !profileSnapshotTrigger &&
+        !accountWorker && !aiPurge && !aiRetentionTrigger && !notificationWorker &&
+        !commercialOperator,
         r.proname);
       if (profileReset) assert.equal(r.user_exec, true);
       assert.ok(!["anon", "authenticated"].includes(r.owner));
@@ -640,7 +663,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await count(outsider, "select * from cribwise_group_member_preferences where group_id=$1", 0, [household]);
     await assert.rejects(owner.query(`update cribwise_group_member_preferences
       set share_preferences=false,affordability_status='within' where group_id=$1 and user_id=$2`,
-    [household, a]), { code: "23514" });
+      [household, a]), { code: "23514" });
 
     const requirement = (await owner.query(`insert into cribwise_group_requirements(group_id,created_by,requirement)
       values($1,$2,'{"field":"pets_allowed","operator":"equals","value":true}') returning id`, [household, a])).rows[0].id;
@@ -680,13 +703,13 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await assert.rejects(owner.query(`insert into cribwise_group_decision_snapshots(
       group_id,comparison_id,created_by,accepted_option,decision_data
     ) values($1,$2,$3,'B',$4)`, [household, comparison, a, JSON.stringify(snapshotData)]),
-    { code: "42501" });
+      { code: "42501" });
     await owner.query(`insert into cribwise_group_votes(comparison_id,group_id,user_id,selected_option)
       values($1,$2,$3,'B')`, [comparison, household, a]);
     const snapshotId = (await owner.query(`insert into cribwise_group_decision_snapshots(
       group_id,comparison_id,created_by,accepted_option,decision_data
     ) values($1,$2,$3,'B',$4) returning id`,
-    [household, comparison, a, JSON.stringify(snapshotData)])).rows[0].id;
+      [household, comparison, a, JSON.stringify(snapshotData)])).rows[0].id;
     await count(member, "select * from cribwise_group_decision_snapshots where id=$1", 1, [snapshotId]);
     await count(outsider, "select * from cribwise_group_decision_snapshots where id=$1", 0, [snapshotId]);
     const storedSnapshot = (await owner.query(
@@ -714,10 +737,10 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     const historicalSnapshot = (await owner.query(`insert into cribwise_group_decision_snapshots(
       group_id,comparison_id,created_by,accepted_option,decision_data
     ) values($1,$2,$3,'A',$4) returning id`,
-    [household, removableComparison, a, JSON.stringify({
-      ...snapshotData,
-      acceptedOption: "A",
-    })])).rows[0].id;
+      [household, removableComparison, a, JSON.stringify({
+        ...snapshotData,
+        acceptedOption: "A",
+      })])).rows[0].id;
     await owner.query("delete from cribwise_group_comparisons where id=$1", [removableComparison]);
     const retainedSnapshot = (await owner.query(
       "select comparison_id,decision_data from cribwise_group_decision_snapshots where id=$1",
@@ -728,7 +751,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     const privateOutcome = (await owner.query(`insert into cribwise_group_outcome_feedback(
       group_id,snapshot_id,user_id,affordability,commute_experience,satisfaction,context
     ) values($1,$2,$3,'stretched','worse',3,'Private reflection') returning id`,
-    [household, snapshotId, a])).rows[0].id;
+      [household, snapshotId, a])).rows[0].id;
     await count(member, "select * from cribwise_group_outcome_feedback where id=$1", 0, [privateOutcome]);
     await owner.query(`update cribwise_group_outcome_feedback set visibility='group_shared'
       where id=$1`, [privateOutcome]);
@@ -739,7 +762,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     const memberOutcome = (await member.query(`insert into cribwise_group_outcome_feedback(
       group_id,snapshot_id,user_id,affordability,commute_experience,satisfaction
     ) values($1,$2,$3,'within','as_expected',5) returning id`,
-    [household, snapshotId, b])).rows[0].id;
+      [household, snapshotId, b])).rows[0].id;
     await count(owner, "select * from cribwise_group_outcome_feedback where id=$1", 0, [memberOutcome]);
     const allocation = (await owner.query(`insert into cribwise_group_allocations(
       group_id,comparison_id,created_by,plan
@@ -761,11 +784,11 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     const ownerComment = (await owner.query(`insert into cribwise_group_discussions(
       group_id,comparison_id,created_by,body
     ) values($1,$2,$3,'Let us compare the viewing notes.') returning id`,
-    [household, comparison, a])).rows[0].id;
+      [household, comparison, a])).rows[0].id;
     const memberComment = (await member.query(`insert into cribwise_group_discussions(
       group_id,comparison_id,created_by,body
     ) values($1,$2,$3,'I can visit on Saturday.') returning id`,
-    [household, comparison, b])).rows[0].id;
+      [household, comparison, b])).rows[0].id;
     await count(member, "select * from cribwise_group_discussions where comparison_id=$1", 2, [comparison]);
     await count(outsider, "select * from cribwise_group_discussions where comparison_id=$1", 0, [comparison]);
     await assert.rejects(owner.query(`insert into cribwise_group_discussions(group_id,created_by,body)
@@ -774,11 +797,11 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     const viewing = (await owner.query(`insert into cribwise_group_viewings(
       group_id,comparison_id,created_by,starts_at,notes
     ) values($1,$2,$3,now()+interval '3 days','Meet at the property entrance.') returning id`,
-    [household, comparison, a])).rows[0].id;
+      [household, comparison, a])).rows[0].id;
     const reminder = (await owner.query(`insert into cribwise_group_viewing_reminders(
       group_id,viewing_id,user_id,remind_before_minutes,remind_at
     ) values($1,$2,$3,60,now()+interval '3 days' - interval '60 minutes') returning id`,
-    [household, viewing, a])).rows[0].id;
+      [household, viewing, a])).rows[0].id;
     await count(owner, "select * from cribwise_group_viewing_reminders where id=$1", 1, [reminder]);
     await count(member, "select * from cribwise_group_viewing_reminders where id=$1", 0, [reminder]);
     await member.query(`insert into cribwise_group_viewing_responses(viewing_id,group_id,user_id,response)
@@ -791,12 +814,12 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     const privateObservation = (await member.query(`insert into cribwise_group_viewing_observations(
       group_id,viewing_id,created_by,option_side,observation
     ) values($1,$2,$3,'B','Private viewing note') returning id`,
-    [household, viewing, b])).rows[0].id;
+      [household, viewing, b])).rows[0].id;
     await count(owner, "select * from cribwise_group_viewing_observations where id=$1", 0, [privateObservation]);
     const sharedObservation = (await owner.query(`insert into cribwise_group_viewing_observations(
       group_id,viewing_id,created_by,option_side,observation,visibility
     ) values($1,$2,$3,'A','The kitchen needs ventilation','group_shared') returning id`,
-    [household, viewing, a])).rows[0].id;
+      [household, viewing, a])).rows[0].id;
     await count(member, "select * from cribwise_group_viewing_observations where id=$1", 1, [sharedObservation]);
     await denied(member, `insert into cribwise_group_viewing_observations(
       group_id,viewing_id,created_by,option_side,observation
