@@ -2,7 +2,9 @@ import { calculateHouseholdContributions } from "@evolvaer/contracts";
 import { evaluateCandidate, type CandidateDecision, type ComparisonCandidate } from "./comparison-decision";
 import type { HardConstraint, WeightedPreference } from "./housing-preferences";
 
-export const HOUSEHOLD_DECISION_VERSION = "household-decision-v1";
+export const HOUSEHOLD_DECISION_VERSION = "household-decision-v2";
+
+export type HouseholdEvaluationModel = "average" | "minimum" | "balanced";
 
 export type HouseholdMemberPreferences = {
   memberId: string;
@@ -20,6 +22,7 @@ export type SharedRequirement = {
 export type HouseholdConflict = {
   field: string;
   memberIds: string[];
+  category: "mandatory" | "preference";
   description: string;
   compromise: string;
 };
@@ -51,10 +54,36 @@ export function detectHouseholdConflicts(
     conflicts.push({
       field,
       memberIds: [...new Set(records.map(item => item.memberId))],
+      category: "mandatory",
       description: unequalEquals
         ? `Members have incompatible ${field.replaceAll("_", " ")} requirements.`
         : `The shared ${field.replaceAll("_", " ")} limits cannot all be met.`,
       compromise: `Discuss a broader acceptable ${field.replaceAll("_", " ")} range together. No member requirement has been changed.`,
+    });
+  }
+  const preferencesByField = new Map<string, { memberId: string; preference: WeightedPreference }[]>();
+  for (const member of members) for (const preference of member.weightedPreferences) {
+    const records = preferencesByField.get(preference.field) ?? [];
+    records.push({ memberId: member.memberId, preference });
+    preferencesByField.set(preference.field, records);
+  }
+  for (const [field, records] of preferencesByField) {
+    if (records.length < 2) continue;
+    const numeric = records.every(({ preference }) => typeof preference.desiredValue === "number");
+    const wantsMore = records.filter(({ preference }) => preference.direction === "prefer_more");
+    const wantsLess = records.filter(({ preference }) =>
+      preference.direction === "prefer_less");
+    const equalValues = new Set(records.filter(({ preference }) => preference.direction === "match")
+      .map(({ preference }) => String(preference.desiredValue).normalize("NFKC").trim().toLocaleLowerCase("en-GB")));
+    const opposingDirections = wantsMore.length > 0 && wantsLess.length > 0;
+    const divergentTargets = !numeric && equalValues.size > 1;
+    if (!opposingDirections && !divergentTargets) continue;
+    conflicts.push({
+      field,
+      memberIds: [...new Set(records.map(item => item.memberId))],
+      category: "preference",
+      description: `Shared priorities pull in different directions for ${field.replaceAll("_", " ")}.`,
+      compromise: `Compare the trade-offs across this attribute. Individual preferences remain unchanged.`,
     });
   }
   return conflicts;
@@ -64,6 +93,9 @@ export type HouseholdCandidateResult = {
   candidateId: string;
   memberResults: { memberId: string; decision: CandidateDecision }[];
   collectiveSuitability: number | null;
+  meanSuitability: number | null;
+  minimumSuitability: number | null;
+  evaluationModel: HouseholdEvaluationModel;
   mandatoryStatus: "satisfied" | "violated" | "unknown" | "not_applicable";
   evidenceCoverage: { covered: number; relevant: number; percent: number | null };
   limitations: string[];
@@ -82,10 +114,14 @@ export function evaluateHouseholdCandidate(
   candidate: ComparisonCandidate,
   members: HouseholdMemberPreferences[],
   sharedRequirements: SharedRequirement[],
-  fairness: number,
+  model: HouseholdEvaluationModel | number,
 ): HouseholdCandidateResult {
-  if (!Number.isFinite(fairness) || fairness < 0 || fairness > 1)
-    throw new Error("Fairness must be between 0 and 1.");
+  const evaluationModel: HouseholdEvaluationModel = typeof model === "number"
+    ? model === 0 ? "average" : model === 1 ? "minimum" : "balanced"
+    : model;
+  if (!["average", "minimum", "balanced"].includes(evaluationModel) ||
+      (typeof model === "number" && (!Number.isFinite(model) || model < 0 || model > 1)))
+    throw new Error("Choose a supported household evaluation model.");
   const memberResults = members.map(member => ({
     memberId: member.memberId,
     decision: evaluateCandidate(candidate, member.hardConstraints, member.weightedPreferences),
@@ -93,8 +129,12 @@ export function evaluateHouseholdCandidate(
   const scores = memberResults.flatMap(item =>
     item.decision.suitabilityScore === null ? [] : [item.decision.suitabilityScore]);
   const mean = scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null;
-  const collectiveSuitability = mean === null ? null
-    : Math.round(((1 - fairness) * mean + fairness * Math.min(...scores)) * 100) / 100;
+  const minimum = scores.length ? Math.min(...scores) : null;
+  const collective = mean === null ? null
+    : evaluationModel === "average" ? mean
+      : evaluationModel === "minimum" ? minimum
+        : (mean + (minimum ?? mean)) / 2;
+  const collectiveSuitability = collective === null ? null : Math.round(collective * 100) / 100;
   const sharedRequirementEvaluations = sharedRequirements.map(requirement => ({
     requirement,
     decision: evaluateCandidate(candidate, [requirement.constraint], []),
@@ -148,10 +188,57 @@ export function evaluateHouseholdCandidate(
       percent: relevant ? Math.round(covered / relevant * 100) : null,
     },
     limitations,
-    fairness,
+    fairness: evaluationModel === "average" ? 0 : evaluationModel === "minimum" ? 1 : 0.5,
+    meanSuitability: mean === null ? null : Math.round(mean * 100) / 100,
+    minimumSuitability: minimum === null ? null : Math.round(minimum * 100) / 100,
+    evaluationModel,
     scoredMembers: scores.length,
     memberCount: members.length,
     sharedRequirementResults,
+  };
+}
+
+export function nonDominatedHouseholdCandidates(
+  results: HouseholdCandidateResult[],
+): string[] {
+  if (results.length < 2) return results.map(result => result.candidateId);
+  const scoredMemberSets = results.map(result => result.memberResults
+    .filter(item => item.decision.suitabilityScore !== null)
+    .map(item => item.memberId).sort());
+  const baseline = scoredMemberSets[0];
+  if (!baseline.length || scoredMemberSets.some(ids =>
+    ids.length !== baseline.length || ids.some((id, index) => id !== baseline[index])))
+    return [];
+  const scores = new Map(results.map(result => [result.candidateId, new Map(
+    result.memberResults.map(item => [item.memberId, item.decision.suitabilityScore]),
+  )]));
+  return results.filter(candidate => !results.some(other => {
+    if (candidate.candidateId === other.candidateId) return false;
+    const a = scores.get(candidate.candidateId)!;
+    const b = scores.get(other.candidateId)!;
+    let strictlyBetter = false;
+    for (const memberId of baseline) {
+      const aScore = a.get(memberId);
+      const bScore = b.get(memberId);
+      if (aScore === null || bScore === null || aScore === undefined || bScore === undefined) return false;
+      if (bScore < aScore) return false;
+      if (bScore > aScore) strictlyBetter = true;
+    }
+    return strictlyBetter;
+  })).map(result => result.candidateId);
+}
+
+export function majorityVoteBaseline(
+  votes: { comparisonId: string; selectedOption: "A" | "B" }[],
+  comparisonId: string,
+): { optionA: number; optionB: number; result: "A" | "B" | "tie" | "no_votes" } {
+  const relevant = votes.filter(vote => vote.comparisonId === comparisonId);
+  const optionA = relevant.filter(vote => vote.selectedOption === "A").length;
+  const optionB = relevant.filter(vote => vote.selectedOption === "B").length;
+  return {
+    optionA,
+    optionB,
+    result: optionA === 0 && optionB === 0 ? "no_votes" : optionA === optionB ? "tie" : optionA > optionB ? "A" : "B",
   };
 }
 

@@ -145,6 +145,9 @@ it("reads the selected private group snapshot without writing shares and resets 
   render(<GroupsClient />);
   await userEvent.click(await screen.findByRole("button", { name: "Synthetic household" }));
   await screen.findByRole("heading", { name: "Group comparisons" });
+  await screen.findByRole("heading", { name: "Household decisions" });
+  expect(screen.getByText(/Simple majority baseline: no votes yet/)).toBeTruthy();
+  expect(screen.getByText(/This is not a vote or an accepted decision/)).toBeTruthy();
   expect(auth.rpcs).toContainEqual({
     name: "get_cribwise_group_budget_totals",
     args: { p_group_id: "g" },

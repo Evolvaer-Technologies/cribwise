@@ -4,6 +4,8 @@ import {
   calculateHouseholdAllocation,
   detectHouseholdConflicts,
   evaluateHouseholdCandidate,
+  majorityVoteBaseline,
+  nonDominatedHouseholdCandidates,
   type HouseholdMemberPreferences,
 } from "../../lib/household-decision";
 import { listingCandidate } from "../../lib/comparison-decision";
@@ -27,7 +29,27 @@ describe("household decision engine", () => {
     expect(members[0].hardConstraints[0].value).toBe(100);
   });
 
-  it("uses maximin fairness and keeps missing member scores out of the known-score average", () => {
+  it("detects conflicting shared weighted preferences without exposing private member identifiers in descriptions", () => {
+    const conflicts = detectHouseholdConflicts([
+      { memberId: memberA, hardConstraints: [], weightedPreferences: [{
+        id: "more", field: "commute_minutes", desiredValue: 15, weight: 4,
+        direction: "prefer_less", source: "explicit",
+      }] },
+      { memberId: memberB, hardConstraints: [], weightedPreferences: [{
+        id: "less", field: "commute_minutes", desiredValue: 40, weight: 2,
+        direction: "prefer_more", source: "explicit",
+      }] },
+    ]);
+    expect(conflicts).toMatchObject([{
+      category: "preference",
+      field: "commute_minutes",
+      description: expect.stringContaining("pull in different directions"),
+    }]);
+    expect(conflicts[0].description).not.toContain(memberA);
+    expect(conflicts[0].description).not.toContain(memberB);
+  });
+
+  it("supports average, minimum and balanced models and keeps missing scores explicit", () => {
     const candidate = listingCandidate({ id: "home", label: "Home", weeklyRent: 100 });
     const members: HouseholdMemberPreferences[] = [
       { memberId: memberA, hardConstraints: [], weightedPreferences: [{
@@ -38,13 +60,49 @@ describe("household decision engine", () => {
       }] },
       { memberId: memberC, hardConstraints: [], weightedPreferences: [] },
     ];
-    const balanced = evaluateHouseholdCandidate(candidate, members, [], 1);
-    const average = evaluateHouseholdCandidate(candidate, members, [], 0);
-    expect(balanced.collectiveSuitability).toBe(0);
-    expect(balanced.scoredMembers).toBe(2);
-    expect(balanced.memberCount).toBe(3);
+    const minimum = evaluateHouseholdCandidate(candidate, members, [], "minimum");
+    const average = evaluateHouseholdCandidate(candidate, members, [], "average");
+    const balanced = evaluateHouseholdCandidate(candidate, members, [], "balanced");
+    expect(minimum.collectiveSuitability).toBe(0);
+    expect(minimum.scoredMembers).toBe(2);
+    expect(minimum.memberCount).toBe(3);
     expect(average.collectiveSuitability).toBe(50);
-    expect(() => evaluateHouseholdCandidate(candidate, members, [], 1.1)).toThrow(/Fairness/);
+    expect(balanced.collectiveSuitability).toBe(25);
+    expect(() => evaluateHouseholdCandidate(candidate, members, [], "other" as never))
+      .toThrow(/supported household/);
+  });
+
+  it("identifies non-dominated alternatives and refuses incomparable missing-score sets", () => {
+    const candidateA = listingCandidate({ id: "A", label: "A", weeklyRent: 100 });
+    const candidateB = listingCandidate({ id: "B", label: "B", weeklyRent: 200 });
+    const memberPreferences: HouseholdMemberPreferences[] = [
+      { memberId: memberA, hardConstraints: [], weightedPreferences: [{
+        id: "near", field: "weekly_rent", desiredValue: 100, weight: 1, direction: "match", source: "explicit",
+      }] },
+      { memberId: memberB, hardConstraints: [], weightedPreferences: [{
+        id: "low", field: "weekly_rent", desiredValue: 200, weight: 1, direction: "match", source: "explicit",
+      }] },
+    ];
+    const resultA = evaluateHouseholdCandidate(candidateA, memberPreferences, [], "average");
+    const resultB = evaluateHouseholdCandidate(candidateB, memberPreferences, [], "average");
+    expect(nonDominatedHouseholdCandidates([resultA, resultB])).toEqual(["A", "B"]);
+    expect(nonDominatedHouseholdCandidates([
+      resultA,
+      evaluateHouseholdCandidate(candidateB, [memberPreferences[0]], [], "average"),
+    ])).toEqual([]);
+  });
+
+  it("reports a majority baseline independently of recommendation scoring", () => {
+    const votes = [
+      { comparisonId: "pair", selectedOption: "A" as const },
+      { comparisonId: "pair", selectedOption: "B" as const },
+      { comparisonId: "pair", selectedOption: "B" as const },
+    ];
+    expect(majorityVoteBaseline(votes, "pair")).toEqual({
+      optionA: 1, optionB: 2, result: "B",
+    });
+    expect(majorityVoteBaseline(votes.slice(0, 2), "pair").result).toBe("tie");
+    expect(majorityVoteBaseline([], "pair").result).toBe("no_votes");
   });
 
   it("leaves shared constraints pending until every current member agrees and reports unknown facts", () => {

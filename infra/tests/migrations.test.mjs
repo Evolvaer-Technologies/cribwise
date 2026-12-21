@@ -56,7 +56,7 @@ for (const version of [0, 1, 2, 3, 4]) {
     await apply(files.slice(version));
     if (!version) await databaseTypes(admin);
     const current = await schema();
-    assert.equal(current.length, 37);
+    assert.equal(current.length, 41);
     for (const table of current.filter(name => !tables.includes(name))) {
       if (["cribwise_property_features", "cribwise_housing_profiles",
         "cribwise_housing_profile_versions"].includes(table)) continue;

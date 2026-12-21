@@ -443,11 +443,11 @@ export function GroupsClient({ invite }: { invite?: string }) {
                 <section className="group-members" aria-label="Group members">
                   <h3>Members ({members.length})</h3>
                   <ul>
-                    {members.map((member) => (
+                    {members.map((member, index) => (
                       <li key={member.user_id}>
-                        <span>{member.user_id === user.id ? "You" : `Member ${member.user_id.slice(0, 8)}`} · {member.role}</span>
+                        <span>{member.user_id === user.id ? "You" : `Household member ${index + 1}`} · {member.role}</span>
                         {selected.owner_id === user.id && member.role === "member" && (
-                          <button type="button" aria-label={`Remove member ${member.user_id.slice(0, 8)}`} disabled={busy} onClick={() => removeMember(member)}>Remove</button>
+                          <button type="button" aria-label={`Remove household member ${index + 1}`} disabled={busy} onClick={() => removeMember(member)}>Remove</button>
                         )}
                       </li>
                     ))}

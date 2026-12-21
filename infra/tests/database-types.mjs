@@ -10,6 +10,7 @@ const tsTypes = {
   timestamptz: "string",
   bool: "boolean",
   int4: "number",
+  int2: "number",
   integer: "number",
   int8: "number",
   numeric: "number",

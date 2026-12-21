@@ -7,11 +7,20 @@ import {
   calculateHouseholdAllocation,
   detectHouseholdConflicts,
   evaluateHouseholdCandidate,
+  majorityVoteBaseline,
+  nonDominatedHouseholdCandidates,
+  HOUSEHOLD_DECISION_VERSION,
   type AllocationMode,
+  type HouseholdEvaluationModel,
   type HouseholdMemberPreferences,
   type SharedRequirement,
 } from "../../lib/household-decision";
-import { comparisonObservation, listingCandidate } from "../../lib/comparison-decision";
+import {
+  COMPARISON_ENGINE_VERSION,
+  NORMALISATION_VERSION,
+  comparisonObservation,
+  listingCandidate,
+} from "../../lib/comparison-decision";
 import {
   preferenceFields,
   validateHousingPreferences,
@@ -25,6 +34,7 @@ import { ContextualAssistant } from "../intelligence/contextual-assistant";
 
 type Option = {
   displayName: string;
+  sourceUrl?: string;
   rent?: number;
   area?: string;
   deposit?: number;
@@ -45,6 +55,7 @@ type PreferenceRow = {
   hard_constraints: unknown;
   weighted_preferences: unknown;
   affordability_status: "within" | "over" | "unknown" | null;
+  updated_at: string;
 };
 type PersonalProfile = {
   id: string;
@@ -94,6 +105,38 @@ type ViewingResponse = {
   user_id: string;
   response: "attending" | "maybe" | "unable";
 };
+type DecisionSnapshotRow = {
+  id: string;
+  comparison_id: string;
+  accepted_option: "A" | "B";
+  decision_data: unknown;
+  created_at: string;
+};
+type ViewingReminder = {
+  id: string;
+  viewing_id: string;
+  remind_before_minutes: number;
+  remind_at: string;
+  acknowledged_at: string | null;
+};
+type ViewingObservation = {
+  id: string;
+  viewing_id: string;
+  created_by: string;
+  option_side: "A" | "B";
+  observation: string;
+  visibility: "private" | "group_shared";
+};
+type OutcomeFeedback = {
+  id: string;
+  snapshot_id: string;
+  user_id: string;
+  affordability: "within" | "stretched" | "over" | "unknown";
+  commute_experience: "better" | "as_expected" | "worse" | "unknown";
+  satisfaction: number | null;
+  context: string;
+  visibility: "private" | "group_shared";
+};
 type AllocationPlan = {
   mode: AllocationMode;
   totalMinor: number;
@@ -135,7 +178,7 @@ function fieldValue(field: PreferenceField, value: string): string | number | bo
 function parsePreferences(value: unknown): PreferenceRow[] {
   return rows<PreferenceRow>(value, [
     "group_id", "user_id", "share_preferences", "share_budget_for_affordability", "hard_constraints",
-    "weighted_preferences", "affordability_status",
+    "weighted_preferences", "affordability_status", "updated_at",
   ]).filter(item =>
     typeof item.group_id === "string" && typeof item.user_id === "string" &&
     typeof item.share_preferences === "boolean" &&
@@ -187,6 +230,19 @@ function parseHouseholdBudgetTotals(value: unknown): HouseholdBudgetTotals | nul
     memberCount: Number(value.memberCount),
     weekly, monthly, upfront,
     tenancy: { ...tenancy, weeks: value.tenancy.weeks === null ? null : Number(value.tenancy.weeks) },
+  };
+}
+
+function snapshotSummary(value: unknown): { title: string; selectedProperty: string; version: string } {
+  if (!isRecord(value)) return { title: "Previous comparison", selectedProperty: "", version: "unknown" };
+  const comparison = isRecord(value.comparison) ? value.comparison : {};
+  const selectedOption = value.acceptedOption === "A" ? comparison.optionA : comparison.optionB;
+  return {
+    title: typeof comparison.title === "string" ? comparison.title : "Previous comparison",
+    selectedProperty: isRecord(selectedOption) && typeof selectedOption.displayName === "string"
+      ? selectedOption.displayName : "",
+    version: typeof value.householdDecisionVersion === "string"
+      ? value.householdDecisionVersion : "unknown",
   };
 }
 
@@ -242,6 +298,10 @@ export function HouseholdDecisionPanel({
   const [discussions, setDiscussions] = useState<DiscussionRow[]>([]);
   const [viewings, setViewings] = useState<ViewingRow[]>([]);
   const [viewingResponses, setViewingResponses] = useState<ViewingResponse[]>([]);
+  const [decisionSnapshots, setDecisionSnapshots] = useState<DecisionSnapshotRow[]>([]);
+  const [viewingReminders, setViewingReminders] = useState<ViewingReminder[]>([]);
+  const [viewingObservations, setViewingObservations] = useState<ViewingObservation[]>([]);
+  const [outcomeFeedback, setOutcomeFeedback] = useState<OutcomeFeedback[]>([]);
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -260,7 +320,7 @@ export function HouseholdDecisionPanel({
   const [privateTenancyWeeks, setPrivateTenancyWeeks] = useState("");
   const [shareBudget, setShareBudget] = useState(false);
   const [privateDestinations, setPrivateDestinations] = useState("");
-  const [fairness, setFairness] = useState("0.5");
+  const [evaluationModel, setEvaluationModel] = useState<HouseholdEvaluationModel>("balanced");
   const [requirementField, setRequirementField] = useState<PreferenceField>("weekly_rent");
   const [requirementOperator, setRequirementOperator] = useState<ConstraintOperator>("at_most");
   const [requirementValue, setRequirementValue] = useState("");
@@ -271,7 +331,22 @@ export function HouseholdDecisionPanel({
   const [viewingComparisonId, setViewingComparisonId] = useState("");
   const [viewingStart, setViewingStart] = useState("");
   const [viewingNotes, setViewingNotes] = useState("");
+  const [reminderMinutes, setReminderMinutes] = useState("60");
+  const [viewingObservationDrafts, setViewingObservationDrafts] = useState<Record<string, string>>({});
+  const [viewingObservationVisibility, setViewingObservationVisibility] =
+    useState<Record<string, "private" | "group_shared">>({});
+  const [viewingObservationSides, setViewingObservationSides] = useState<Record<string, "A" | "B">>({});
+  const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, {
+    affordability: OutcomeFeedback["affordability"];
+    commute_experience: OutcomeFeedback["commute_experience"];
+    satisfaction: string;
+    context: string;
+    visibility: OutcomeFeedback["visibility"];
+  }>>({});
   const membersKey = memberIds.join("|");
+  const memberLabel = (memberId: string) => memberId === userId
+    ? "You"
+    : `Household member ${memberIds.indexOf(memberId) + 1}`;
 
   useEffect(() => {
     if (!supabase) return;
@@ -280,7 +355,8 @@ export function HouseholdDecisionPanel({
     const load = async () => {
       const [preferences, privateResult, requirements, requirementVoteRows, comparisonVoteRows, allocations,
         allocationVoteRows, profiles, shortlistRows, discussionRows, viewingRows, viewingResponseRows,
-        groupProfileResult, budgetTotalsResult] =
+        groupProfileResult, budgetTotalsResult, decisionSnapshotRows, reminderRows,
+        observationRows, feedbackRows] =
         await Promise.all([
           client.from("cribwise_group_member_preferences").select(
             "group_id,user_id,share_preferences,share_budget_for_affordability,hard_constraints,weighted_preferences,affordability_status",
@@ -314,10 +390,22 @@ export function HouseholdDecisionPanel({
           client.from("cribwise_group_profiles").select("household_type")
             .eq("group_id", groupId),
           client.rpc("get_cribwise_group_budget_totals", { p_group_id: groupId }),
+          client.from("cribwise_group_decision_snapshots")
+            .select("id,comparison_id,accepted_option,decision_data,created_at").eq("group_id", groupId)
+            .order("created_at", { ascending: false }),
+          client.from("cribwise_group_viewing_reminders")
+            .select("id,viewing_id,remind_before_minutes,remind_at,acknowledged_at")
+            .eq("group_id", groupId).eq("user_id", userId),
+          client.from("cribwise_group_viewing_observations")
+            .select("id,viewing_id,created_by,option_side,observation,visibility").eq("group_id", groupId),
+          client.from("cribwise_group_outcome_feedback")
+            .select("id,snapshot_id,user_id,affordability,commute_experience,satisfaction,context,visibility")
+            .eq("group_id", groupId),
         ]);
       const error = [preferences, privateResult, requirements, requirementVoteRows,
         comparisonVoteRows, allocations, allocationVoteRows, profiles, shortlistRows, discussionRows,
-        viewingRows, viewingResponseRows, groupProfileResult, budgetTotalsResult]
+        viewingRows, viewingResponseRows, groupProfileResult, budgetTotalsResult,
+        decisionSnapshotRows, reminderRows, observationRows, feedbackRows]
         .find(result => result.error)?.error;
       if (cancelled) return;
       if (error) {
@@ -345,6 +433,14 @@ export function HouseholdDecisionPanel({
         ["id", "comparison_id", "created_by", "starts_at", "notes"]));
       setViewingResponses(rows<ViewingResponse>(viewingResponseRows.data,
         ["viewing_id", "user_id", "response"]));
+      setDecisionSnapshots(rows<DecisionSnapshotRow>(decisionSnapshotRows.data,
+        ["id", "comparison_id", "accepted_option", "decision_data", "created_at"]));
+      setViewingReminders(rows<ViewingReminder>(reminderRows.data,
+        ["id", "viewing_id", "remind_before_minutes", "remind_at", "acknowledged_at"]));
+      setViewingObservations(rows<ViewingObservation>(observationRows.data,
+        ["id", "viewing_id", "created_by", "option_side", "observation", "visibility"]));
+      setOutcomeFeedback(rows<OutcomeFeedback>(feedbackRows.data,
+        ["id", "snapshot_id", "user_id", "affordability", "commute_experience", "satisfaction", "context", "visibility"]));
       const own = parsePreferences(preferences.data).find(item => item.user_id === userId);
       setSharePreferences(own?.share_preferences ?? false);
       setShareBudget(own?.share_budget_for_affordability ?? false);
@@ -398,12 +494,11 @@ export function HouseholdDecisionPanel({
         .map(vote => ({ memberId: vote.user_id, agreed: vote.agreed })),
     }] satisfies SharedRequirement[] : [];
   });
-  const fairnessValue = Number(fairness);
   const candidates = comparisons.flatMap(comparison => [
     { comparison, option: comparison.option_a, side: "A" as const },
     { comparison, option: comparison.option_b, side: "B" as const },
   ]);
-  const evaluations = candidates.map(({ comparison, option, side }) => {
+  const baseEvaluations = candidates.map(({ comparison, option, side }) => {
     const candidate = listingCandidate({
       id: `${comparison.id}-${side}`,
       label: option.displayName,
@@ -422,7 +517,15 @@ export function HouseholdDecisionPanel({
       comparison,
       option,
       side,
-      result: evaluateHouseholdCandidate(candidate, householdPreferences, sharedRequirements, fairnessValue),
+      result: evaluateHouseholdCandidate(candidate, householdPreferences, sharedRequirements, evaluationModel),
+    };
+  });
+  const evaluations = baseEvaluations.map(item => {
+    const peers = baseEvaluations.filter(peer => peer.comparison.id === item.comparison.id);
+    return {
+      ...item,
+      nonDominated: nonDominatedHouseholdCandidates(peers.map(peer => peer.result))
+        .includes(item.result.candidateId),
     };
   });
   const allocationPlans = allocationRows.flatMap(row => {
@@ -730,6 +833,188 @@ export function HouseholdDecisionPanel({
     else setRevision(value => value + 1);
   }
 
+  async function saveViewingReminder(viewing: ViewingRow) {
+    if (!supabase) return;
+    const minutes = Number(reminderMinutes);
+    if (![15, 30, 60, 1440].includes(minutes)) return setMessage("Choose a supported reminder time.");
+    const reminderAt = new Date(new Date(viewing.starts_at).getTime() - minutes * 60_000);
+    setBusy(true);
+    const { error } = await supabase.from("cribwise_group_viewing_reminders").upsert({
+      group_id: groupId,
+      viewing_id: viewing.id,
+      user_id: userId,
+      remind_before_minutes: minutes,
+      remind_at: reminderAt.toISOString(),
+      acknowledged_at: null,
+    }, { onConflict: "viewing_id,user_id" });
+    setBusy(false);
+    if (error) setMessage(`Could not set your in-app viewing reminder: ${error.message}`);
+    else setRevision(value => value + 1);
+  }
+
+  async function acknowledgeViewingReminder(reminderId: string) {
+    if (!supabase) return;
+    setBusy(true);
+    const { error } = await supabase.from("cribwise_group_viewing_reminders")
+      .update({ acknowledged_at: new Date().toISOString() })
+      .eq("id", reminderId).eq("user_id", userId);
+    setBusy(false);
+    if (error) setMessage(`Could not dismiss your viewing reminder: ${error.message}`);
+    else setRevision(value => value + 1);
+  }
+
+  async function removeViewingReminder(reminderId: string) {
+    if (!supabase) return;
+    setBusy(true);
+    const { error } = await supabase.from("cribwise_group_viewing_reminders")
+      .delete().eq("id", reminderId).eq("user_id", userId);
+    setBusy(false);
+    if (error) setMessage(`Could not remove your in-app viewing reminder: ${error.message}`);
+    else setRevision(value => value + 1);
+  }
+
+  async function addViewingObservation(event: FormEvent<HTMLFormElement>, viewingId: string, side: "A" | "B") {
+    event.preventDefault();
+    if (!supabase) return;
+    const observation = viewingObservationDrafts[viewingId]?.trim() ?? "";
+    if (!observation || observation.length > 2000)
+      return setMessage("Enter a viewing observation of 1–2,000 characters.");
+    const visibility = viewingObservationVisibility[viewingId] ?? "private";
+    setBusy(true);
+    const { error } = await supabase.from("cribwise_group_viewing_observations").insert({
+      group_id: groupId,
+      viewing_id: viewingId,
+      created_by: userId,
+      option_side: side,
+      observation,
+      visibility,
+    });
+    setBusy(false);
+    if (error) setMessage(`Could not save your viewing observation: ${error.message}`);
+    else {
+      setViewingObservationDrafts(current => ({ ...current, [viewingId]: "" }));
+      setRevision(value => value + 1);
+    }
+  }
+
+  async function removeViewingObservation(observationId: string) {
+    if (!supabase) return;
+    setBusy(true);
+    const { error } = await supabase.from("cribwise_group_viewing_observations")
+      .delete().eq("id", observationId).eq("created_by", userId);
+    setBusy(false);
+    if (error) setMessage(`Could not remove your viewing observation: ${error.message}`);
+    else setRevision(value => value + 1);
+  }
+
+  async function saveOutcomeFeedback(event: FormEvent<HTMLFormElement>, snapshot: DecisionSnapshotRow) {
+    event.preventDefault();
+    if (!supabase) return;
+    const current = feedbackDrafts[snapshot.id] ?? {
+      affordability: "unknown" as const,
+      commute_experience: "unknown" as const,
+      satisfaction: "",
+      context: "",
+      visibility: "private" as const,
+    };
+    const context = current.context.trim();
+    const satisfaction = current.satisfaction ? Number(current.satisfaction) : null;
+    if (current.affordability === "unknown" && current.commute_experience === "unknown" &&
+        satisfaction === null && !context)
+      return setMessage("Add at least one outcome observation before saving feedback.");
+    if (satisfaction !== null && (!Number.isInteger(satisfaction) || satisfaction < 1 || satisfaction > 5))
+      return setMessage("Satisfaction must be rated from 1 to 5.");
+    setBusy(true);
+    const { error } = await supabase.from("cribwise_group_outcome_feedback").upsert({
+      group_id: groupId,
+      snapshot_id: snapshot.id,
+      user_id: userId,
+      affordability: current.affordability,
+      commute_experience: current.commute_experience,
+      satisfaction,
+      context,
+      visibility: current.visibility,
+    }, { onConflict: "snapshot_id,user_id" });
+    setBusy(false);
+    if (error) setMessage(`Could not save outcome feedback: ${error.message}`);
+    else {
+      setMessage(current.visibility === "private"
+        ? "Your outcome feedback is saved privately."
+        : "Your outcome feedback is shared with this group.");
+      setRevision(value => value + 1);
+    }
+  }
+
+  async function removeOutcomeFeedback(feedbackId: string) {
+    if (!supabase) return;
+    setBusy(true);
+    const { error } = await supabase.from("cribwise_group_outcome_feedback")
+      .delete().eq("id", feedbackId).eq("user_id", userId);
+    setBusy(false);
+    if (error) setMessage(`Could not delete outcome feedback: ${error.message}`);
+    else setRevision(value => value + 1);
+  }
+
+  async function saveDecisionSnapshot(comparison: Comparison, option: "A" | "B") {
+    if (!supabase || memberIds.length === 0) return;
+    const votes = comparisonVotes.filter(vote => vote.comparison_id === comparison.id);
+    if (!memberIds.every(memberId =>
+      votes.some(vote => vote.user_id === memberId && vote.selected_option === option)))
+      return setMessage("A decision snapshot requires every current member to explicitly vote for the same option.");
+    const comparisonEvaluations = evaluations.filter(item => item.comparison.id === comparison.id);
+    const sharedPreferenceRows = preferenceRows.filter(row => row.share_preferences);
+    const decisionData = {
+      householdDecisionVersion: HOUSEHOLD_DECISION_VERSION,
+      acceptedOption: option,
+      comparison: {
+        id: comparison.id,
+        title: comparison.title,
+        optionA: comparison.option_a,
+        optionB: comparison.option_b,
+      },
+      sharedPreferences: sharedPreferenceRows.map((row, index) => ({
+        householdMember: index + 1,
+        hardConstraints: row.hard_constraints,
+        weightedPreferences: row.weighted_preferences,
+      })),
+      preferenceVersions: sharedPreferenceRows.map((row, index) => ({
+        householdMember: index + 1,
+        updatedAt: row.updated_at,
+      })),
+      results: comparisonEvaluations.map(item => ({
+        candidateId: item.result.candidateId,
+        collectiveSuitability: item.result.collectiveSuitability,
+        meanSuitability: item.result.meanSuitability,
+        minimumSuitability: item.result.minimumSuitability,
+        evaluationModel: item.result.evaluationModel,
+        mandatoryStatus: item.result.mandatoryStatus,
+        evidenceCoverage: item.result.evidenceCoverage,
+        limitations: item.result.limitations,
+      })),
+      evidenceReferences: [comparison.option_a, comparison.option_b].flatMap((home, index) =>
+        home.sourceUrl ? [{ side: index === 0 ? "A" : "B", type: "listing_source", url: home.sourceUrl }] : []),
+      calculationVersions: {
+        householdDecision: HOUSEHOLD_DECISION_VERSION,
+        comparisonDecision: COMPARISON_ENGINE_VERSION,
+        normalisation: NORMALISATION_VERSION,
+      },
+    };
+    setBusy(true);
+    const { error } = await supabase.from("cribwise_group_decision_snapshots").insert({
+      group_id: groupId,
+      comparison_id: comparison.id,
+      created_by: userId,
+      accepted_option: option,
+      decision_data: decisionData,
+    });
+    setBusy(false);
+    if (error) setMessage(`Could not record the decision snapshot: ${error.message}`);
+    else {
+      setMessage("Unanimous decision snapshot recorded.");
+      setRevision(value => value + 1);
+    }
+  }
+
   async function createAllocation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
@@ -1022,33 +1307,38 @@ export function HouseholdDecisionPanel({
         </> : <p>No consented household budget totals are available.</p>}
         <h4>Shared affordability indicators</h4>
         <p>These are self-reported statuses only; individual budget amounts remain private.</p>
-        <ul>{memberIds.map(memberId => {
-          const row = preferenceRows.find(item => item.user_id === memberId);
-          const status = row?.share_preferences ? row.affordability_status ?? "unknown" : "unknown";
-          return <li key={memberId}>Member {memberId.slice(0, 8)}: {
-            status === "within" ? "reports proposed shares within their private budget" :
-              status === "over" ? "reports proposed shares above their private budget" : "no affordability status shared"
-          }</li>;
-        })}</ul>
-        <label>Fairness weighting
-          <select value={fairness} onChange={event => setFairness(event.target.value)}>
-            <option value="0">Average member score</option>
-            <option value="0.5">Balanced average and least-satisfied member</option>
-            <option value="1">Prioritise the least-satisfied member</option>
+        <ul>
+          <li>{preferenceRows.filter(row => row.share_preferences && row.affordability_status === "within").length}
+            {" "}member(s) reported affordability within their private budget.</li>
+          <li>{preferenceRows.filter(row => row.share_preferences && row.affordability_status === "over").length}
+            {" "}member(s) reported affordability above their private budget.</li>
+          <li>{Math.max(0, memberIds.length - preferenceRows.filter(row =>
+            row.share_preferences && row.affordability_status !== null &&
+            row.affordability_status !== "unknown").length)}
+            {" "}member(s) have no shared affordability status.</li>
+        </ul>
+        <label>Collective evaluation model
+          <select value={evaluationModel}
+            onChange={event => setEvaluationModel(event.target.value as HouseholdEvaluationModel)}>
+            <option value="average">Average individual suitability</option>
+            <option value="minimum">Minimum individual suitability</option>
+            <option value="balanced">Balanced average and minimum</option>
           </select>
         </label>
-        {conflicts.length === 0 ? <p>No conflicts found among shared hard requirements.</p> : (
-          <ul>{conflicts.map(conflict => <li key={conflict.field}>
-            <strong>{conflict.description}</strong> {conflict.compromise}
+        <p>Shared preferences and mandatory requirements are compared without changing any member’s settings or relaxing constraints.</p>
+        {conflicts.length === 0 ? <p>No conflicts found among preferences members chose to share.</p> : (
+          <ul>{conflicts.map((conflict, index) => <li key={`${conflict.category}-${conflict.field}-${index}`}>
+            <strong>{conflict.category === "mandatory" ? "Requirement conflict: " : "Preference conflict: "}</strong>
+            {conflict.description} {conflict.compromise}
           </li>)}</ul>
         )}
         {invalidPreferenceMembers.length > 0 && <p role="alert">
-          Preferences from {invalidPreferenceMembers.map(id => id.slice(0, 8)).join(", ")} are invalid and were excluded from scoring.
+          {invalidPreferenceMembers.length} member preference record(s) are invalid and were excluded from scoring.
         </p>}
         {invalidRequirements.length > 0 && <p role="alert">
           {invalidRequirements.length} shared requirement proposal(s) could not be evaluated because their stored values are invalid.
         </p>}
-        {evaluations.map(({ comparison, option, side, result }) => (
+        {evaluations.map(({ comparison, option, side, result, nonDominated }) => (
           <article className="household-candidate" key={`${comparison.id}-${side}`}>
             <h4>{comparison.title}: option {side} · {option.displayName}</h4>
             <p>
@@ -1056,9 +1346,23 @@ export function HouseholdDecisionPanel({
                 ? "not enough shared preferences to score" : `${result.collectiveSuitability}/100`}
               {" · "}{result.scoredMembers} of {result.memberCount} members scored
             </p>
+            <p>Model: {result.evaluationModel}; average {result.meanSuitability ?? "unknown"}/100; minimum {result.minimumSuitability ?? "unknown"}/100.</p>
+            <p>Feasibility: {result.mandatoryStatus.replaceAll("_", " ")}. Evidence coverage: {
+              result.evidenceCoverage.percent === null ? "unknown" : `${result.evidenceCoverage.percent}%`
+            }.</p>
+            <p>Aggregate contribution check using weekly advertised rent only: {
+              !householdBudgetTotals?.weekly.complete || householdBudgetTotals.weekly.minorUnits === null ||
+                option.rent === undefined
+                ? "inconclusive; shared budget or rent data is incomplete"
+                : Math.round(option.rent * 100) > householdBudgetTotals.weekly.minorUnits
+                  ? "advertised rent exceeds the total weekly contribution limits members chose to share"
+                  : "advertised rent is within the total weekly contribution limits members chose to share"
+            }. This is not a True Cost affordability result.</p>
+            {result.limitations.map((limitation, index) => <p key={`${result.candidateId}-limitation-${index}`}>{limitation}</p>)}
+            {nonDominated && <p>This option is non-dominated across the members with comparable preference scores. It is not a group decision.</p>}
             <p>Affordability against True Cost: unknown; no authorised True Cost result is attached to this comparison.</p>
             <ul>{result.memberResults.map(item => <li key={item.memberId}>
-              Member {item.memberId.slice(0, 8)}: {item.decision.suitabilityScore === null
+              {memberLabel(item.memberId)}: {item.decision.suitabilityScore === null
                 ? "no score (no usable explicit preferences)" : `${item.decision.suitabilityScore}/100`}
               {item.decision.constraints.length > 0 && ` · requirements: ${item.decision.constraints
                 .map(constraint => `${constraint.field} ${constraint.status}`).join(", ")}`}
@@ -1101,7 +1405,7 @@ export function HouseholdDecisionPanel({
           const agreedCount = requirement.approvals.filter(vote => vote.agreed).length;
           return <article className="household-candidate" key={requirement.id}>
             <p>{requirement.constraint.field} {requirement.constraint.operator.replaceAll("_", " ")} {String(requirement.constraint.value)}
-              {" · "}{requirement.createdBy === userId ? "proposed by you" : `proposed by ${requirement.createdBy.slice(0, 8)}`}
+            {" · "}{requirement.createdBy === userId ? "proposed by you" : "proposed by a household member"}
               {" · "}{agreedCount}/{memberIds.length} agreed
             </p>
             <button type="button" disabled={busy} onClick={() => void saveRequirementVote(requirement.id, true)}>Agree</button>
@@ -1122,10 +1426,32 @@ export function HouseholdDecisionPanel({
             vote.comparison_id === comparison.id && vote.selected_option === "A").length;
           const countB = comparisonVotes.filter(vote =>
             vote.comparison_id === comparison.id && vote.selected_option === "B").length;
+          const majority = majorityVoteBaseline(comparisonVotes.map(vote => ({
+            comparisonId: vote.comparison_id,
+            selectedOption: vote.selected_option,
+          })), comparison.id);
+          const consensusOption = (["A", "B"] as const).find(option =>
+            memberIds.length > 0 && memberIds.every(memberId =>
+              comparisonVotes.some(vote => vote.comparison_id === comparison.id &&
+                vote.user_id === memberId && vote.selected_option === option)));
+          const modelEvaluations = evaluations.filter(item => item.comparison.id === comparison.id);
+          const ranked = [...modelEvaluations].sort((a, b) =>
+            (b.result.collectiveSuitability ?? -1) - (a.result.collectiveSuitability ?? -1));
+          const modelLead = ranked.length === 2 &&
+            ranked[0].result.collectiveSuitability !== null &&
+            ranked[0].result.collectiveSuitability !== ranked[1].result.collectiveSuitability
+            ? ranked[0] : null;
+          const existingSnapshots = decisionSnapshots.filter(snapshot => snapshot.comparison_id === comparison.id);
           const comparisonComments = discussions.filter(comment => comment.comparison_id === comparison.id);
           return <article className="household-candidate" key={comparison.id}>
             <h4>{comparison.title}</h4>
             <p>Option A: {countA} votes · Option B: {countB} votes. Votes record each member’s choice; they do not decide for anyone.</p>
+            <p>Simple majority baseline: {majority.result === "no_votes" ? "no votes yet" :
+              majority.result === "tie" ? "tie" : `Option ${majority.result}`} (A ${majority.optionA} · B ${majority.optionB}).</p>
+            <p>Preference model: {modelLead
+              ? `Option ${modelLead.side} scores higher under ${evaluationModel} suitability (${modelLead.result.collectiveSuitability}/100).`
+              : "no clear score lead from the current preference model."}
+              {" "}This is not a vote or an accepted decision.</p>
             <label>Your vote<select aria-label={`Your vote for ${comparison.title}`}
               value={ownVote?.selected_option ?? ""}
               onChange={event => {
@@ -1145,9 +1471,18 @@ export function HouseholdDecisionPanel({
             </select></label>
             <p>{shortlists.filter(item => item.comparison_id === comparison.id && item.selected_option === "A").length} members shortlisted A · {
               shortlists.filter(item => item.comparison_id === comparison.id && item.selected_option === "B").length} shortlisted B</p>
+            {consensusOption && <p>
+              Every current member explicitly voted for option {consensusOption}.
+              {existingSnapshots.some(snapshot => snapshot.accepted_option === consensusOption)
+                ? " A snapshot of this unanimous decision is already recorded."
+                : <> <button type="button" disabled={busy}
+                  onClick={() => void saveDecisionSnapshot(comparison, consensusOption)}>
+                  Record agreed decision snapshot
+                </button></>}
+            </p>}
             <h4>Discussion</h4>
             {comparisonComments.map(comment => <div key={comment.id}>
-              <p><strong>{comment.created_by === userId ? "You" : `Member ${comment.created_by.slice(0, 8)}`}:</strong> {comment.body}</p>
+              <p><strong>{comment.created_by === userId ? "You" : "Household member"}:</strong> {comment.body}</p>
               {comment.created_by === userId && <button type="button" disabled={busy}
                 onClick={() => void removeDiscussion(comment.id)}>Remove message</button>}
             </div>)}
@@ -1165,9 +1500,89 @@ export function HouseholdDecisionPanel({
         })}
       </section>
 
+      <section aria-labelledby="decision-history-title">
+        <h3 id="decision-history-title">Decision snapshots and outcomes</h3>
+        <p>Snapshots are historical and immutable. They record only shared preferences and group-visible comparison data. Outcome feedback is private unless you choose to share it.</p>
+        {decisionSnapshots.map(snapshot => {
+          const comparison = comparisons.find(item => item.id === snapshot.comparison_id);
+          const historical = snapshotSummary(snapshot.decision_data);
+          const currentFeedback = outcomeFeedback.find(item =>
+            item.snapshot_id === snapshot.id && item.user_id === userId);
+          const sharedFeedback = outcomeFeedback.filter(item =>
+            item.snapshot_id === snapshot.id && item.visibility === "group_shared");
+          const draft = feedbackDrafts[snapshot.id] ?? {
+            affordability: currentFeedback?.affordability ?? "unknown",
+            commute_experience: currentFeedback?.commute_experience ?? "unknown",
+            satisfaction: currentFeedback?.satisfaction === null || !currentFeedback
+              ? "" : String(currentFeedback.satisfaction),
+            context: currentFeedback?.context ?? "",
+            visibility: currentFeedback?.visibility ?? "private",
+          };
+          return <article className="household-candidate" key={snapshot.id}>
+            <h4>{comparison?.title ?? historical.title} · agreed option {snapshot.accepted_option}
+              {historical.selectedProperty ? ` · ${historical.selectedProperty}` : ""}
+            </h4>
+            <p>Recorded {new Date(snapshot.created_at).toLocaleString()} · captured calculation version {historical.version}.
+              {" "}Historical results are not recalculated against current preferences or evidence.</p>
+            <p>{sharedFeedback.length} member(s) have shared optional outcome feedback.</p>
+            {sharedFeedback.map(item => <p key={item.id}>
+              Shared outcome: affordability {item.affordability.replaceAll("_", " ")}, commute {item.commute_experience.replaceAll("_", " ")},
+              {item.satisfaction === null ? " no satisfaction rating" : ` satisfaction ${item.satisfaction}/5`}
+              {item.context && ` · ${item.context}`}
+            </p>)}
+            <form className="group-form" onSubmit={event => void saveOutcomeFeedback(event, snapshot)}>
+              <h4>Optional outcome feedback</h4>
+              <label>How did affordability work out?
+                <select value={draft.affordability} onChange={event => setFeedbackDrafts(current => ({
+                  ...current, [snapshot.id]: { ...draft, affordability: event.target.value as OutcomeFeedback["affordability"] },
+                }))}>
+                  <option value="unknown">Skip</option><option value="within">Within budget</option>
+                  <option value="stretched">Stretched</option><option value="over">Over budget</option>
+                </select>
+              </label>
+              <label>How was the commute?
+                <select value={draft.commute_experience} onChange={event => setFeedbackDrafts(current => ({
+                  ...current, [snapshot.id]: { ...draft, commute_experience: event.target.value as OutcomeFeedback["commute_experience"] },
+                }))}>
+                  <option value="unknown">Skip</option><option value="better">Better than expected</option>
+                  <option value="as_expected">As expected</option><option value="worse">Worse than expected</option>
+                </select>
+              </label>
+              <label>Household satisfaction (optional)
+                <select value={draft.satisfaction} onChange={event => setFeedbackDrafts(current => ({
+                  ...current, [snapshot.id]: { ...draft, satisfaction: event.target.value },
+                }))}>
+                  <option value="">Skip</option>
+                  {[1, 2, 3, 4, 5].map(score => <option key={score} value={score}>{score}/5</option>)}
+                </select>
+              </label>
+              <label>Additional context (optional)
+                <textarea rows={2} maxLength={1200} value={draft.context}
+                  onChange={event => setFeedbackDrafts(current => ({
+                    ...current, [snapshot.id]: { ...draft, context: event.target.value },
+                  }))} />
+              </label>
+              <label className="group-check">
+                <input type="checkbox" checked={draft.visibility === "group_shared"}
+                  onChange={event => setFeedbackDrafts(current => ({
+                    ...current, [snapshot.id]: {
+                      ...draft, visibility: event.target.checked ? "group_shared" : "private",
+                    },
+                  }))} />
+                Share this feedback with the household
+              </label>
+              <button type="submit" disabled={busy}>Save optional feedback</button>
+              {currentFeedback && <button type="button" disabled={busy}
+                onClick={() => void removeOutcomeFeedback(currentFeedback.id)}>Delete my feedback</button>}
+            </form>
+          </article>;
+        })}
+        {decisionSnapshots.length === 0 && <p>No unanimous decision snapshots have been recorded.</p>}
+      </section>
+
       <section aria-labelledby="viewings-title">
         <h3 id="viewings-title">Viewing schedule</h3>
-        <p>Propose a time for a shared comparison, then record each member’s availability.</p>
+        <p>Propose a time, record availability and optional observations. Reminders are in-app only; no email or push notification is sent.</p>
         {comparisons.length > 0 ? <form className="group-form" onSubmit={createViewing}>
           <label>Comparison<select value={viewingComparisonId}
             onChange={event => setViewingComparisonId(event.target.value)} required>
@@ -1195,11 +1610,79 @@ export function HouseholdDecisionPanel({
               responses.filter(item => item.response === "maybe").length} maybe · {
               responses.filter(item => item.response === "unable").length} unable</p>
             <p>Your availability: {ownResponse?.response.replace("_", " ") ?? "not responded"}</p>
-            <div className="flat-actions">
+              {(() => {
+                const reminder = viewingReminders.find(item => item.viewing_id === viewing.id);
+                return <div>
+                  {reminder && <>
+                  <p>Your in-app reminder is set for {new Date(reminder.remind_at).toLocaleString()}
+                    {" "}( {reminder.remind_before_minutes} minutes before).
+                  </p>
+                  {!reminder.acknowledged_at && new Date(reminder.remind_at).getTime() <= Date.now() &&
+                    <p role="status">Reminder: this household viewing is coming up.
+                      {" "}<button type="button" disabled={busy}
+                        onClick={() => void acknowledgeViewingReminder(reminder.id)}>Dismiss reminder</button>
+                    </p>}
+                  </>}
+                  <form className="group-form" onSubmit={event => {
+                  event.preventDefault();
+                  void saveViewingReminder(viewing);
+                }}>
+                  <label>Remind me
+                    <select value={String(reminder?.remind_before_minutes ?? reminderMinutes)}
+                      onChange={event => setReminderMinutes(event.target.value)}>
+                      <option value="15">15 minutes before</option><option value="30">30 minutes before</option>
+                      <option value="60">1 hour before</option><option value="1440">1 day before</option>
+                    </select>
+                  </label>
+                  <button type="submit" disabled={busy}>{reminder ? "Update my in-app reminder" : "Set my in-app reminder"}</button>
+                  {reminder && <button type="button" disabled={busy}
+                    onClick={() => void removeViewingReminder(reminder.id)}>Remove my reminder</button>}
+                </form>
+                </div>;
+              })()}
+              <div className="flat-actions">
               <button type="button" disabled={busy} onClick={() => void respondToViewing(viewing.id, "attending")}>I can attend</button>
               <button type="button" disabled={busy} onClick={() => void respondToViewing(viewing.id, "maybe")}>Maybe</button>
               <button type="button" disabled={busy} onClick={() => void respondToViewing(viewing.id, "unable")}>I cannot attend</button>
             </div>
+            <h4>Viewing observations</h4>
+            {viewingObservations.filter(item => item.viewing_id === viewing.id).map(observation => (
+              <div key={observation.id}>
+                <p><strong>Option {observation.option_side} · {memberLabel(observation.created_by)} · {
+                  observation.visibility === "private" ? "private note" : "shared with group"
+                }:</strong> {observation.observation}</p>
+                {observation.created_by === userId && <button type="button" disabled={busy}
+                  onClick={() => void removeViewingObservation(observation.id)}>Delete my observation</button>}
+              </div>
+            ))}
+            <form className="group-form" onSubmit={event => void addViewingObservation(
+              event, viewing.id, viewingObservationSides[viewing.id] ?? "A",
+            )}>
+              <label>Observed option
+                <select value={viewingObservationSides[viewing.id] ?? "A"}
+                  onChange={event => setViewingObservationSides(current => ({
+                    ...current, [viewing.id]: event.target.value as "A" | "B",
+                  }))}>
+                  <option value="A">Option A</option><option value="B">Option B</option>
+                </select>
+              </label>
+              <label>Your observation
+                <textarea rows={2} maxLength={2000}
+                  value={viewingObservationDrafts[viewing.id] ?? ""}
+                  onChange={event => setViewingObservationDrafts(current => ({
+                    ...current, [viewing.id]: event.target.value,
+                  }))} required />
+              </label>
+              <label className="group-check">
+                <input type="checkbox" checked={
+                  (viewingObservationVisibility[viewing.id] ?? "private") === "group_shared"
+                } onChange={event => setViewingObservationVisibility(current => ({
+                  ...current, [viewing.id]: event.target.checked ? "group_shared" : "private",
+                }))} />
+                Share this observation with the household
+              </label>
+              <button type="submit" disabled={busy}>Save viewing observation</button>
+            </form>
           </article>;
         })}
       </section>
@@ -1220,7 +1703,7 @@ export function HouseholdDecisionPanel({
             <option value="room">Room-based shares</option>
           </select></label>
           {allocationMode !== "equal" && memberIds.map(memberId => <label key={memberId}>
-            Member {memberId.slice(0, 8)} {allocationMode === "proportional"
+            {memberLabel(memberId)} {allocationMode === "proportional"
               ? "weight" : allocationMode === "hybrid" ? "fixed contribution (£)" : "share (£)"}
             <input inputMode={allocationMode === "proportional" ? "numeric" : "decimal"}
               type={allocationMode === "proportional" ? "number" : "text"}
@@ -1240,7 +1723,7 @@ export function HouseholdDecisionPanel({
           return <article className="household-candidate" key={id}>
             <h4>{plan.mode.replaceAll("_", " ")} allocation · £{(plan.totalMinor / 100).toFixed(2)} per week</h4>
             <ul>{plan.shares.map(share => <li key={share.memberId}>
-              Member {share.memberId.slice(0, 8)}: £{(share.amountMinor / 100).toFixed(2)}
+              {memberLabel(share.memberId)}: £{(share.amountMinor / 100).toFixed(2)}
             </li>)}</ul>
             <p>{finalized ? "Approved by every current member." :
               `${votes.filter(vote => vote.agreed).length}/${memberIds.length} members approved; not final.`}</p>

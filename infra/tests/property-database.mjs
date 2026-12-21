@@ -258,6 +258,8 @@ export async function propertyDatabase(t, admin, actor, anon, connect) {
           'cribwise_group_allocations','cribwise_group_allocation_votes','cribwise_group_shortlists',
           'cribwise_group_discussions','cribwise_group_viewings','cribwise_group_viewing_responses',
           'cribwise_ai_conversations','cribwise_tenancy_documents','cribwise_group_profiles','cribwise_listings',
+          'cribwise_group_decision_snapshots','cribwise_group_viewing_reminders',
+          'cribwise_group_viewing_observations','cribwise_group_outcome_feedback',
           'cribwise_library','cribwise_housing_profiles',
           'cribwise_housing_profile_versions','cribwise_housing_feedback_events')
         and (has_table_privilege('anon',oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
