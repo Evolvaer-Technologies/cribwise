@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { enqueue, runBatch, jobTypes, PermanentFailure } from "../workers/enrichment.mjs";
-import { publishProactiveEvent } from "../workers/proactive-intelligence.mjs";
+import {
+  notificationEmailHandlers,
+  publishProactiveEvent,
+  runNotificationEmailBatch,
+} from "../workers/proactive-intelligence.mjs";
 
 export async function enrichmentJobs(
   t,
@@ -74,6 +78,7 @@ export async function enrichmentJobs(
       "recalculate_derived_intelligence",
       "invalidate_insights",
       "process_intelligence_event",
+      "deliver_notification_email",
     ]);
     await admin.query("delete from cribwise_jobs.queue");
     proactiveEvent = await publishProactiveEvent(admin, proactiveEventData);
@@ -130,16 +135,20 @@ export async function enrichmentJobs(
       /configuration/,
     );
     assert.deepEqual(await runBatch(admin, {}), []);
-    for (const type of jobTypes)
+    for (const type of jobTypes) {
+      if (type === "deliver_notification_email") continue;
       await enqueue(admin, {
         ...job(type),
         observationId: type === jobTypes[3] ? observationId : null,
         ...(type === "process_intelligence_event" ? { eventId: proactiveEvent } : {}),
       });
+    }
     const handlers = Object.fromEntries(jobTypes.map((type) => [type, once]));
     assert.deepEqual(await runBatch(admin, handlers, { concurrency: 4 }), Array(4).fill("succeeded"));
     assert.deepEqual(await runBatch(admin, handlers, { concurrency: 4 }), Array(3).fill("succeeded"));
-    assert.deepEqual(new Set(effects.values()), new Set(jobTypes));
+    assert.deepEqual(new Set(effects.values()), new Set(jobTypes.filter(
+      (type) => type !== "deliver_notification_email",
+    )));
   });
   await t.test("duplicate enqueue is atomic and schedule and priority survive replay", async () => {
     const input = { ...job(), schedule: new Date(Date.now() + 3600000), priority: 100 };

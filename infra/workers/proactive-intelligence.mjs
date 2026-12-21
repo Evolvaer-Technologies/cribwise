@@ -1,4 +1,4 @@
-import { PermanentFailure } from "./enrichment.mjs";
+import { PermanentFailure, runBatch } from "./enrichment.mjs";
 
 export async function publishProactiveEvent(db, event) {
   const { rows } = await db.query(
@@ -56,4 +56,32 @@ export function proactiveEventHandlers(db) {
   return {
     process_intelligence_event: async ({ eventId }) => processProactiveEvent(db, eventId),
   };
+}
+
+export function notificationEmailHandlers(db, sendEmail) {
+  if (typeof sendEmail !== "function")
+    throw new TypeError("A notification email provider is required");
+  return {
+    deliver_notification_email: async ({ deliveryId }) => {
+      if (typeof deliveryId !== "string")
+        throw new PermanentFailure("Missing notification delivery reference");
+      const { rows } = await db.query(
+        "select cribwise_monitoring.prepare_notification_email($1) as message",
+        [deliveryId],
+      );
+      const message = rows[0]?.message;
+      if (!message) return;
+      await sendEmail(message);
+      await db.query(
+        "select cribwise_monitoring.complete_notification_email($1)",
+        [deliveryId],
+      );
+    },
+  };
+}
+
+export async function runNotificationEmailBatch(db, sendEmail, options) {
+  const handlers = notificationEmailHandlers(db, sendEmail);
+  await db.query("select cribwise_monitoring.materialize_due_email_deliveries(20)");
+  return runBatch(db, handlers, options);
 }

@@ -43,7 +43,7 @@ grant execute on function cribwise_jobs.claim(text[], integer),
 
 Do not grant direct table access or `publish_event` to the worker. Database triggers publish changes within the source transaction. The operational worker must also use the existing queue runner's supported job-type allowlist and bounded batch size.
 
-## Subscription API and current scope
+## Subscription API and notification centre
 
 Authenticated clients use the public RPC wrappers:
 
@@ -54,4 +54,16 @@ Authenticated clients use the public RPC wrappers:
 
 Private records are not published by these subscriptions. Property visibility is checked when creating subscriptions, processing events and reading alerts. Group-comparison subscriptions require current group membership; deleting a subscription also deletes its alerts. Expired subscriptions are marked expired during event processing.
 
-The RPCs and worker adapters are implemented, but no frontend subscription-management surface is wired yet. The True Cost APIs can record opted-in authenticated calculations; other domain services must call the financial and decision snapshot adapters after recalculation to enable those personalized alerts. Domain services can register derived outputs through the private monitoring function; the migrations do not automatically register every suitability or comparison calculation. Those services must register their output and source-version dependencies to receive targeted invalidation.
+The web notification centre at `/notifications` lists current alerts, marks them read, and allows users to pause or remove monitoring subscriptions and change notification preferences. Alerts reuse the monitoring alert records; they do not create a second notification store. Expired or no-longer-authorized items, including community observations whose source consent was withdrawn, are omitted when listed and immediately before email delivery.
+
+## Notification delivery operations
+
+Migration `043_notification_infrastructure.sql` adds opt-in email delivery and private device registrations. Email preferences default to disabled. Users can select categories, immediate/daily/weekly frequency, timezone, quiet hours, digest time and a financial-change threshold. Daily and weekly digests are scheduled for the next configured local delivery time; immediate messages are grouped by category for five minutes and deferred through quiet hours. Each digest contains at most 25 alert items. Delivery is deduplicated by delivery ID, retries are bounded by the existing queue, and the same ID is passed to the provider as its idempotency key. A maximum of 20 queued or sent email deliveries per account is enforced in a rolling 24-hour window.
+
+The worker adapter is `runNotificationEmailBatch(db, sendEmail)` in `infra/workers/proactive-intelligence.mjs`. The trusted worker must call it with a configured provider callback; omission of the callback is an explicit error. The callback receives only currently authorized, unexpired notifications and a stable idempotency key. It must throw on provider failure so the durable queue retries the delivery. The worker materializes due digest records and processes the resulting queue jobs. Schedule this invocation through the existing deployment scheduler or worker service; this repository does not install `pg_cron`, configure a scheduler, or provide an email vendor. The provider must honor the idempotency key to prevent duplicate messages when a send succeeds but queue settlement is retried.
+
+Email is sent only to an account with a confirmed email address and email notifications currently enabled. Delivery rechecks category preferences, subscription authorization, property/group visibility, community consent and evidence expiry. Unsubscribe links open a confirmation page at `/notifications/unsubscribe`; email is disabled only after the user confirms. Queued deliveries are cancelled when they are next processed after unsubscribe.
+
+Push-device registration and revocation are available through authenticated RPCs, and push preferences are stored. No mobile client or push provider is integrated, so push delivery is not currently sent. Do not describe device registration as active push notification delivery.
+
+The True Cost APIs can record opted-in authenticated calculations; other domain services must call the financial and decision snapshot adapters after recalculation to enable those personalized alerts. Domain services can register derived outputs through the private monitoring function; the migrations do not automatically register every suitability or comparison calculation. Those services must register their output and source-version dependencies to receive targeted invalidation.

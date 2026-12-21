@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { runBatch } from "../workers/enrichment.mjs";
 import {
+  notificationEmailHandlers,
   proactiveEventHandlers,
   publishProactiveEvent,
+  runNotificationEmailBatch,
   recordDecisionSnapshot,
   recordFinancialSnapshot,
 } from "../workers/proactive-intelligence.mjs";
@@ -143,7 +145,29 @@ export async function proactiveIntelligence(t, { admin, alice, bob, anon, person
       [dependencyId],
     )).rows[0], { status: "invalidated", invalidated_by: firstId });
     assert.deepEqual(await runBatch(admin, proactiveEventHandlers(admin)), []);
-    assert.equal((await alerts(alice)).length, 2);
+    const alertState = await admin.query(
+      `select a.id,a.account_id,a.expires_at,e.category,e.property_id,s.status,
+        s.expires_at as subscription_expires_at,
+        private.notification_alert_is_current(a.id,a.account_id) as is_current
+       from cribwise_monitoring.alerts a
+       join cribwise_monitoring.events e on e.id=a.event_id
+       join cribwise_monitoring.subscriptions s on s.id=a.subscription_id
+       where e.id=$1`,
+      [firstId],
+    );
+    const userAlertState = await alice.query(
+      `select auth.uid() as user_id,
+        jsonb_array_length(public.list_cribwise_monitor_alerts(100)) as public_count,
+        public.get_cribwise_notification_preferences() as preferences`,
+    );
+    assert.equal((await alerts(alice)).length, 2, JSON.stringify({
+      alerts: alertState.rows,
+      caller: userAlertState.rows,
+    }));
+    await alice.query("select public.mark_cribwise_monitor_alert_read($1)", [
+      (await alerts(alice))[0].id,
+    ]);
+    assert.ok((await alerts(alice)).some((item) => item.read_at));
 
     const stale = listingEvent({
       propertyId: published,
@@ -154,11 +178,9 @@ export async function proactiveIntelligence(t, { admin, alice, bob, anon, person
     await publishProactiveEvent(admin, stale);
     assert.deepEqual(await runBatch(admin, proactiveEventHandlers(admin)), ["succeeded"]);
     const afterStale = await alerts(alice);
-    assert.equal(afterStale.filter((item) => item.change_status === "outdated").length, 2);
-    assert.equal(afterStale.find((item) =>
-      Date.parse(item.occurred_at) === Date.parse(stale.occurredAt)).change_status, "outdated");
-    await alice.query("select public.mark_cribwise_monitor_alert_read($1)", [afterStale[0].id]);
-    assert.ok((await alerts(alice)).some((item) => item.id === afterStale[0].id && item.read_at));
+    assert.equal(afterStale.some((item) => item.change_status === "outdated"), false);
+    assert.equal(afterStale.some((item) =>
+      Date.parse(item.occurred_at) === Date.parse(stale.occurredAt)), false);
     assert.equal((await alerts(bob)).length, 0);
 
     const removable = (await alice.query(
@@ -209,8 +231,8 @@ export async function proactiveIntelligence(t, { admin, alice, bob, anon, person
     };
     const eventId = await publishProactiveEvent(admin, event);
     assert.deepEqual(await runBatch(admin, proactiveEventHandlers(admin)), ["succeeded"]);
-    assert.ok((await alerts(alice)).some((item) =>
-      item.category === "evidence" && item.change_status === "outdated"));
+    assert.equal((await alerts(alice)).some((item) =>
+      item.category === "evidence" && item.change_status === "outdated"), false);
     assert.deepEqual((await admin.query(
       "select status,invalidated_by from cribwise_monitoring.dependencies where output_id=$1",
       [dependencyId],
@@ -291,7 +313,7 @@ export async function proactiveIntelligence(t, { admin, alice, bob, anon, person
     );
     assert.deepEqual(await runBatch(admin, proactiveEventHandlers(admin)), ["succeeded"]);
     assert.equal((await alerts(alice)).filter((item) =>
-      item.category === "community" && item.subscription_id === sub).length, 1);
+      item.category === "community" && item.subscription_id === sub).length, 0);
   });
 
   await t.test("delayed events do not alert subscriptions created after the change", async () => {
@@ -405,6 +427,15 @@ export async function proactiveIntelligence(t, { admin, alice, bob, anon, person
     const entryId = randomUUID();
     const candidateId = randomUUID();
     const jobId = randomUUID();
+    await admin.query(
+      "update auth.users set email=$2,confirmed_at=clock_timestamp() where id=$1",
+      [a, "monitoring-test@example.invalid"],
+    );
+    await alice.query(
+      `select public.set_cribwise_notification_preferences(
+        $1::text[],true,false,'immediate',null,null,'Europe/London','09:00',10)`,
+      [["community"]],
+    );
     await admin.query("insert into kw_community.members(account) values($1) on conflict do nothing", [a]);
     await admin.query(
       `insert into kw_community.entries(id,author,anonymous,category,body,state)
@@ -450,6 +481,35 @@ export async function proactiveIntelligence(t, { admin, alice, bob, anon, person
     assert.ok(communityAlert);
     assert.equal(communityAlert.matchResult.verification, "corroborated");
     assert.match(communityAlert.matchResult.limitation, /not an official property fact/);
+    assert.equal(communityAlert.title, "Community observation available");
+    assert.equal(communityAlert.deep_link, "/community");
+
+    await admin.query(
+      `update kw_community.processing_permissions
+       set withdrawn_at=clock_timestamp() where entry_id=$1`,
+      [entryId],
+    );
+    assert.equal((await alerts(alice)).some((item) => item.id === communityAlert.id), false);
+    const emailDeliveryId = (await admin.query(
+      `select d.id from cribwise_monitoring.email_deliveries d
+       join cribwise_monitoring.email_delivery_items i on i.delivery_id=d.id
+       where i.alert_id=$1`,
+      [communityAlert.id],
+    )).rows[0].id;
+    await admin.query("delete from kw_community.extraction_candidates where id=$1", [candidateId]);
+    const sent = [];
+    assert.deepEqual(await runNotificationEmailBatch(admin, async (message) => sent.push(message)), ["succeeded"]);
+    assert.deepEqual(sent, []);
+    assert.equal((await admin.query(
+      "select state from cribwise_monitoring.email_deliveries where id=$1",
+      [emailDeliveryId],
+    )).rows[0].state, "cancelled");
+    await alice.query(
+      `select public.set_cribwise_notification_preferences(
+        $1::text[],false,false,'immediate',null,null,'UTC','09:00',10)`,
+      [["listing", "property", "evidence", "financial", "community", "location",
+        "preference", "comparison", "transport"]],
+    );
   });
 
   await t.test("material financial changes alert with changed inputs and below-threshold changes do not", async () => {
@@ -611,6 +671,217 @@ export async function proactiveIntelligence(t, { admin, alice, bob, anon, person
     assert.ok(secondary);
     assert.equal(secondary.changes.topCandidate, "candidate-b");
     assert.match(secondary.matchResult.explanation, /changed factors: suitability, constraints, evidence/);
+  });
+
+  await t.test("notification settings, grouped email delivery, cooldowns and revocation are enforced", async () => {
+    assert.throws(() => notificationEmailHandlers(admin), /email provider is required/i);
+    await assert.rejects(runNotificationEmailBatch(admin), /email provider is required/i);
+    const categories = ["listing", "financial", "community", "transport", "comparison"];
+    const savePreferences = (client, values) => client.query(
+      `select public.set_cribwise_notification_preferences(
+        $1::text[],$2,$3,$4,$5::time,$6::time,$7,$8::time,$9::numeric) as preferences`,
+      [
+        values.categories, values.emailEnabled, values.pushEnabled, values.frequency,
+        values.quietStart, values.quietEnd, values.timezone, values.digestTime,
+        values.threshold,
+      ],
+    );
+    const currentSettings = {
+      categories,
+      emailEnabled: true,
+      pushEnabled: false,
+      frequency: "daily",
+      quietStart: "22:00",
+      quietEnd: "07:00",
+      timezone: "Europe/London",
+      digestTime: "09:00",
+      threshold: 5,
+    };
+    const preferences = (await savePreferences(alice, currentSettings)).rows[0].preferences;
+    assert.equal(preferences.financialThresholdPercent, 5);
+    assert.equal(preferences.emailEnabled, true);
+    assert.equal(preferences.quietStart, "22:00:00");
+    assert.equal(preferences.quietEnd, "07:00:00");
+    assert.equal((await bob.query(
+      "select public.get_cribwise_notification_preferences() as preferences",
+    )).rows[0].preferences.emailEnabled, false);
+    await assert.rejects(savePreferences(alice, {
+      ...currentSettings,
+      timezone: "Not/A_Timezone",
+    }), /Invalid notification preferences/);
+    await assert.rejects(savePreferences(alice, {
+      ...currentSettings,
+      categories: ["listing", "listing"],
+    }), /Invalid notification preferences/);
+    const nextDigestAt = new Date(Date.now() + 5 * 60_000);
+    const digestFormatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/London",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    const digestParts = Object.fromEntries(
+      digestFormatter.formatToParts(nextDigestAt).map(({ type, value }) => [type, value]),
+    );
+    const expectedDigestSlot = digestFormatter.format(nextDigestAt);
+    await savePreferences(alice, {
+      ...currentSettings,
+      digestTime: `${digestParts.hour}:${digestParts.minute}`,
+      quietStart: null,
+      quietEnd: null,
+    });
+
+    const deviceId = randomUUID();
+    const deviceToken = "ExponentPushToken[test-device-token-123]";
+    await alice.query(
+      "select public.register_cribwise_notification_device($1,'ios',$2)",
+      [deviceId, deviceToken],
+    );
+    assert.equal((await admin.query(
+      `select count(*)::int as count from cribwise_monitoring.notification_devices
+       where account_id=$1 and device_id=$2 and revoked_at is null`,
+      [a, deviceId],
+    )).rows[0].count, 1);
+    await bob.query("select public.revoke_cribwise_notification_device($1)", [deviceId]);
+    assert.equal((await admin.query(
+      "select revoked_at from cribwise_monitoring.notification_devices where account_id=$1 and device_id=$2",
+      [a, deviceId],
+    )).rows[0].revoked_at, null);
+    await alice.query("select public.revoke_cribwise_notification_device($1)", [deviceId]);
+    assert.ok((await admin.query(
+      "select revoked_at from cribwise_monitoring.notification_devices where account_id=$1 and device_id=$2",
+      [a, deviceId],
+    )).rows[0].revoked_at);
+    await assert.rejects(bob.query("select * from cribwise_monitoring.notification_devices"), {
+      code: "42501",
+    });
+
+    const scenarioId = randomUUID();
+    await recordFinancialSnapshot(admin, {
+      profileId: monitoringProfileId,
+      scenarioId,
+      propertyId: published,
+      currency: "GBP",
+      monthlyTotalMinor: 10000,
+      costInputs: { rent: 10000 },
+      calculationVersion: "true-cost-notification-v1",
+    });
+    await recordFinancialSnapshot(admin, {
+      profileId: monitoringProfileId,
+      scenarioId,
+      propertyId: published,
+      currency: "GBP",
+      monthlyTotalMinor: 10600,
+      costInputs: { rent: 10600 },
+      calculationVersion: "true-cost-notification-v1",
+    });
+    const listings = [
+      listingEvent({ propertyId: published, amount: 18000 }),
+      listingEvent({ propertyId: published, amount: 19000 }),
+    ];
+    for (const event of listings) await publishProactiveEvent(admin, event);
+    for (let i = 0; i < 4; i++) {
+      const outcomes = await runBatch(admin, proactiveEventHandlers(admin));
+      if (!outcomes.length) break;
+      assert.ok(outcomes.every((outcome) => outcome === "succeeded"));
+    }
+
+    const financeEvent = (await admin.query(
+      `select changes from cribwise_monitoring.events
+       where category='financial' and changes->>'scenarioId'=$1
+       order by created_at desc limit 1`,
+      [scenarioId],
+    )).rows[0].changes;
+    assert.equal(financeEvent.changePercent, 6);
+    const dailyDeliveries = (await admin.query(
+      `select d.id,d.scheduled_at,
+        (select count(*)::int from cribwise_monitoring.email_delivery_items i where i.delivery_id=d.id) as count
+       from cribwise_monitoring.email_deliveries d
+       where d.account_id=$1 and d.state='pending' and d.bucket_key like 'daily:%'
+       order by d.created_at desc`,
+      [a],
+    )).rows;
+    assert.equal(dailyDeliveries.length, 1);
+    assert.ok(dailyDeliveries[0].count >= 3);
+    assert.ok(dailyDeliveries[0].scheduled_at > new Date());
+    assert.equal(digestFormatter.format(dailyDeliveries[0].scheduled_at), expectedDigestSlot);
+    await admin.query(
+      "update cribwise_monitoring.email_deliveries set scheduled_at=clock_timestamp() where id=$1",
+      [dailyDeliveries[0].id],
+    );
+
+    await savePreferences(alice, { ...currentSettings, categories: ["listing"] });
+    const sentMessages = [];
+    const failFirstDelivery = async (message) => {
+      sentMessages.push(message);
+      throw new Error("temporary provider outage");
+    };
+    assert.deepEqual(await runNotificationEmailBatch(admin, failFirstDelivery), ["retry"]);
+    assert.equal(sentMessages.length, 1);
+    assert.ok(sentMessages[0].notifications.every((item) => item.category === "listing"));
+    const queuedJob = (await admin.query(
+      `select q.id from cribwise_jobs.queue q
+       where q.notification_delivery_id=$1`,
+      [dailyDeliveries[0].id],
+    )).rows[0];
+    await admin.query(
+      "update cribwise_jobs.queue set scheduled_at=clock_timestamp() where id=$1",
+      [queuedJob.id],
+    );
+    const idempotencyKey = sentMessages[0].idempotencyKey;
+    const successProvider = async (message) => sentMessages.push(message);
+    assert.deepEqual(await runNotificationEmailBatch(admin, successProvider), ["succeeded"]);
+    assert.equal(sentMessages[1].idempotencyKey, idempotencyKey);
+    assert.equal(sentMessages[1].unsubscribePath.startsWith("/notifications/unsubscribe?token="), true);
+    assert.ok(sentMessages[1].notifications.every((item) => item.deepLink.startsWith("/")));
+    assert.equal((await admin.query(
+      "select state from cribwise_monitoring.email_deliveries where id=$1",
+      [dailyDeliveries[0].id],
+    )).rows[0].state, "sent");
+    assert.deepEqual(await runNotificationEmailBatch(admin, successProvider), []);
+
+    const token = (await alice.query(
+      "select public.create_cribwise_email_unsubscribe_token() as token",
+    )).rows[0].token;
+    await savePreferences(alice, {
+      ...currentSettings,
+      categories: ["listing"],
+      frequency: "immediate",
+    });
+    await publishProactiveEvent(admin, listingEvent({ propertyId: published, amount: 20000 }));
+    for (let i = 0; i < 3; i++) {
+      const outcomes = await runBatch(admin, proactiveEventHandlers(admin));
+      if (!outcomes.length) break;
+    }
+    const cooldown = (await admin.query(
+      `select d.id,d.scheduled_at from cribwise_monitoring.email_deliveries d
+       join cribwise_monitoring.email_delivery_items i on i.delivery_id=d.id
+       join cribwise_monitoring.alerts a on a.id=i.alert_id
+       join cribwise_monitoring.events e on e.id=a.event_id
+       where d.account_id=$1 and d.state='pending' and e.category='listing'
+       order by d.created_at desc limit 1`,
+      [a],
+    )).rows[0];
+    assert.ok(cooldown);
+    assert.ok(cooldown.scheduled_at > new Date());
+    await anon.query("select public.unsubscribe_cribwise_email($1)", [token]);
+    assert.equal((await alice.query(
+      "select public.get_cribwise_notification_preferences() as preferences",
+    )).rows[0].preferences.emailEnabled, false);
+    await admin.query(
+      "update cribwise_monitoring.email_deliveries set scheduled_at=clock_timestamp() where id=$1",
+      [cooldown.id],
+    );
+    const sentCount = sentMessages.length;
+    assert.deepEqual(await runNotificationEmailBatch(admin, successProvider), ["succeeded"]);
+    assert.equal(sentMessages.length, sentCount);
+    assert.equal((await admin.query(
+      "select state from cribwise_monitoring.email_deliveries where id=$1",
+      [cooldown.id],
+    )).rows[0].state, "cancelled");
   });
 
   await t.test("failed event jobs remain available for bounded operator review", async () => {

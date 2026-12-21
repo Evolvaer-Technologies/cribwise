@@ -7,6 +7,7 @@ const destinations = [
   ["budget", "/budget", "Budget"],
   ["group", "/groups", "Groups"],
   ["private", "/groups?private=1", "Private groups"],
+  ["notifications", "/notifications", "Alerts"],
   ["account", "/profile", "Account"],
 ] as const;
 

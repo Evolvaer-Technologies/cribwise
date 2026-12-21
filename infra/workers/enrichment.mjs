@@ -7,6 +7,7 @@ export const jobTypes = Object.freeze([
   "recalculate_derived_intelligence",
   "invalidate_insights",
   "process_intelligence_event",
+  "deliver_notification_email",
 ]);
 
 // Bound pool checkout plus network time. A lost response may still commit in PostgreSQL.
@@ -34,6 +35,17 @@ export async function enqueue(db, job) {
       [job.eventId],
     );
     if (!rows[0]) throw new Error("Proactive event job unavailable");
+    return rows[0].id;
+  }
+  if (job.type === "deliver_notification_email") {
+    if (typeof job.deliveryId !== "string")
+      throw new Error("Email delivery jobs must be materialized by the notification outbox");
+    const { rows } = await db.query(
+      `select id from cribwise_jobs.queue
+       where notification_delivery_id=$1 and job_type='deliver_notification_email'`,
+      [job.deliveryId],
+    );
+    if (!rows[0]) throw new Error("Notification email job unavailable");
     return rows[0].id;
   }
   const { rows } = await db.query(
@@ -70,6 +82,7 @@ async function execute(db, row, handler, deadline) {
       propertyId: row.property_id,
       observationId: row.observation_id,
       eventId: row.event_id,
+      deliveryId: row.notification_delivery_id,
       type: row.job_type,
       version: row.processing_version,
       key: row.idempotency_key,

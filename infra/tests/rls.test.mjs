@@ -206,6 +206,8 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "accept_cribwise_group_invite",
       "add_cribwise_group_owner",
       "cancel_cribwise_account_deletion",
+      "complete_cribwise_notification_email",
+      "create_cribwise_email_unsubscribe_token",
       "create_cribwise_group_invite",
       "create_cribwise_monitor_profile_subscription",
       "create_cribwise_monitor_subscription",
@@ -219,23 +221,30 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "delete_cribwise_group",
       "delete_cribwise_monitor_subscription",
       "get_cribwise_group_budget_totals",
+      "get_cribwise_notification_preferences",
       "leave_cribwise_group",
       "list_cribwise_monitor_alerts",
       "list_cribwise_monitor_profile_subscriptions",
       "list_cribwise_monitor_subscriptions",
       "mark_cribwise_monitor_alert_read",
+      "prepare_cribwise_notification_email",
       "process_cribwise_account_deletions",
       "purge_cribwise_ai_data",
       "record_cribwise_monitor_financial_snapshot",
+      "register_cribwise_notification_device",
       "remove_cribwise_group_member",
       "request_cribwise_account_deletion",
       "reset_cribwise_housing_profile",
       "revoke_cribwise_group_invite",
+      "revoke_cribwise_notification_device",
       "set_cribwise_ai_conversation_expiry",
       "set_cribwise_housing_profile_default",
+      "set_cribwise_monitor_profile_subscription",
       "set_cribwise_monitor_subscription",
+      "set_cribwise_notification_preferences",
       "set_cribwise_tenancy_document_expiry",
       "snapshot_cribwise_housing_profile",
+      "unsubscribe_cribwise_email",
       "version_cribwise_housing_profile",
     ]);
     for (const r of rows) {
@@ -246,16 +255,19 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       const profileReset = r.proname === "reset_cribwise_housing_profile";
       const accountWorker = r.proname === "process_cribwise_account_deletions";
       const aiPurge = r.proname === "purge_cribwise_ai_data";
+      const notificationWorker = ["complete_cribwise_notification_email",
+        "prepare_cribwise_notification_email"].includes(r.proname);
       const aiRetentionTrigger = ["set_cribwise_ai_conversation_expiry",
         "set_cribwise_tenancy_document_expiry"].includes(r.proname);
       assert.equal(r.prosecdef, profileSnapshotTrigger ||
         (!review && !passport && !profileVersionTrigger));
       assert.deepEqual(r.proconfig, ['search_path=""']);
-      assert.equal(r.anon_exec, passport || r.proname === "cribwise_community_read", r.proname);
+      assert.equal(r.anon_exec, passport || r.proname === "cribwise_community_read" ||
+        r.proname === "unsubscribe_cribwise_email", r.proname);
       assert.equal(r.user_exec,
         !review && r.proname !== "add_cribwise_group_owner" &&
           r.proname !== "version_cribwise_housing_profile" && !profileSnapshotTrigger &&
-          !accountWorker && !aiPurge && !aiRetentionTrigger,
+          !accountWorker && !aiPurge && !aiRetentionTrigger && !notificationWorker,
         r.proname);
       if (profileReset) assert.equal(r.user_exec, true);
       assert.ok(!["anon", "authenticated"].includes(r.owner));
