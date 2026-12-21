@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, HEAD } from "@/app/api/v1/rents/route";
 import { GET as single } from "@/app/api/v1/rents/[reference]/route";
 import { apiRentPage, apiRentResponse } from "@evolvaer/contracts";
+import { gateway } from "@/lib/server/external/gateway";
+import { productNames, productResponse } from "@evolvaer/contracts";
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/server/commerce/context", () => ({ commerceServiceClient: () => ({ rpc }) }));
@@ -86,4 +88,61 @@ describe("v1 rent gateway", () => {
       expect((await GET(request())).status).toBe(status);
       expect(rpc).toHaveBeenCalledTimes(1);
     });
+});
+
+
+const sample = "00000000-0000-4000-8000-000000000001";
+function productRequest(body?: unknown, test = true) {
+  return new Request("https://example.test/api", {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: "Bearer " + (test ? secret.replace("_live_", "_test_") : secret),
+      "Idempotency-Key": randomUUID(), "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+}
+describe("v1 products", () => {
+  beforeEach(() => {
+    vi.stubEnv("KRIBWISE_API_SANDBOX_ENABLED", "true");
+    vi.stubEnv("KRIBWISE_EXTERNAL_API_ENABLED", "true");
+  });
+  afterEach(() => { vi.unstubAllEnvs(); rpc.mockReset(); });
+  it.each(productNames)("runs %s against isolated fixtures only", async name => {
+    respond("ok");
+    const input = name === "true-cost" ? { monthlyExtrasMinor: 15000, lowMinor: 10000, highMinor: 20000 } :
+      name === "decisions" ? { maxMonthlyRentMinor: 60000, minimumBedrooms: 2, garden: "required" } : undefined;
+    const response = await gateway(productRequest(input), [name, sample], true);
+    expect(response.status).toBe(200);
+    const result = productResponse(name).parse(await response.json());
+    expect(result.units).toBe(0);
+    expect(result.data.reference).toBe(sample);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc.mock.calls[0][0]).toBe("admit_cribwise_sandbox");
+    if (name === "true-cost") expect(result.data).toMatchObject({ lowMinor: 75000, monthlyMinor: 80000, highMinor: 85000 });
+    if (name === "decisions") expect(result.data).toMatchObject({ eligible: false, unmet: ["budget","bedrooms","garden"] });
+    if (name === "community") expect(Object.keys(result.data).sort()).toEqual(
+      ["area","evidence","limitations","quietPercent","reference"]);
+  });
+  it("rejects credentials in the wrong environment and invalid cost scenarios", async () => {
+    expect((await gateway(productRequest(), ["rents"])).status).toBe(401);
+    expect((await gateway(request(), ["rents"], true)).status).toBe(401);
+    expect((await gateway(productRequest({ monthlyExtrasMinor: 55, lowMinor: 65, highMinor: 95 }),
+      ["true-cost", sample], true)).status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("rejects live products with restricted secondary evidence", async () => {
+    respond({ lease, units: 1, rows: [{ ...row, facts: { quietPercent: 50 },
+      additional: { ...row.evidence, redistribution: false } }] });
+    respond(false);
+    expect((await gateway(request(), ["community", reference])).status).toBe(503);
+    expect(rpc.mock.calls[0][1].p_operation).toBe("community:read");
+    expect(rpc.mock.calls[1][1].p_success).toBe(false);
+  });
+  it("returns only licensed attributes for a live property", async () => {
+    respond({ lease, units: 1, rows: [{ ...row, facts: { bedrooms: 2, garden: false }, additional: row.evidence }] });
+    respond(true);
+    const response = await gateway(request(), ["properties", reference]);
+    expect(response.status).toBe(200);
+    expect((await response.json()).data).toEqual({ reference, area: row.area, bedrooms: 2, garden: false,
+      evidence: [row.evidence, row.evidence] });
+  });
 });

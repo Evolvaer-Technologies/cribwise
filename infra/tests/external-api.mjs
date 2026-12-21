@@ -1,3 +1,4 @@
+import { sql } from "./database.mjs";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 
@@ -94,5 +95,79 @@ export async function externalApiTests(t, { admin, connect, owner, member }) {
     assert.equal((await start(two, limited)).error, "rate_limited");
     await admin.query("update cribwise_api.clients set per_minute=100,monthly_requests=1 where org=$1", [org]);
     assert.equal((await start(two, limited)).error, "quota_exceeded");
+  });
+  await t.test("1911/1917 licensed community release requires two sufficiently large eligible cells", async () => {
+    const extended = [...scopes, "properties:read","locations:read","true-cost:read","decisions:read","community:read"];
+    await admin.query(`update cribwise_api.clients set scopes=$2,monthly_requests=1000,
+      per_minute=100,overage_limit=100 where org=$1`, [org,extended]);
+    const all = await scalar(owner, issue, [org,extended]);
+    const read = (product, k = all) => scalar(one,
+      "begin_cribwise_product_request($1,$2,$3,$4,null,1)", [product+":read",digest(k),randomUUID(),ref]);
+    assert.equal((await read("properties",limited)).error, "forbidden");
+    await admin.query(`insert into cribwise_api.sources values
+      ('Survey',true,true,true,'Public aggregate',0,now(),now()+interval '1 day')`);
+    await admin.query(`insert into cribwise_api.publications(reference,product,source,observed_at,valid_until,
+      approved_at,quiet,noisy,public_consent_verified) values
+      ($1,'community','Survey',now(),now()+interval '1 day',now(),9,20,true)`,[ref]);
+    assert.equal((await read("community")).error, "not_found");
+    await assert.rejects(admin.query("update cribwise_api.publications set quiet=20"), /cohorts/);
+    await assert.rejects(admin.query("delete from cribwise_api.publications where reference=$1",[ref]), /consent/);
+    const otherRef = randomUUID();
+    await admin.query(`insert into cribwise_api.sources values
+      ('OpenRent',true,true,true,'Synthetic test',0,now(),now()+interval '1 day')`);
+    await admin.query(`insert into cribwise_api.observations(reference,listing_id,source,area,weekly_minor,basis,observed_at,valid_until)
+      select $1,id,source,area,rent*100,'room',now(),now()+interval '1 day' from public.cribwise_listings
+      where source='OpenRent' limit 1`, [otherRef]);
+    const community = () => scalar(one,
+      "begin_cribwise_product_request('community:read',$1,$2,$3,null,1)", [digest(all),randomUUID(),otherRef]);
+    await admin.query(`insert into cribwise_api.publications(reference,product,source,observed_at,valid_until,
+      approved_at,quiet,noisy) values ($1,'community','Survey',now(),now()+interval '1 day',now(),15,10)`,[otherRef]);
+    assert.equal((await community()).error, "not_found");
+    await admin.query("update cribwise_api.publications set public_consent_verified=true");
+    const release = await community();
+    assert.deepEqual(release.rows[0].facts, { quietPercent: 60 });
+    await admin.query("update cribwise_api.sources set redistribution=false where source='Survey'");
+    assert.equal(await finish(release.lease), false);
+    assert.equal((await community()).error, "not_found");
+    await admin.query(`insert into cribwise_api.publications(reference,product,source,observed_at,valid_until,
+      approved_at,bedrooms,garden,station_walk_minutes) values
+      ($1,'properties','Rightmove',now(),now()+interval '1 day',now(),5,true,null),
+      ($1,'locations','Rightmove',now(),now()+interval '1 day',now(),null,null,12)`,[ref]);
+    for (const name of ["properties","decisions","true-cost","locations"]) {
+      const hold = await read(name);
+      assert.ok(hold.lease, name);
+      assert.equal(await finish(hold.lease),true);
+    }
+    await assert.rejects(owner.query("select * from cribwise_api.publications"), { code: "42501" });
+  });
+  await t.test("1914 sandbox keys are isolated, rate limited and revocable", async () => {
+    const manage = "manage_cribwise_sandbox_key($1,$2)";
+    await assert.rejects(scalar(member,manage,[org,true]),/Unavailable/);
+    const sandbox = {secret:await scalar(owner,manage,[org,true])};
+    const admit = (k, id=randomUUID()) => scalar(one,"admit_cribwise_sandbox($1,$2)",[digest(k),id]);
+    assert.equal((await start(one,sandbox)).error,"unauthorized");
+    assert.equal(await admit(limited),"unauthorized");
+    const id = randomUUID();
+    assert.equal(await admit(sandbox,id),"ok");
+    assert.equal(await admit(sandbox,id),"duplicate");
+    await one.query("begin");
+    for (let i=0;i<30;i++) await admit(sandbox);
+    assert.equal(await admit(sandbox),"rate_limited");
+    await one.query("commit");
+    await scalar(owner,manage,[org,false]);
+    assert.equal(await admit(sandbox),"unauthorized");
+    assert.equal(await scalar(admin,"count(*)::int from cribwise_api.meter where request_id=$1",[id]),0);
+  });
+  await t.test("1915/1918 operations and pilot reports exclude individual responses", async () => {
+    await scalar(one,"record_cribwise_api_health(false,'properties',200,30)");
+    await scalar(one,"record_cribwise_api_health(false,'properties',503,60)");
+    await assert.rejects(scalar(member,"submit_cribwise_api_pilot($1,true,30,1000)",[org]),/Unavailable/);
+    await scalar(owner,"submit_cribwise_api_pilot($1,true,30,1000)",[org]);
+    await admin.query(`insert into cribwise_api.pilot_costs select org,period_start,1000,150,100,50
+      from cribwise_api.balance where org=$1`,[org]);
+    const [survey,health,economics] = await admin.query(sql("../review/api-pilot.sql"));
+    assert.equal(survey.rowCount,0);
+    assert.equal(Number(health.rows[0].success_percent),50);
+    assert.equal(Number(economics.rows[0].costs),300);
   });
 }

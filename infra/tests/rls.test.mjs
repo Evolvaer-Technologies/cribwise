@@ -210,6 +210,11 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     ).rows;
     assert.deepEqual(rows.map((r) => r.proname).sort(), [
       "cribwise_api_usage",
+      "manage_cribwise_sandbox_key",
+      "submit_cribwise_api_pilot",
+      "admit_cribwise_sandbox",
+      "record_cribwise_api_health",
+      "begin_cribwise_product_request",
       "issue_cribwise_api_key",
       "list_cribwise_api_keys",
       "revoke_cribwise_api_key",
@@ -313,6 +318,9 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       const accountWorker = r.proname === "process_cribwise_account_deletions";
       const aiPurge = r.proname === "purge_cribwise_ai_data";
       const commercialOperator = [
+        "admit_cribwise_sandbox",
+        "record_cribwise_api_health",
+        "begin_cribwise_product_request",
         "begin_cribwise_api_request",
         "finish_cribwise_api_request",
         "apply_cribwise_payment_webhook",

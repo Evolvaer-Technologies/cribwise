@@ -20,6 +20,13 @@ const env = {
     label: "Synthetic archive", address: "32 Fixture Road", postcode: "ZZ1 1ZZ",
   }]),
 };
+if (process.argv.includes("--api-smoke")) Object.assign(env, {
+  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:" + Number(process.env.KW_FIXTURE_PORT),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-only",
+  SUPABASE_SERVICE_ROLE_KEY: "test-only-server",
+  KRIBWISE_API_SANDBOX_ENABLED: "true",
+  KRIBWISE_EXTERNAL_API_ENABLED: "true",
+});
 const bundleOnly = process.argv.includes("--bundle-only");
 const markers = {
   OPENAI_API_KEY: "kw103-fake-openai-canary",

@@ -80,6 +80,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
       <Link href="/houses">Browse houses</Link>
       <Link href={profile.userId ? "/groups?private=1" : "/groups"}>{profile.userId ? "Private groups" : "Groups"}</Link>
       <Link href="/saved">Saved</Link>
+      {profile.userId && <Link href="/developers">Developer portal</Link>}
       {profile.userId && process.env.NEXT_PUBLIC_RELOCATION_ENABLED === "true" &&
         <Link href="/relocation">Relocation</Link>}
     </div>
