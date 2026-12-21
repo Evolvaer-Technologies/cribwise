@@ -102,8 +102,15 @@ test("guest can create a temporary housing profile and use it in comparisons", a
   await expect(page.getByRole("heading", { name: "Family shortlist" })).toBeVisible();
   await expect(page.getByText(/Requirements: \d+ met/).first()).toBeVisible();
   await expect(page.getByText(/Preference match:/).first()).toBeVisible();
+  await expect(page.getByText("Trade-off analysis")).toBeVisible();
+  await expect(page.getByText(/Evidence coverage:/).first()).toBeVisible();
   await page.goto("/profile");
   await profileCard.getByRole("button", { name: "Edit" }).click();
+  const preferenceBuilder = page.locator(".housing-preference-builder");
+  await preferenceBuilder.getByLabel("Preference").selectOption("annual_travel_minutes");
+  await preferenceBuilder.getByLabel("Desired value").fill("10000");
+  await preferenceBuilder.getByLabel("Direction").selectOption("prefer_less");
+  await preferenceBuilder.getByRole("button", { name: "Add preference" }).click();
   await page.getByLabel("Maximum monthly expenditure (£)").fill("1800");
   await page.getByLabel("Preferred areas (comma-separated, optional)").fill("Manchester");
   await page.getByRole("button", { name: "Save profile" }).click();
@@ -121,6 +128,17 @@ test("guest can create a temporary housing profile and use it in comparisons", a
   await expect(page.getByPlaceholder("My areas")).toHaveCount(0);
   await page.goto("/profile");
   await page.getByRole("button", { name: "Enable recommendations" }).click();
+  await page.goto("/compare");
+  const commutePlanner = page.locator(".kw-commute");
+  await commutePlanner.locator("summary").click();
+  const outboundLeg = commutePlanner.getByRole("group", { name: "Outbound" });
+  const returnLeg = commutePlanner.getByRole("group", { name: "Return" });
+  await outboundLeg.getByLabel("Travel mode").selectOption("walk");
+  await outboundLeg.getByLabel("Door-to-door minutes").fill("15");
+  await returnLeg.getByLabel("Travel mode").selectOption("walk");
+  await returnLeg.getByLabel("Door-to-door minutes").fill("20");
+  await expect(page.locator(".housing-match-summary li").filter({ hasText: "Oak House" }))
+    .toContainText("Annual travel time");
   await page.goto("/budget");
   const limit = page.getByRole("slider", { name: "Your housing limit" });
   await limit.focus();
@@ -129,6 +147,21 @@ test("guest can create a temporary housing profile and use it in comparisons", a
   await expect(page.getByText("Budget saved to your selected housing profile.", { exact: true })).toBeVisible();
   await page.goto("/compare");
   await expect(page.getByText(/Weekly budget: £\d+ per person/)).toBeVisible();
+  await page.goto("/create");
+  const names = page.getByPlaceholder("Accommodation name");
+  const advance = () => page.getByRole("button", { name: /Continue to/ }).click();
+  await names.nth(0).fill("Saved Oak");
+  await names.nth(1).fill("Saved Mill");
+  await advance();
+  for (const index of [0, 1]) {
+    await page.getByLabel("Weekly rent (£)").nth(index).fill(index === 0 ? "150" : "165");
+    await page.getByLabel("Contract length (weeks)").nth(index).fill("52");
+  }
+  await advance();
+  await advance();
+  await page.getByRole("button", { name: "Create comparison" }).click();
+  await expect(page.getByRole("heading", { name: "Suitability and evidence" })).toBeVisible();
+  await expect(page.getByText(/Private financial limits: monthly unknown/)).toBeVisible();
 });
 
 for (const path of [

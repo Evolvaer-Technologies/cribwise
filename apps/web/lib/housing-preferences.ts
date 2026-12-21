@@ -12,13 +12,22 @@ export type HouseholdType = (typeof householdTypes)[number];
 export const preferenceFields = {
   weekly_rent: { kind: "number", label: "Weekly rent per person", unit: "GBP/week" },
   bedrooms: { kind: "number", label: "Bedrooms", unit: "bedrooms" },
+  bathrooms: { kind: "number", label: "Bathrooms", unit: "bathrooms" },
   contract_weeks: { kind: "number", label: "Contract length", unit: "weeks" },
+  deposit: { kind: "number", label: "Deposit", unit: "GBP" },
+  monthly_cost: { kind: "number", label: "Monthly cost", unit: "GBP/month" },
+  upfront_cost: { kind: "number", label: "Upfront cost", unit: "GBP" },
+  commute_minutes: { kind: "number", label: "Journey time", unit: "minutes" },
+  annual_travel_minutes: { kind: "number", label: "Annual travel time", unit: "minutes/year" },
+  commute_cost: { kind: "number", label: "Monthly travel cost", unit: "GBP/month" },
+  floor_area: { kind: "number", label: "Floor area", unit: "m2" },
   bills_included: { kind: "boolean", label: "Bills included", unit: "" },
   pets_allowed: { kind: "boolean", label: "Pets allowed", unit: "" },
   furnished: { kind: "boolean", label: "Furnished", unit: "" },
   step_free_access: { kind: "boolean", label: "Step-free access", unit: "" },
   area: { kind: "text", label: "Area", unit: "" },
   property_type: { kind: "text", label: "Property type", unit: "" },
+  condition: { kind: "text", label: "Property condition", unit: "" },
 } as const;
 
 export type PreferenceField = keyof typeof preferenceFields;

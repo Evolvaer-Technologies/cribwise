@@ -7,12 +7,23 @@ import { ContributionPlanner } from "../../contribution-planner";
 
 import { useLibrary } from "../../library";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useHousingProfiles } from "../../housing-profiles";
+import type { CommuteEstimate } from "@evolvaer/contracts";
 import { ComparisonTable, contractRent } from "../comparison-table";
 import Link from "next/link";
 import { optionSide, type LocalComparison, type LocalOption } from "../../../lib/local-comparisons";
 import { PhotoGallery } from "../../c/[publicId]/photo-gallery";
 import { sampleComparisons } from "../../../lib/demo-comparison";
+import { assessFinancialPreferences } from "../../../lib/housing-intelligence";
+import {
+  analyzeTradeoffs,
+  comparisonObservation,
+  evaluateCandidate,
+  listingCandidate,
+  locationObservations,
+  type ComparisonEvidence,
+} from "../../../lib/comparison-decision";
 
 const pounds = (amount: number) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 2 }).format(amount);
@@ -143,6 +154,111 @@ function shortlistFacts(options: LocalOption[]) {
   return facts;
 }
 
+function SavedComparisonDecision({
+  comparison,
+  commuteResults,
+}: {
+  comparison: LocalComparison;
+  commuteResults: (CommuteEstimate | null)[];
+}) {
+  const { activeProfile, loading, error } = useHousingProfiles();
+  if (loading) return <p role="status">Loading your housing preferences…</p>;
+  if (error) return <p role="alert">Could not load housing preferences: {error}</p>;
+  if (activeProfile && !activeProfile.recommendationsEnabled)
+    return <p role="status">Recommendation matching is paused for your selected profile.</p>;
+  const constraints = activeProfile?.hardConstraints ?? [];
+  const preferences = activeProfile?.weightedPreferences ?? [];
+  const financial = activeProfile?.financialPreferences;
+  const financialAssessment = financial ? assessFinancialPreferences(financial, {
+    monthlyMinor: null,
+    monthlyComplete: false,
+    upfrontMinor: null,
+  }) : null;
+  const candidates = comparison.options.map((option, index) => {
+    const evidence: ComparisonEvidence[] = [{
+      source: "listing",
+      verification: "unverified",
+      freshness: "unknown",
+      observedAt: null,
+      reference: `${comparison.id}:${optionSide(index)}`,
+    }];
+    const billsKnown = option.bills === "included" || option.bills === "excluded";
+    const candidate = listingCandidate({
+      id: `${comparison.id}:${optionSide(index)}`,
+      label: option.name,
+      area: option.area,
+      weeklyRent: option.weeklyRent,
+      deposit: option.deposit,
+      contractWeeks: option.contractWeeks,
+      commute: option.commuteMinutes === null ? null : `${option.commuteMinutes} min`,
+      observations: [
+        comparisonObservation(
+          "bills_included",
+          billsKnown ? option.bills === "included" : null,
+          billsKnown ? "known" : "unknown",
+          "",
+          evidence,
+        ),
+        comparisonObservation("monthly_cost", null, "unknown", "GBP_minor/month", [{
+          source: "true_cost", verification: "unverified", freshness: "unknown",
+          observedAt: null, reference: "incomplete-cost-inventory",
+        }]),
+        comparisonObservation("upfront_cost", null, "unknown", "GBP_minor/oneoff", [{
+          source: "true_cost", verification: "unverified", freshness: "unknown",
+          observedAt: null, reference: "missing-payment-schedule",
+        }]),
+        ...(commuteResults[index] ? locationObservations(commuteResults[index]) : []),
+      ],
+    });
+    return evaluateCandidate(candidate, constraints, preferences);
+  });
+  const tradeoffs = analyzeTradeoffs(candidates, preferences);
+  const optionName = (candidateId: string) =>
+    comparison.options.find((_, index) => `${comparison.id}:${optionSide(index)}` === candidateId)?.name;
+  return <section className="cost-planner housing-decision-summary" aria-labelledby="decision-analysis-title">
+    <p className="eyebrow">Deterministic comparison</p>
+    <h2 id="decision-analysis-title">Suitability and evidence</h2>
+    <p>Scores use known, applicable preferences only. Evidence coverage is separate; missing or stale facts do not count as confirmed matches.</p>
+    {financialAssessment && <p>Private financial limits: monthly {financialAssessment.monthlyLimit.replace("_", " ")} ·
+      {" "}upfront {financialAssessment.upfrontLimit.replace("_", " ")}.
+      {" "}The saved details lack a complete cost inventory, so configured limits remain unknown.</p>}
+    <div className="cost-planner-grid">
+      {candidates.map((decision, index) => <article className="cost-planner-option" key={decision.candidateId}>
+        <strong>{optionSide(index)} · {comparison.options[index].name}</strong>
+        {decision.suitabilityScore === null
+          ? <p>No scored preferences yet.</p>
+          : <p>Suitability {decision.suitabilityScore}% · {decision.criterionContributions.length} known,
+            {" "}{decision.unknownPreferenceCount} unknown, {decision.notApplicablePreferenceCount} not applicable.</p>}
+        {decision.constraints.length > 0 && <p>Requirements: {decision.constraints.filter(item => item.status === "satisfied").length} satisfied ·
+          {" "}{decision.constraints.filter(item => item.status === "violated").length} violated ·
+          {" "}{decision.constraints.filter(item => item.status === "unknown").length} unknown ·
+          {" "}{decision.constraints.filter(item => item.status === "not_applicable").length} not applicable.</p>}
+        <p>Evidence coverage: {decision.evidenceCoverage.covered}/{decision.evidenceCoverage.relevant} relevant attributes ·
+          {" "}{decision.evidenceCoverage.stale.length} outdated · {decision.evidenceCoverage.conflicting.length} conflicting.</p>
+        {decision.criterionContributions.length > 0 && <ul>
+          {decision.criterionContributions.map(item => <li key={item.id}>
+            {item.label}: {Math.round(item.score * 100)}% fit · weight {item.weight} · {item.source}
+          </li>)}
+        </ul>}
+        {decision.verificationQuestions.length > 0 && <details>
+          <summary>Information to verify ({decision.verificationQuestions.length})</summary>
+          <ul>{decision.verificationQuestions.map(item =>
+            <li key={item.attribute}>{item.question}{item.status === "conflicting" ? " Conflicting records need resolution." : ""}</li>)}</ul>
+        </details>}
+      </article>)}
+    </div>
+    <h3>Trade-offs</h3>
+    <p>{tradeoffs.decision === "clear_leader"
+      ? `${optionName(tradeoffs.leaderId ?? "") ?? "An option"} is the only option that dominates the alternatives on the available objectives.`
+      : tradeoffs.decision === "tradeoff"
+        ? "No option is best across every compared objective."
+        : "There is not enough comparable evidence to identify a single leading option."}
+      {" "}Non-dominated options: {tradeoffs.nonDominatedIds.map(optionName).filter(Boolean).join(", ") || "none"}.</p>
+    <small>Engine {candidates[0]?.engineVersion ?? "comparison-decision-v1"} ·
+      {" "}normalisation {candidates[0]?.normalisationVersion ?? "housing-normalisation-v1"}.</small>
+  </section>;
+}
+
 function FactSummary({ options, destination }: { options: LocalOption[]; destination: string }) {
   const facts = options.length === 2 ? pairFacts(options, destination) : shortlistFacts(options);
   const missing = options.flatMap((option, index) => {
@@ -213,6 +329,7 @@ function CostPlanner({ options }: { options: LocalOption[] }) {
 
 export function LocalComparisonView({ id }: { id: string }) {
   const library = useLibrary();
+  const { activeProfile } = useHousingProfiles();
   const { ready, comparisons, signedIn } = library;
   const comparison = comparisons.find(item => item.id === id);
   const others = comparisons.filter(item => item.id !== id).slice(0, 3);
@@ -221,11 +338,21 @@ export function LocalComparisonView({ id }: { id: string }) {
   const [decisionMessage, setDecisionMessage] = useState("");
 
   const [reviewMessage, setReviewMessage] = useState("");
+  const [commuteResults, setCommuteResults] = useState<(CommuteEstimate | null)[]>([]);
+  const reportCommuteEstimate = useCallback((index: number, result: CommuteEstimate | null) => {
+    setCommuteResults(previous => {
+      if (previous[index] === result) return previous;
+      const next = [...previous];
+      next[index] = result;
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     setSelected(comparison?.decision?.side ?? "");
     setNote(comparison?.decision?.note ?? "");
   }, [id, comparison?.decision]);
+  useEffect(() => setCommuteResults([]), [comparison?.id, comparison?.options]);
 
   async function printComparison() {
     try {
@@ -312,8 +439,11 @@ export function LocalComparisonView({ id }: { id: string }) {
       </div>
       {reviewMessage && <p role="status">{reviewMessage}</p>}
       <FactSummary options={comparison.options} destination={comparison.destination} />
+      <SavedComparisonDecision comparison={comparison} commuteResults={commuteResults} />
       <CostPlanner options={comparison.options} />
-      <CommutePlanner key={comparison.id} homes={comparison.options.map(o=>({name:o.name,commuteMode:o.commuteMode,commuteMinutes:o.commuteMinutes}))} />
+      <CommutePlanner key={comparison.id} homes={comparison.options.map(o=>({name:o.name,commuteMode:o.commuteMode,commuteMinutes:o.commuteMinutes}))}
+        destinations={activeProfile?.destinationPreferences}
+        onEstimate={reportCommuteEstimate} />
       <ContributionPlanner key={comparison.id} homes={comparison.options.map(o => ({
         name: o.name, rent: o.weeklyRent, bills: o.bills === "included" ? 0 : undefined
       }))} />

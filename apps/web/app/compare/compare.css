@@ -100,6 +100,12 @@
 .housing-match-summary li { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.3rem .8rem; padding:.55rem .7rem; background:var(--paper); border-radius:.7rem; font-size:.86rem }
 .housing-match-summary li strong { grid-column:1/-1 }
 .housing-match-summary li span { overflow-wrap:anywhere }
+.housing-match-summary li details { grid-column:1/-1 }
+.housing-match-summary li details summary { cursor:pointer; color:var(--accent); font-weight:600 }
+.housing-match-summary li details li { display:list-item; padding:.15rem 0; background:transparent }
+.comparison-tradeoffs { grid-column:1/-1; padding-top:.7rem; border-top:1px solid var(--rule) }
+.comparison-tradeoffs h3 { margin:.25rem 0 }
+.comparison-tradeoffs p { margin:.4rem 0 }
 .board-tools { margin:1.75rem 0 1rem }
 .compare-page .board-tools h2 { font-size:clamp(1.1rem,2vw,1.45rem) }
 .board-tools p,.demo-actions { font-size:.925rem }

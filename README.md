@@ -135,3 +135,7 @@ the current tab.
 
 See the [housing profile contract and evaluator](docs/architecture/housing-profiles.md)
 for row security, update semantics, validation rules, and tests.
+
+The [advanced comparison decision engine](docs/architecture/comparison-decision.md)
+documents evidence adapters, versioned normalisation, suitability scoring,
+evidence coverage, verification questions, and Pareto trade-offs.

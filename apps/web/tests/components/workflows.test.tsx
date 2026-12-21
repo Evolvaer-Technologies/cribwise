@@ -73,7 +73,7 @@ test("budget includes exact weekly limit and counts extra bills", () => {
 
 test("loading precedes unavailable comparison", () => {
   library.mockReturnValue({ ready: false, comparisons: [] });
-  const view = render(<LocalComparisonView id="missing" />);
+  const view = render(<LocalComparisonView id="missing" />, { wrapper: SessionProvider });
   expect(screen.getByText(/Loading comparison/)).toBeTruthy();
   library.mockReturnValue({ ready: true, comparisons: [] });
   view.rerender(<LocalComparisonView id="missing" />);
@@ -91,7 +91,7 @@ test.each([
     ready: true,
     comparisons: [{ ...comparison, options: [a, { ...b, commuteMode, commuteMinutes }] }],
   });
-  render(<LocalComparisonView id="fixture" />);
+  render(<LocalComparisonView id="fixture" />, { wrapper: SessionProvider });
   expect(screen.getByRole("region", { name: "Comparison summary" }).textContent).toContain(expected);
 });
 

@@ -7,14 +7,22 @@ import { ContributionPlanner } from "../contribution-planner";
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ComparisonInsight, weeklyTotal, type Focus } from "./comparison-insight";
 import { listingPhoto } from "../houses/catalog";
 import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
 import { useHousingProfiles } from "../housing-profiles";
-import { calculateTrueCost } from "@evolvaer/contracts";
-import { evaluateHardConstraints, evaluateWeightedPreferences } from "../../lib/housing-preferences";
+import { calculateTrueCost, type CommuteEstimate } from "@evolvaer/contracts";
+import {
+  analyzeTradeoffs,
+  comparisonAttributeRegistry,
+  evaluateCandidate,
+  listingCandidate,
+  locationObservations,
+  trueCostObservations,
+} from "../../lib/comparison-decision";
+import type { ComparisonAttribute } from "../../lib/comparison-decision";
 import { assessFinancialPreferences, destinationScheduleSummary } from "../../lib/housing-intelligence";
 import { recordHousingFeedback } from "../../lib/housing-feedback";
 import { useAccount } from "../account-session";
@@ -31,6 +39,16 @@ const rows: [string, (house: House) => string][] = [
 
 export function CompareBoard() {
   const { houses, setHouses, choice, setChoice, votes, counts, reset } = useFlatDemo();
+  const [commuteResults, setCommuteResults] = useState<(CommuteEstimate | null)[]>([]);
+  const reportCommuteEstimate = useCallback((index: number, result: CommuteEstimate | null) => {
+    setCommuteResults(previous => {
+      if (previous[index] === result) return previous;
+      const next = [...previous];
+      next[index] = result;
+      return next;
+    });
+  }, []);
+  useEffect(() => setCommuteResults([]), [houses]);
   const add = useRef<HTMLDialogElement>(null);
   const vote = useRef<HTMLDialogElement>(null);
   const highest = Math.max(...counts);
@@ -52,8 +70,9 @@ export function CompareBoard() {
         </div>
       </div>
     </section>
-    <HousingProfileMatches houses={houses} />
-    <HouseBreakdown enabled={false} houses={houses} favourite={favourite}>
+    <HousingProfileMatches houses={houses} commuteResults={commuteResults} />
+    <HouseBreakdown enabled={false} houses={houses} favourite={favourite}
+      onCommuteEstimate={reportCommuteEstimate}>
       <button onClick={() => add.current?.showModal()}>+ Add a listing</button>
       {(extras || choice !== null) && <button onClick={reset}>Reset selection</button>}
       <a className="group-progress" href="#votes">{choice === null ? "3 of 4 voted · Sam’s turn" : "Everyone has voted"} ↓</a>
@@ -113,7 +132,13 @@ export function CompareBoard() {
   </>;
 }
 
-function HousingProfileMatches({ houses }: { houses: House[] }) {
+function HousingProfileMatches({
+  houses,
+  commuteResults,
+}: {
+  houses: House[];
+  commuteResults: (CommuteEstimate | null)[];
+}) {
   const { activeProfile } = useHousingProfiles();
   const { profile: account } = useAccount();
   const [feedbackMessage, setFeedbackMessage] = useState("");
@@ -144,6 +169,48 @@ function HousingProfileMatches({ houses }: { houses: House[] }) {
   }
   const schedules = destinationScheduleSummary(activeProfile.destinationPreferences);
   const financial = activeProfile.financialPreferences;
+  const evaluated = houses.map((house, index) => {
+    const cost = calculateTrueCost({
+      currency: "GBP",
+      rent: {
+        period: "week",
+        amount: { status: "known", value: { currency: "GBP", minorUnits: Math.round((house.rent + house.bills) * 100) } },
+        source: "estimated",
+        basis: "person",
+        bills: { status: "included" },
+      },
+      counts: { people: 1 },
+      expenses: [],
+      inventoryComplete: false,
+      evidence: [],
+    });
+    const candidate = listingCandidate({
+      id: `${house.name}-${index}`,
+      label: house.name,
+      area: house.area,
+      weeklyRent: house.rent,
+      billsPerWeek: house.bills,
+      contractWeeks: house.weeks,
+      deposit: house.deposit,
+      commute: house.commute,
+      observations: [
+        ...trueCostObservations(cost),
+        ...(commuteResults[index] ? locationObservations(commuteResults[index]) : []),
+      ],
+    });
+    return {
+      house,
+      cost,
+      decision: evaluateCandidate(candidate, activeProfile.hardConstraints, activeProfile.weightedPreferences),
+    };
+  });
+  const tradeoffs = analyzeTradeoffs(
+    evaluated.map(item => item.decision),
+    activeProfile.weightedPreferences,
+  );
+  const tradeoffLabels = (keys: ComparisonAttribute[]) => keys
+    .map(key => comparisonAttributeRegistry[key].label)
+    .join(", ");
   return <section className="cw-wrap housing-match-summary" aria-labelledby="housing-match-title">
     <div>
       <p className="cw-kicker">Selected housing profile</p>
@@ -161,21 +228,7 @@ function HousingProfileMatches({ houses }: { houses: House[] }) {
       </div>}
       {activeProfile.recommendationsEnabled && Object.values(financial).some(value => value !== null) && <div>
         <h3>Private financial limits</h3>
-        {houses.map((house, index) => {
-          const cost = calculateTrueCost({
-            currency: "GBP",
-            rent: {
-              period: "week",
-              amount: { status: "known", value: { currency: "GBP", minorUnits: Math.round((house.rent + house.bills) * 100) } },
-              source: "estimated",
-              basis: "person",
-              bills: { status: "included" },
-            },
-            counts: { people: 1 },
-            expenses: [],
-            inventoryComplete: false,
-            evidence: [],
-          });
+        {evaluated.map(({ house, cost }, index) => {
           const monthlyMinor = cost.knownSubtotal?.monthly.minorUnits ?? null;
           const assessment = assessFinancialPreferences(financial, {
             monthlyMinor,
@@ -193,33 +246,62 @@ function HousingProfileMatches({ houses }: { houses: House[] }) {
         })}
         <p>These are True Cost known subtotals, not all-in totals. Missing utilities, travel and upfront costs remain unknown.</p>
       </div>}
+      {activeProfile.recommendationsEnabled && <div className="comparison-tradeoffs">
+        <h3>Trade-off analysis</h3>
+        {tradeoffs.decision === "clear_leader"
+          ? <p>{houses.find((_, index) => `${houses[index].name}-${index}` === tradeoffs.leaderId)?.name}
+            is the only home that dominates the other compared options on the available objectives.</p>
+          : <p>{tradeoffs.decision === "insufficient_evidence"
+            ? "There is not enough comparable evidence to identify a single leading home."
+            : "No home is best on every compared objective."}
+            {" "}Non-dominated options: {evaluated
+              .filter(item => tradeoffs.nonDominatedIds.includes(item.decision.candidateId))
+              .map(item => item.house.name).join(", ") || "none"}.</p>}
+        {evaluated.map(({ house, decision }) => <p key={decision.candidateId}>
+          <strong>{house.name}</strong>
+          {tradeoffs.strengths[decision.candidateId]?.length
+            ? ` Strengths: ${tradeoffLabels(tradeoffs.strengths[decision.candidateId])}.` : ""}
+          {tradeoffs.weaknesses[decision.candidateId]?.length
+            ? ` Trade-offs: ${tradeoffLabels(tradeoffs.weaknesses[decision.candidateId])}.` : ""}
+        </p>)}
+      </div>}
     </div>
-    {!activeProfile.recommendationsEnabled ? null : <ul>{houses.map((house, index) => {
-      const facts = {
-        weekly_rent: house.rent,
-        contract_weeks: house.weeks,
-        bills_included: house.bills === 0,
-        area: house.area,
-      };
-      const checks = evaluateHardConstraints(activeProfile.hardConstraints, facts);
+    {!activeProfile.recommendationsEnabled ? null : <ul>{evaluated.map(({ house, decision }) => {
+      const checks = decision.constraints;
       const counts = {
         satisfied: checks.filter(item => item.status === "satisfied").length,
         violated: checks.filter(item => item.status === "violated").length,
         unknown: checks.filter(item => item.status === "unknown").length,
         notApplicable: checks.filter(item => item.status === "not_applicable").length,
       };
-      const weighted = evaluateWeightedPreferences(activeProfile.weightedPreferences, facts);
       const underBudget = activeProfile.weeklyBudget === null || house.rent + house.bills <= activeProfile.weeklyBudget;
-      return <li key={`${house.name}-${index}`}>
+      return <li key={decision.candidateId}>
         <strong>{house.name}</strong>
         <span>{activeProfile.weeklyBudget === null ? "Budget not set" : underBudget ? "Within weekly budget" : "Over weekly budget"}</span>
         {checks.length > 0 && <span>
           Requirements: {counts.satisfied} met · {counts.violated} not met · {counts.unknown} unknown
           {counts.notApplicable ? ` · ${counts.notApplicable} not applicable` : ""}
         </span>}
-        {weighted.score !== null && <span>
-          Preference match: {Math.round(weighted.score * 100)}% · {weighted.explicitCount} chosen, {weighted.inferredCount} suggested
+        {decision.suitabilityScore !== null && <span>
+          Preference match: {decision.suitabilityScore}% · {decision.criterionContributions.length} known,
+          {decision.unknownPreferenceCount} unknown · {decision.notApplicablePreferenceCount} not applicable
         </span>}
+        <span>
+          Evidence coverage: {decision.evidenceCoverage.covered}/{decision.evidenceCoverage.relevant} relevant attributes
+          · {decision.evidenceCoverage.stale.length} outdated · {decision.evidenceCoverage.conflicting.length} conflicting
+        </span>
+        {decision.criterionContributions.length > 0 && <details>
+          <summary>Show preference contributions</summary>
+          <ul>{decision.criterionContributions.map(item => <li key={item.id}>
+            {item.label}: {Math.round(item.score * 100)}% fit · weight {item.weight} · {item.source}
+            {item.freshness === "stale" ? " · outdated evidence" : ""}
+          </li>)}</ul>
+        </details>}
+        {decision.verificationQuestions.length > 0 && <details>
+          <summary>Information to verify ({decision.verificationQuestions.length})</summary>
+          <ul>{decision.verificationQuestions.map(item =>
+            <li key={item.attribute}>{item.question}{item.status === "conflicting" ? " Conflicting records need resolution." : ""}</li>)}</ul>
+        </details>}
       </li>;
     })}</ul>}
     {activeProfile.feedbackProcessingAllowed && account?.userId && <div>
@@ -275,7 +357,19 @@ function homePhoto(home: ComparedHome) {
   return index < 0 ? null : `/houses/${index}.png`;
 }
 
-export function HouseBreakdown({ houses, favourite, enabled, children }: { children?: React.ReactNode; enabled: boolean; houses: ComparedHome[]; favourite?: House | null }) {
+export function HouseBreakdown({
+  houses,
+  favourite,
+  enabled,
+  children,
+  onCommuteEstimate,
+}: {
+  children?: React.ReactNode;
+  enabled: boolean;
+  houses: ComparedHome[];
+  favourite?: House | null;
+  onCommuteEstimate?: (index: number, result: CommuteEstimate | null) => void;
+}) {
   const { activeProfile } = useHousingProfiles();
   const [view, setView] = useState<typeof views[number]>("Bar chart");
   const [weekly, setWeekly] = useState(false);
@@ -338,6 +432,7 @@ export function HouseBreakdown({ houses, favourite, enabled, children }: { child
       </section>
       {children && <div className="compare-actions demo-actions">{children}</div>}
       <CommutePlanner homes={houses.map(h=>({name:h.name}))}
+        onEstimate={onCommuteEstimate}
         destinations={activeProfile?.destinationPreferences ?? []} />
       <ContributionPlanner homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
       <ComparisonInsight enabled={enabled} houses={houses} weekly={weekly} focus={focus} onSelect={select} />

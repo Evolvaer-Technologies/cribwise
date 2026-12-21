@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   estimateCommute,
   moneyFromDecimal,
   type CommutePlan,
   type CommuteJourney,
+  type CommuteEstimate,
   type Money,
 } from "@evolvaer/contracts";
 import type { DestinationPreference } from "../../lib/housing-preferences";
@@ -184,33 +185,41 @@ function Result({
   pass,
   index,
   name,
+  onEstimate,
 }: {
   visits: Visit[];
   pass: string;
   index: number;
   name: string;
+  onEstimate?: (index: number, result: CommuteEstimate | null) => void;
 }) {
-  let result;
-  try {
-    if (visits.some((v) => !v.weeks)) throw Error();
-    // Weekly patterns only. A fixed Monday keeps the projection independent of the browser clock.
-    result = estimateCommute({
-      weekOf: "2026-01-05",
-      currency: "GBP",
-      destinations: visits.map((v) => ({
-        kind: v.kind,
-        days: v.days,
-        start: v.start,
-        end: v.end,
-        weeksPerYear: Number(v.weeks),
-        outbound: journey(Number(v.weeks) ? v.routes[index].outbound : { ...leg(), mode: "walk" }),
-        return: journey(Number(v.weeks) ? v.routes[index].return : { ...leg(), mode: "walk" }),
-      })),
-      recurring: pass ? [{ kind: "pass", id: passId, period: "month", amount: cash(pass), source }] : [],
-    });
-  } catch {
-    return <p>{name} · Check days, times, travel modes, costs and pass details.</p>;
-  }
+  const result = useMemo(() => {
+    try {
+      if (visits.some((v) => !v.weeks)) return null;
+      // Weekly patterns only. A fixed Monday keeps the projection independent of the browser clock.
+      return estimateCommute({
+        weekOf: "2026-01-05",
+        currency: "GBP",
+        destinations: visits.map((v) => ({
+          kind: v.kind,
+          days: v.days,
+          start: v.start,
+          end: v.end,
+          weeksPerYear: Number(v.weeks),
+          outbound: journey(Number(v.weeks) ? v.routes[index].outbound : { ...leg(), mode: "walk" }),
+          return: journey(Number(v.weeks) ? v.routes[index].return : { ...leg(), mode: "walk" }),
+        })),
+        recurring: pass ? [{ kind: "pass", id: passId, period: "month", amount: cash(pass), source }] : [],
+      });
+    } catch {
+      return null;
+    }
+  }, [visits, index, pass]);
+  useEffect(() => {
+    onEstimate?.(index, result);
+    return () => onEstimate?.(index, null);
+  }, [index, result, onEstimate]);
+  if (!result) return <p>{name} · Check days, times, travel modes, costs and pass details.</p>;
   return (
     <div className="kw-stack">
       <strong>
@@ -240,7 +249,15 @@ function Result({
     </div>
   );
 }
-function Planner({ homes, destinations }: { homes: Home[]; destinations: DestinationPreference[] }) {
+function Planner({
+  homes,
+  destinations,
+  onEstimate,
+}: {
+  homes: Home[];
+  destinations: DestinationPreference[];
+  onEstimate?: (index: number, result: CommuteEstimate | null) => void;
+}) {
   const [visits, setVisits] = useState(() => destinations.length
     ? destinations.map((destination, index) => visit(homes, index === 0, destination))
     : [visit(homes, true)]);
@@ -360,18 +377,27 @@ function Planner({ homes, destinations }: { homes: Home[]; destinations: Destina
       </p>
       <div className="kw-grid" aria-live="polite">
         {homes.map((h, i) => (
-          <Result key={i} name={h.name} visits={visits} index={i} pass={passes[i]} />
+          <Result key={i} name={h.name} visits={visits} index={i} pass={passes[i]} onEstimate={onEstimate} />
         ))}
       </div>
     </div>
   );
 }
-export function CommutePlanner({ homes, destinations = [] }: { homes: Home[]; destinations?: DestinationPreference[] }) {
+export function CommutePlanner({
+  homes,
+  destinations = [],
+  onEstimate,
+}: {
+  homes: Home[];
+  destinations?: DestinationPreference[];
+  onEstimate?: (index: number, result: CommuteEstimate | null) => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <details className="kw-panel kw-commute" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>Compare commuting costs</summary>
       {open && homes.length > 0 && <Planner homes={homes} destinations={destinations}
+        onEstimate={onEstimate}
         key={JSON.stringify([homes, destinations])} />}
     </details>
   );
