@@ -139,3 +139,38 @@ for row security, update semantics, validation rules, and tests.
 The [advanced comparison decision engine](docs/architecture/comparison-decision.md)
 documents evidence adapters, versioned normalisation, suitability scoring,
 evidence coverage, verification questions, and Pareto trade-offs.
+
+## Commercial infrastructure
+
+Apply [`044_commercial_infrastructure.sql`](infra/migrations/044_commercial_infrastructure.sql)
+after the preceding migrations, then run `npm run generate:db-types`. The migration
+keeps commerce records in a private schema, exposes only the active product catalogue
+and owner-authorised purchase status, and provides capability checks and atomic usage
+reservation/consumption/release RPCs. Existing free features are not gated by this
+foundation.
+
+Configure products, prices, capabilities, usage policies, organisation membership, and
+promotional grants through the migration's `configure_cribwise_*`,
+`set_cribwise_organization_member`, and `grant_cribwise_promotion` functions using a
+trusted database-admin connection. Create matching Stripe **test-mode** prices first;
+the checkout route verifies amount, currency, interval, and active state against Stripe.
+Sold product capabilities and Stripe price terms are immutable; use a new product or
+Stripe price ID when changing entitlements or price terms.
+Checkout and subscription retrieval use the provider-independent
+[payment adapter interface](apps/web/lib/server/commerce/payment-provider.ts), with Stripe
+as the initial implementation.
+
+Set these server-only variables in the web deployment:
+
+- `COMMERCE_BASE_URL`: the exact application origin used for checkout return URLs.
+- `STRIPE_SECRET_KEY`: a Stripe test secret (`sk_test_…`); live keys are rejected.
+- `STRIPE_WEBHOOK_SECRET`: the signing secret for the deployed webhook endpoint.
+- `SUPABASE_SERVICE_ROLE_KEY`: required by the webhook receiver and must never be
+  exposed to browser code.
+
+Register `POST /api/commerce/webhook` in Stripe for Checkout Session completion,
+asynchronous payment outcomes, subscription changes, and charge refunds. The success
+return page only reads the authenticated purchase status; only a verified webhook can
+activate entitlements. Test signature rejection, replay, delayed events, refunds,
+organisation membership changes, and concurrent usage reservations before enabling
+live payment processing. The adapter intentionally supports test mode only.

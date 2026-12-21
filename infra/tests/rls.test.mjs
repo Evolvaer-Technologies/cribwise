@@ -205,8 +205,17 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     assert.deepEqual(rows.map((r) => r.proname).sort(), [
       "accept_cribwise_group_invite",
       "add_cribwise_group_owner",
+      "apply_cribwise_payment_webhook",
+      "attach_cribwise_checkout_session",
       "cancel_cribwise_account_deletion",
+      "check_cribwise_capability",
       "complete_cribwise_notification_email",
+      "configure_cribwise_organization",
+      "configure_cribwise_price",
+      "configure_cribwise_product",
+      "configure_cribwise_product_capability",
+      "configure_cribwise_usage_policy",
+      "create_cribwise_commerce_purchase",
       "create_cribwise_email_unsubscribe_token",
       "create_cribwise_group_invite",
       "create_cribwise_monitor_profile_subscription",
@@ -220,9 +229,14 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "cribwise_review_duplicate",
       "delete_cribwise_group",
       "delete_cribwise_monitor_subscription",
+      "finish_cribwise_usage",
       "get_cribwise_group_budget_totals",
       "get_cribwise_notification_preferences",
+      "get_cribwise_purchase_status",
+      "grant_cribwise_promotion",
       "leave_cribwise_group",
+      "list_cribwise_commercial_catalog",
+      "list_cribwise_commercial_entitlements",
       "list_cribwise_monitor_alerts",
       "list_cribwise_monitor_profile_subscriptions",
       "list_cribwise_monitor_subscriptions",
@@ -234,7 +248,9 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "register_cribwise_notification_device",
       "remove_cribwise_group_member",
       "request_cribwise_account_deletion",
+      "reserve_cribwise_usage",
       "reset_cribwise_housing_profile",
+      "revoke_cribwise_entitlement",
       "revoke_cribwise_group_invite",
       "revoke_cribwise_notification_device",
       "set_cribwise_ai_conversation_expiry",
@@ -242,6 +258,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "set_cribwise_monitor_profile_subscription",
       "set_cribwise_monitor_subscription",
       "set_cribwise_notification_preferences",
+      "set_cribwise_organization_member",
       "set_cribwise_tenancy_document_expiry",
       "snapshot_cribwise_housing_profile",
       "unsubscribe_cribwise_email",
@@ -255,6 +272,18 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       const profileReset = r.proname === "reset_cribwise_housing_profile";
       const accountWorker = r.proname === "process_cribwise_account_deletions";
       const aiPurge = r.proname === "purge_cribwise_ai_data";
+      const commercialOperator = [
+        "apply_cribwise_payment_webhook",
+        "configure_cribwise_organization",
+        "configure_cribwise_price",
+        "configure_cribwise_product",
+        "configure_cribwise_product_capability",
+        "configure_cribwise_usage_policy",
+        "grant_cribwise_promotion",
+        "revoke_cribwise_entitlement",
+        "set_cribwise_organization_member",
+      ].includes(r.proname);
+      const commercialCatalogue = r.proname === "list_cribwise_commercial_catalog";
       const notificationWorker = ["complete_cribwise_notification_email",
         "prepare_cribwise_notification_email"].includes(r.proname);
       const aiRetentionTrigger = ["set_cribwise_ai_conversation_expiry",
@@ -262,12 +291,13 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       assert.equal(r.prosecdef, profileSnapshotTrigger ||
         (!review && !passport && !profileVersionTrigger));
       assert.deepEqual(r.proconfig, ['search_path=""']);
-      assert.equal(r.anon_exec, passport || r.proname === "cribwise_community_read" ||
+      assert.equal(r.anon_exec, passport || commercialCatalogue || r.proname === "cribwise_community_read" ||
         r.proname === "unsubscribe_cribwise_email", r.proname);
       assert.equal(r.user_exec,
         !review && r.proname !== "add_cribwise_group_owner" &&
           r.proname !== "version_cribwise_housing_profile" && !profileSnapshotTrigger &&
-          !accountWorker && !aiPurge && !aiRetentionTrigger && !notificationWorker,
+          !accountWorker && !aiPurge && !aiRetentionTrigger && !notificationWorker &&
+          !commercialOperator,
         r.proname);
       if (profileReset) assert.equal(r.user_exec, true);
       assert.ok(!["anon", "authenticated"].includes(r.owner));

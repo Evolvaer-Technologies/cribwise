@@ -9,6 +9,7 @@ const destinations = [
   ["/community", "Community", "M5 4h14q2 0 2 2v10q0 2-2 2h-9l-6 4v-4q-1 0-1-2V6q0-2 2-2M8 9h8m-8 4h5"],
   ["/groups", "Group", "M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21v-2q0-4 7-4t7 4v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 5"],
   ["/notifications", "Alerts", "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"],
+  ["/pricing", "Plans", "M12 2v20m5-15H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H6"],
   ["/saved", "Saved", "M6 3h12v18l-6-4-6 4z"],
 ];
 
