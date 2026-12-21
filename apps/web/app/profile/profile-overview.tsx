@@ -1,5 +1,6 @@
 "use client";
 
+import { PartnerPrivacy } from "../partners/services";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { money } from "../flat-demo";
@@ -84,6 +85,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
       {profile.userId && process.env.NEXT_PUBLIC_RELOCATION_ENABLED === "true" &&
         <Link href="/relocation">Relocation</Link>}
     </div>
+    {profile.userId && <PartnerPrivacy />}
     <HousingProfileManager />
     {profile.userId && (
       <section className="profile-account-lifecycle" aria-labelledby="account-lifecycle-title">

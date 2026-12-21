@@ -1,3 +1,4 @@
+import { PartnerServices } from "../partners/services";
 import { homesDirectory, homesEnabled } from "../../lib/server/homes";
 import { SiteFooter, SiteHeader } from "../site-frame";
 import { HouseFeed } from "./house-feed";
@@ -43,6 +44,8 @@ export default async function Houses({
         feed={feed}
         discovery={enabled ? records : undefined}
       />
+      {process.env.NEXT_PUBLIC_PARTNERS_ENABLED === "true" && feed.mode === "published" &&
+        <PartnerServices context="housing" />}
       <SiteFooter />
     </div>
   );

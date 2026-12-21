@@ -34,6 +34,15 @@ export default function PrivacyPage() {
         <p>The comparison controls and suggested questions run in your browser. If you submit a written question to Kribwise AI, our server checks your account and sends the question to OpenAI to identify a comparison topic and any weekly limit. We do not attach your listings, account details or notes to the question. Leave personal details out of your message.</p>
         <p>We limit paid requests using a coded account identifier and request times. We record the model, response time, outcome and usage estimates without the text of your question. For up to 30 seconds, we can reuse a topic and weekly limit for the same question from the same account.</p>
       </>],
+      ["partners", "Optional partner services", <>
+        <p>Partner ads appear separately from home recommendations. You can visit without a referral code.
+          With your agreement we send the named partner a random code to attribute a purchase for up to 30 days.
+          The partner receives normal web connection information when you visit. We do not send your account details,
+          home searches, budget or preferences.</p>
+        <p>You can <Link href="/profile#partner-privacy">withdraw referral consent or delete partner feedback</Link>.
+          Withdrawal stops future matching. We keep separate transaction records for commission accounting and reversals.
+          Optional feedback is linked to your account for up to 90 days. This choice does not enrol you in marketing.</p>
+      </>],
       ["processing", "Why we use data and who receives it", <>
         <p>We rely on performance of our agreement with you to provide requested account, comparison and group features. Providing account details is optional, but we need them for sign-in and private groups.</p>
         <p>We rely on our legitimate interests in keeping the service secure and reliable to investigate errors and prevent misuse. Vercel hosts the site and Supabase provides authentication and database services. Even when you browse as a guest, they may process technical information such as IP addresses, request times and device information.</p>

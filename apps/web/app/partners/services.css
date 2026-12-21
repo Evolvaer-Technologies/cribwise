@@ -1,0 +1,19 @@
+.kw-partners {
+  width: min(92%, 60rem);
+  margin: 2rem auto;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.kw-partners article { margin-block: 1rem; padding-block: 1rem; border-top: 1px solid currentColor; }
+.kw-partners strong { background: #ffda51; color: #12121b; padding: .2rem .4rem; }
+.kw-partners :is(button, input, select) {
+  min-height: 44px; margin: .25rem; max-width: 100%; padding: .5rem .8rem;
+  border: 1px solid currentColor; border-radius: .7rem; font: inherit;
+}
+.kw-partners button { background: #304ffe; color: white; cursor: pointer; }
+.kw-partners summary { cursor: pointer; margin-top: 1rem; }
+.kw-partners label { display: block; }
+.kw-partners :focus-visible { outline: 3px solid #ffda51; outline-offset: 3px; box-shadow: 0 0 0 3px #12121b; }

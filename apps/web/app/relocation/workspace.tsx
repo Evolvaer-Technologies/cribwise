@@ -1,5 +1,6 @@
 "use client";
 
+import { PartnerServices } from "../partners/services";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAccount } from "../account-session";
@@ -42,6 +43,8 @@ export function Workspace() {
       {plan.status === "open" && <PilotFeedback programme={plan.id} />}
     </section>)}
     <div id="moving-help"><ContextualAssistant context={{ topic: "checks" }} heading="Ask about your move" /></div>
+    {process.env.NEXT_PUBLIC_PARTNERS_ENABLED === "true" && plans.some(plan => plan.status === "open") &&
+      <PartnerServices context="moving" />}
     {orgs.filter(o => ["owner", "manager", "coordinator", "billing_admin"].includes(o.role))
       .map(org => <Dashboard key={org.organizationId} org={org} />)}
   </>;
