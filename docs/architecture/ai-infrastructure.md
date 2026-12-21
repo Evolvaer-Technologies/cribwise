@@ -17,6 +17,7 @@ See [the environment template](../../apps/web/.env.example). OPENAI_API_KEY is s
 
 | Suffix | Default | Meaning |
 |---|---:|---|
+| PROVIDER | openai | Registered provider adapter; unsupported values fail closed |
 | MODEL | gpt-4.1-mini | Server-selected Responses model with structured output support |
 | INPUT_USD_PER_M | 0.40 | USD per million input tokens |
 | OUTPUT_USD_PER_M | 1.60 | USD per million output tokens |
@@ -63,3 +64,13 @@ The ledger counts integer billionths of a US dollar. It estimates input conserva
 Run npm run test:unit, npm run test:integration, npm run test:bundle and npm run test:e2e. Tests use mocked Auth and AI responses, temporary SQLite, mocked Redis REST and scoped browser fixtures. The hosted Redis service and its Lua execution require deployment verification. Test multiple replicas against one disposable ledger before enabling paid traffic.
 
 For future operations, define a fixed operation identifier, minimal data contract, schema, validator and authorization check. Review the cache policy before using content that changes or has group permissions. Avoid using this classification cache for sensitive retrieval. See [AI data handling](../security/ai-data-handling.md).
+
+## Contextual assistant orchestration
+
+`/api/assistant` accepts only the Zod-validated `AssistantRequest` contract. Its read-only registry covers property intelligence, deterministic financial calculations, transport, community observations, comparisons, evidence retrieval, explanations and viewing checklists. Every registry entry constrains applicable topics and context identifiers; all property, comparison, profile and location-comparison reads are reauthorized by the server and RLS-backed sources. There are no write tools, SQL tools or arbitrary code tools.
+
+Property and comparison evidence comes from the existing authorized housing context. Group comparisons remain group-scoped. A housing profile is included only when the caller provides its ID and expected version and the user explicitly opts in; the resolver verifies ownership and version and reads only profile ID, version and household type, never financial preferences or precise destinations. A location comparison is resolved only from the authenticated user's area comparisons. The assistant response separates claims, evidence references, calculation records, context references and non-mutating suggested questions.
+
+The `financial_calculation` operation accepts optional, schema-validated `financialInput` and invokes the deterministic True Cost Engine directly. The model is not given the calculation input and cannot supply or alter the result. Inputs are caller-provided scenario data unless separately retrieved and authorized; they are not promoted to canonical property facts. The usual grounded housing explanation continues to label missing costs and affordability as unknown.
+
+`AIProvider` separates provider calls from the operation service. `KRIBWISE_AI_PROVIDER` currently accepts `openai`; unknown providers fail closed rather than silently switching. Implementations support strict structured results and an SSE structured-output stream. Stream deltas are previews only; callers must use the final completed, schema-validated value. The assistant currently uses the bounded non-streaming classification path and deterministic fallback, not an unvalidated text-generation stream. Timeouts use the request's abort signal, transient retries remain limited to provider 502/503/504 responses, and failures fall back to the grounded deterministic explanation only where that behavior is explicitly enabled.

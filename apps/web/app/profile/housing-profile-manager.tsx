@@ -20,6 +20,7 @@ import { supabase } from "../../lib/supabase-browser";
 import { suggestHousingPreferences, type HousingFeedbackEvent } from "../../lib/housing-intelligence";
 import { recordHousingFeedback } from "../../lib/housing-feedback";
 import { useAccount } from "../account-session";
+import { ContextualAssistant } from "../intelligence/contextual-assistant";
 
 const templates: Record<HouseholdType, string> = {
   individual: "A private shortlist for one renter.",
@@ -527,7 +528,7 @@ export function HousingProfileManager() {
         event.suggestionKey === suggestion.key && ["suggestion_accept", "suggestion_dismiss"].includes(event.eventType)))
     : [];
 
-  return <section className="housing-profiles" aria-labelledby="housing-profiles-title">
+  return <><section className="housing-profiles" aria-labelledby="housing-profiles-title">
     <div className="housing-profiles-heading">
       <div>
         <p className="cw-kicker">Private to your account</p>
@@ -797,5 +798,13 @@ export function HousingProfileManager() {
         <button type="button" disabled={busy} onClick={() => { setEditing(null); setCreating(false); }}>Cancel</button>
       </div>
     </form>}
-  </section>;
+  </section>
+  {activeProfile && <ContextualAssistant
+    context={{
+      housingProfileId: activeProfile.id,
+      housingProfileVersion: activeProfile.version,
+      topic: "checks",
+    }}
+    heading={`Ask about ${activeProfile.name}`}
+  />}</>;
 }

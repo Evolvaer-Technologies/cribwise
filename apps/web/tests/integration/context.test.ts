@@ -216,6 +216,64 @@ it("uses approved knowledge only with trusted jurisdiction", async () => {
   expect(b?.options[0].deposit?.minorUnits).toBe(30000);
   expect(b?.options[0].calculated).toBeUndefined();
 });
+it("resolves only explicitly selected, owner-authorized profile and location context", async () => {
+  const profileId = uuid(10);
+  const locationComparisonId = uuid(11);
+  server.use(
+    http.get(base + "/rest/v1/cribwise_housing_profiles", ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      calls.push("profile");
+      if (query.get("id") !== "eq." + profileId || query.get("account_id") !== "eq." + owner ||
+          query.get("version") !== "eq.3")
+        return HttpResponse.json([]);
+      expect(query.get("select")).toBe("id,version,household_type");
+      return HttpResponse.json([{
+        id: profileId,
+        version: 3,
+        household_type: "couple",
+      }]);
+    }),
+    http.post(base + "/rest/v1/rpc/cribwise_community_read", async ({ request }) => {
+      calls.push("location-comparison");
+      expect(await request.json()).toEqual({ p_query: { tab: "AreaComparisons" } });
+      return HttpResponse.json([{
+        id: locationComparisonId,
+        locationIds: [uuid(12), uuid(13)],
+        title: "Private comparison name",
+        preferences: { private: "must not be included" },
+      }]);
+    }),
+  );
+  const context = {
+    topic: "journey" as const,
+    locationComparisonId,
+    housingProfileId: profileId,
+    housingProfileVersion: 3,
+    includeHousingPreferences: true as const,
+  };
+  const result = await build(request(), context);
+  expect(result?.activeHousingProfile).toEqual({ householdType: "couple", version: 3 });
+  expect(result?.activeLocationComparison).toEqual({ locationCount: 2 });
+  expect(JSON.stringify(result)).not.toContain("Private comparison name");
+  expect(JSON.stringify(result)).not.toContain("must not be included");
+
+  calls.length = 0;
+  expect(await build(request(), {
+    topic: "journey",
+    housingProfileId: profileId,
+    housingProfileVersion: 3,
+  })).toBeNull();
+  expect(calls).toEqual([]);
+
+  calls.length = 0;
+  expect(await build(request(), {
+    topic: "journey",
+    housingProfileId: uuid(99),
+    housingProfileVersion: 3,
+    includeHousingPreferences: true,
+  })).toBeNull();
+  expect(calls).toContain("profile");
+});
 it("bounds serialized context while preserving opposing values", async () => {
   facts = Array.from({ length: 50 }, (_, i) => ({
     ...fact,

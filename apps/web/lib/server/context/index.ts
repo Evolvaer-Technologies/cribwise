@@ -217,6 +217,12 @@ async function assemble(request: Request, raw: ContextInput, region?: Jurisdicti
     asOf,
     jurisdiction,
     topic: choice.topic,
+    activeHousingProfile: sources.profile
+      ? { householdType: sources.profile.householdType, version: sources.profile.version }
+      : null,
+    activeLocationComparison: sources.locationComparison
+      ? { locationCount: sources.locationComparison.locationIds.length }
+      : null,
     attributes,
     facts,
     offers,

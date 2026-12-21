@@ -42,6 +42,7 @@ describe("grounded assistant API routes", () => {
     expect(mocks.invoke).not.toHaveBeenCalled();
     mocks.invoke.mockResolvedValue({
       tool: "explain_housing",
+      financialCalculation: null,
       answer: {
         title: "Rent",
         summary: "The price is weekly.",
@@ -53,6 +54,18 @@ describe("grounded assistant API routes", () => {
         knowledgeReferences: [],
         mode: "deterministic",
       },
+      claims: [],
+      evidence: [],
+      calculations: [],
+      context: {
+        propertyId: null,
+        comparisonId: null,
+        groupId: null,
+        locationComparisonId: null,
+        housingProfileId: null,
+        housingProfileVersion: null,
+      },
+      suggestedActions: [],
     });
     const response = await assistantPost(request("/api/assistant", body));
     expect(response.status).toBe(200);

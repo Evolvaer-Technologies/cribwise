@@ -3,8 +3,8 @@ import { z } from "zod";
 import { buildAuthorizedContext, type ContextInput } from "../context";
 import { explanation, ground } from "../context/grounding";
 import { aiConfig } from "./config";
-import { openAI, type ClassificationJob } from "./provider";
-import { classify } from "./service";
+import { createAIProvider, ProviderUnavailable, type ClassificationJob } from "./provider";
+import { classify, Unavailable } from "./service";
 
 type Grounding = ReturnType<typeof ground>;
 type Region = Parameters<typeof buildAuthorizedContext>[2];
@@ -90,14 +90,25 @@ export async function explainHousing(
     data.facts.length &&
     (data.facts.length > 1 || data.advice.length > 1)
   ) {
+    let config: ReturnType<typeof aiConfig>;
     try {
-      const config = aiConfig();
-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(config.timeout)]);
-      const { job, validate } = planner(data, intent);
-      const plan = await classify(job, validate, authorized.principalId, openAI(key), config, signal);
-      return render(data, plan);
+      config = aiConfig();
     } catch {
-      // Invalid plan, denied spend, configuration or transport failure.
+      console.info("ai.fallback", { operation: "housing_explanation_v1", reason: "configuration" });
+      return render(data);
+    }
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(config.timeout)]);
+    const { job, validate } = planner(data, intent);
+    try {
+      const provider = createAIProvider(config.provider, key);
+      const plan = await classify(job, validate, authorized.principalId, provider, config, signal);
+      return render(data, plan);
+    } catch (error) {
+      if (!(error instanceof Unavailable) && !(error instanceof ProviderUnavailable)) throw error;
+      console.info("ai.fallback", {
+        operation: "housing_explanation_v1",
+        reason: error instanceof Unavailable ? error.reason : "provider",
+      });
     }
   }
   return render(data);

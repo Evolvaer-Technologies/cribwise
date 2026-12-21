@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ContextualAssistant } from "@/app/intelligence/contextual-assistant";
+
+const mocks = vi.hoisted(() => ({
+  insert: vi.fn(),
+  getSession: vi.fn(),
+  onAuthStateChange: vi.fn(),
+}));
+vi.mock("@/lib/supabase-browser", () => ({
+  supabase: {
+    auth: {
+      getSession: mocks.getSession,
+      onAuthStateChange: mocks.onAuthStateChange,
+    },
+    from: () => {
+      let payload: { messages?: unknown } = {};
+      const query = {
+        select: () => query,
+        eq: () => query,
+        is: () => query,
+        order: () => query,
+        limit: async () => ({ data: [], error: null }),
+        insert: (value: { messages?: unknown }) => {
+          payload = value;
+          mocks.insert(value);
+          return query;
+        },
+        single: async () => ({
+          data: {
+            id: "00000000-0000-4000-8000-000000000001",
+            group_id: null,
+            messages: payload.messages,
+            expires_at: "2030-01-08T00:00:00.000Z",
+          },
+          error: null,
+        }),
+      };
+      return query;
+    },
+  },
+}));
+
+beforeEach(() => {
+  mocks.insert.mockReset();
+  mocks.getSession.mockResolvedValue({
+    data: { session: { access_token: "test-token", user: { id: "user-1" } } },
+    error: null,
+  });
+  mocks.onAuthStateChange.mockReturnValue({
+    data: { subscription: { unsubscribe: vi.fn() } },
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+it("requires explicit profile consent and renders validated deterministic cost results", async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json({
+    tool: "financial_calculation",
+    answer: {
+      title: "Housing costs",
+      summary: "The entered rent is calculated.",
+      supportingFacts: [],
+      personalImplications: ["Bills are excluded."],
+      uncertainties: [],
+      recommendedQuestions: ["Confirm the bills."],
+      evidenceIds: [],
+      knowledgeReferences: [],
+      mode: "deterministic",
+    },
+    financialCalculation: {
+      version: "true-cost-v1",
+      monthlyCost: { currency: "GBP", minorUnits: 43333 },
+      annualisedCost: { currency: "GBP", minorUnits: 520000 },
+      contractCost: null,
+      upfrontCashRequirement: null,
+      refundableDeposit: null,
+      unknownExpenseCategories: [],
+      assumptions: ["The entered rent is used."],
+    },
+    claims: [],
+    evidence: [],
+    calculations: [],
+    context: {
+      propertyId: null,
+      comparisonId: null,
+      groupId: null,
+      locationComparisonId: null,
+      housingProfileId: "00000000-0000-4000-8000-000000000002",
+      housingProfileVersion: 3,
+    },
+    suggestedActions: [{
+      id: "question-1",
+      kind: "ask_question",
+      label: "Confirm the bills.",
+      requiresConfirmation: false,
+    }],
+  }));
+  vi.stubGlobal("fetch", fetch);
+  const user = userEvent.setup();
+  render(<ContextualAssistant context={{
+    housingProfileId: "00000000-0000-4000-8000-000000000002",
+    housingProfileVersion: 3,
+    topic: "checks",
+  }} />);
+
+  const consent = await screen.findByLabelText(/Include this profile’s household type/);
+  await user.click(consent);
+  await user.selectOptions(screen.getByLabelText("What kind of help?"), "financial_calculation");
+  await user.type(screen.getByLabelText("Rent amount in pounds"), "100");
+  await user.selectOptions(screen.getByLabelText("Rent period"), "week");
+  await user.selectOptions(screen.getByLabelText("Bills"), "included");
+  await user.type(screen.getByLabelText("What would you like to understand?"), "Calculate rent");
+  await user.click(screen.getByRole("button", { name: "Ask" }));
+
+  expect(await screen.findByText("Deterministic cost calculation")).toBeTruthy();
+  expect(fetch).toHaveBeenCalledOnce();
+  const payload = JSON.parse(fetch.mock.calls[0][1].body);
+  expect(payload.context).toMatchObject({
+    housingProfileId: "00000000-0000-4000-8000-000000000002",
+    housingProfileVersion: 3,
+    includeHousingPreferences: true,
+  });
+  expect(payload.financialInput).toMatchObject({
+    rent: { amount: { status: "known", value: { minorUnits: 10000 } } },
+    inventoryComplete: true,
+  });
+  expect(mocks.insert).toHaveBeenCalledOnce();
+  expect(JSON.stringify(mocks.insert.mock.calls[0][0])).not.toContain("financialInput");
+});

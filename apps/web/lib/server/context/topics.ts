@@ -60,6 +60,10 @@ export const contextInput = z
     propertyId: EntityIdSchema.optional(),
     comparisonId: EntityIdSchema.optional(),
     groupId: EntityIdSchema.optional(),
+    locationComparisonId: EntityIdSchema.optional(),
+    housingProfileId: EntityIdSchema.optional(),
+    housingProfileVersion: z.number().int().positive().optional(),
+    includeHousingPreferences: z.literal(true).optional(),
     question: z.string().trim().min(1).max(500).optional(),
     topic: z
       .union([
@@ -71,9 +75,15 @@ export const contextInput = z
       .strictObject({ consent: z.literal(true), period: z.enum(["week", "month", "year"]) })
       .optional(),
   })
-  .refine((x) => !!(x.propertyId || x.comparisonId || x.topic || x.question))
+  .refine((x) => !!(
+    x.propertyId || x.comparisonId || x.locationComparisonId || x.topic || x.question
+  ))
   .refine((x) => !x.groupId || !!x.comparisonId)
-  .refine((x) => !x.groupId || !x.propertyId);
+  .refine((x) => !x.groupId || !x.propertyId)
+  .refine((x) => !x.housingProfileId ||
+    (x.includeHousingPreferences === true && x.housingProfileVersion !== undefined))
+  .refine((x) => !x.housingProfileVersion || !!x.housingProfileId)
+  .refine((x) => !x.includeHousingPreferences || !!x.housingProfileId);
 export type ContextInput = z.input<typeof contextInput>;
 export function selection(input: z.output<typeof contextInput>) {
   const topic =

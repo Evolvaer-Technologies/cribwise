@@ -237,7 +237,10 @@ test("nested provider invocation is rejected before dispatch", async () => {
       comparisonJob("test"),
       validClassification,
       "alpha",
-      { classify: again },
+      {
+        classify: again,
+        async *stream() {},
+      },
       aiConfig(),
       new AbortController().signal,
     );

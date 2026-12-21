@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { aiConfig } from "../../../lib/server/ai/config";
 import { boundedJson, InvalidInput } from "../../../lib/server/ai/input";
 import { comparisonJob, validClassification } from "../../../lib/server/ai/comparison";
-import { openAI } from "../../../lib/server/ai/provider";
+import { createAIProvider } from "../../../lib/server/ai/provider";
 import { classify, Unavailable } from "../../../lib/server/ai/service";
 
 export const runtime = "nodejs";
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       comparisonJob(body.question.trim()),
       validClassification,
       data.user.id,
-      openAI(key),
+      createAIProvider(config.provider, key),
       config,
       signal,
     );

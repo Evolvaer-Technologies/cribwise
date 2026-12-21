@@ -18,10 +18,13 @@ function price(name: string, fallback?: number) {
 }
 
 export function aiConfig() {
+  const provider = process.env.KRIBWISE_AI_PROVIDER || "openai";
+  if (provider !== "openai") throw Error("Invalid AI provider");
   const model = process.env.KRIBWISE_AI_MODEL || "gpt-4.1-mini";
   if (!/^[a-zA-Z0-9._:-]{1,100}$/.test(model)) throw Error("Invalid model");
   const standard = model === "gpt-4.1-mini";
   return {
+    provider,
     model,
     maxChars: setting("MAX_CHARS", 300, 1, 300),
     maxBytes: setting("MAX_BYTES", 4096, 64, 4096),
