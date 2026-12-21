@@ -1,3 +1,4 @@
+import { relocationTests } from "./relocation.mjs";
 import { communitySpaces } from "./community-spaces.mjs";
 import { communityTests } from "./community.mjs";
 import { businessTests } from "./business.mjs";
@@ -64,6 +65,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
   await communityTests(t, { admin, anon, owner, member, outsider, a, b, c });
   await communitySpaces(t, { admin, anon, owner, member, a, b });
   await businessTests(t, { admin, owner, member, outsider, a, b, c });
+  await relocationTests(t, { admin, owner, member, outsider, racer, a, b, c });
   await t.test("reports are private and only reviewers can issue corrections", async () => {
     const table = "public.cribwise_explanation_feedback";
     const insert = "insert into " + table + "(area,topic,version,mode,reason) values ('homes','epc',1,'deterministic','incorrect')";
@@ -282,6 +284,13 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "set_cribwise_relocation_programme_status",
       "set_cribwise_tenancy_document_expiry",
       "snapshot_cribwise_housing_profile",
+      "my_cribwise_relocations",
+      "cribwise_shift_occurrence",
+      "cribwise_progress",
+      "cribwise_relocation_dashboard",
+      "cribwise_relocation_report",
+      "cribwise_pilot_feedback",
+      "cribwise_pilot_offer",
       "sponsor_cribwise_business_entitlement",
       "unsubscribe_cribwise_email",
       "update_cribwise_business_profile",

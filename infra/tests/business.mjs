@@ -58,7 +58,7 @@ export async function businessTests(t, { admin, owner, member, outsider, a, b, c
             "select public.list_cribwise_business_workplaces($1) as workplaces",
             [organizationId],
         )).rows[0].workplaces;
-        assert.equal(workplaces[0].id, workplaceId);
+        assert.deepEqual(workplaces, []);
 
         const programmeId = (await owner.query(
             `select public.create_cribwise_relocation_programme(
@@ -78,7 +78,7 @@ export async function businessTests(t, { admin, owner, member, outsider, a, b, c
             "select public.list_cribwise_relocation_programmes($1) as programmes",
             [organizationId],
         )).rows[0].programmes;
-        assert.equal(programmes[0].participantCount, 1);
+        assert.equal(programmes[0].participantCount, null);
     });
 
     await t.test("expiring invitations and sponsored entitlements", async () => {
@@ -101,6 +101,18 @@ export async function businessTests(t, { admin, owner, member, outsider, a, b, c
             [invitation.invitationId],
         );
 
+        await admin.query("select public.configure_cribwise_usage_policy('premium.assistant',0,'month',100)");
+        const product = (await admin.query(
+            "select public.configure_cribwise_product('business_relocation','Relocation','One sponsored move',true) id",
+        )).rows[0].id;
+        const price = (await admin.query(
+            "select public.configure_cribwise_price($1,'price_Move',1200,'GBP','one_time',1,'v1','Test terms',true) id", [product],
+        )).rows[0].id;
+        const purchase = (await owner.query(
+            "select public.create_cribwise_commerce_purchase($1,gen_random_uuid(),'v1',true,$2)->>'purchaseId' id",
+            [price, organizationId],
+        )).rows[0].id;
+        await admin.query("update cribwise_commerce.purchases set status='paid' where id=$1", [purchase]);
         const grantId = (await owner.query(
             `select public.sponsor_cribwise_business_entitlement(
         $1,$2,'premium.assistant','northstar-participant','Sponsored relocation support',

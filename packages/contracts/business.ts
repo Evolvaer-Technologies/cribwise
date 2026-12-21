@@ -49,7 +49,7 @@ export const businessProgramme = z.strictObject({
     participantCapacity: z.number().int().min(1).max(10000),
     startsAt: z.iso.datetime().nullable(),
     endsAt: z.iso.datetime().nullable(),
-    participantCount: z.number().int().nonnegative(),
+    participantCount: z.number().int().nonnegative().nullable(),
     workplaceIds: z.array(z.uuid()),
 });
 

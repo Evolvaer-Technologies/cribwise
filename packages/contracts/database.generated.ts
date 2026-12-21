@@ -1914,6 +1914,12 @@ export type Database = {
       cribwise_community_read: { Args: { p_query: Json }; Returns: Json };
       cribwise_community_write: { Args: { p_action: Json }; Returns: string };
       cribwise_passport: { Args: { p_id: string; p_section: string; p_offset: number; p_limit: number; p_field: string; p_note: string }; Returns: Json };
+      cribwise_pilot_feedback: { Args: { p_programme: string; p_moved: boolean; p_rating: number; p_hours: number; p_feasible: boolean }; Returns: undefined };
+      cribwise_pilot_offer: { Args: { p_org: string; p_pence: number }; Returns: undefined };
+      cribwise_progress: { Args: { p_programme: string; p_action: string }; Returns: string };
+      cribwise_relocation_dashboard: { Args: { p_org: string }; Returns: Json };
+      cribwise_relocation_report: { Args: { p_programme: string }; Returns: Json };
+      cribwise_shift_occurrence: { Args: { p_programme: string; p_shift: string; p_day: string }; Returns: Json };
       delete_cribwise_group: { Args: { p_group_id: string }; Returns: undefined };
       delete_cribwise_monitor_subscription: { Args: { p_id: string }; Returns: undefined };
       finish_cribwise_usage: { Args: { p_reservation_id: string; p_succeeded: boolean }; Returns: string };
@@ -1933,6 +1939,7 @@ export type Database = {
       list_cribwise_monitor_subscriptions: { Args: {  }; Returns: Json };
       list_cribwise_relocation_programmes: { Args: { p_organization_id: string }; Returns: Json };
       mark_cribwise_monitor_alert_read: { Args: { p_id: string }; Returns: undefined };
+      my_cribwise_relocations: { Args: {  }; Returns: Json };
       prepare_cribwise_notification_email: { Args: { p_delivery: string }; Returns: Json };
       record_cribwise_monitor_financial_snapshot: { Args: { p_profile_id: string; p_scenario_id: string; p_currency: string; p_monthly_total_minor: number; p_cost_inputs: Json; p_calculation_version: string; p_observed_at: string; p_valid_until: string | null; p_property_id: string | null }; Returns: string };
       register_cribwise_business: { Args: { p_name: string; p_slug: string; p_support_email: string }; Returns: string };

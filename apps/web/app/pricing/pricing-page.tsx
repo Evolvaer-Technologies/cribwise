@@ -25,7 +25,7 @@ function priceText(price: CommercialPrice) {
   return `${formatted} every ${price.intervalCount === 1 ? "" : `${price.intervalCount} `}${unit}${price.intervalCount === 1 ? "" : "s"}`;
 }
 
-export function PricingPage() {
+export function PricingPage({ organizationId }: { organizationId?: string } = {}) {
   const { profile } = useAccount();
   const [products, setProducts] = useState<CommercialProduct[]>([]);
   const [accepted, setAccepted] = useState<Record<string, boolean>>({});
@@ -51,12 +51,13 @@ export function PricingPage() {
         setNotice("Plan information could not be displayed safely.");
         return;
       }
-      setProducts(parsed.data);
-      setNotice(parsed.data.length ? "" : "No plans are available for purchase right now.");
+      const plans = parsed.data.filter(p => (p.key === "business_relocation") === !!organizationId);
+      setProducts(plans);
+      setNotice(plans.length ? "" : "No plans are available for purchase right now.");
     }
     void load();
     return () => { active = false; };
-  }, []);
+  }, [organizationId]);
 
   async function beginCheckout(price: CommercialPrice) {
     if (!supabase || busy || !profile?.userId || !accepted[price.id]) return;
@@ -77,6 +78,7 @@ export function PricingPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          organizationId,
           priceId: price.id,
           requestKey: requestKeys.current.get(price.id) ?? (() => {
             const key = crypto.randomUUID();
@@ -113,10 +115,11 @@ export function PricingPage() {
     }
   }
 
-  return <main className="pricing-page">
+  const Container = organizationId ? "section" : "main";
+  return <Container className="pricing-page">
     <header>
       <p className="pricing-kicker">Kribwise plans</p>
-      <h1>Choose the support that fits</h1>
+      {organizationId ? <h3>Relocation billing</h3> : <h1>Choose the support that fits</h1>}
       <p>Core housing search and reviewed explanations remain available without a paid plan.</p>
     </header>
     {notice && <p className="pricing-notice" role="status">{notice}</p>}
@@ -126,7 +129,7 @@ export function PricingPage() {
         onAccept={(id, value) => setAccepted((current) => ({ ...current, [id]: value }))}
         onCheckout={(price) => void beginCheckout(price)} />)}
     </div>}
-  </main>;
+  </Container>;
 }
 
 function ProductCard({
