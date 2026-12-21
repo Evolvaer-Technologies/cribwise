@@ -92,7 +92,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       has_table_privilege('authenticated',oid,'truncate') or has_table_privilege('anon',oid,'truncate') as truncate_grant
       from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise%'`)
     ).rows;
-    assert.equal(rows.length, 34);
+    assert.equal(rows.length, 36);
     for (const row of rows) {
       assert.ok(row.relrowsecurity, row.relname);
       assert.equal(row.truncate_grant, false, row.relname);
@@ -216,11 +216,14 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "delete_cribwise_group",
       "leave_cribwise_group",
       "process_cribwise_account_deletions",
+      "purge_cribwise_ai_data",
       "remove_cribwise_group_member",
       "request_cribwise_account_deletion",
       "reset_cribwise_housing_profile",
       "revoke_cribwise_group_invite",
+      "set_cribwise_ai_conversation_expiry",
       "set_cribwise_housing_profile_default",
+      "set_cribwise_tenancy_document_expiry",
       "snapshot_cribwise_housing_profile",
       "version_cribwise_housing_profile",
     ]);
@@ -231,13 +234,17 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       const profileSnapshotTrigger = r.proname === "snapshot_cribwise_housing_profile";
       const profileReset = r.proname === "reset_cribwise_housing_profile";
       const accountWorker = r.proname === "process_cribwise_account_deletions";
+      const aiPurge = r.proname === "purge_cribwise_ai_data";
+      const aiRetentionTrigger = ["set_cribwise_ai_conversation_expiry",
+        "set_cribwise_tenancy_document_expiry"].includes(r.proname);
       assert.equal(r.prosecdef, profileSnapshotTrigger ||
         (!review && !passport && !profileVersionTrigger));
       assert.deepEqual(r.proconfig, ['search_path=""']);
       assert.equal(r.anon_exec, passport || r.proname === "cribwise_community_read", r.proname);
       assert.equal(r.user_exec,
         !review && r.proname !== "add_cribwise_group_owner" &&
-          r.proname !== "version_cribwise_housing_profile" && !profileSnapshotTrigger && !accountWorker,
+          r.proname !== "version_cribwise_housing_profile" && !profileSnapshotTrigger &&
+          !accountWorker && !aiPurge && !aiRetentionTrigger,
         r.proname);
       if (profileReset) assert.equal(r.user_exec, true);
       assert.ok(!["anon", "authenticated"].includes(r.owner));
@@ -627,6 +634,66 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await count(owner, "select * from cribwise_group_discussions where id=$1", 0, [memberComment]);
     await count(owner, "select * from cribwise_group_viewing_responses where viewing_id=$1", 0, [viewing]);
     await owner.query("select delete_cribwise_group($1)", [household]);
+  });
+
+  await t.test("assistant conversations and tenancy documents are private, scoped and retained briefly", async () => {
+    const household = randomUUID();
+    await owner.query(insertGroup, [household, a]);
+    const token = (await owner.query(invite, [household])).rows[0].token;
+    await member.query(accept, [token]);
+    const conversation = (await owner.query(`insert into cribwise_ai_conversations(
+      user_id,context_key,messages
+    ) values($1,'private-comparison', '[{"role":"user","content":"Compare costs"}]')
+      returning id,expires_at`, [a])).rows[0];
+    assert.ok(Date.parse(conversation.expires_at) > Date.now() + 29 * 24 * 60 * 60 * 1000);
+    await count(owner, "select * from cribwise_ai_conversations where id=$1", 1, [conversation.id]);
+    await count(member, "select * from cribwise_ai_conversations where id=$1", 0, [conversation.id]);
+    await count(member, `update cribwise_ai_conversations set messages='[]' where id=$1 returning id`,
+      0, [conversation.id]);
+    const groupConversation = (await member.query(`insert into cribwise_ai_conversations(
+      user_id,group_id,context_key,messages
+    ) values($1,$2,'group-comparison', '[{"role":"user","content":"Household option"}]')
+      returning id`, [b, household])).rows[0].id;
+    await count(member, "select * from cribwise_ai_conversations where id=$1", 1, [groupConversation]);
+    await count(owner, "select * from cribwise_ai_conversations where id=$1", 0, [groupConversation]);
+    await denied(outsider, `insert into cribwise_ai_conversations(user_id,group_id,context_key)
+      values($1,$2,'forged-group')`, [c, household]);
+    await assert.rejects(owner.query(`insert into cribwise_ai_conversations(user_id,context_key,messages)
+      values($1,'oversized',$2::jsonb)`, [
+      a, JSON.stringify(Array.from({ length: 21 }, () => ({ role: "user", content: "x" }))),
+    ]), { code: "23514" });
+
+    const document = (await owner.query(`insert into cribwise_tenancy_documents(
+      user_id,filename,content,clauses
+    ) values($1,'agreement.txt','Rent is due on Monday.','[{"paragraph":1,"heading":"Rent","excerpt":"Rent is due on Monday."}]')
+      returning id,expires_at`, [a])).rows[0];
+    assert.ok(Date.parse(document.expires_at) > Date.now() + 6 * 24 * 60 * 60 * 1000);
+    await count(owner, "select * from cribwise_tenancy_documents where id=$1", 1, [document.id]);
+    await count(member, "select * from cribwise_tenancy_documents where id=$1", 0, [document.id]);
+    await denied(member, `insert into cribwise_tenancy_documents(user_id,filename,content)
+      values($1,'forged.txt','private text')`, [a]);
+    await count(outsider, "select content from cribwise_tenancy_documents", 0);
+
+    await admin.query("alter table cribwise_ai_conversations disable trigger ai_conversation_expiry");
+    await admin.query("update cribwise_ai_conversations set expires_at=now()-interval '1 second' where id=$1",
+      [conversation.id]);
+    await admin.query("alter table cribwise_ai_conversations enable trigger ai_conversation_expiry");
+    await admin.query("update cribwise_tenancy_documents set expires_at=now()-interval '1 second' where id=$1",
+      [document.id]);
+    await count(owner, "select * from cribwise_ai_conversations where id=$1", 0, [conversation.id]);
+    await count(owner, "select * from cribwise_tenancy_documents where id=$1", 0, [document.id]);
+    const worker = await connect();
+    await worker.query("set role service_role");
+    await assert.rejects(owner.query("select private.purge_cribwise_ai_data()"), { code: "42501" });
+    const removed = (await worker.query("select private.purge_cribwise_ai_data() as count")).rows[0].count;
+    assert.equal(removed, 2);
+    await assert.rejects(worker.query("select content from cribwise_tenancy_documents"),
+      { code: "42501" });
+    await owner.query(remove, [household, b]);
+    await count(member, "select * from cribwise_ai_conversations where id=$1", 0, [groupConversation]);
+    await owner.query("select delete_cribwise_group($1)", [household]);
+    await owner.query("delete from cribwise_tenancy_documents where id=$1", [document.id]);
+    await count(owner, "select * from cribwise_ai_conversations where id=$1", 0, [groupConversation]);
   });
 
   await t.test("account deletion can be cancelled or processed server-side", async () => {

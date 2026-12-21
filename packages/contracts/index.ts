@@ -31,3 +31,6 @@ export * from "./true-cost/affordability";
 export * from "./true-cost/insights";
 export * from "./knowledge";
 export * from "./explanations";
+export * from "./explanation-response";
+export * from "./assistant";
+export * from "./tenancy-document";

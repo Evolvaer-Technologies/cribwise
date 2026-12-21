@@ -65,6 +65,16 @@ p { max-width: 62ch; color: var(--secondary); margin-block: .75rem; }
 .household-decision .group-check input { width: 1.25rem; height: 1.25rem; }
 .household-candidate { display: grid; gap: .6rem; padding: 1rem; border: 1px solid var(--border); border-radius: 8px; }
 .household-decision button { min-height: 44px; padding: .45rem .8rem; border: 1px solid var(--border); border-radius: 8px; color: var(--brand); }
+.kw-contextual-assistant { display: grid; gap: .75rem; padding: 1rem; border: 1px solid var(--border); border-radius: 8px; background: var(--subtle); }
+.kw-assistant-form { display: grid; gap: .75rem; }
+.kw-assistant-form label, .kw-contextual-assistant > label { display: grid; gap: .35rem; font-weight: 600; }
+.kw-assistant-form textarea, .kw-assistant-form select, .kw-contextual-assistant input[type="file"] { width: 100%; min-height: 44px; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.kw-assistant-form textarea { resize: vertical; }
+.kw-assistant-form label:has(input[type="checkbox"]) { display: flex; align-items: flex-start; gap: .5rem; font-weight: 400; }
+.kw-assistant-form input[type="checkbox"] { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; margin-top: .1rem; }
+.kw-assistant-answer { display: grid; gap: .5rem; padding: .85rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow-wrap: anywhere; }
+.kw-assistant-answer blockquote { margin: 0; padding: .75rem; border-left: 3px solid var(--brand); white-space: pre-wrap; }
+.kw-contextual-assistant button { min-height: 44px; padding: .45rem .8rem; border: 1px solid var(--border); border-radius: 8px; color: var(--brand); }
 .group-form .button { justify-self: start; }
 .group-actions, .group-account { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .group-actions button:not(.button), .group-account button, .group-invite button { min-height: 44px; padding: .5rem .8rem; border: 1px solid var(--border); border-radius: 8px; color: var(--brand); }

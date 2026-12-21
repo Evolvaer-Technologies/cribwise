@@ -21,6 +21,7 @@ import {
   type WeightedPreference,
 } from "../../lib/housing-preferences";
 import { supabase } from "../../lib/supabase-browser";
+import { ContextualAssistant } from "../intelligence/contextual-assistant";
 
 type Option = {
   displayName: string;
@@ -675,6 +676,11 @@ export function HouseholdDecisionPanel({
       <h2 id="household-decisions-title">Household decisions</h2>
       <p>Each person keeps their own requirements. Shared results only use preferences that members chose to share.</p>
       {message && <p className="group-message" role="status">{message}</p>}
+      {comparisons.length > 0 && <ContextualAssistant
+        key={`${groupId}:${comparisons[0].id}`}
+        context={{ groupId, comparisonId: comparisons[0].id, topic: "weekly" }}
+        heading="Ask about this household comparison"
+      />}
 
       <details>
         <summary>Your preferences for this group</summary>

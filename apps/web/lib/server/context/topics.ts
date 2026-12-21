@@ -59,6 +59,7 @@ export const contextInput = z
   .strictObject({
     propertyId: EntityIdSchema.optional(),
     comparisonId: EntityIdSchema.optional(),
+    groupId: EntityIdSchema.optional(),
     question: z.string().trim().min(1).max(500).optional(),
     topic: z
       .union([
@@ -70,7 +71,9 @@ export const contextInput = z
       .strictObject({ consent: z.literal(true), period: z.enum(["week", "month", "year"]) })
       .optional(),
   })
-  .refine((x) => !!(x.propertyId || x.comparisonId || x.topic || x.question));
+  .refine((x) => !!(x.propertyId || x.comparisonId || x.topic || x.question))
+  .refine((x) => !x.groupId || !!x.comparisonId)
+  .refine((x) => !x.groupId || !x.propertyId);
 export type ContextInput = z.input<typeof contextInput>;
 export function selection(input: z.output<typeof contextInput>) {
   const topic =

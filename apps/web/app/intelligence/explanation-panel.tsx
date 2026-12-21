@@ -7,6 +7,7 @@ import { ContextualHelp, ExplainThis, RecommendedQuestions } from "./explanation
 import { SourceReference } from "./evidence";
 import { ExplanationFeedback } from "./feedback";
 import { Personalise } from "./personalise";
+import { ContextualAssistant } from "./contextual-assistant";
 import "./explanation-panel.css";
 
 const guides = {
@@ -184,6 +185,10 @@ function Panel({ area, basis, weeklyCosts, propertyId, comparisonId }: Props) {
                   </button>
                   {status && <p role="status">{status}</p>}
                   {answer && <Evidence answer={answer} />}
+                  {(propertyId || comparisonId) && <ContextualAssistant
+                    context={{ propertyId, comparisonId }}
+                    heading="Ask about this property or comparison"
+                  />}
                 </>
               )}
               {!busy && (

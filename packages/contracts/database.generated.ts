@@ -3,6 +3,47 @@ export type Json = string | number | boolean | null | Json[] | { [key: string]: 
 export type Database = {
   public: {
     Tables: {
+      cribwise_ai_conversations: {
+        Row: {
+          id: string;
+          user_id: string;
+          group_id: string | null;
+          context_key: string;
+          messages: Json;
+          created_at: string;
+          updated_at: string;
+          expires_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          group_id?: string | null;
+          context_key: string;
+          messages?: Json;
+          created_at?: string;
+          updated_at?: string;
+          expires_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          group_id?: string | null;
+          context_key?: string;
+          messages?: Json;
+          created_at?: string;
+          updated_at?: string;
+          expires_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_ai_conversations_group_id_user_id_fkey";
+            columns: ["group_id","user_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_group_members";
+            referencedColumns: ["group_id","user_id"];
+          },
+        ];
+      };
       cribwise_derived_intelligence: {
         Row: {
           id: string;
@@ -1569,6 +1610,37 @@ export type Database = {
             referencedRelation: "cribwise_property_scopes";
             referencedColumns: ["id","visibility"];
           },
+        ];
+      };
+      cribwise_tenancy_documents: {
+        Row: {
+          id: string;
+          user_id: string;
+          filename: string;
+          content: string;
+          clauses: Json;
+          created_at: string;
+          expires_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          filename: string;
+          content: string;
+          clauses?: Json;
+          created_at?: string;
+          expires_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          filename?: string;
+          content?: string;
+          clauses?: Json;
+          created_at?: string;
+          expires_at?: string;
+        };
+        Relationships: [
         ];
       };
     };

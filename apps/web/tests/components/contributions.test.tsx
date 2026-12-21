@@ -7,6 +7,8 @@ import { GroupsClient } from "@/app/groups/groups-client";
 
 const auth = vi.hoisted(() => ({
   change: (_event: string, _session: { user: { id: string } }) => {},
+  listeners: [] as Array<(_event: string, _session: { user: { id: string } }) => void>,
+  session: { user: { id: "member" }, access_token: "test-token" },
   tables: [] as string[],
 }));
 vi.mock("@/app/site-frame", () => ({ SiteHeader: () => null, SiteFooter: () => null }));
@@ -15,16 +17,23 @@ vi.mock("@/app/library", () => ({ useLibrary: () => ({ comparisons: [] }) }));
 vi.mock("@/lib/supabase-browser", () => ({
   supabase: {
     auth: {
+      getSession: async () => ({ data: { session: auth.session }, error: null }),
       onAuthStateChange: (cb: typeof auth.change) => {
-        auth.change = cb;
+        auth.session = { user: { id: "member" }, access_token: "test-token" };
+        auth.listeners.push(cb);
+        auth.change = (event, session) => auth.listeners.forEach(listener => listener(event, session));
         cb("SIGNED_IN", { user: { id: "member" } });
-        return { data: { subscription: { unsubscribe() {} } } };
+        return { data: { subscription: { unsubscribe() {
+          auth.listeners = auth.listeners.filter(listener => listener !== cb);
+        } } } };
       },
     },
     from: (table: string) => {
       auth.tables.push(table);
       const data =
-        table === "cribwise_groups"
+        table === "cribwise_ai_conversations"
+          ? []
+          : table === "cribwise_groups"
           ? [{ id: "g", owner_id: "member", name: "Synthetic household" }]
           : table === "cribwise_group_members"
             ? [
@@ -40,15 +49,25 @@ vi.mock("@/lib/supabase-browser", () => ({
                   option_b: { displayName: "B", rent: 210 },
                 },
               ];
-      return {
+      const query = {
         select() {
           return this;
         },
         eq() {
           return this;
         },
-        order: async () => ({ data, error: null }),
+        is() {
+          return this;
+        },
+        order() {
+          return this;
+        },
+        limit: async () => ({ data, error: null }),
+        then(resolve: (result: { data: unknown[]; error: null }) => unknown) {
+          return Promise.resolve({ data, error: null }).then(resolve);
+        },
       };
+      return query;
     },
   },
 }));
@@ -126,7 +145,11 @@ it("reads the selected private group snapshot without writing shares and resets 
   set(method, "income");
   set(screen.getAllByLabelText("Monthly income (£)")[0], "3456");
   expect(auth.tables).toHaveLength(reads);
-  await act(async () => auth.change("SIGNED_IN", { user: { id: "new" } }));
+  await act(async () => {
+    auth.session = { user: { id: "new" }, access_token: "new-token" };
+    auth.change("SIGNED_IN", { user: { id: "new" } });
+  });
+  expect(auth.tables.slice(reads)).toContain("cribwise_ai_conversations");
   expect(screen.queryByDisplayValue("3456")).toBeNull();
   expect(screen.queryByText("Plan household contributions")).toBeNull();
 });

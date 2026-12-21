@@ -1,6 +1,6 @@
 # KW-105 · AI data handling
 
-Scope covers the authenticated comparison-question endpoint. See [AI infrastructure](../architecture/ai-infrastructure.md) for controls, operating limits and failure states.
+Scope covers the authenticated comparison-question endpoint and the contextual housing assistant. See [AI infrastructure](../architecture/ai-infrastructure.md) for controls, operating limits and failure states, and [the assistant architecture](../architecture/contextual-assistant.md) for its authorised tools, conversations and private tenancy documents.
 
 ## What crosses each boundary
 

@@ -5,7 +5,12 @@ import userEvent from "@testing-library/user-event";
 import { ExplanationPanel } from "@/app/intelligence/explanation-panel";
 
 vi.mock("@/lib/supabase-browser", () => ({
-  supabase: { auth: { getSession: async () => ({ data: { session: { access_token: "test" } } }) } },
+  supabase: {
+    auth: {
+      getSession: async () => ({ data: { session: { access_token: "test" } }, error: null }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+    },
+  },
 }));
 afterEach(() => {
   cleanup();

@@ -56,7 +56,7 @@ for (const version of [0, 1, 2, 3, 4]) {
     await apply(files.slice(version));
     if (!version) await databaseTypes(admin);
     const current = await schema();
-    assert.equal(current.length, 34);
+    assert.equal(current.length, 36);
     for (const table of current.filter(name => !tables.includes(name))) {
       if (["cribwise_property_features", "cribwise_housing_profiles",
         "cribwise_housing_profile_versions"].includes(table)) continue;
@@ -110,6 +110,40 @@ test("account deletion schedule requires the grace period and runs as service_ro
   const { rows } = await admin.query("select * from cron.jobs");
   assert.equal(rows.length, 1);
   assert.equal(rows[0].schedule, "17 * * * *");
+  await admin.query("begin");
+  await admin.query(rows[0].command);
+  assert.equal((await admin.query("select current_user")).rows[0].current_user, "service_role");
+  await admin.query("rollback");
+});
+
+test("assistant retention schedule requires migration 037 and runs as service_role", async t => {
+  const { admin } = await database(t);
+  for (const file of files.filter(name => name < "037_grounded_assistant_privacy.sql")) {
+    await admin.query(sql("../migrations/" + file));
+  }
+  await admin.query(`
+    create schema cron;
+    create table cron.jobs(name text, schedule text, command text);
+    create function cron.schedule(text,text,text) returns void language sql as
+      'insert into cron.jobs values ($1,$2,$3)';
+  `);
+  const schedule = sql("../workers/schedule-ai-data-purge.sql");
+  await assert.rejects(admin.query(schedule), /Apply migration 037/);
+  await admin.query("rollback");
+  await admin.query(sql("../migrations/037_grounded_assistant_privacy.sql"));
+  await admin.query("drop schema cron cascade");
+  await assert.rejects(admin.query(schedule), /Enable the pg_cron extension/);
+  await admin.query("rollback");
+  await admin.query(`
+    create schema cron;
+    create table cron.jobs(name text, schedule text, command text);
+    create function cron.schedule(text,text,text) returns void language sql as
+      'insert into cron.jobs values ($1,$2,$3)';
+  `);
+  await admin.query(schedule);
+  const { rows } = await admin.query("select * from cron.jobs");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].schedule, "23 3 * * *");
   await admin.query("begin");
   await admin.query(rows[0].command);
   assert.equal((await admin.query("select current_user")).rows[0].current_user, "service_role");

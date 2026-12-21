@@ -35,6 +35,7 @@ import {
   type ComparisonCandidate,
 } from "../../../lib/comparison-decision";
 import type { ComparisonSnapshot } from "../../../lib/local-comparisons";
+import { TenancyDocumentAssistant } from "../../intelligence/tenancy-document-assistant";
 
 const pounds = (amount: number) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 2 }).format(amount);
@@ -852,6 +853,7 @@ export function LocalComparisonView({ id }: { id: string }) {
         <a href="#decision-title">Your choice</a>
       </div>
       <ExplanationPanel area="compare" comparisonId={signedIn ? comparison.id : undefined} basis="Your saved rent, contract length and bills entries. Extra costs are separate." />
+      {signedIn && <TenancyDocumentAssistant />}
       <div className="quick-comparison">
         <ComparisonTable comparison={comparison} />
         <p>Total rent covers the full contract. Extra bills and deposits are separate.</p>

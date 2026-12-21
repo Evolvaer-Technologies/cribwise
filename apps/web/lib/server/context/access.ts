@@ -17,12 +17,33 @@ const comparison = z.object({
   updated_at: EvidenceTimeSchema,
   options: z.array(option).min(2).max(50),
 });
+const groupComparison = z.object({
+  id: EntityIdSchema,
+  title: z.string().min(1).max(160),
+  updated_at: EvidenceTimeSchema,
+  option_a: z.object({
+    displayName: z.string().min(1).max(100),
+    rent: price,
+    deposit: price,
+    bills: z.enum(["included", "excluded", "partial", "unknown"]).optional(),
+    contractWeeks: z.number().int().positive().max(104).nullish(),
+    commuteMinutes: z.number().int().min(0).max(240).nullish(),
+  }),
+  option_b: z.object({
+    displayName: z.string().min(1).max(100),
+    rent: price,
+    deposit: price,
+    bills: z.enum(["included", "excluded", "partial", "unknown"]).optional(),
+    contractWeeks: z.number().int().positive().max(104).nullish(),
+    commuteMinutes: z.number().int().min(0).max(240).nullish(),
+  }),
+});
 const access = z.object({ item_id: EntityIdSchema, origin: z.literal("user_private") });
 const user = z.object({ id: EntityIdSchema, is_anonymous: z.literal(false).optional() });
 
 export async function authorizedSources(
   request: Request,
-  ids: { propertyId?: string; comparisonId?: string },
+  ids: { propertyId?: string; comparisonId?: string; groupId?: string },
 ) {
   const authorization = request.headers.get("authorization");
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -38,6 +59,30 @@ export async function authorizedSources(
   }
   const principal = user.parse(await read(new URL("/auth/v1/user", url)));
   async function library(details: boolean) {
+    if (ids.groupId) {
+      const endpoint = new URL("/rest/v1/cribwise_group_comparisons", url);
+      endpoint.search = new URLSearchParams({
+        id: "eq." + ids.comparisonId,
+        group_id: "eq." + ids.groupId,
+        select: "id,title,updated_at:created_at,option_a,option_b",
+        limit: "1",
+      }).toString();
+      const rows = z.array(z.unknown()).length(1).parse(await read(endpoint));
+      const row = groupComparison.parse(rows[0]);
+      if (row.id !== ids.comparisonId) throw Error("Unavailable");
+      if (!details) return { item_id: row.id, origin: "user_private" as const };
+      return {
+        item_id: row.id,
+        updated_at: row.updated_at,
+        options: [row.option_a, row.option_b].map(option => ({
+          weeklyRent: option.rent ?? null,
+          deposit: option.deposit ?? null,
+          bills: option.bills,
+          contractWeeks: option.contractWeeks ?? null,
+          commuteMinutes: option.commuteMinutes ?? null,
+        })),
+      };
+    }
     const endpoint = new URL("/rest/v1/cribwise_library", url);
     endpoint.search = new URLSearchParams({
       user_id: "eq." + principal.id,
