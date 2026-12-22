@@ -1918,6 +1918,12 @@ export type Database = {
       create_cribwise_monitor_subscription: { Args: { p_target_type: string; p_property_id: string | null; p_comparison_id: string | null; p_group_id: string | null; p_search: Json | null; p_expires_at: string }; Returns: string };
       create_cribwise_relocation_programme: { Args: { p_organization_id: string; p_name: string; p_description: string; p_capacity: number; p_starts_at: string | null; p_ends_at: string | null }; Returns: string };
       create_cribwise_residence: { Args: { p_name: string; p_start: string; p_listing: string | null; p_end: string | null; p_renewal: string | null }; Returns: string };
+      cribwise_admin_evidence: { Args: { p_action: string; p_ticket: string; p_id: string; p_revision: number; p_value: Json | null }; Returns: Json };
+      cribwise_admin_match: { Args: { p_action: string; p_ticket: string; p_previous: string | null; p_alias: string | null; p_canonical: string | null; p_evidence: string | null; p_revision: number | null }; Returns: string };
+      cribwise_admin_matches: { Args: { p_mode: string; p_offset: number }; Returns: Json };
+      cribwise_admin_overview: { Args: { p_view: string }; Returns: Json };
+      cribwise_admin_search: { Args: { p_kind: string; p_query: string; p_offset: number }; Returns: Json };
+      cribwise_admin_support: { Args: { p_account: string; p_ticket: string; p_action: string }; Returns: Json };
       cribwise_api_usage: { Args: { p_org: string; p_month: string }; Returns: Json };
       cribwise_assistant_retrieve: { Args: { p_query: Json }; Returns: Json };
       cribwise_community_preference: { Args: { p_change: Json }; Returns: Json };

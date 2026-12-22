@@ -1,3 +1,4 @@
+import { administration } from "./administration.mjs";
 import { postMoveTests } from "./post-move.mjs";
 import { livingTests } from "./living.mjs";
 import { partnerTests } from "./partners.mjs";
@@ -215,6 +216,12 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       and p.proname like '%cribwise%'`)
     ).rows;
     assert.deepEqual(rows.map((r) => r.proname).sort(), [
+      "cribwise_admin_overview",
+      "cribwise_admin_support",
+      "cribwise_admin_search",
+      "cribwise_admin_matches",
+      "cribwise_admin_match",
+      "cribwise_admin_evidence",
       "cribwise_api_usage",
       "close_cribwise_residence",
       "correct_cribwise_contribution",
@@ -1035,4 +1042,5 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await count(admin, "select * from cribwise_listings", 3);
   });
   await propertyDatabase(t, admin, actor, anon, connect);
+  await administration(t,{admin,actor,anon});
 });

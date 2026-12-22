@@ -1,0 +1,18 @@
+.ops { overflow-wrap:anywhere; }
+.ops header, .ops nav, .ops form { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; margin-block:1.25rem; }
+.ops header { justify-content:space-between; }
+.ops nav { padding-block:.75rem; border-block:1px solid var(--border); }
+.ops button, .ops input, .ops select { padding:.65rem .85rem; border:1px solid var(--border); border-radius:8px; min-height:44px; background:var(--surface); color:var(--text); max-width:100%; }
+.ops button { color:var(--brand); cursor:pointer; font-weight:600; }
+.ops button[aria-pressed=true], .ops form button { background:var(--brand); color:var(--on-brand); }
+.ops button:disabled { opacity:.6; cursor:wait; }
+.ops fieldset,.ops label { min-width:0; }
+.ops form { align-items:end; }
+.ops label { display:grid; gap:.35rem; font-size:.9rem; }
+.ops .records { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr)); gap:1rem; }
+.ops dl { border-radius:var(--radius); border:1px solid var(--border); padding:1rem; background:var(--surface); }
+.ops dt { color:var(--secondary); font-size:.875rem; text-transform:capitalize; }
+.ops dd { margin-bottom:.7rem; font-weight:600; font-variant-numeric:tabular-nums; }
+.ops .metric dd { font-size:1.35rem; margin-bottom:0; }
+.ops .fixture { border:2px dashed var(--brand); padding:.5rem 1rem; }
+
