@@ -10,6 +10,7 @@ export const privateTenancy = z.strictObject({ start: date, end: date.nullable()
 export const residenceMember = z.strictObject({ id: z.uuid(), name: z.string().min(1).max(60) });
 export const privateResidence = z.strictObject({
   id: z.uuid(), name: z.string().min(1).max(100), currency: z.literal("GBP"),
+  closedAt: instant.nullable().optional(),
   role: z.enum(["owner","member"]), memberId: z.uuid(),
   tenancy: privateTenancy.nullable(), members: z.array(residenceMember).min(1).max(20),
 }).refine(h => (h.role === "owner") === !!h.tenancy && h.members.some(m => m.id === h.memberId));

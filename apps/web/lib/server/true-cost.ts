@@ -105,6 +105,8 @@ export async function costRequest(request: Request, scenario: boolean) {
           knownSubtotalMinor: central.pricedSubtotal?.monthly.minorUnits ?? null,
           unknownExpenseCategories: unknownExpenseCategories.join(","),
           inputExpenseCount: input.expenses.length,
+          lowMinor: low.estimatedTotal?.monthly.minorUnits ?? null,
+          highMinor: high.estimatedTotal?.monthly.minorUnits ?? null,
           scenarioDriverCount: drivers.length,
           pointEstimateCount: pointEstimates.length,
           rentAmountMinor: input.rent.amount.status === "known"

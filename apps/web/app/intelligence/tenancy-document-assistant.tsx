@@ -11,7 +11,7 @@ import { supabase } from "../../lib/supabase-browser";
 
 type StoredDocument = TenancyDocument & { clauses: ReturnType<typeof tenancyClause.parse>[] };
 
-export function TenancyDocumentAssistant({ residenceId }: { residenceId?: string } = {}) {
+export function TenancyDocumentAssistant({ residenceId, readOnly }: { residenceId?: string; readOnly?: boolean } = {}) {
   const [documents, setDocuments] = useState<StoredDocument[]>([]);
   const [token, setToken] = useState("");
   const [loading, setLoading] = useState(true);
@@ -176,7 +176,7 @@ export function TenancyDocumentAssistant({ residenceId }: { residenceId?: string
       <p>Upload .txt or .md text only (up to 100 KB). Files stay private to your account, are not sent to an AI model, and are deleted after seven days. The text is untrusted and may contain errors.</p>
       <p>Extracted passages are linked to paragraph numbers and Markdown sections. Page numbers appear only when the text contains page breaks or explicit page markers; plain text cannot establish original pagination. This identifies what the document says, not its legal effect.</p>
       <label>Choose a tenancy document<input type="file" accept=".txt,.md,text/plain,text/markdown"
-        disabled={busy || !token} onChange={event => void upload(event)} /></label>
+        disabled={readOnly || busy || !token} onChange={event => void upload(event)} /></label>
       {loading && <p role="status">Loading private documents…</p>}
       {!loading && documents.length === 0 && <p>No private documents uploaded.</p>}
       {documents.map(document => <article className="kw-assistant-answer" key={document.id}>

@@ -29,7 +29,7 @@ try {
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
-  let expense;
+  let expense, entry, forecast;
   await page.route("**/*", route => {
     const req = route.request();
     const url = new URL(req.url());
@@ -37,6 +37,11 @@ try {
     if (url.origin !== "http://127.0.0.1:34822") return route.abort();
     const path = url.pathname;
     if (path.endsWith("/add_cribwise_home_expense")) expense = req.postDataJSON();
+    if (path.endsWith("/save_cribwise_home_entry")) entry = req.postDataJSON();
+    if (path.endsWith("/save_cribwise_home_forecast")) forecast = req.postDataJSON();
+    if (path.endsWith("/cribwise_home_journal")) return route.fulfill({ json:{ entries:[],documents:[] } });
+    if (path.endsWith("/cribwise_home_history")) return route.fulfill({ json:{ available:[],forecasts:[],evaluations:[],plus:false } });
+    if (path.endsWith("/cribwise_living_choices")) return route.fulfill({ json:{ released:false,research:null,pilot:null } });
     return route.fulfill({ json: path.endsWith("/auth/v1/user") ? user :
       path.endsWith("/list_cribwise_residences") ? [home] : [] });
   });
@@ -54,6 +59,25 @@ try {
   await page.getByText("Home records updated.").waitFor();
   assert.equal(expense.p_amount,10029);
   assert.equal(expense.p_allocations[0].memberId,memberId);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByText("Move-in checklist",{exact:true}).click();
+  const checklist = page.locator("details").filter({has:page.getByText("Move-in checklist",{exact:true})});
+  await checklist.getByLabel("Title").fill("Read meters");
+  await checklist.getByLabel("Date").fill("2027-01-31");
+  await checklist.getByRole("button",{ name:"Add entry" }).click();
+  await page.getByText("Private records updated.").waitFor();
+  assert.equal(entry.p_kind,"move-in");
+  await page.getByText("True Cost versus recorded expenses").click();
+  await page.getByText("Save a forecast for future months").click();
+  await page.getByLabel("Forecast name").fill("Example");
+  await page.getByLabel("Weekly rent (£)").fill("120");
+  await page.getByLabel("Monthly extras (£)").fill("10.29");
+  await page.getByLabel("Low extras (£)").fill("5");
+  await page.getByLabel("High extras (£)").fill("20");
+  await page.getByRole("button",{name:"Save forecast"}).click();
+  await page.getByText("Private records updated.").waitFor();
+  assert.equal(forecast.p_version,"true-cost-v1");
+  assert.equal(forecast.p_prediction,53029);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.emulateMedia({ colorScheme:"light" });
   await page.setViewportSize({ width:1280, height:850 });

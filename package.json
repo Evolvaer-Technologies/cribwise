@@ -29,6 +29,7 @@
     "evaluate:property": "node evaluation/run.mjs",
     "evaluate:explanations": "cd apps/web && KW_EXPLANATION_EVAL=1 vitest run tests/integration/explanation-evaluation.test.ts",
     "evaluate:financial": "node evaluation/financial.mjs",
+    "evaluate:living": "node evaluation/living.mjs",
     "backfill:preview": "node scripts/preview-properties.mjs"
   },
   "devDependencies": {

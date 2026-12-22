@@ -61,8 +61,8 @@ export function Expenses({ home, revision }: { home: PrivateResidence; revision:
       <p>These totals include only your agreed shares due in the selected month. The remaining amount subtracts the contributions you recorded. Proposals stay separate until you agree.</p>
       <p>Monthly repeats keep the original day or use the last day of a shorter month. Record the billed amount as a utility expense and add usage separately to avoid counting it twice.</p>
     </ContextualHelp>
-    <fieldset disabled={busy} style={{ border: 0, padding: 0, minWidth: 0 }}>
-      {owner && <details className="living-panel">
+    <fieldset disabled={busy || !!home.closedAt} style={{ border: 0, padding: 0, minWidth: 0 }}>
+      {owner && !home.closedAt && <details className="living-panel">
         <summary>Add expense</summary>
         <form onSubmit={async e => {
           e.preventDefault();
@@ -105,7 +105,14 @@ export function Expenses({ home, revision }: { home: PrivateResidence; revision:
         <p>{item.category} · Due {item.due} · {item.frequency}{item.frequency !== "once" && " through " + item.until}</p>
         {item.shares.map(s => <div key={s.id}>
           <strong>{s.name} · {money(s.amountMinor)}</strong> · {s.accepted ? "Agreed" : "Proposed"}
-          {s.contributions.map(c => <p key={c.id}>Recorded {money(c.amountMinor)} on {new Date(c.recordedAt).toLocaleDateString()}</p>)}
+          {s.contributions.map(c => <p key={c.id}>Recorded {money(c.amountMinor)} on {new Date(c.recordedAt).toLocaleDateString()}
+            {s.memberId === home.memberId && !home.closedAt && <button onClick={() => {
+              const value = window.prompt("Correct contribution (£). Enter 0 to delete.", (c.amountMinor / 100).toFixed(2));
+              if (value === null) return;
+              void save(db => db.rpc("correct_cribwise_contribution", {
+                p_id: c.id, p_amount: value === "0" ? 0 : livingPence(value),
+              }));
+            }}>Correct or delete</button>}</p>)}
           {s.memberId === home.memberId && (!s.accepted
             ? <button onClick={() => save(db => db.rpc("confirm_cribwise_home_share", { p_allocation: s.id }))}>Agree to share</button>
             : recorded(s) < s.amountMinor && <Contribution share={s} save={save} />)}
@@ -149,7 +156,11 @@ function Utility({ item, save }: { item: LivingExpense; save: Save }) {
   const [kind, setKind] = useState("electricity");
   const o = item.observation;
   if (o) return <p>{o.utility} · {o.start} to {o.end} · {o.quantity} {o.unit} · {o.source} ·
-    recorded {new Date(o.recordedAt).toLocaleDateString()}</p>;
+    recorded {new Date(o.recordedAt).toLocaleDateString()}
+    <button onClick={() => {
+      if (window.confirm("Delete this observation? You can then enter a correction."))
+        void save(db => db.rpc("remove_cribwise_utility", { p_expense: item.id }));
+    }}>Delete observation</button></p>;
   return <details><summary>Record private utility consumption</summary>
     <form onSubmit={e => {
       e.preventDefault();

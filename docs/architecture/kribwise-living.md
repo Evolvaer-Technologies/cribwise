@@ -90,3 +90,97 @@ For rollback disable the web flag and rebuild. Disable the new RPC grants separa
 and restore the previous alert wrappers if deactivating the backend. Preserve private
 records and the existing document cleanup schedule. Do not drop household data during
 a rollback.
+
+## Post-move intelligence
+
+Apply migrations 076–080 in order before rolling out the updated My Home client under
+the existing Living flag. The operator release in infra/review is separate from migrations.
+Keep it out of scheduled jobs and application credentials.
+
+### KW-2110 · Comparing costs
+
+Owners can import their own GBP monitoring snapshot or calculate a new forecast from
+weekly rent and net monthly extras. Each copy preserves its calculation version,
+timestamp, monthly pence and any available scenario bounds. A locally submitted
+forecast is user input, even when it carries the current engine version.
+
+Compare only a full completed UTC tenancy month after the forecast. Check the home,
+cost basket and payer scope manually. The total sums expense occurrences due that
+month once, including recurring items. Confirm these reflect actual spending before
+saving. Contributions are settlement records and do not add to expenditure. An empty
+month cannot be compared. A comparison freezes the confirmed total. Delete and
+recreate it after correcting the ledger. Deleting a forecast removes dependent results.
+
+### KW-2111 · Maintenance
+
+Each owner-only entry has a title, date, completion state and optional correspondence.
+Upload evidence through the existing text vault and refresh links. Evidence references
+expire with the original after seven days. Deleting an entry leaves the original under
+vault control. Deleting the original removes the link.
+
+### KW-2112 · Moving tasks
+
+Move-in and move-out lists store separate, editable dated tasks. The owner can add,
+complete, reopen or remove each item. Tasks cannot carry correspondence or files.
+
+### KW-2113 · Outcome review
+
+Research requires a separate opt-in to a single comparison per account. No application
+role can read the study tables directly. Before a release, a trusted reviewer must
+check eligibility, pre-period provenance, category, approved engine version, comparable
+scope and completeness. Leave verified_at null on uncertain or unreviewed samples.
+Record the verification timestamp against the specific permission and consent timestamp
+reviewed. Consent changes clear review. A changed month withdraws that permission.
+
+At study close, a trusted operator runs infra/review/living-release.sql once. It
+rechecks totals and produces one frozen internal report. Category and version cells
+need ten owners. Bounds coverage independently needs ten ranges. Absolute errors are
+capped at £10,000 per case and the mean rounds to pounds. Coverage rounds to ten
+percentage points. There are no public listings, model training jobs or external API
+feeds connected to this report. Withdrawal removes the source permission. Previously
+released summaries remain. Suppression alone does not guarantee anonymity.
+
+### KW-2114 · Model comparison
+
+Run npm run evaluate:living for synthetic checks. For an independently approved
+held-out paired dataset use npm run evaluate:living -- /protected/path/input.json.
+See evaluation/living.mjs for the fixture format. Use opaque unique case IDs, one
+case per consenting owner, a frozen deterministic baseline and a separately versioned
+candidate computed before the period. Keep reviewed files outside the repo. The
+evaluator trusts the supplied review flags and cannot itself establish consent.
+It reports category-level signed bias, MAE, RMSE and paired MAE reduction in pence.
+Positive reduction indicates lower candidate error. Scenario coverage measures the
+fraction inside supplied bounds. Calibration gap requires declared confidence and is
+empirical coverage minus nominal confidence. Small groups return no metric.
+
+### KW-2115 · Living Plus
+
+Grant living.plus through central commerce entitlements. The server checks this
+capability for every twelve-month trend request. Missing months remain empty. Core
+record keeping, comparison, export and deletion remain available without Plus.
+
+### KW-2116 · Access
+
+Only the owner has access to the journal, forecasts, comparisons, research controls
+and vault. Active members see their own shares and contributions on assigned expenses.
+Owners see the ledger but can correct only their own contributions. Leaving revokes
+access and detaches the member identity from retained entries.
+
+### KW-2117 · Lifecycle
+
+Export downloads role-filtered JSON and excludes file bodies. Download originals
+separately. Correct contributions in place or enter zero to remove one. Remove and
+replace a utility observation to correct it. Closure permanently stops reminders,
+revokes invitations and other memberships, withdraws participation and leaves a
+private owner archive. Deleting the home cascades through household records. Account
+documents and upstream financial snapshots have independent lifecycles.
+
+### KW-2118 · Feedback pilot
+
+A separate voluntary survey records expense usefulness from 1 to 5, monthly willingness
+to pay including zero, and the first dashboard return on days 30–36 after enrolment.
+The frozen report includes mean usefulness and median stated price with ten responses.
+Retention requires ten participants with 37 days of follow-up. Closure and withdrawal
+remove participants before release, so this measures remaining volunteers and can
+overstate retention. Evaluate cost improvement separately with the paired model check.
+Synthetic results establish neither customer demand nor model improvement.

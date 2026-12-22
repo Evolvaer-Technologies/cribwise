@@ -41,6 +41,13 @@ export default function PrivacyPage() {
         <p>The workspace owner can see allocations and recorded contributions. Tenancy dates, linked document text
           and utility readings stay private to the owner. In-app reminders appear in the recipient’s notification centre.
           Kribwise does not collect or transfer household funds.</p>
+        <p>Only the owner can see maintenance correspondence, checklists and saved cost comparisons.
+          Closing keeps a private owner archive, removes other members and ends reminders.
+          Export downloads records visible to you. Vault files must be downloaded separately.</p>
+        <p>Outcome research and feedback are separate opt-ins. Research uses a selected comparison, property type
+          and rating after review. Feedback records expense tracking usefulness, willingness to pay and a return
+          visit on days 30–36. Withdraw in My Home. Completed group summaries remain after withdrawal.
+          These studies do not add household information to public listings.</p>
         <p>Leaving a household removes access and replaces your nickname on past ledger entries.
           Deleting the workspace removes its records for everyone. Account documents keep their own seven-day
           expiry unless deleted sooner. Downloaded copies remain on your device.</p>

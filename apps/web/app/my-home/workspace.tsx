@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { useAccount } from "../account-session";
 import { TenancyDocumentAssistant } from "../intelligence/tenancy-document-assistant";
 import { TenancyForm } from "./residence";
+import { PostMove } from "./post-move";
 import { Expenses } from "./expenses";
 
 export function MyHome() {
@@ -43,7 +44,7 @@ export function MyHome() {
       <Link href="/notifications">Reminders</Link>
     </div>
     <p role="status">{notice}</p>
-    {home && <Household key={home.id} home={home} reload={reload} revision={revision} />}
+    {home && <Household key={home.id + (home.closedAt ?? "")} home={home} reload={reload} revision={revision} />}
     <details className="living-panel" key={"create-" + homes.length}>
       <summary>Add a private home</summary>
       <TenancyForm saved={reload} />
@@ -85,6 +86,17 @@ function Household({ home, reload, revision }: { home: PrivateResidence; reload:
     reload(home.id);
   }
   return <>
+    {home.closedAt && <p>Closed on {home.closedAt.slice(0,10)} · Private archive</p>}
+    <button onClick={async () => {
+      const result = await supabase?.rpc("export_cribwise_residence", { p_home: home.id });
+      if (!result?.data || result.error) return setNotice("Export unavailable.");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(result.data,null,2)], { type: "application/json" }));
+      link.download = "my-home.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }}>Download my home records (JSON)</button>
+    <p role="status">{notice}</p>
     <Expenses key={home.id} home={home} revision={revision} />
     <details className="living-panel">
       <summary>Household members ({home.members.length})</summary>
@@ -92,23 +104,33 @@ function Household({ home, reload, revision }: { home: PrivateResidence; reload:
         {(owner ? m.id !== home.memberId : m.id === home.memberId) &&
           <button onClick={() => remove(m.id)}>{owner ? "Remove" : "Leave household"}</button>}
       </p>)}
-      {owner && <>
+      {owner && !home.closedAt && <>
         <p>Share privately. Anyone with the code can join once within 24 hours. A replacement invalidates the previous code.</p>
         <button onClick={() => invitation(true)}>Create or replace code</button>
         <button onClick={() => invitation(false)}>Cancel code</button>
         {token && <p><code>{token}</code></p>}
       </>}
-      <p role="status">{notice}</p>
     </details>
     {owner && <>
       <details className="living-panel">
         <summary>Private tenancy · {home.tenancy?.start} – {home.tenancy?.end ?? "open-ended"}</summary>
-        <TenancyForm home={home} saved={reload} />
+        {!home.closedAt && <TenancyForm home={home} saved={reload} />}
       </details>
       <details className="living-panel">
         <summary>Private document vault</summary>
-        <TenancyDocumentAssistant residenceId={home.id} />
+        <TenancyDocumentAssistant readOnly={!!home.closedAt} residenceId={home.id} />
       </details>
+      <PostMove home={home} />
+      {!home.closedAt && <details className="living-panel">
+        <summary>Close this home</summary>
+        <p>Keep a private archive. Closing ends all memberships except yours, invitations, reminders and study participation.</p>
+        <button onClick={async () => {
+          if (!window.confirm("Close permanently and revoke household access?")) return;
+          const result = await supabase?.rpc("close_cribwise_residence", { p_home: home.id });
+          if (!result || result.error) return setNotice("Closure unavailable.");
+          reload(home.id);
+        }}>Close home</button>
+      </details>}
       <details className="living-panel">
         <summary>Delete this home</summary>
         <p>Deletes household records for everyone. Private document originals retain their separate seven-day expiry. Delete them in the vault first for immediate removal.</p>
