@@ -1,3 +1,4 @@
+import { nativeServices } from "./native-services";
 import { fetch as nativeFetch } from "expo/fetch";
 import { assistantRequest, assistantResponse, EntityIdSchema, PropertyPassportSchema } from "@evolvaer/contracts";
 import { catalogue } from "@evolvaer/client/homes";
@@ -88,6 +89,7 @@ export function services(config: Config, auth: SupabaseClient, owner: string) {
   const community = communityRepository(client, owner);
   return {
     community,
+    native: nativeServices(client, owner, config.origin, token, timedFetch),
     async homes(signal: AbortSignal) {
       const response = await timedFetch(config.origin + "/api/mobile/homes", { signal });
       if (!response.ok) throw Error("Unavailable");

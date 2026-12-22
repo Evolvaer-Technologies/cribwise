@@ -67,6 +67,39 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await actor(c),
     await actor(d),
   ];
+  await t.test("viewings enforce ownership, idempotency, revision conflicts and tombstones",async()=>{
+    const id=randomUUID(),op=randomUUID();
+    const save="select save_cribwise_mobile_viewing($1,$2,$3,$4,$5) as result";
+    const args=[a,id,0,op,{title:"Viewing",notes:"private",checks:["cost"]}];
+    for(const other of [anon,member]) {
+      await assert.rejects(other.query(save,args));
+      await assert.rejects(other.query("select cribwise_mobile_viewings($1)",[a]));
+    }
+    const first=(await owner.query(save,args)).rows[0].result;
+    assert.equal(first.revision,1);
+    assert.deepEqual((await owner.query(save,args)).rows[0].result,first);
+    const competing=(await owner.query(save,[a,id,0,randomUUID(),null])).rows[0].result;
+    assert.equal(competing.conflict,true);
+    assert.equal(competing.document.notes,"private");
+    await assert.rejects(owner.query(save,[a,id,1,randomUUID(),{...args[4],image:"sensitive"}]));
+    await owner.query(save,[a,id,1,randomUUID(),null]);
+    assert.equal((await owner.query("select cribwise_mobile_viewings($1) as v",[a])).rows[0].v[0].document,null);
+    await assert.rejects(owner.query("select * from private.mobile_viewings"));
+  });
+  await t.test("only a trusted store verifier may issue a bounded grant",async()=>{
+    const buyer=randomUUID();
+    const person=await actor(buyer);
+    const verify="select verify_cribwise_store_access($1,now()+interval '1 year',clock_timestamp())";
+    const access="select check_cribwise_capability('living.plus',null) as allowed";
+    await assert.rejects(person.query(verify,[buyer]));
+    assert.equal((await person.query(access)).rows[0].allowed,false);
+    await admin.query(verify,[buyer]);
+    assert.equal((await person.query(access)).rows[0].allowed,true);
+    assert.equal((await admin.query("select expires_at<=now()+interval '1 hour' as capped from cribwise_commerce.entitlement_grants where account_id=$1",[buyer])).rows[0].capped,true);
+    await admin.query("select verify_cribwise_store_access($1,null,clock_timestamp())",[buyer]);
+    assert.equal((await person.query(access)).rows[0].allowed,false);
+    await admin.query("delete from auth.users where id=$1",[buyer]);
+  });
   await communityTests(t, { admin, anon, owner, member, outsider, a, b, c });
   await communitySpaces(t, { admin, anon, owner, member, a, b });
   await businessTests(t, { admin, owner, member, outsider, a, b, c });
@@ -216,6 +249,9 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       and p.proname like '%cribwise%'`)
     ).rows;
     assert.deepEqual(rows.map((r) => r.proname).sort(), [
+      "cribwise_mobile_viewings",
+      "save_cribwise_mobile_viewing",
+      "verify_cribwise_store_access",
       "cribwise_growth",
       "cribwise_growth_summary",
       "cribwise_area_guides",
@@ -375,6 +411,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       const accountWorker = r.proname === "process_cribwise_account_deletions";
       const aiPurge = r.proname === "purge_cribwise_ai_data";
       const commercialOperator = [
+        "verify_cribwise_store_access",
         "record_cribwise_partner_event",
         "purge_cribwise_partner_data",
         "admit_cribwise_sandbox",

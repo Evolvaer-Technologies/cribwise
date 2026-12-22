@@ -29,13 +29,16 @@ it("persists only refresh credentials and locks on failed secure erasure",async(
   expect(mocks.store).toHaveBeenCalledWith("kribwise.refresh.fixture.invalid","refresh",{keychainAccessible:4});
   const notify=mocks.events.mock.calls[0][0];
   await act(async()=>notify("TOKEN_REFRESHED",{...mocks.session,refresh_token:"changed"}));
-  expect(mocks.store.mock.calls[1][1]).toBe("changed");
+  expect(mocks.store.mock.calls.at(-1)?.[1]).toBe("changed");
+  expect(mocks.store.mock.calls.filter(([key])=>key==="kribwise.refresh.fixture.invalid")).toHaveLength(2);
+  expect(JSON.stringify(mocks.store.mock.calls)).not.toMatch(/sensitive|never-save/);
+  const beforeLogout=mocks.store.mock.calls.length;
   mocks.remove.mockRejectedValueOnce(Error("locked"));
   await act(async()=>account.logout());
   expect(account.owner).toBeUndefined();
   expect(account.locked).toBe(true);
   await act(async()=>notify("TOKEN_REFRESHED",mocks.session));
-  expect(mocks.store).toHaveBeenCalledTimes(2);
+  expect(mocks.store).toHaveBeenCalledTimes(beforeLogout);
   await act(async()=>account.logout());
   expect(account.locked).toBe(false);
   await act(async()=>tree.unmount());

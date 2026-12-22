@@ -13,7 +13,10 @@ test("durable extraction recovery in disposable PostgreSQL",async t=>{
   await t.test("operator provisioning separates RPC and worker roles",async()=>{
     await admin.query("create role authenticator nologin");
     await admin.query(sql("../review/production-roles.sql"));
+    await admin.query(sql("../review/mobile-push-role.sql"));
+    await admin.query(sql("../review/mobile-store-role.sql"));
     const grants={
+      kw_store_rpc:["verify_cribwise_store_access"],kw_push_worker:["mobile_push_targets"],
       kw_payment_rpc:["apply_cribwise_payment_webhook"],kw_partner_rpc:["record_cribwise_partner_event"],
       kw_api_rpc:["admit_cribwise_sandbox","begin_cribwise_api_request","begin_cribwise_product_request",
         "finish_cribwise_api_request","record_cribwise_api_health"],
@@ -24,7 +27,7 @@ test("durable extraction recovery in disposable PostgreSQL",async t=>{
       const result=await admin.query(`select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
         where n.nspname in ('public','private','kw_community','cribwise_jobs') and
           has_schema_privilege($1::name,n.oid,'usage') and has_function_privilege($1::name,p.oid,'execute')
-          and (proname like '%cribwise%' or proname in ('claim','settle','claim_extractions','settle_extraction'))`,[role]);
+          and (proname like '%cribwise%' or proname in ('mobile_push_targets','claim','settle','claim_extractions','settle_extraction'))`,[role]);
       assert.deepEqual(result.rows.map(x=>x.proname).sort(),expected.sort());
       const privileges=await admin.query("select has_table_privilege($1::name,'auth.users','select') as readable",[role]);
       assert.equal(privileges.rows[0].readable,false);

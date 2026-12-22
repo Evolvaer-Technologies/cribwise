@@ -1,3 +1,9 @@
+import { Guard } from "./Guard";
+import { Viewings } from "./ViewingScreen";
+import { Settings, type Lock } from "./Settings";
+import { useIntents } from "./intents";
+import { unregister } from "./device";
+import { disconnectStore } from "./billing";
 import { useEffect, useMemo, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, View, useColorScheme, useWindowDimensions } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -17,7 +23,7 @@ const tabs = ["Homes", "Compare", "Community", "Groups", "Assistant"] as const;
 type Tab = typeof tabs[number];
 const icons: Record<Tab,Icon> = { Homes: "home-outline", Compare: "git-compare-outline",
   Community: "chatbubbles-outline", Groups: "people-outline", Assistant: "sparkles-outline" };
-type Page = { name: Tab; record?: RecordLink } | { name: "Property Passport"; record: RecordLink }
+type Page = {name:"Viewings"; shared?:string;title?:string} | {name:"Settings"} | { name: Tab; record?: RecordLink } | { name: "Property Passport"; record: RecordLink }
   | { name: "Discussion"; group: { name: string; id: string } };
 
 function Login({ account, preview }: { account: ReturnType<typeof useAccount>; preview: () => void }) {
@@ -29,7 +35,7 @@ function Login({ account, preview }: { account: ReturnType<typeof useAccount>; p
       <Copy kind="title" color="#fff">Find your next home.</Copy>
       <Copy color="#fff">Compare living costs and check what’s known about a property.</Copy>
     </Card>
-    {account.busy ? <Loading /> : account.locked ? <Button label="Clear session" onPress={account.logout} /> :
+    {account.busy ? <Loading /> : account.locked ? <Button label="Clear session" onPress={()=>account.logout()} /> :
       config ? <Card>
         <Copy kind="headline">Sign in to Kribwise</Copy>
         <Field label="Email" keyboardType="email-address" autoComplete="email" autoCorrect={false}
@@ -44,9 +50,10 @@ function Login({ account, preview }: { account: ReturnType<typeof useAccount>; p
   </ScrollView>;
 }
 
-export function Workspace({ owner }: { owner?: string }) {
+export function Workspace({ owner, lock }: { owner?: string; lock?: Lock }) {
   const api = useMemo(() => owner && auth && config ? services(config, auth, owner) : undefined, [owner]);
   const [page, navigate] = useState<Page>({name:"Homes"});
+  useIntents(!!owner,(name,url)=>navigate(name==="Viewings"?{name,shared:url}:name==="Settings"?{name:"Settings"}:{name:"Homes"}));
   const [selected, set] = useState<Listing[]>([]);
   const p = usePalette();
   const { width, fontScale } = useWindowDimensions();
@@ -75,8 +82,11 @@ export function Workspace({ owner }: { owner?: string }) {
     if (page.name === "Homes") return <Homes api={api} selected={selected} toggle={toggle}
       open={record => navigate({ name: "Property Passport", record })} />;
     if (page.name === "Compare") return <Compare selected={selected} toggle={toggle} homes={() => navigate({name:"Homes"})} />;
+    if (!api && page.name==="Viewings") return <Viewings owner="example" project="demo"/>;
     if (!api) return <Card><Copy>Sign in to use {page.name}. No account data is loaded in example mode.</Copy></Card>;
     switch (page.name) {
+      case "Viewings": return <Viewings key={page.shared??page.title} api={api} owner={owner!} project={config!.url} shared={page.shared} title={page.title}/>;
+      case "Settings": return <Settings api={api} lock={lock!} origin={config!.origin}/>;
       case "Property Passport": return <Passport api={api} record={page.record}
         ask={() => navigate({ name: "Assistant", record: page.record })} />;
       case "Groups": return <Groups api={api} open={group => navigate({name:"Discussion",group})} />;
@@ -90,6 +100,12 @@ export function Workspace({ owner }: { owner?: string }) {
       {back && (page.name === "Discussion" || page.name === "Property Passport" || back === "Property Passport") &&
         <Button secondary label={"Back to " + back} icon="arrow-back" onPress={goBack} />}
       <Copy kind="title">{page.name === "Discussion" ? page.group.name : page.name}</Copy>
+      {page.name==="Homes" && <View style={row}>
+        <Button secondary label="Viewings" icon="list-outline" onPress={()=>navigate({name:"Viewings"})}/>
+        {owner && <Button secondary label="Settings" icon="settings-outline" onPress={()=>navigate({name:"Settings"})}/>}
+      </View>}
+      {page.name==="Property Passport" && <Button secondary label="Plan a viewing"
+        onPress={()=>navigate({name:"Viewings",title:page.record.label})}/>}
       {screen()}
     </ScrollView>
     <View style={{ flexDirection: "row", paddingVertical: 8, borderTopColor: p.line, borderTopWidth: 1, backgroundColor: p.surface }}>
@@ -114,6 +130,14 @@ export function Workspace({ owner }: { owner?: string }) {
 
 export default function App() {
   const account = useAccount();
+  const identity=account.owner ?? account.offline;
+  async function signOut(){
+    await account.logout(async()=>{
+      if(account.owner && config && auth) {
+        await Promise.all([unregister(services(config,auth,account.owner)), disconnectStore()]);
+      }
+    });
+  }
   const [demo, preview] = useState(false);
   const system = useColorScheme();
   const [override, theme] = useState<"light"|"dark">();
@@ -134,11 +158,18 @@ export default function App() {
               <Ionicons name={dark ? "sunny-outline" : "moon-outline"} size={23} color={colors.copy} />
             </Pressable>
             {demo ? <Button label="Exit examples" secondary onPress={() => preview(false)} /> :
-              account.owner && <Button label="Sign out" secondary onPress={account.logout} />}
+              identity && <Button label="Sign out" secondary onPress={signOut} />}
           </View>
-          {account.active && (account.owner || demo
-            ? <Workspace key={account.owner ?? "demo"} owner={account.owner} />
-            : <Login account={account} preview={() => preview(true)} />)}
+          <View style={{flex:1,display:account.active?"flex":"none"}}>
+            {identity && config ? <Guard key={identity+(account.offline?"offline":"online")}
+              scope={new URL(config.url).hostname+"."+identity} offline={!!account.offline}>
+              {lock=>account.offline?<ScrollView contentContainerStyle={{gap:15,padding:18}}>
+                <Copy kind="headline">Offline viewings</Copy>
+                <Button label="Reconnect" onPress={account.retry}/>
+                <Viewings project={config!.url} owner={identity}/>
+              </ScrollView>:<Workspace owner={identity} lock={lock}/>}
+            </Guard>:demo?<Workspace/>:<Login account={account} preview={()=>preview(true)}/>}
+          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </Palette.Provider>

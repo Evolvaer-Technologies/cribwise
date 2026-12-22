@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple","android"],
+  "apple": { "modules": ["ViewingTextModule"] },
+  "android": { "modules": ["app.kribwise.text.ViewingTextModule"] }
+}

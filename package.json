@@ -24,7 +24,7 @@
     "test:smoke": "node scripts/smoke.mjs",
     "generate:db-types": "KW_GENERATE_TYPES=1 npm run test:migrations",
     "test:migrations": "node --test --test-reporter=tap infra/tests/migrations.test.mjs",
-    "test:infrastructure": "node --test infra/tests/deployment.test.mjs infra/tests/release.test.mjs",
+    "test:infrastructure": "node --test infra/tests/deployment.test.mjs infra/tests/release.test.mjs infra/tests/mobile-push.test.mjs",
     "test:recovery": "node --test --test-reporter=tap infra/tests/worker-recovery.test.mjs",
     "measure:queue": "node --test --test-reporter=tap infra/tests/queue-performance.test.mjs",
     "scan:dependencies": "npm audit --audit-level=high --fetch-retries=1 --fetch-timeout=15000",

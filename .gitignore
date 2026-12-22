@@ -171,3 +171,4 @@ apps/mobile/.expo/
 apps/mobile/dist/
 apps/mobile/ios/
 apps/mobile/android/
+apps/mobile/modules/*/android/build/

@@ -755,6 +755,11 @@ export async function proactiveIntelligence(t, { admin, alice, bob, anon, person
       "select revoked_at from cribwise_monitoring.notification_devices where account_id=$1 and device_id=$2",
       [a, deviceId],
     )).rows[0].revoked_at);
+    await assert.rejects(alice.query("select * from private.mobile_push_targets($1)",[randomUUID()]),{code:"42501"});
+    await bob.query("select public.register_cribwise_notification_device($1,'ios',$2)",[deviceId,deviceToken]);
+    const mapped=await admin.query("select account_id from cribwise_monitoring.notification_devices where device_token=$1",[deviceToken]);
+    assert.deepEqual(mapped.rows,(await bob.query("select auth.uid() as account_id")).rows);
+    await bob.query("select public.revoke_cribwise_notification_device($1)",[deviceId]);
     await assert.rejects(bob.query("select * from cribwise_monitoring.notification_devices"), {
       code: "42501",
     });

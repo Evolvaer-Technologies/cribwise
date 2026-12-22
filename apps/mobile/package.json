@@ -5,36 +5,46 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "bundle": "expo export --platform all --max-workers 2"
   },
   "dependencies": {
+    "@evolvaer/client": "0.0.0",
     "@evolvaer/contracts": "0.0.0",
     "@evolvaer/design-tokens": "0.0.0",
     "@expo-google-fonts/inter": "^0.4.0",
     "@expo-google-fonts/poppins": "^0.4.0",
+    "@expo/vector-icons": "^15.0.2",
     "@supabase/supabase-js": "2.119.2",
     "expo": "~58.1.4",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.0",
+    "expo-image-picker": "~58.0.10",
+    "expo-local-authentication": "~58.0.3",
+    "expo-location": "~58.0.24",
+    "expo-notifications": "~58.1.12",
     "expo-secure-store": "~58.0.4",
+    "expo-sharing": "~58.0.24",
+    "expo-sqlite": "~58.0.19",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.0",
     "react": "19.3.0",
     "react-native": "0.88.2",
+    "react-native-purchases": "11.1.0",
     "react-native-safe-area-context": "^5.6.0",
-    "@expo/vector-icons": "^15.0.2",
     "react-native-url-polyfill": "^4.0.0",
-    "zod": "4.6.7",
-    "@evolvaer/client": "0.0.0"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/react": "^19",
-    "typescript": "~6.0.3",
-    "vitest": "^4.1.12",
+    "@types/react-test-renderer": "^19.1.0",
     "react-test-renderer": "19.3.0",
-    "@types/react-test-renderer": "^19.1.0"
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.12"
   }
 }

@@ -6,8 +6,8 @@ function origin(raw) {
   if(url.protocol!=="https:" || ![url.origin,url.origin+"/"].includes(raw)) reject("origin");
   return url.origin;
 }
-const credentials=["KRIBWISE_API_RPC_TOKEN","KRIBWISE_PARTNER_RPC_TOKEN","KRIBWISE_PAYMENT_RPC_TOKEN"];
-const integrations=["OPENAI_API_KEY","KRIBWISE_AI_HASH_KEY","KRIBWISE_AI_REDIS_TOKEN","KRIBWISE_IMPORT_REDIS_TOKEN",
+const credentials=["KRIBWISE_STORE_RPC_TOKEN","KRIBWISE_API_RPC_TOKEN","KRIBWISE_PARTNER_RPC_TOKEN","KRIBWISE_PAYMENT_RPC_TOKEN"];
+const integrations=["KRIBWISE_STORE_SECRET","KRIBWISE_STORE_ID_KEY","OPENAI_API_KEY","KRIBWISE_AI_HASH_KEY","KRIBWISE_AI_REDIS_TOKEN","KRIBWISE_IMPORT_REDIS_TOKEN",
   "STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET","RELOCATION_TRANSPORT_TOKEN","KRIBWISE_PARTNER_KEYS",...credentials];
 export function validateDeployment(env) {
   const stage=env.KRIBWISE_ENV || env.VERCEL_ENV || (env.GITHUB_ACTIONS==="true"?"ci":"development");

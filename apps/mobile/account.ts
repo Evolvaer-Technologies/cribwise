@@ -20,6 +20,7 @@ function persist(value?: string) {
 export function useAccount() {
   const ownerRef = useRef<string | undefined>(undefined);
   const operation = useRef(false);
+  const [offline, offlineOwner] = useState<string>();
   const [owner, setOwner] = useState<string>();
   const [busy, setBusy] = useState(!!auth);
   const [error, setError] = useState("");
@@ -37,8 +38,24 @@ export function useAccount() {
       const result = credentials ? await auth.auth.signInWithPassword(credentials)
         : await auth.auth.refreshSession({ refresh_token: refresh! });
       const session = result.data.session;
-      if (result.error || !session || session.user.is_anonymous) throw Error();
+      if (result.error || !session || session.user.is_anonymous) {
+        if (!credentials && result.error?.name==="AuthRetryableFetchError") {
+          const cached=await SecureStore.getItemAsync(key+".offline");
+          if (cached) {
+            const {id,until}=JSON.parse(cached);
+            if (typeof id==="string" && /^[0-9a-f-]{36}$/.test(id) && until>Date.now() &&
+              await SecureStore.getItemAsync("kribwise.lock."+new URL(config!.url).hostname+"."+id)==="yes") {
+              offlineOwner(id);
+              return;
+            }
+          }
+        }
+        throw Error();
+      }
+      await SecureStore.deleteItemAsync(key+".offline");
       await persist(session.refresh_token);
+      await SecureStore.setItemAsync(key+".offline",JSON.stringify({id:session.user.id,until:Date.now()+86400000}),
+        {keychainAccessible:SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY});
       ownerRef.current = session.user.id;
       setOwner(session.user.id);
     } catch {
@@ -47,10 +64,11 @@ export function useAccount() {
     } finally { operation.current = false; setBusy(false); }
   }
 
-  async function logout() {
+  async function logout(cleanup?:()=>Promise<void>) {
     if (operation.current) return;
     operation.current = true;
     ownerRef.current = undefined;
+    offlineOwner(undefined);
     setOwner(undefined);
     setBusy(true);
     setError("");
@@ -58,11 +76,13 @@ export function useAccount() {
     const cleared = persist();
     try {
       await cleared;
+      await SecureStore.deleteItemAsync(key+".offline");
       setLocked(false);
     } catch {
       setLocked(true);
       setError("Secure storage could not be cleared. Retry before switching accounts.");
     }
+    if (cleanup) await cleanup().catch(()=>setError("Device deregistration unconfirmed."));
     try {
       const result = await auth?.auth.signOut({ scope: "local" });
       if (result?.error) throw Error();
@@ -71,6 +91,11 @@ export function useAccount() {
     } finally { operation.current = false; setBusy(false); }
   }
 
+  useEffect(() => {
+    const state = AppState.addEventListener("change", next => setActive(next === "active"));
+    setActive(AppState.currentState !== "background");
+    return () => state.remove();
+  }, []);
   useEffect(() => {
     if (!auth) return;
     const sub = auth.auth.onAuthStateChange((event, session) => {
@@ -87,14 +112,13 @@ export function useAccount() {
           setError("Secure storage unavailable. Clear this session to continue.");
         });
     });
-    const state = AppState.addEventListener("change", next => setActive(next === "active"));
     void login();
-    return () => { state.remove(); sub.data.subscription.unsubscribe(); };
+    return () => { sub.data.subscription.unsubscribe(); };
   }, []);
   useEffect(() => {
     if (!auth || !active || !owner) return;
     void auth.auth.startAutoRefresh();
     return () => { void auth?.auth.stopAutoRefresh(); };
   }, [owner, active]);
-  return { owner, busy, error, login, logout, active, locked };
+  return { owner, offline, retry:()=>{offlineOwner(undefined);void login();}, busy, error, login, logout, active, locked };
 }

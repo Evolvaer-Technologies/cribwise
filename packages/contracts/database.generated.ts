@@ -1938,6 +1938,7 @@ export type Database = {
       cribwise_home_journal: { Args: { p_home: string }; Returns: Json };
       cribwise_living_choices: { Args: { p_home: string; p_visit: boolean }; Returns: Json };
       cribwise_living_plus: { Args: { p_home: string; p_until: string }; Returns: Json };
+      cribwise_mobile_viewings: { Args: { p_account: string }; Returns: Json };
       cribwise_operations: { Args: { p_action: string; p_input: Json }; Returns: Json };
       cribwise_partner_feedback: { Args: { p_offer: string; p_context: string; p_relevant: boolean; p_conflict: boolean; p_rating: number | null }; Returns: undefined };
       cribwise_partner_permissions: { Args: {  }; Returns: Json };
@@ -2008,6 +2009,7 @@ export type Database = {
       revoke_cribwise_notification_device: { Args: { p_device_id: string }; Returns: undefined };
       save_cribwise_home_entry: { Args: { p_home: string; p_kind: string; p_title: string; p_day: string; p_done: boolean; p_id: string | null; p_notes: string | null; p_document: string | null }; Returns: string };
       save_cribwise_home_forecast: { Args: { p_home: string; p_label: string; p_snapshot: string | null; p_prediction: number | null; p_low: number | null; p_high: number | null; p_version: string | null }; Returns: string };
+      save_cribwise_mobile_viewing: { Args: { p_account: string; p_id: string; p_revision: number; p_operation: string; p_document: Json }; Returns: Json };
       set_cribwise_business_member: { Args: { p_organization_id: string; p_account_id: string; p_role: string; p_status: string }; Returns: undefined };
       set_cribwise_business_workplace_active: { Args: { p_workplace_id: string; p_active: boolean }; Returns: string };
       set_cribwise_housing_profile_default: { Args: { p_id: string; p_version: number }; Returns: string };
@@ -2023,6 +2025,7 @@ export type Database = {
       unsubscribe_cribwise_email: { Args: { p_token: string }; Returns: undefined };
       update_cribwise_business_profile: { Args: { p_organization_id: string; p_name: string; p_support_email: string; p_status: string }; Returns: string };
       update_cribwise_tenancy: { Args: { p_home: string; p_start: string; p_end: string | null; p_renewal: string | null }; Returns: undefined };
+      verify_cribwise_store_access: { Args: { p_account: string; p_until: string; p_checked: string }; Returns: boolean };
       withdraw_cribwise_living_study: { Args: { p_home: string; p_study: string }; Returns: undefined };
       withdraw_cribwise_partner_consent: { Args: { p_referral: string }; Returns: boolean };
     };

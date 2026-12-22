@@ -1,0 +1,14 @@
+{
+  "build": {
+    "beta": {
+      "distribution": "internal",
+      "environment": "preview",
+      "android": { "buildType": "apk" },
+      "ios": { "simulator": false },
+      "env": {
+        "EXPO_PUBLIC_IOS_PURCHASES_KEY": "",
+        "EXPO_PUBLIC_ANDROID_PURCHASES_KEY": ""
+      }
+    }
+  }
+}

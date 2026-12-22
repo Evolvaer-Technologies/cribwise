@@ -26,6 +26,7 @@ export async function commerceUser(request: Request) {
 }
 
 const credentials = {
+  store:"KRIBWISE_STORE_RPC_TOKEN",
   api:"KRIBWISE_API_RPC_TOKEN",
   partner:"KRIBWISE_PARTNER_RPC_TOKEN",
   payment:"KRIBWISE_PAYMENT_RPC_TOKEN",
