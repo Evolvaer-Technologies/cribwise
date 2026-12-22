@@ -216,6 +216,9 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       and p.proname like '%cribwise%'`)
     ).rows;
     assert.deepEqual(rows.map((r) => r.proname).sort(), [
+      "cribwise_operations",
+      "cribwise_contributor_notices",
+      "cribwise_privacy_requests",
       "cribwise_admin_overview",
       "cribwise_admin_support",
       "cribwise_admin_search",

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { reportCategories } from "@/lib/report-categories";
 import type { Query, Entry, Revision } from "../../lib/community";
 import type { Controls } from "./persistent-feed";
 import { Icon, PhotoTile } from "./post-media";
@@ -292,16 +293,22 @@ function Contribution({
         )}
         <div className="community-controls">
           {signedIn && published && (
-            <button
-              disabled={busy}
-              onClick={() => {
-                const reason = window.prompt("Why should this contribution be reviewed?");
-                if (!reason) return;
-                void save({ op:"report", id, category:"other", reason });
-              }}
-            >
-              Report
-            </button>
+            <details>
+              <summary>Report</summary>
+              <form onSubmit={async event=>{
+                event.preventDefault();
+                const form=event.currentTarget;
+                const data=new FormData(form);
+                const category=reportCategories.find(c=>c===data.get("category"));
+                if(category && await save({op:"report",id,category,reason:String(data.get("reason"))})) form.reset();
+              }}>
+                <label>Report category <select name="category" defaultValue="other">
+                  {reportCategories.map(c=><option key={c} value={c}>{c.replaceAll("_"," ")}</option>)}
+                </select></label>
+                <label>Reason for review <input name="reason" required maxLength={600}/></label>
+                <button disabled={busy}>Submit report</button>
+              </form>
+            </details>
           )}
           {own && (
             <>

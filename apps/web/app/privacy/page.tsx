@@ -1,3 +1,4 @@
+import { Requests } from "./requests";
 import Link from "next/link";
 import { Contact, LegalPage, operator } from "../legal-page";
 
@@ -9,6 +10,7 @@ export default function PrivacyPage() {
     sections={[
       ["contact", "Who handles your data", <>
         <p>The {operator} operates Kribwise and is the controller of the personal information used to provide the service. For privacy questions or requests, contact <Contact />.</p>
+        <Requests />
       </>],
       ["account", "Accounts and social sign-in", <>
         <p>If you register by email, Supabase Auth handles your email address and password. If you choose Google, Apple or Facebook (Meta), the provider sends Supabase an account identifier, your email address and basic profile information such as your name and profile photo, where available.</p>

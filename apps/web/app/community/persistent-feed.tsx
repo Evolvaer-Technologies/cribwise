@@ -107,6 +107,7 @@ function Feed(
       await repo.write(payload, groupId);
       if (action.op === "create" && !action.postId) select(action.draft ? "My posts" : "Latest");
       if (action.op === "create" && action.draft) setNotice("Draft saved in My posts.");
+      else if (action.op === "report") setNotice("Report submitted for review.");
       else if (action.op === "delete") setNotice("Contribution deleted.");
       refresh((n) => n + 1);
       return true;
@@ -130,6 +131,7 @@ function Feed(
   };
   return (
     <div className="community-grid live-feed">
+      {signedIn && !groupId && !scope && <Link href="/notifications">Moderation notices and appeals</Link>}
       <nav className="feed-tabs" aria-label="Community feeds">
         {tabs.map((tab) =>
           tab === "Moderation" && (!moderator || groupId || scope) ? null : (

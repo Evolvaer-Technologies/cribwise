@@ -55,3 +55,25 @@ it("separates case support from account administration",async()=>{
   expect(rpc).toHaveBeenLastCalledWith("cribwise_admin_support",{p_action:"inspect",p_account:"synthetic",p_ticket:"CASE-123"});
   expect(screen.queryByText("Audit")).toBeNull();
 });
+
+it("shows only authorised operational workflows and confirms destructive actions",async()=>{
+  verify.mockResolvedValue({error:null});
+  rpc.mockResolvedValueOnce({data:{environment:"fixture",data:["partners"]}})
+    .mockResolvedValueOnce({data:{applied:"suspend_partner"}});
+  unlock();
+  const selector=await screen.findByLabelText("Workflow");
+  expect(screen.queryByText("Emergency disable")).toBeNull();
+  fireEvent.change(selector,{target:{value:"suspend_partner"}});
+  fireEvent.change(screen.getByLabelText("Partner ID"),{target:{value:"example"}});
+  fireEvent.change(screen.getByLabelText("Ticket reference"),{target:{value:"OPS-123"}});
+  const confirm=vi.spyOn(window,"confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  try {
+    fireEvent.click(screen.getByText("Review and confirm"));
+    expect(rpc).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("Review and confirm"));
+    await screen.findByText("Action recorded.");
+    expect(rpc).toHaveBeenLastCalledWith("cribwise_operations",{
+      p_action:"suspend_partner",p_input:{ticket:"OPS-123",id:"example",offset:0},
+    });
+  } finally {confirm.mockRestore();}
+});
