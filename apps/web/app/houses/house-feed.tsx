@@ -1,5 +1,6 @@
 "use client";
 
+import { measure } from "@/lib/growth";
 import { MoveIn } from "../my-home/residence";
 import "../my-home/living.css";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
@@ -87,6 +88,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
       const listing = catalog.find(item => item.id === id);
       if (!listing || feed.mode !== "published") return;
       await library.toggle(kind, listing);
+      if (kind==="house" && library.signedIn && !saved.includes(id)) void measure("save",[listing]);
       if (kind === "tray" && !tray.includes(id) && activeProfile) {
         try {
           await recordHousingFeedback(profile?.userId ?? null, activeProfile, {

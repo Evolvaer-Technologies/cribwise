@@ -36,6 +36,16 @@ export default function PrivacyPage() {
         <p>The comparison controls and suggested questions run in your browser. If you submit a written question to Kribwise AI, our server checks your account and sends the question to OpenAI to identify a comparison topic and any weekly limit. We do not attach your listings, account details or notes to the question. Leave personal details out of your message.</p>
         <p>We limit paid requests using a coded account identifier and request times. We record the model, response time, outcome and usage estimates without the text of your question. For up to 30 seconds, we can reuse a topic and weekly limit for the same question from the same account.</p>
       </>],
+      ["measurement", "Optional measurement and experiments", <>
+        <p>Signed-in users can opt in through <Link href="/profile#measurement">Profile</Link>.
+          We validate published listing IDs and record activity types and times against a random participant ID.
+          We count referral channels and eligible purchase totals in group reports. A single-use code expires after 14 days.
+          We do not share the recipient’s account with the sender.</p>
+        <p>Experiments require a separate choice. Turning it off removes your assignment and exposure.
+          Withdraw measurement to erase participation, events and unused codes. Participation expires after 180 days.
+          Purchase records have their own lifecycle. Optional comparison and accuracy ratings are separate submissions
+          linked to your account and a published listing. Scheduled cleanup removes expired records and ratings older than 180 days. Ratings do not verify evidence.</p>
+      </>],
       ["living", "Private household management", <>
         <p>My Home keeps your move private. A home does not publish an occupancy record on a listing.
           Only share the single-use invitation code with someone you want to join. Members can see the household

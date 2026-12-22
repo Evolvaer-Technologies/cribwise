@@ -1,3 +1,4 @@
+import { growthTests } from "./growth.mjs";
 import { operations } from "./operations.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -105,6 +106,7 @@ export async function administration(t,{admin,actor,anon}) {
     assert.deepEqual(await reprocess(),job);
   });
   await operations(t,{admin,actor,first,second,limited,a,b,c,grant,value,denied,alias,scope});
+  await growthTests(t,{admin,anon,first,second,limited,a,b,c,grant,value,denied});
   await t.test("audit integrity, transactional rollback and immediate revocation",async()=>{
     await denied(first.query("delete from cribwise_admin.events"));
     await assert.rejects(admin.query("update cribwise_admin.events set ticket=null"),/Immutable/);

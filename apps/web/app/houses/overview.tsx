@@ -1,4 +1,6 @@
 "use client";
+import { GrowthContext } from "../growth-context";
+import { measure } from "@/lib/growth";
 import { AdditionalCosts } from "./services";
 import { useState } from "react";
 import Link from "next/link";
@@ -18,7 +20,11 @@ export function ListingActions({ home }: { home: Listing }) {
     setMessage("");
     try {
       if (sample) demo.toggle(kind, home.id);
-      else await library.toggle(kind, home);
+      else {
+        const saving=kind==="house" && !library.house.includes(home.id);
+        await library.toggle(kind, home);
+        if(saving && library.signedIn) void measure("save",[home]);
+      }
       if (sample || !library.signedIn)
         setMessage("Selections last until you refresh or leave this tab.");
     } catch {
@@ -109,7 +115,7 @@ export function Overview({ home, data }: { home?: Listing; data?: PropertyPasspo
           unverified or out of date. Check the source and date in Supporting evidence.
         </ContextualHelp>
       </div>
-      {home && <ListingActions home={home} />}
+      {home && <><ListingActions home={home} /><GrowthContext homes={[home]}/></>}
     </div>
   );
 }

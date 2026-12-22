@@ -1,3 +1,4 @@
+import { publicUrl } from "@/lib/server/growth-pages";
 import Image from "next/image";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "../site-frame";
@@ -7,6 +8,7 @@ import "./walkthrough.css";
 
 export const metadata = {
   title: "How Kribwise works",
+  alternates: {canonical:publicUrl("/how-it-works")},
   description: "Compare rental homes anywhere. Learn how to check rent, bills and travel time, then choose a home on your own or with others.",
 };
 
@@ -75,6 +77,7 @@ export default function HowItWorks() {
           <p>Both examples include bills. Deposits are separate. Kribwise uses pounds (£), so enter costs in pounds for every home you compare.</p>
         </div>
         <RentExample />
+        <Link href="/tools/rent">Try the weekly rent and contract calculator</Link>
       </div>
     </section>
     <section className="cw-wrap walk-finish">

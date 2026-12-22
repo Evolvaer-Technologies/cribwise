@@ -1925,11 +1925,14 @@ export type Database = {
       cribwise_admin_search: { Args: { p_kind: string; p_query: string; p_offset: number }; Returns: Json };
       cribwise_admin_support: { Args: { p_account: string; p_ticket: string; p_action: string }; Returns: Json };
       cribwise_api_usage: { Args: { p_org: string; p_month: string }; Returns: Json };
+      cribwise_area_guides: { Args: {  }; Returns: Json };
       cribwise_assistant_retrieve: { Args: { p_query: Json }; Returns: Json };
       cribwise_community_preference: { Args: { p_change: Json }; Returns: Json };
       cribwise_community_read: { Args: { p_query: Json }; Returns: Json };
       cribwise_community_write: { Args: { p_action: Json }; Returns: string };
       cribwise_contributor_notices: { Args: {  }; Returns: Json };
+      cribwise_growth: { Args: { p_action: string; p_input: Json }; Returns: Json };
+      cribwise_growth_summary: { Args: {  }; Returns: Json };
       cribwise_home_documents: { Args: { p_home: string; p_document: string | null }; Returns: Json };
       cribwise_home_history: { Args: { p_home: string }; Returns: Json };
       cribwise_home_journal: { Args: { p_home: string }; Returns: Json };

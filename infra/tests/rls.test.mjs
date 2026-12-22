@@ -216,6 +216,9 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       and p.proname like '%cribwise%'`)
     ).rows;
     assert.deepEqual(rows.map((r) => r.proname).sort(), [
+      "cribwise_growth",
+      "cribwise_growth_summary",
+      "cribwise_area_guides",
       "cribwise_operations",
       "cribwise_contributor_notices",
       "cribwise_privacy_requests",
@@ -397,7 +400,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       assert.equal(r.prosecdef, profileSnapshotTrigger ||
         (!review && !passport && !profileVersionTrigger));
       assert.deepEqual(r.proconfig, ['search_path=""']);
-      assert.equal(r.anon_exec, passport || commercialCatalogue || r.proname === "cribwise_community_read" ||
+      assert.equal(r.anon_exec, passport || r.proname === "cribwise_area_guides" || commercialCatalogue || r.proname === "cribwise_community_read" ||
         r.proname === "unsubscribe_cribwise_email", r.proname);
       assert.equal(r.user_exec,
         !review && r.proname !== "add_cribwise_group_owner" &&

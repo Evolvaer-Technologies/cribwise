@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
+import { Analytics } from "./analytics";
 import { Operations, operationPermissions } from "./operations";
 import { useAccount } from "@/app/account-session";
 
@@ -10,7 +11,7 @@ type Row = Record<string,unknown>;
 type Request = {name:string; args:Row};
 const panels = [
   ["Dashboard","dashboard"],["Support","support"],["Catalogue","catalogue","evidence"],
-  ["Identity","review","merge","reverse"],["Evidence","correct","expire","dispute","reprocess"],["Audit","audit"],["Operational tools",...operationPermissions],
+  ["Identity","review","merge","reverse"],["Evidence","correct","expire","dispute","reprocess"],["Audit","audit"],["Operational tools",...operationPermissions],["Growth","analytics"],
 ];
 const marks = ["correct","dispute","expire","reprocess"];
 const label = (s:string)=>s.replaceAll("_"," ");
@@ -128,7 +129,7 @@ function Workspace({session,lock}:{session:Session;lock:()=>void}) {
       <nav aria-label="Administration">{tabs.map(([name])=>
         <button key={name} aria-pressed={tab===name} onClick={()=>{ if(tab!==name){clear(); setTab(name);} }}>{name}</button>)}</nav>
       <h2>{tab}</h2>
-      {tab==="Operational tools"?<Operations permissions={session.data} lock={lock} />:(tab==="Dashboard" || tab==="Audit")?<div className="actions">
+      {tab==="Growth"?<Analytics lock={lock}/>:tab==="Operational tools"?<Operations permissions={session.data} lock={lock} />:(tab==="Dashboard" || tab==="Audit")?<div className="actions">
         <button onClick={()=>void overview(tab.toLowerCase())}>Refresh</button>
         <p>{tab==="Audit"?"Latest 100 events":"Worker activity reflects recorded jobs. A missing success time means health is unknown."}</p>
       </div>:<form key={tab} onSubmit={submit}>

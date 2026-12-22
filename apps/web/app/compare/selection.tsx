@@ -1,5 +1,6 @@
 "use client";
 
+import { GrowthContext } from "../growth-context";
 import Link from "next/link";
 import type { Feed } from "../../lib/server/listings";
 import { catalog as samples } from "../houses/catalog";
@@ -24,6 +25,7 @@ export function Selection({ ids, feed, enabled }: { enabled: boolean; ids: strin
         </div>
       </div>
     </section>
+    {feed.mode==="published" && houses.length>=2 && <div className="cw-wrap"><GrowthContext homes={houses}/></div>}
     {houses.length >= 2 && <HouseBreakdown enabled={enabled && feed.mode === "published"} houses={houses} />}
   </>;
 }
