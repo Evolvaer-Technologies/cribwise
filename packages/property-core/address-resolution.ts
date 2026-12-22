@@ -1,5 +1,5 @@
 import {
-  PropertyAddressSchema,
+  PropertyAddressSchema, currentMarket,
   type PropertyAddress,
   type PropertyIdentifier,
 } from "@evolvaer/contracts";
@@ -76,6 +76,8 @@ export async function resolveUKAddress(
   const original = structuredClone(input);
   const address = parseUKAddress(original);
   const base = { original, address };
+  if (address.country && !currentMarket(address.country))
+    return { ...base, status: "unavailable" as const };
   if (target.uprn !== undefined && !validUPRN(target.uprn))
     return { ...base, status: "invalid_uprn" as const };
   // Do not silently discard embedded, nested or unparsed unit labels.
@@ -104,6 +106,7 @@ export async function resolveUKAddress(
     for (const row of rows) if (row.uprn) counts.set(row.uprn, (counts.get(row.uprn) ?? 0) + 1);
     const candidates = rows.flatMap((row) => {
       const candidate = PropertyAddressSchema.parse(row.address);
+      if (candidate.country && !currentMarket(candidate.country)) return [];
       if (normaliseUKPostcode(candidate.postcode ?? "") !== postcode) return [];
       if (row.uprn !== undefined && !validUPRN(row.uprn)) return [];
       if (uprn && uprn !== row.uprn) return [];

@@ -27,6 +27,7 @@ export async function relocationTests(t, { admin, owner, member, outsider, racer
       "create_cribwise_business_shift($1,'Night','[1,2,3,4,5,6,7]','22:00','06:00','UTC')", [site]);
     const occurrence = "cribwise_shift_occurrence($1,$2,current_date+2)";
     const route = await value(member, occurrence, [id, shift]);
+    assert.equal(route.countryCode, "GB");
     assert.equal(Date.parse(route.leaveAfter) - Date.parse(route.arriveBy), 8 * 3600000);
     assert.equal((await value(member, "my_cribwise_relocations()"))[0].shifts.length, 2);
     await assert.rejects(value(owner, occurrence, [id, shift]), /Shift unavailable/);

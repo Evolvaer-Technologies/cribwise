@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
-import { livingPence } from "@evolvaer/contracts";
+import { livingPence, formatAmount, convertPeriod, ukFormat, translator } from "@evolvaer/contracts";
 
-const pounds=(amount:number)=>new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP"}).format(amount/100);
+const format = ukFormat();
+const message = translator(format.locale, new Map());
+const pounds = (minorUnits:number) => formatAmount({currency:format.currency,minorUnits},format);
 export function Calculators() {
   const [weekly,setWeekly]=useState("150");
   const [weeks,setWeeks]=useState("44");
@@ -14,13 +16,13 @@ export function Calculators() {
   const total=rent*duration;
   return <section className="empty-area">
     <div className="actions">
-      <label>Weekly rent (£) <input className="border rounded p-2" inputMode="decimal" value={weekly} onChange={e=>setWeekly(e.target.value)}/></label>
-      <label>Contract weeks <input className="border rounded p-2" type="number" min="1" max="104" value={weeks} onChange={e=>setWeeks(e.target.value)}/></label>
+      <label>{message("rentWeekly").value} (£) <input className="border rounded p-2" inputMode="decimal" value={weekly} onChange={e=>setWeekly(e.target.value)}/></label>
+      <label>{message("contractWeeks").value} <input className="border rounded p-2" type="number" min="1" max="104" value={weeks} onChange={e=>setWeeks(e.target.value)}/></label>
     </div>
     <div aria-live="polite">
       {rent && valid(duration)?<>
-        <p>Contract rent <strong>{pounds(total)}</strong></p>
-        <p>Average monthly rent <strong>{pounds(Math.round(rent*52/12))}</strong></p>
+        <p>{message("contractRent").value} <strong>{pounds(total)}</strong></p>
+        <p>{message("averageMonthly").value} <strong>{pounds(convertPeriod({currency:format.currency,minorUnits:rent},"week","month").minorUnits)}</strong></p>
       </>:<p>Use a positive weekly rent with up to two decimal places and 1–104 whole weeks.</p>}
     </div>
     <h2>Compare a different contract length</h2>

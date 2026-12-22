@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { extractTenancyClauses, tenancyDocument, tenancyDocumentUpload } from "@evolvaer/contracts";
+import { tenancyEvidence, tenancyDocument, tenancyDocumentUpload } from "@evolvaer/contracts";
 import { z } from "zod";
 import { boundedJson, InvalidInput } from "../../../lib/server/ai/input";
 
@@ -16,7 +16,9 @@ export async function POST(request: Request) {
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10000)]);
   try {
     const body = tenancyDocumentUpload.parse(await boundedJson(request, 220000, signal));
-    const clauses = extractTenancyClauses(body.content);
+    const evidence = tenancyEvidence("GB",body);
+    if (evidence.status === "unavailable") return fail(422);
+    const clauses = evidence.value;
     const client = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { headers: { authorization } },

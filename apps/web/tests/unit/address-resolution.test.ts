@@ -178,3 +178,9 @@ test("nearby postcode suggestions never become matches", async () => {
   );
   expect(result.status).toBe("no_match");
 });
+
+test("an explicit unsupported country blocks UK lookup even with a valid UK postcode", async () => {
+  const p = provider(one);
+  expect((await resolveUKAddress({...one.address, country:"FR"}, flat, p)).status).toBe("unavailable");
+  expect(p.lookup).not.toHaveBeenCalled();
+});

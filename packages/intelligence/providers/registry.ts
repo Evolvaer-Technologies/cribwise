@@ -1,3 +1,4 @@
+import { supportsAttribute } from "./local";
 import { z } from "zod";
 import { providerSchema, type Provider, type Identity, type EnrichmentRequest } from "../contracts";
 const settings = z.strictObject({
@@ -54,6 +55,7 @@ export class ProviderRegistry {
     entry.settings = settings.parse(config);
   }
   eligible(request: EnrichmentRequest, identity: Identity, allowed: readonly string[]) {
+    if (this.mode === "production" && !supportsAttribute(identity.country,request.attribute)) return [];
     return [...this.entries.values()]
       .filter(({ provider, settings }) => {
         const d = provider.definition,

@@ -1,6 +1,7 @@
+import { englandWalesProviders } from "@evolvaer/contracts";
 import { z } from "zod";
 import {
-  EvidenceTimeSchema,
+  ukEvidenceArea, EvidenceTimeSchema,
   councilTaxSnapshot,
   encodeCouncilTax,
   taxArea,
@@ -24,8 +25,6 @@ export type BandRow = z.input<typeof bandRow>;
 export type ChargeRow = z.input<typeof chargeRow>;
 const clean = (s: string) => s.toUpperCase().replace(/\s+/g, " ").trim();
 const active = (r: BandRow["bandRecord"]) => !["withdrawn", "superseded"].includes(r.verification);
-const jurisdiction = (country: string) =>
-  country === "GB-ENG" ? "England" : country === "GB-WLS" ? "Wales" : country;
 function one<T>(matches: T[]) {
   if (matches.length > 1) throw Error("Conflicting council tax records");
   return matches[0] ?? null;
@@ -51,7 +50,7 @@ export function lookupBand(q: Lookup, year: number, rows: readonly BandRow[]) {
       .map((row) => bandRow.parse(row))
       .filter(
         (r) =>
-          r.jurisdiction === jurisdiction(q.country) &&
+          r.jurisdiction === ukEvidenceArea(q.country) &&
           r.identity.reference === q.reference &&
           r.identity.level === q.level &&
           r.identity.unit === q.unit &&
@@ -99,7 +98,7 @@ export function councilTaxProvider(dataset: Dataset): Provider {
       version: dataset.version,
       licence: dataset.licence,
       source: { type: "official", origin: "official_source" },
-      jurisdictions: ["England", "Wales", "GB-ENG", "GB-WLS"],
+      jurisdictions: [...englandWalesProviders],
       namespace: "uprn",
       matchAddress: true,
       attributes: ["council_tax"],

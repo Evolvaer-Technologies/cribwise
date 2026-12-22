@@ -1,4 +1,5 @@
 import "server-only";
+import { capability } from "@evolvaer/contracts";
 import { z } from "zod";
 import { boundedJson } from "./ai/input";
 import { validateTransportJourney } from "./transport-adapter";
@@ -7,6 +8,7 @@ export const occurrence = z.object({
   arriveBy: z.iso.datetime({ offset: true }),
   leaveAfter: z.iso.datetime({ offset: true }),
   destination: z.string().min(1),
+  countryCode: z.string().regex(/^[A-Z]{2}$/),
 });
 type Window = z.infer<typeof occurrence>;
 const evidence = z.object({
@@ -36,6 +38,7 @@ export function assessLeg(raw: unknown, provider: string, at: string, inbound: b
 }
 
 export async function matchShift(home: string, shift: Window, signal: AbortSignal) {
+  if (capability(shift.countryCode,"transport") === "unavailable") return null;
   const url = process.env.RELOCATION_TRANSPORT_URL;
   const token = process.env.RELOCATION_TRANSPORT_TOKEN;
   const provider = process.env.RELOCATION_TRANSPORT_PROVIDER;

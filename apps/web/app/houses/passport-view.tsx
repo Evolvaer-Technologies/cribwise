@@ -9,7 +9,7 @@ import { PriceDisplay } from "../intelligence/finance";
 import { HomeGallery } from "./home-gallery";
 import { Overview, LivingCosts } from "./overview";
 import { useEffect, useState, type ReactNode } from "react";
-import { PropertyPassportSchema, type PassportFact, type PropertyPassport } from "@evolvaer/contracts";
+import { displayMoney, PropertyPassportSchema, type PassportFact, type PropertyPassport } from "@evolvaer/contracts";
 import type { DirectoryEntry } from "../../lib/server/homes";
 import { catalog, type Listing } from "./catalog";
 import { ViewedHome } from "./discovery";
@@ -43,8 +43,7 @@ export function showValue(f: PassportFact) {
   return v.amount + " " + v.unit;
 }
 export function formatMoney(minor: number, currency: string) {
-  const money = new Intl.NumberFormat("en-GB", { style: "currency", currency });
-  return money.format(minor / 10 ** (money.resolvedOptions().maximumFractionDigits ?? 2));
+  return displayMoney({currency,minorUnits:minor},"en-GB");
 }
 export function Facts({ items, evidence = false }: { items: PassportFact[]; evidence?: boolean }) {
   return items.length ? (

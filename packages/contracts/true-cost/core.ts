@@ -1,3 +1,4 @@
+import { ukPeriods } from "../uk-market";
 import { z } from "zod";
 import {
   CurrencySchema,
@@ -48,8 +49,19 @@ export function termUnits(input: TenancyDuration) {
     months: start.getUTCDate() === end.getUTCDate() ? months : null,
   };
 }
-const periods = { week: 52, month: 12, year: 1 };
+
 export function normaliseCosts(currency: string, lines: readonly CostRate[], term?: TenancyDuration) {
+  return normaliseScheduledCosts(currency,lines,ukPeriods,term);
+}
+
+const comparisonSchedule = z.strictObject({
+  week:z.int().positive().max(366),
+  month:z.int().positive().max(366),
+  year:z.literal(1),
+});
+export function normaliseScheduledCosts(currency:string, lines:readonly CostRate[],
+  schedule:z.infer<typeof comparisonSchedule>, term?:TenancyDuration) {
+  const periods = comparisonSchedule.parse(schedule);
   CurrencySchema.parse(currency);
   const units = term && termUnits(term);
   let recurring = BigInt(0),
@@ -62,9 +74,9 @@ export function normaliseCosts(currency: string, lines: readonly CostRate[], ter
       fixed += BigInt(amount.minorUnits);
     } else recurring += BigInt(amount.minorUnits) * BigInt(periods[period]);
   }
-  // Calendar-aligned terms use exact months. Otherwise use the 52-week comparison year.
+  // Calendar-aligned terms use exact months. Otherwise use the configured comparison year.
   const denominator = BigInt(units?.months ?? units?.days ?? 1);
-  const annual = recurring * denominator + fixed * BigInt(units?.months ? 12 : 364);
+  const annual = recurring * denominator + fixed * BigInt(units?.months ? periods.month : periods.week * 7);
   const view = (period: Exclude<PricePeriod, "contract">) =>
     roundCost(currency, annual, denominator * BigInt(periods[period]));
   return { weekly: view("week"), monthly: view("month"), annual: view("year") };

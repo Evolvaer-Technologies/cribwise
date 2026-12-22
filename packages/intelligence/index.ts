@@ -1,3 +1,5 @@
+import { localIdentity } from "./providers/local";
+export * from "./providers/local";
 import { setTimeout as pause } from "node:timers/promises";
 import {
   requestSchema,
@@ -48,6 +50,7 @@ export async function enrich(
     (request.target.level === "building" && target.unit)
   )
     return { status: "unresolved" as const };
+  if (localIdentity(target).status === "unavailable") return { status: "ineligible" as const };
   const entries = registry.eligible(request, target, allowed);
   if (!entries.length) return { status: "ineligible" as const };
   const cached = await store.lookup(

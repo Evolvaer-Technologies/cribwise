@@ -1,6 +1,7 @@
+import { ukStreet, ukUnit } from "./uk-address";
 import { z } from "zod";
 import {
-  DataOriginSchema,
+  DataOriginSchema, currentMarket,
   EntityIdSchema,
   EvidenceVisibilitySchema,
   NonBlankTextSchema,
@@ -38,27 +39,18 @@ function token(value?: string) {
   return value?.normalize("NFKC").toLowerCase().trim().replace(/\s+/gu, " ") || undefined;
 }
 
-const suffixes = new Map([
-  ["rd", "road"],
-  ["st", "street"],
-  ["ave", "avenue"],
-  ["ln", "lane"],
-  ["cl", "close"],
-]);
-
 export function normaliseAddress(address?: IdentityRecord["address"]) {
   const words = token(address?.street)?.replace(/[.,]/gu, "").split(" ");
-  if (words) {
-    const last = words.length - 1;
-    words[last] = suffixes.get(words[last]) ?? words[last];
-  }
+  const uk = !address?.country || !!currentMarket(address.country);
+  const postcode = token(address?.postcode);
+  const unit = token(address?.unitIdentifier);
   return {
-    street: words?.join(" ") || undefined,
-    postcode: token(address?.postcode)?.replace(/\s/g, ""),
+    street: uk && words ? ukStreet(words) : token(address?.street),
+    postcode: uk ? postcode?.replace(/\s/g, "") : postcode,
     buildingIdentifier: token(address?.buildingIdentifier),
     buildingNumber: token(address?.buildingNumber),
     buildingName: token(address?.buildingName),
-    unit: token(address?.unitIdentifier)?.replace(/^(flat|apartment|apt|unit|room)\s+/u, ""),
+    unit: uk ? ukUnit(unit) : unit,
     locality: token(address?.locality),
     country: token(address?.country),
     precision: address?.precision,

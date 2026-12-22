@@ -1,5 +1,5 @@
 import {
-  checkoutRequest,
+  checkoutRequest, regionalCommerce,
   commerceContractVersion,
 } from "@evolvaer/contracts";
 import { z } from "zod";
@@ -70,6 +70,10 @@ export async function POST(request: Request) {
   );
   const purchase = purchaseSchema.safeParse(purchaseData);
   if (purchaseError || !purchase.success) return failure(409, "purchase_unavailable");
+
+  const market = regionalCommerce("GB");
+  if (!market || purchase.data.currency !== market.currency || !market.intervals.includes(purchase.data.billingInterval))
+    return failure(409, "market_unavailable");
 
   let provider;
   try {

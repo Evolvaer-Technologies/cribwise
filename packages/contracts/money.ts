@@ -1,3 +1,5 @@
+import { ukPeriods } from "./uk-market";
+import { rentSchedule, type RentPeriod } from "./markets";
 import { z } from "zod";
 import { EntityIdSchema } from "./property";
 import {
@@ -12,7 +14,7 @@ import {
 } from "./financial";
 
 const two = BigInt(2);
-const periods = { week: BigInt(52), month: BigInt(12), year: BigInt(1) };
+
 
 export function moneyFromMinor(currency: string, minorUnits: bigint): Money {
   if (minorUnits < BigInt(0) || minorUnits > BigInt(Number.MAX_SAFE_INTEGER)) {
@@ -43,9 +45,16 @@ export function moneyFromDecimal(decimal: string, currency: string, minorDigits:
 
 // Always convert directly from the advertised rate. Rounded display rates are lossy.
 export function convertPeriod(amount: Money, from: RecurringPeriod, to: RecurringPeriod): Money {
+  return convertRentRate(amount, RecurringPeriodSchema.parse(from), RecurringPeriodSchema.parse(to), ukPeriods)!;
+}
+
+export function convertRentRate(amount: Money, from: RentPeriod, to: RentPeriod,
+  schedule: Partial<Record<RentPeriod,number>>): Money | null {
   const { currency, minorUnits } = MoneySchema.parse(amount);
-  const numerator = BigInt(minorUnits) * periods[RecurringPeriodSchema.parse(from)];
-  return moneyFromMinor(currency, rounded(numerator, periods[RecurringPeriodSchema.parse(to)]));
+  const periods = rentSchedule.parse(schedule);
+  const source = periods[from], target = periods[to];
+  if (!source || !target) return null;
+  return moneyFromMinor(currency, rounded(BigInt(minorUnits) * BigInt(source), BigInt(target)));
 }
 
 export function householdRent(

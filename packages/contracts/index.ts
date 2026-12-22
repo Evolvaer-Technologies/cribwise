@@ -44,3 +44,9 @@ export * from "./external-v1";
 export * from "./living";
 
 export * from "./growth";
+export * from "./markets";
+export * from "./uk-market";
+export * from "./regional";
+export * from "./market-commerce";
+export * from "./messages";
+export * from "./local-tenancy";

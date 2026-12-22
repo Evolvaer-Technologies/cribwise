@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   checkoutResponse,
-  commercialCatalog,
+  regionalCatalogue, formatAmount, ukFormat,
   type CommercialPrice,
   type CommercialProduct,
 } from "@evolvaer/contracts";
@@ -11,15 +11,7 @@ import { useAccount } from "../account-session";
 import { supabase } from "../../lib/supabase-browser";
 
 function priceText(price: CommercialPrice) {
-  const digits = new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: price.currency,
-  }).resolvedOptions().maximumFractionDigits ?? 2;
-  const amount = price.amountMinor / 10 ** digits;
-  const formatted = new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: price.currency,
-  }).format(amount);
+  const formatted = formatAmount({currency:price.currency,minorUnits:price.amountMinor},ukFormat());
   if (price.billingInterval === "one_time") return `${formatted} once`;
   const unit = price.billingInterval === "month" ? "month" : "year";
   return `${formatted} every ${price.intervalCount === 1 ? "" : `${price.intervalCount} `}${unit}${price.intervalCount === 1 ? "" : "s"}`;
@@ -46,12 +38,12 @@ export function PricingPage({ organizationId }: { organizationId?: string } = {}
         setNotice("Could not load current plans and pricing.");
         return;
       }
-      const parsed = commercialCatalog.safeParse(data);
-      if (!parsed.success) {
+      const parsed = regionalCatalogue("GB",data);
+      if (parsed.status === "unavailable") {
         setNotice("Plan information could not be displayed safely.");
         return;
       }
-      const plans = parsed.data.filter(p => (p.key === "business_relocation") === !!organizationId);
+      const plans = parsed.value.filter(p => (p.key === "business_relocation") === !!organizationId);
       setProducts(plans);
       setNotice(plans.length ? "" : "No plans are available for purchase right now.");
     }

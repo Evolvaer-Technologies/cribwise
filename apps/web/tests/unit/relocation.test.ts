@@ -37,7 +37,10 @@ it("asks for both directions and never upgrades an estimated return to verified"
   const fetcher = vi.fn().mockResolvedValueOnce(Response.json(sample)).mockResolvedValueOnce(Response.json(returning));
   vi.stubGlobal("fetch", fetcher);
   try {
-    const result = await matchShift("Home", { destination: "Office", arriveBy: at, leaveAfter },
+    const signal = new AbortController().signal;
+    expect(await matchShift("Home", {countryCode:"FR",destination:"Office",arriveBy:at,leaveAfter},signal)).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+    const result = await matchShift("Home", { countryCode:"GB", destination: "Office", arriveBy: at, leaveAfter },
       new AbortController().signal);
     expect(result?.status).toBe("Estimated");
     expect(result?.returning?.fits).toBe(true);

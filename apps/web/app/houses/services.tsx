@@ -1,5 +1,5 @@
 import {
-  mobileFact,
+  displayMoney, mobileFact,
   broadbandFact,
   expenseFact,
   passportServiceCosts,
@@ -10,9 +10,7 @@ import {
   type ServiceContext,
 } from "@evolvaer/contracts";
 export const currency = (amount: Money) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency: amount.currency }).format(
-    amount.minorUnits / 100,
-  );
+  displayMoney(amount,"en-GB");
 export function Attribution({ data }: { data: ServiceContext }) {
   return (
     <p className="kw-caption">

@@ -4,7 +4,7 @@ import { Image, View, useWindowDimensions } from "react-native";
 import { total, rankCosts } from "@evolvaer/client/pricing";
 import { examples } from "@evolvaer/client/examples";
 import type { Catalogue, Home } from "@evolvaer/client/homes";
-import type { PassportFact } from "@evolvaer/contracts";
+import { displayMoney, type PassportFact } from "@evolvaer/contracts";
 import { brand } from "@evolvaer/design-tokens/native";
 import { Button, Card, Copy, Field, Resource, row, usePalette } from "./ui";
 import type { Services } from "./api";
@@ -100,8 +100,7 @@ function value(fact: PassportFact) {
   const v = fact.value;
   if (v === null) return fact.status.replaceAll("_"," ");
   if (typeof v !== "object") return String(v);
-  return "unit" in v ? v.amount + " " + v.unit : new Intl.NumberFormat("en-GB",
-    { style: "currency", currency: v.currency }).format(v.minorUnits / 100);
+  return "unit" in v ? v.amount + " " + v.unit : displayMoney(v,"en-GB");
 }
 export function Passport({ api, record, ask }: { api: Services; record: RecordLink; ask: () => void }) {
   return <Resource load={signal => api.passport(record.propertyId, signal)}

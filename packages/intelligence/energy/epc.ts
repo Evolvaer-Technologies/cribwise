@@ -1,3 +1,4 @@
+import { englandWalesProviders } from "@evolvaer/contracts";
 import { z } from "zod";
 import { certificateNumber, domesticCertificate, encodeEpc } from "@evolvaer/contracts";
 import type { Provider, Lookup } from "../contracts";
@@ -143,7 +144,7 @@ export function domesticEpc(token: string, transport: typeof fetch = fetch): Pro
       source: { type: "official", origin: "official_source" },
       namespace: "uprn",
       matchAddress: true,
-      jurisdictions: ["GB-ENG", "GB-WLS", "England", "Wales"],
+      jurisdictions: [...englandWalesProviders],
       attributes: ["epc"],
       precision: "building",
       authentication: "bearer",
