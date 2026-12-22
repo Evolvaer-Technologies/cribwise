@@ -1,0 +1,53 @@
+name: Staging release
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Trigger the dedicated staging deploy hook before verification
+        required: true
+        default: false
+        type: boolean
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: staging-release
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main'
+    environment: staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+      - name: Require successful push workflows for the current main revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for workflow in web.yml database.yml dependencies.yml; do
+            result="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0].conclusion')"
+            test "$result" = success
+          done
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+      - name: Verify exact staging revision and anonymous smoke checks
+        env:
+          DEPLOY_STAGING: ${{ inputs.deploy }}
+          KW_STAGING_HOOK: ${{ inputs.deploy && secrets.KW_STAGING_HOOK || '' }}
+          KW_STAGING_PROJECT_ID: ${{ vars.KW_STAGING_PROJECT_ID }}
+          KW_PRODUCTION_PROJECT_ID: ${{ vars.KW_PRODUCTION_PROJECT_ID }}
+          KW_STAGING_ORIGIN: ${{ vars.KW_STAGING_ORIGIN }}
+          KRIBWISE_TARGETS: ${{ vars.KRIBWISE_TARGETS }}
+        run: node scripts/stage-release.mjs | tee stage.txt
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staging-evidence-${{ github.sha }}
+          path: stage.txt
+          retention-days: 14

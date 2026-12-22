@@ -1,14 +1,17 @@
 # Release checklist
 
+Review [release evidence](release-evidence.md) and [operational procedures](release-operations.md) before promotion.
+
 ## Pull request gates
 
-Require all three job results on the current commit before merge. The names below identify workflow and job. Confirm the exact check contexts in GitHub before enabling enforcement. Branch protection remains unchanged.
+Require all four job results on the current commit before merge. The names below identify workflow and job. Confirm the exact check contexts in GitHub before enabling enforcement. Branch protection remains unchanged.
 
 | Workflow | Job | Required result | Artifact |
 | --- | --- | --- | --- |
+| Dependency advisories | scan | No high or critical npm findings | Workflow log |
 | Web | check | Typecheck, unit and component tests, integration tests, production build | web-tests, JUnit XML |
-| Web | browser | Isolated Chromium journeys, accessibility regression checks and local smoke rehearsal | chromium-tests, JUnit XML |
-| Database boundaries | database | Empty install, populated upgrades, embedded and CLI security tests, client secret scan | database-tests, TAP |
+| Web | browser | Isolated Chromium journeys, accessibility regression checks and local smoke rehearsal and load test | chromium-tests, JUnit XML |
+| Database boundaries | database | Empty install, populated upgrades, embedded and CLI security tests, isolated WAL recovery, client secret scan | database-tests, TAP |
 
 - [ ] Review implementation, lockfile, CI changes, new permissions and data handling. Confirm the deployment integration cannot release before approval.
 - [ ] Verify every gate completed for the intended SHA. A cancelled, timed-out, skipped or missing required job blocks release. Inspect the first failing step. Uploads run on failure where possible and can contain partial results. Reports expire after seven days. Store the run ID and release decision separately.

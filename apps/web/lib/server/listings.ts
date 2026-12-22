@@ -1,3 +1,4 @@
+import { observe } from "./operations";
 import { boundedJson } from "./ai/input";
 import { stagingId } from "../data-origin";
 import type { Listing } from "../../app/houses/catalog";
@@ -42,8 +43,8 @@ export async function loadListings(): Promise<Feed> {
       return { ...item, origin: "published_listing" as const, listingUrl, imageUrl, image: i % 6 };
     });
     return { mode: "published", listings };
-  } catch (error) {
-    console.error("Could not load Kribwise listings", error instanceof Error ? error.name : "Unknown error");
+  } catch {
+    observe("catalogue", 503);
     return { mode: "unavailable", listings: [] };
   }
 }

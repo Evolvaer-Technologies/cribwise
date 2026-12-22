@@ -24,7 +24,7 @@
     "test:smoke": "node scripts/smoke.mjs",
     "generate:db-types": "KW_GENERATE_TYPES=1 npm run test:migrations",
     "test:migrations": "node --test --test-reporter=tap infra/tests/migrations.test.mjs",
-    "test:infrastructure": "node --test infra/tests/deployment.test.mjs",
+    "test:infrastructure": "node --test infra/tests/deployment.test.mjs infra/tests/release.test.mjs",
     "test:recovery": "node --test --test-reporter=tap infra/tests/worker-recovery.test.mjs",
     "measure:queue": "node --test --test-reporter=tap infra/tests/queue-performance.test.mjs",
     "scan:dependencies": "npm audit --audit-level=high --fetch-retries=1 --fetch-timeout=15000",
@@ -34,7 +34,9 @@
     "evaluate:explanations": "cd apps/web && KW_EXPLANATION_EVAL=1 vitest run tests/integration/explanation-evaluation.test.ts",
     "evaluate:financial": "node evaluation/financial.mjs",
     "evaluate:living": "node evaluation/living.mjs",
-    "backfill:preview": "node scripts/preview-properties.mjs"
+    "backfill:preview": "node scripts/preview-properties.mjs",
+    "test:restore": "node --test infra/tests/restore.test.mjs",
+    "test:load": "cd apps/web && node tests/api-smoke.mjs --load"
   },
   "devDependencies": {
     "embedded-postgres": "17.12.0-beta.19",

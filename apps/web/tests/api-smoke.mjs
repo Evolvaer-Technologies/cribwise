@@ -1,6 +1,6 @@
 // Isolated Next build, local Supabase stub, no customer credentials or remote calls.
 import assert from "node:assert/strict";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -55,6 +55,27 @@ try {
   assert.equal(metrics.length, 6);
   assert.ok(metrics.every(m => m.p_status === 200 && m.p_sandbox));
   console.log("Six synthetic requests succeeded. Portal keyboard and mobile layout checks passed.");
+  if (process.argv.includes("--load")) {
+    const durations = [];
+    const start = performance.now();
+    await Promise.all(Array.from({length: 8}, async () => {
+      for (let n = 0; n < 15; n++) {
+        const began = performance.now();
+        const response = await fetch(origin + "/api/sandbox/v1/rents?limit=1", {
+          headers: { Authorization: "Bearer " + key, "Idempotency-Key": randomUUID() },
+          signal: AbortSignal.timeout(5000), redirect: "error",
+        });
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get("x-kribwise-sandbox"), "true");
+        assert.equal((await response.json()).data.length, 1);
+        durations.push(performance.now() - began);
+      }
+    }));
+    durations.sort((a,b)=>a-b);
+    const percentile = p => Math.ceil(durations[Math.ceil(p * durations.length) - 1]);
+    console.log(JSON.stringify({ requests: durations.length, concurrency: 8, p50Ms: percentile(.5),
+      p95Ms: percentile(.95), p99Ms: percentile(.99), rps: Math.round(120000/(performance.now()-start)) }));
+  }
 } finally {
   await browser?.close();
   if (server.exitCode === null) {

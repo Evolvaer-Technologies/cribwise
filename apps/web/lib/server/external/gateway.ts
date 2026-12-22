@@ -1,4 +1,6 @@
 import "server-only";
+import { observe } from "../operations";
+import { includedInRollout } from "./rollout";
 import { after } from "next/server";
 import { productNames, productResponse, costAssumptions, decisionPreferences, type ProductName } from "@evolvaer/contracts";
 import { boundedJson } from "../ai/input";
@@ -43,6 +45,7 @@ export async function gateway(request: Request, parts: string[], sandbox = false
   const start = performance.now();
   const response = await serve(request, reference, parsed.data, sandbox);
   const elapsed = Math.round(performance.now() - start);
+  observe(sandbox ? "sandbox" : "api", response.status, elapsed);
   // Keep untrusted error traffic from generating unbounded background work.
   const second = Math.floor(Date.now() / 1000);
   if (metricWindow !== second) { metricWindow = second; metricsSent = 0; }
@@ -68,6 +71,7 @@ async function serve(request: Request, reference: string | undefined, name: Prod
     return fail("invalid_request");
   const token = /^Bearer (kw_(?:live|test)_[a-f0-9]{64})$/.exec(request.headers.get("authorization") ?? "")?.[1];
   if (!token?.startsWith(sandbox ? "kw_test_" : "kw_live_")) return fail("unauthorized");
+  if (!sandbox && !includedInRollout(token)) return fail("not_found");
   const id = apiRequestId.safeParse(request.headers.get("idempotency-key"));
   const query = new URL(request.url).searchParams;
   const params = Object.fromEntries(query);

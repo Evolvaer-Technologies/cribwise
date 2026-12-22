@@ -48,6 +48,7 @@ jobs:
       - run: npm run test:e2e -- --reporter=list,junit --forbid-only
         env:
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: playwright-report/browser.xml
+      - run: npm run test:load
       - uses: actions/upload-artifact@v4
         if: always()
         with:

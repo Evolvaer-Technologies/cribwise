@@ -20,6 +20,7 @@ jobs:
       - run: npm --silent run test:migrations > reports/migrations.tap
       - run: npm --silent run test:db > reports/security.tap
       - run: npm --silent run test:recovery > reports/recovery.tap
+      - run: npm --silent run test:restore > reports/restore.tap
       - run: npm --silent run measure:queue > reports/queue.tap
       - run: npm --silent run test:bundle
       - uses: supabase/setup-cli@v1

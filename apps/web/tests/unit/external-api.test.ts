@@ -41,6 +41,17 @@ describe("v1 rent gateway", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("rolls back a live cohort before reserving additional billable units", async () => {
+    vi.stubEnv("KRIBWISE_API_ROLLOUT_PERCENT", "100");
+    respond({ lease, units: 2, rows: [row] });
+    respond(true);
+    expect((await GET(request())).status).toBe(200);
+    expect(rpc).toHaveBeenCalledTimes(2);
+    vi.stubEnv("KRIBWISE_API_ROLLOUT_PERCENT", "0");
+    expect((await GET(request())).status).toBe(404);
+    expect(rpc).toHaveBeenCalledTimes(2);
+  });
+
   it("paginates derived rent using only attributed projections", async () => {
     respond({ lease, units: 2, rows: [row, { ...row, reference: randomUUID() }] });
     respond(true);

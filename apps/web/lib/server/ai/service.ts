@@ -1,3 +1,4 @@
+import { observe } from "../operations";
 import "server-only";
 import { createHmac } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -64,7 +65,9 @@ export async function classify<T>(
         if (signal.aborted || !(error instanceof TemporaryFailure) || attempt === config.retries)
           throw new Unavailable("provider");
       } finally {
-        console.info("ai.usage", {
+        if (process.env.NODE_ENV !== "test") observe("ai", outcome === "completed" ? 200 : 502, performance.now() - start, reserved,
+          usage ? usage.input * config.inputPrice + usage.output * config.outputPrice : undefined);
+        if (process.env.NODE_ENV === "test") console.info("ai.usage", {
           operation: job.operation,
           model: config.model,
           attempt: attempt + 1,
