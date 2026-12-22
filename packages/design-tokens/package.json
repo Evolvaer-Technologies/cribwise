@@ -1,1 +1,9 @@
-{"name":"@evolvaer/design-tokens","version":"0.0.0","private":true,"exports":"./tokens.css"}
+{
+  "name": "@evolvaer/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./tokens.css",
+    "./native": "./native.ts"
+  }
+}

@@ -16,6 +16,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@evolvaer/client": "0.0.0",
     "@evolvaer/contracts": "0.0.0",
     "@evolvaer/design-tokens": "0.0.0",
     "@evolvaer/intelligence": "0.0.0",

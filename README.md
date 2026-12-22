@@ -25,6 +25,8 @@ Each place has a user review checkbox. Changing its details, photos or shared jo
 
 `npm run typecheck` validates TypeScript and `npm run build` builds the production application. The workspace shares public comparison types and design tokens between packages.
 
+Run `npm run mobile` for the [Expo mobile application](apps/mobile/README.md). Its tests and platform exports run separately through `npm run test:mobile` and `npm run bundle:mobile`.
+
 ## Personal library
 
 Before deploying, run [003_account_library.sql](infra/migrations/003_account_library.sql) in the Supabase SQL editor. The migration enables row-level security and grants access only to authenticated owners. Each personal comparison holds its options, review flags, private decision and notes together. Houses, comparison tray entries and saved examples use separate rows. Account writes never fall back to local storage. Verify creation and export with a test account, then confirm a second account sees none of the first account’s records.

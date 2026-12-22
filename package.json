@@ -36,7 +36,14 @@
     "evaluate:living": "node evaluation/living.mjs",
     "backfill:preview": "node scripts/preview-properties.mjs",
     "test:restore": "node --test infra/tests/restore.test.mjs",
+    "mobile": "npm start -w @evolvaer/mobile",
+    "test:mobile": "npm run typecheck -w @evolvaer/mobile && npm test -w @evolvaer/mobile",
+    "bundle:mobile": "npm run bundle -w @evolvaer/mobile",
     "test:load": "cd apps/web && node tests/api-smoke.mjs --load"
+  },
+  "overrides": {
+    "@expo/fingerprint": { "minimatch": "11.0.10" },
+    "simple-plist": { "plist": "5.0.1" }
   },
   "devDependencies": {
     "embedded-postgres": "17.12.0-beta.19",

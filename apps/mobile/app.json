@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Kribwise",
+    "slug": "kribwise",
+    "version": "0.1.0",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "automatic",
+    "ios": { "supportsTablet": true },
+    "android": { "allowBackup": false },
+    "plugins": ["expo-secure-store", "expo-font", "expo-system-ui"]
+  }
+}

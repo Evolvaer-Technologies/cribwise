@@ -2,27 +2,14 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 
-export type House = {
-  origin: "demo" | "published_listing";
-  name: string;
-  area: string;
-  rent: number;
-  bills: number;
-  deposit: number | null;
-  weeks: number;
-  commute: string;
-};
+import { examples } from "@evolvaer/client/examples";
+export { examples, type House } from "@evolvaer/client/examples";
 
-export const examples: House[] = [
-  { origin: "demo", name: "Oak House", area: "Fallowfield, Manchester", rent: 142, bills: 0, deposit: 250, weeks: 51, commute: "12 min walk" },
-  { origin: "demo", name: "The Mill", area: "Salford Quays", rent: 128, bills: 18, deposit: 600, weeks: 44, commute: "24 min bus" },
-  { origin: "demo", name: "Victoria Court", area: "Headingley, Leeds", rent: 135, bills: 0, deposit: 300, weeks: 51, commute: "9 min walk" },
-];
 export const people = ["Maya", "Jonas", "Priya", "Sam"];
 const initialBudgets = [130, 140, 150, 125];
 const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 0 });
 export const money = (n: number) => gbp.format(n);
-export const total = (house: House) => (Math.round(house.rent * 100) + Math.round(house.bills * 100)) * house.weeks / 100;
+export { total } from "@evolvaer/client/pricing";
 
 type DemoSettings = { sharedBudget?: number; hideBudget?: boolean; anonymous?: boolean };
 type Marks = Record<"example" | "tray" | "house", string[]>;

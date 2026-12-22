@@ -165,3 +165,9 @@ apps/web/test-results/
 apps/web/playwright-report/
 .kw-browser-*/
 /reports/
+
+# Expo generated files
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/ios/
+apps/mobile/android/
