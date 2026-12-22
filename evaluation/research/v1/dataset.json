@@ -1,0 +1,14 @@
+{
+  "id":"synthetic-controls-v1",
+  "origin":"synthetic",
+  "source":"Hand-constructed tuples in cases.json for KW-2701–2715. No imports or observations.",
+  "sha256":"a1ffa7aa30bad9d7440f90387b4c4b5b4d9145a99dddb097b82fb8003e9ed61d",
+  "licensing":"Internal development only. No independent licence or external redistribution rights asserted.",
+  "allowed":["offline-regression"],
+  "prohibited":["production","training","external-distribution","real-world-inference"],
+  "privacy":"No real people, properties or source records. No linkage permitted. Consent and personal-data collection are outside this suite.",
+  "scope":"30 purposively constructed artificial cases. GBP minor units. No geographic sampling.",
+  "limitations":"Visible examples with invented preferences and outcomes. No statistical or demographic inference.",
+  "retention":"Version with repository. On withdrawal disable this version, trace report hashes and review retained copies.",
+  "review":{"status":"synthetic-controls-only","record":"docs/research/benchmark-review.md","independentApproval":false}
+}

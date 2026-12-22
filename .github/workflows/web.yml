@@ -19,6 +19,7 @@ jobs:
           node-version: 22.24.0
           cache: npm
       - run: npm ci
+      - run: npm run test:research
       - run: npm run test:infrastructure
       - run: npm run typecheck
       - run: npm run test:unit -- --reporter=default --reporter=junit --outputFile.junit=playwright-report/unit.xml

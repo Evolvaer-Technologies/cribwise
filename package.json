@@ -30,6 +30,8 @@
     "scan:dependencies": "npm audit --audit-level=high --fetch-retries=1 --fetch-timeout=15000",
     "test:db": "node --test --test-reporter=tap infra/tests/rls.test.mjs",
     "process:account-deletions": "node scripts/process-account-deletions.mjs",
+    "evaluate:research": "node evaluation/research/run.mjs",
+    "test:research": "node --test evaluation/research/research.test.mjs && node evaluation/research/run.mjs --check",
     "evaluate:property": "node evaluation/run.mjs",
     "evaluate:explanations": "cd apps/web && KW_EXPLANATION_EVAL=1 vitest run tests/integration/explanation-evaluation.test.ts",
     "evaluate:financial": "node evaluation/financial.mjs",

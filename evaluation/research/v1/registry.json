@@ -1,0 +1,16 @@
+{
+  "protocol": "KW-R1",
+  "dataset": "synthetic-controls-v1",
+  "purpose": "development controls",
+  "seed": null,
+  "split": "all visible; no training or holdout",
+  "decision": "diagnostic only",
+  "experiments": [
+    {"id":"R1-01","refs":["002"],"task":"identity","question":"Can requiring unit evidence reduce false links without losing true matches?","baseline":"exact-address/1","comparison":"require-unit/1","primary":"falseLinks","guardrail":"recall"},
+    {"id":"R1-02","refs":["003","010"],"task":"fusion","question":"Does counting each source once reduce sensitivity to repeated claims?","baseline":"majority/1","comparison":"one-source-one-vote/1","primary":"brier","guardrail":"coverage"},
+    {"id":"R1-03","refs":["005","010"],"task":"cost","question":"Does adding known charges reduce absolute error over advertised rent alone?","baseline":"rent/1","comparison":"known-charges/1","primary":"maeMinor","guardrail":"underestimates"},
+    {"id":"R1-04","refs":["009"],"task":"ranking","question":"Does accounting for travel improve agreement with a stated first choice?","baseline":"minimum-rent/1","comparison":"rent-plus-travel/1","primary":"agreement","guardrail":"violations"},
+    {"id":"R1-05","refs":["011"],"task":"household","question":"Does maximising the lowest utility protect the least satisfied member?","baseline":"mean/1","comparison":"maximin/1","primary":"minimumUtility","guardrail":"meanUtility"},
+    {"id":"R1-06","refs":["007"],"task":"explanation","question":"Can checking claim values against cited evidence reduce unsupported statements?","baseline":"reference-exists/1","comparison":"exact-claim/1","primary":"unsupported","guardrail":"recall"}
+  ]
+}

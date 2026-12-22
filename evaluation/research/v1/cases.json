@@ -1,0 +1,44 @@
+{
+  "identity": [
+    ["i1","standard",["block-a","1","block-a","1"],true],
+    ["i2","standard",["block-b","1","block-b","2"],false],
+    ["i3","stress",["block-c",null,"block-c",null],false],
+    ["i4","stress",["block-d",null,"block-d",null],true],
+    ["i5","stress",["block-e","2","block-e",null],true]
+  ],
+  "fusion": [
+    ["f1","standard",[["a",1],["b",1],["c",0]],1],
+    ["f2","standard",[["a",0],["b",0]],0],
+    ["f3","stress",[["a",1],["a",1],["a",1],["b",0],["c",0]],0],
+    ["f4","stress",[["a",0],["a",0],["b",1],["c",1]],1],
+    ["f5","stress",[],1]
+  ],
+  "cost": [
+    ["c1","standard",[70000,8000],78000],
+    ["c2","standard",[85000,0],85000],
+    ["c3","stress",[75000,null],92000],
+    ["c4","stress",[63000,4000],71000],
+    ["c5","stress",[90000,9000],93000]
+  ],
+  "ranking": [
+    ["r1","standard",[[65000,10,true],[60000,90,true]],0],
+    ["r2","standard",[[60000,10,true],[68000,20,true]],0],
+    ["r3","stress",[[55000,5,false],[65000,30,true]],1],
+    ["r4","stress",[[60000,40,true],[64000,10,true]],1],
+    ["r5","stress",[[60000,10,false],[55000,30,false]],null]
+  ],
+  "household": [
+    ["h1","standard",[[true,[7,8]],[true,[5,5]]],0],
+    ["h2","standard",[[true,[4,5]],[true,[7,9]]],1],
+    ["h3","stress",[[true,[10,2]],[true,[5,5]]],1],
+    ["h4","stress",[[false,[10,10]],[true,[6,6]]],1],
+    ["h5","stress",[[true,[10,9,1]],[true,[6,6,6]]],1]
+  ],
+  "explanation": [
+    ["e1","standard",[[["a","rent",70000]],"a","rent",70000],true],
+    ["e2","standard",[[["b","minutes",15]],"b","minutes",15],true],
+    ["e3","stress",[[["c","rent",60000]],"c","rent",50000],false],
+    ["e4","stress",[[["d","minutes",15]],"d","rent",15],false],
+    ["e5","stress",[[],"e","rent",80000],false]
+  ]
+}

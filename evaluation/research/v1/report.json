@@ -1,0 +1,612 @@
+{
+  "protocol": "KW-R1",
+  "dataset": "synthetic-controls-v1",
+  "split": "all visible; no training or holdout",
+  "seed": null,
+  "runtime": "Node >=22, built-ins only",
+  "network": false,
+  "training": false,
+  "sha256": {
+    "v1/cases.json": "a1ffa7aa30bad9d7440f90387b4c4b5b4d9145a99dddb097b82fb8003e9ed61d",
+    "v1/dataset.json": "89572e14df07ef1117bd9307a52cc3493534c972ee3b020de92a5d7cb37a6911",
+    "v1/registry.json": "41754dcf29ec91acfede24b0731af952a3f78d05bd3e7441e9f2d28be82deb3f",
+    "methods.mjs": "cb8b2824e2b8b17b50493b81893ea6794d0cce1bbf17c45415496129920f425f",
+    "metrics.mjs": "c0ce5d5fb33079ed37a5637a50b9a6aca581fd0a9c016733fd0502cdcde95b01",
+    "run.mjs": "1b65f3936a068a685fc669942c89db9a810d108a3e489427b1665fb94cf547f3"
+  },
+  "results": [
+    {
+      "id": "R1-01",
+      "refs": [
+        "002"
+      ],
+      "task": "identity",
+      "question": "Can requiring unit evidence reduce false links without losing true matches?",
+      "baseline": "exact-address/1",
+      "comparison": "require-unit/1",
+      "primary": "falseLinks",
+      "guardrail": "recall",
+      "control": {
+        "all": {
+          "n": 5,
+          "answered": 5,
+          "coverage": 1,
+          "positives": 3,
+          "asserted": 3,
+          "errorPerCase": 0.2,
+          "precision": 0.66666667,
+          "recall": 0.66666667,
+          "falseLinks": 1
+        },
+        "standard": {
+          "n": 2,
+          "answered": 2,
+          "coverage": 1,
+          "positives": 1,
+          "asserted": 1,
+          "errorPerCase": 0,
+          "precision": 1,
+          "recall": 1,
+          "falseLinks": 0
+        },
+        "stress": {
+          "n": 3,
+          "answered": 3,
+          "coverage": 1,
+          "positives": 2,
+          "asserted": 2,
+          "errorPerCase": 0.33333333,
+          "precision": 0.5,
+          "recall": 0.5,
+          "falseLinks": 1
+        },
+        "misses": [
+          "i3",
+          "i5"
+        ]
+      },
+      "candidate": {
+        "all": {
+          "n": 5,
+          "answered": 2,
+          "coverage": 0.4,
+          "positives": 3,
+          "asserted": 1,
+          "errorPerCase": 0,
+          "precision": 1,
+          "recall": 0.33333333,
+          "falseLinks": 0
+        },
+        "standard": {
+          "n": 2,
+          "answered": 2,
+          "coverage": 1,
+          "positives": 1,
+          "asserted": 1,
+          "errorPerCase": 0,
+          "precision": 1,
+          "recall": 1,
+          "falseLinks": 0
+        },
+        "stress": {
+          "n": 3,
+          "answered": 0,
+          "coverage": 0,
+          "positives": 2,
+          "asserted": 0,
+          "errorPerCase": 0,
+          "precision": null,
+          "recall": 0,
+          "falseLinks": 0
+        },
+        "misses": [
+          "i3",
+          "i4",
+          "i5"
+        ]
+      },
+      "sliceMetric": "errorPerCase",
+      "primaryChange": -1,
+      "stressGap": {
+        "baseline": 0.33333333,
+        "comparison": 0
+      }
+    },
+    {
+      "id": "R1-02",
+      "refs": [
+        "003",
+        "010"
+      ],
+      "task": "fusion",
+      "question": "Does counting each source once reduce sensitivity to repeated claims?",
+      "baseline": "majority/1",
+      "comparison": "one-source-one-vote/1",
+      "primary": "brier",
+      "guardrail": "coverage",
+      "control": {
+        "all": {
+          "n": 5,
+          "answered": 4,
+          "coverage": 0.8,
+          "brier": 0.18027778,
+          "calibration": [
+            {
+              "n": 1,
+              "probability": 0,
+              "frequency": 0
+            },
+            {
+              "n": 3,
+              "probability": 0.58888889,
+              "frequency": 0.66666667
+            }
+          ],
+          "calibrationError": 0.05833333
+        },
+        "standard": {
+          "n": 2,
+          "answered": 2,
+          "coverage": 1,
+          "brier": 0.05555556,
+          "calibration": [
+            {
+              "n": 1,
+              "probability": 0,
+              "frequency": 0
+            },
+            {
+              "n": 1,
+              "probability": 0.66666667,
+              "frequency": 1
+            }
+          ],
+          "calibrationError": 0.16666667
+        },
+        "stress": {
+          "n": 3,
+          "answered": 2,
+          "coverage": 0.66666667,
+          "brier": 0.305,
+          "calibration": [
+            {
+              "n": 0,
+              "probability": null,
+              "frequency": null
+            },
+            {
+              "n": 2,
+              "probability": 0.55,
+              "frequency": 0.5
+            }
+          ],
+          "calibrationError": 0.05
+        },
+        "misses": [
+          "f3",
+          "f4",
+          "f5"
+        ]
+      },
+      "candidate": {
+        "all": {
+          "n": 5,
+          "answered": 4,
+          "coverage": 0.8,
+          "brier": 0.08333333,
+          "calibration": [
+            {
+              "n": 2,
+              "probability": 0.16666667,
+              "frequency": 0
+            },
+            {
+              "n": 2,
+              "probability": 0.66666667,
+              "frequency": 1
+            }
+          ],
+          "calibrationError": 0.25
+        },
+        "standard": {
+          "n": 2,
+          "answered": 2,
+          "coverage": 1,
+          "brier": 0.05555556,
+          "calibration": [
+            {
+              "n": 1,
+              "probability": 0,
+              "frequency": 0
+            },
+            {
+              "n": 1,
+              "probability": 0.66666667,
+              "frequency": 1
+            }
+          ],
+          "calibrationError": 0.16666667
+        },
+        "stress": {
+          "n": 3,
+          "answered": 2,
+          "coverage": 0.66666667,
+          "brier": 0.11111111,
+          "calibration": [
+            {
+              "n": 1,
+              "probability": 0.33333333,
+              "frequency": 0
+            },
+            {
+              "n": 1,
+              "probability": 0.66666667,
+              "frequency": 1
+            }
+          ],
+          "calibrationError": 0.33333333
+        },
+        "misses": [
+          "f5"
+        ]
+      },
+      "sliceMetric": "brier",
+      "primaryChange": -0.09694444,
+      "stressGap": {
+        "baseline": 0.24944444,
+        "comparison": 0.05555556
+      }
+    },
+    {
+      "id": "R1-03",
+      "refs": [
+        "005",
+        "010"
+      ],
+      "task": "cost",
+      "question": "Does adding known charges reduce absolute error over advertised rent alone?",
+      "baseline": "rent/1",
+      "comparison": "known-charges/1",
+      "primary": "maeMinor",
+      "guardrail": "underestimates",
+      "control": {
+        "all": {
+          "n": 5,
+          "answered": 5,
+          "coverage": 1,
+          "maeMinor": 7200,
+          "biasMinor": -7200,
+          "underestimates": 4,
+          "missingCharges": 1
+        },
+        "standard": {
+          "n": 2,
+          "answered": 2,
+          "coverage": 1,
+          "maeMinor": 4000,
+          "biasMinor": -4000,
+          "underestimates": 1,
+          "missingCharges": 0
+        },
+        "stress": {
+          "n": 3,
+          "answered": 3,
+          "coverage": 1,
+          "maeMinor": 9333.33333333,
+          "biasMinor": -9333.33333333,
+          "underestimates": 3,
+          "missingCharges": 1
+        },
+        "misses": [
+          "c1",
+          "c3",
+          "c4",
+          "c5"
+        ]
+      },
+      "candidate": {
+        "all": {
+          "n": 5,
+          "answered": 5,
+          "coverage": 1,
+          "maeMinor": 5400,
+          "biasMinor": -3000,
+          "underestimates": 2,
+          "missingCharges": 1
+        },
+        "standard": {
+          "n": 2,
+          "answered": 2,
+          "coverage": 1,
+          "maeMinor": 0,
+          "biasMinor": 0,
+          "underestimates": 0,
+          "missingCharges": 0
+        },
+        "stress": {
+          "n": 3,
+          "answered": 3,
+          "coverage": 1,
+          "maeMinor": 9000,
+          "biasMinor": -5000,
+          "underestimates": 2,
+          "missingCharges": 1
+        },
+        "misses": [
+          "c3",
+          "c4",
+          "c5"
+        ]
+      },
+      "sliceMetric": "maeMinor",
+      "primaryChange": -1800,
+      "stressGap": {
+        "baseline": 5333.33333333,
+        "comparison": 9000
+      }
+    },
+    {
+      "id": "R1-04",
+      "refs": [
+        "009"
+      ],
+      "task": "ranking",
+      "question": "Does accounting for travel improve agreement with a stated first choice?",
+      "baseline": "minimum-rent/1",
+      "comparison": "rent-plus-travel/1",
+      "primary": "agreement",
+      "guardrail": "violations",
+      "control": {
+        "all": {
+          "n": 5,
+          "answered": 4,
+          "coverage": 0.8,
+          "feasible": 4,
+          "violations": 0,
+          "agreement": 0.5
+        },
+        "standard": {
+          "n": 2,
+          "answered": 2,
+          "coverage": 1,
+          "feasible": 2,
+          "violations": 0,
+          "agreement": 0.5
+        },
+        "stress": {
+          "n": 3,
+          "answered": 2,
+          "coverage": 0.66666667,
+          "feasible": 2,
+          "violations": 0,
+          "agreement": 0.5
+        },
+        "misses": [
+          "r1",
+          "r4"
+        ]
+      },
+      "candidate": {
+        "all": {
+          "n": 5,
+          "answered": 4,
+          "coverage": 0.8,
+          "feasible": 4,
+          "violations": 0,
+          "agreement": 0.75
+        },
+        "standard": {
+          "n": 2,
+          "answered": 2,
+          "coverage": 1,
+          "feasible": 2,
+          "violations": 0,
+          "agreement": 1
+        },
+        "stress": {
+          "n": 3,
+          "answered": 2,
+          "coverage": 0.66666667,
+          "feasible": 2,
+          "violations": 0,
+          "agreement": 0.5
+        },
+        "misses": [
+          "r4"
+        ]
+      },
+      "sliceMetric": "agreement",
+      "primaryChange": 0.25,
+      "stressGap": {
+        "baseline": 0,
+        "comparison": -0.5
+      }
+    },
+    {
+      "id": "R1-05",
+      "refs": [
+        "011"
+      ],
+      "task": "household",
+      "question": "Does maximising the lowest utility protect the least satisfied member?",
+      "baseline": "mean/1",
+      "comparison": "maximin/1",
+      "primary": "minimumUtility",
+      "guardrail": "meanUtility",
+      "control": {
+        "all": {
+          "n": 5,
+          "answered": 5,
+          "coverage": 1,
+          "feasible": 5,
+          "violations": 0,
+          "agreement": 0.6,
+          "minimumUtility": 4.6,
+          "meanUtility": 6.83333333,
+          "dominated": 0
+        },
+        "standard": {
+          "n": 2,
+          "answered": 2,
+          "coverage": 1,
+          "feasible": 2,
+          "violations": 0,
+          "agreement": 1,
+          "minimumUtility": 7,
+          "meanUtility": 7.75,
+          "dominated": 0
+        },
+        "stress": {
+          "n": 3,
+          "answered": 3,
+          "coverage": 1,
+          "feasible": 3,
+          "violations": 0,
+          "agreement": 0.33333333,
+          "minimumUtility": 3,
+          "meanUtility": 6.22222222,
+          "dominated": 0
+        },
+        "misses": [
+          "h3",
+          "h5"
+        ]
+      },
+      "candidate": {
+        "all": {
+          "n": 5,
+          "answered": 5,
+          "coverage": 1,
+          "feasible": 5,
+          "violations": 0,
+          "agreement": 1,
+          "minimumUtility": 6.2,
+          "meanUtility": 6.5,
+          "dominated": 0
+        },
+        "standard": {
+          "n": 2,
+          "answered": 2,
+          "coverage": 1,
+          "feasible": 2,
+          "violations": 0,
+          "agreement": 1,
+          "minimumUtility": 7,
+          "meanUtility": 7.75,
+          "dominated": 0
+        },
+        "stress": {
+          "n": 3,
+          "answered": 3,
+          "coverage": 1,
+          "feasible": 3,
+          "violations": 0,
+          "agreement": 1,
+          "minimumUtility": 5.66666667,
+          "meanUtility": 5.66666667,
+          "dominated": 0
+        },
+        "misses": []
+      },
+      "sliceMetric": "minimumUtility",
+      "primaryChange": 1.6,
+      "stressGap": {
+        "baseline": -4,
+        "comparison": -1.33333333
+      }
+    },
+    {
+      "id": "R1-06",
+      "refs": [
+        "007"
+      ],
+      "task": "explanation",
+      "question": "Can checking claim values against cited evidence reduce unsupported statements?",
+      "baseline": "reference-exists/1",
+      "comparison": "exact-claim/1",
+      "primary": "unsupported",
+      "guardrail": "recall",
+      "control": {
+        "all": {
+          "n": 5,
+          "answered": 5,
+          "coverage": 1,
+          "positives": 2,
+          "asserted": 4,
+          "errorPerCase": 0.4,
+          "precision": 0.5,
+          "recall": 1,
+          "unsupported": 2
+        },
+        "standard": {
+          "n": 2,
+          "answered": 2,
+          "coverage": 1,
+          "positives": 2,
+          "asserted": 2,
+          "errorPerCase": 0,
+          "precision": 1,
+          "recall": 1,
+          "unsupported": 0
+        },
+        "stress": {
+          "n": 3,
+          "answered": 3,
+          "coverage": 1,
+          "positives": 0,
+          "asserted": 2,
+          "errorPerCase": 0.66666667,
+          "precision": 0,
+          "recall": null,
+          "unsupported": 2
+        },
+        "misses": [
+          "e3",
+          "e4"
+        ]
+      },
+      "candidate": {
+        "all": {
+          "n": 5,
+          "answered": 5,
+          "coverage": 1,
+          "positives": 2,
+          "asserted": 2,
+          "errorPerCase": 0,
+          "precision": 1,
+          "recall": 1,
+          "unsupported": 0
+        },
+        "standard": {
+          "n": 2,
+          "answered": 2,
+          "coverage": 1,
+          "positives": 2,
+          "asserted": 2,
+          "errorPerCase": 0,
+          "precision": 1,
+          "recall": 1,
+          "unsupported": 0
+        },
+        "stress": {
+          "n": 3,
+          "answered": 3,
+          "coverage": 1,
+          "positives": 0,
+          "asserted": 0,
+          "errorPerCase": 0,
+          "precision": null,
+          "recall": null,
+          "unsupported": 0
+        },
+        "misses": []
+      },
+      "sliceMetric": "errorPerCase",
+      "primaryChange": -2,
+      "stressGap": {
+        "baseline": 0.66666667,
+        "comparison": 0
+      }
+    }
+  ]
+}
