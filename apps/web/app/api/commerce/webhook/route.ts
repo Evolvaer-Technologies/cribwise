@@ -175,7 +175,7 @@ export async function POST(request: Request) {
     payload = refund.payload;
   }
 
-  const service = commerceServiceClient();
+  const service = commerceServiceClient("payment");
   if (!service) return Response.json({ code: "webhook_unavailable" }, { status: 503, headers });
   const { data, error } = await service.rpc("apply_cribwise_payment_webhook", {
     p_event_id: event.id,

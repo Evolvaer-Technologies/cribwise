@@ -1,11 +1,14 @@
 # Kribwise environment strategy
 
+See the [production runbook](production-infrastructure.md) for required target pins, role provisioning and recovery.
+
 The tracked GitHub jobs validate code. They have no deploy step, production environment binding, database URL or Vercel token. The existing deployment model uses the Vercel Git integration with project root `apps/web` and access to workspace files outside that directory. Use the root lockfile and Node 22. Verify the actual project settings with the project owner before a release.
 
 | Environment | Code and data | Configuration boundary |
 | --- | --- | --- |
 | Development | Local checkout, sample catalogue or local Supabase and synthetic accounts | Keep local values in ignored files. Use disposable databases for migration tests. |
-| Preview | Per-PR build with simulated data by default | Leave Supabase and paid providers unset. Use a separate disposable project for reviewed integration previews only. Treat PR code and build scripts as untrusted. |
+| CI | Disposable PostgreSQL, local Supabase and browser fixtures | Keep remote credentials out of pull requests. The protected staging job runs separately. |
+| Preview | Per-PR build with simulated data by default | Leave Supabase and paid providers unset. Run remote integration checks in staging. Treat PR code and build scripts as untrusted. |
 | Staging | Reviewed commit on a stable, access-controlled deployment | Dedicated Vercel project or isolated environment, separate Supabase project, synthetic accounts, separate quotas and provider keys. Never restore production personal data here. |
 | Production | Approved release commit and live users | Production-scoped settings and dedicated storage. Release operator controls rollout, migration and recovery. A live project with no users still counts as production. |
 

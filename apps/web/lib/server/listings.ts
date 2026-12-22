@@ -1,3 +1,4 @@
+import { boundedJson } from "./ai/input";
 import { stagingId } from "../data-origin";
 import type { Listing } from "../../app/houses/catalog";
 
@@ -22,11 +23,15 @@ export async function loadListings(): Promise<Feed> {
     endpoint.searchParams.set("select", "id,name,area,rent,bills,weeks,deposit,commute,beds,garden,move,source,listing_url,image_url");
     endpoint.searchParams.set("published", "eq.true");
     endpoint.searchParams.set("order", "priority.desc,id.asc");
+    endpoint.searchParams.set("limit","1000");
+    const signal=AbortSignal.timeout(5000);
     const response = await fetch(endpoint, {
-      headers: { apikey: key }, cache: "no-store", signal: AbortSignal.timeout(5000)
+      headers: { apikey: key }, cache: "no-store", signal, redirect:"error"
     });
     if (!response.ok) throw new Error(`Listings request returned ${response.status}`);
-    const rows: (Omit<Listing, "image"> & { listing_url: string; image_url: string })[] = await response.json();
+    const payload=await boundedJson(response,2_000_000,signal);
+    if(!Array.isArray(payload) || payload.length>1000) throw Error("Invalid catalogue");
+    const rows: (Omit<Listing, "image"> & { listing_url: string; image_url: string })[] = payload;
     const published = rows.filter(row => !stagingId(row.id));
     if (rows.length && !published.length) return { mode: "sample", listings: [] };
     const listings = published.map(({ listing_url, image_url, ...item }, i) => {

@@ -108,7 +108,7 @@ test("guest can create a temporary housing profile and use it in comparisons", a
   await page.getByRole("heading", { name: "Housing profiles" }).waitFor();
   await page.getByRole("button", { name: "+ Add profile" }).click();
   await page.getByLabel("Profile name").fill("Family shortlist");
-  await page.getByLabel("Household type").selectOption("family");
+  await page.getByRole("combobox", { name: /Household type/ }).selectOption("family");
   await page.getByRole("button", { name: "Add requirement" }).click();
   await page.getByRole("button", { name: "Add preference" }).click();
   await page.getByRole("button", { name: "Save profile" }).click();
@@ -311,6 +311,8 @@ for (const theme of ["light", "dark"] as const) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       const card = demo.getByRole("article").first();
       await expect(card).toHaveCSS("background-color", theme === "light" ? "rgb(255, 255, 255)" : "rgb(38, 41, 60)");
+      // Keep fixed mobile navigation outside the component snapshot.
+      await card.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
       await expect(card).toHaveScreenshot(`cost-${theme}-${width}.png`, {
         animations: "disabled", maxDiffPixelRatio: 0.015,
       });

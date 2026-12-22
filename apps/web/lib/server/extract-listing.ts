@@ -1,4 +1,4 @@
-import { load } from "cheerio";
+import { parse, type DefaultTreeAdapterTypes as Tree } from "parse5";
 
 import { listingPrice, type ListingPrice } from "./listing-price";
 import { ImportError } from "./import-errors";
@@ -32,44 +32,69 @@ function nestedObjects(value: unknown, depth = 0): Record<string, unknown>[] {
   return [item, ...nestedObjects(item["@graph"], depth + 1)];
 }
 
+// Iterative traversal avoids a call stack proportional to external HTML depth.
+function* nodes(root:Tree.ParentNode,visible=false) {
+  const pending=root.childNodes.slice().reverse();
+  while(pending.length) {
+    const node=pending.pop()!;
+    if(visible && "tagName" in node && ["script","style","nav","header","footer"].includes(node.tagName)) continue;
+    yield node;
+    if("childNodes" in node) {
+      for(let i=node.childNodes.length-1;i>=0;i--) pending.push(node.childNodes[i]);
+    }
+  }
+}
+function textOf(root:Tree.ParentNode,visible=false) {
+  const text:string[]=[];
+  for(const node of nodes(root,visible)) if("value" in node) text.push(node.value);
+  return text.join(visible?" ":"");
+}
 export function extractListing(html: string, sourceUrl?: string): ExtractedListing {
-  const $ = load(html);
-  const metadataTitle = $('meta[property="og:title"]').attr("content")?.trim();
-  const heading = $("h1").first().text().trim();
-  const pageTitle = $("title").text().trim();
+  if(Buffer.byteLength(html)>1_000_000) throw new ImportError("unsupported_content");
+  const document=parse(html);
+  const meta=new Map<string,string>();
+  const imagesFromMeta:string[]=[];
+  const structured:Record<string,unknown>[]=[];
+  let heading:string|undefined, pageTitle="", body:Tree.Element|undefined;
+  for(const element of nodes(document)) {
+    if(!("tagName" in element)) continue;
+    const attr=(name:string)=>element.attrs.find(a=>a.name===name)?.value;
+    const tag=element.tagName;
+    if(attr("id")==="challenge-form" || (tag==="iframe" && attr("src")?.includes("captcha")))
+      throw new ImportError("provider_unavailable");
+    if(tag==="body") body=element;
+    if(tag==="h1") heading ??= textOf(element).trim();
+    if(tag==="title") pageTitle+=textOf(element).trim();
+    if(tag==="meta") {
+      const content=attr("content");
+      if(content===undefined) continue;
+      for(const key of [attr("property"),attr("name")]) if(key && !meta.has(key)) meta.set(key,content);
+      if(attr("property")==="og:image" || attr("name")==="twitter:image") imagesFromMeta.push(content);
+    }
+    if(tag==="script" && attr("type")==="application/ld+json") {
+      try {
+        for(const item of nestedObjects(JSON.parse(textOf(element)))) {
+          if(structured.length>=2048) break;
+          structured.push(item);
+        }
+      } catch { /* Malformed structured data can fall back to visible text. */ }
+    }
+  }
+  const metadataTitle=meta.get("og:title")?.trim();
   const title = heading || metadataTitle || pageTitle;
   if (
     /access denied|just a moment|verify (?:that )?you are human|captcha|(?:sign|log) in to continue/i.test(
       [heading, metadataTitle, pageTitle].join(" "),
-    ) ||
-    $('iframe[src*="captcha"], [id="challenge-form"]').length
-  )
-    throw new ImportError("provider_unavailable");
-  const description =
-    $('meta[property="og:description"]').attr("content") ??
-    $('meta[name="description"]').attr("content") ??
-    "";
-
-  const structured: Record<string, unknown>[] = [];
-  $('script[type="application/ld+json"]').each((_index, element) => {
-    try {
-      structured.push(...nestedObjects(JSON.parse($(element).text())));
-    } catch {
-      // Ignore malformed structured data and use visible metadata.
-    }
-  });
+    )
+  ) throw new ImportError("provider_unavailable");
+  const description=meta.get("og:description") ?? meta.get("description") ?? "";
   const listings = structured.filter((item) =>
     ["Apartment", "Accommodation", "LodgingBusiness", "Residence", "Product"].includes(
       String(item["@type"]),
     ),
   );
   const listing = listings[0] ?? structured.find((item) => object(item.address) || item.offers);
-  const imageCandidates: unknown[] = [
-    ...$('meta[property="og:image"], meta[name="twitter:image"]')
-      .map((_index, element) => $(element).attr("content"))
-      .get(),
-    listing?.image,
-  ];
+  const imageCandidates:unknown[]=[...imagesFromMeta,listing?.image];
   const images = imageCandidates.slice(0, 32).flatMap((candidate): string[] => {
     const entries = Array.isArray(candidate) ? candidate : [candidate];
     return entries.slice(0, 32).flatMap((entry) => {
@@ -117,19 +142,14 @@ export function extractListing(html: string, sourceUrl?: string): ExtractedListi
       ? "available"
       : undefined;
 
-  $("script, style, nav, header, footer").remove();
-  const main = $("main, [role='main']").first();
-  // Walk text nodes in document order without merging neighbouring price labels.
-  const pending = (main.length ? main : $("body")).contents().toArray().reverse();
-  const text: string[] = [];
-  while (pending.length) {
-    const node = pending.pop()!;
-    if (node.type === "text") text.push(node.data);
-    else if ("children" in node) {
-      for (let i = node.children.length - 1; i >= 0; i--) pending.push(node.children[i]);
+  let main:Tree.Element|undefined;
+  for(const node of nodes(body??document,true)) {
+    if("tagName" in node && (node.tagName==="main" || node.attrs.some(a=>a.name==="role" && a.value==="main"))) {
+      main=node;
+      break;
     }
   }
-  const pageText = text.join(" ");
+  const pageText=textOf(main??body??document,true);
   if (
     /verify (?:that )?you are human|complete the captcha|access denied|(?:sign|log) in to (?:view|continue)/i.test(
       pageText.slice(0, 500),

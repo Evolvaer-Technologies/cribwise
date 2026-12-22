@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     try {
       event = schema.parse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
     } catch { return reply(400, "invalid_event"); }
-    const service = commerceServiceClient();
+    const service = commerceServiceClient("partner");
     if (!service) return reply(503, "unavailable");
     const { data, error } = await service.rpc("record_cribwise_partner_event", {
       p_partner: partner, p_event: event.eventId, p_order: event.orderId, p_kind: event.kind,

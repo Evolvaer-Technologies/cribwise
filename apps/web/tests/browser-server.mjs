@@ -7,6 +7,7 @@ import { once } from "node:events";
 const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
 const cwd = mkdtempSync("../../.kw-browser-");
 const env = {
+  KRIBWISE_ENV: "ci",
   PATH: process.env.PATH,
   HOME: process.env.HOME,
   NEXT_TELEMETRY_DISABLED: "1",
@@ -23,7 +24,7 @@ const env = {
 if (process.argv.includes("--api-smoke")) Object.assign(env, {
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:" + Number(process.env.KW_FIXTURE_PORT),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-only",
-  SUPABASE_SERVICE_ROLE_KEY: "test-only-server",
+  KRIBWISE_API_RPC_TOKEN: "test-only-server",
   KRIBWISE_API_SANDBOX_ENABLED: "true",
   KRIBWISE_EXTERNAL_API_ENABLED: "true",
 });
@@ -34,6 +35,9 @@ if (process.argv.includes("--living-smoke")) Object.assign(env, {
 });
 const bundleOnly = process.argv.includes("--bundle-only");
 const markers = {
+  KRIBWISE_API_RPC_TOKEN: "kw2403-fake-api-canary",
+  KRIBWISE_PARTNER_RPC_TOKEN: "kw2403-fake-partner-canary",
+  KRIBWISE_PAYMENT_RPC_TOKEN: "kw2403-fake-payment-canary",
   OPENAI_API_KEY: "kw103-fake-openai-canary",
   SUPABASE_SERVICE_ROLE_KEY: "kw103-fake-service-canary",
   SUPABASE_SECRET_KEY: "kw103-fake-secret-canary",
@@ -82,7 +86,7 @@ async function run(...args) {
   if (!stopping && status !== 0) throw new Error("Next exited with " + status);
 }
 try {
-  for (const item of ["app", "lib", "public", "package.json", "tsconfig.json", "postcss.config.mjs"]) {
+  for (const item of ["app", "lib", "public", "next.config.mjs", "instrumentation.ts", "package.json", "tsconfig.json", "postcss.config.mjs"]) {
     cpSync(item, cwd + "/" + item, { recursive: true });
   }
   await run("build");

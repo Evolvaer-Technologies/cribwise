@@ -62,10 +62,12 @@ async function readStream(
 
 export function ContextualAssistant({
   context,
+  headingTag: Heading = "h3",
   heading = "Ask about this housing decision",
 }: {
   context: AssistantContext;
   heading?: string;
+  headingTag?: "h2" | "h3";
 }) {
   const [userId, setUserId] = useState("");
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
@@ -422,7 +424,7 @@ export function ContextualAssistant({
 
   return (
     <section className="kw-contextual-assistant" aria-labelledby="contextual-assistant-title">
-      <h3 id="contextual-assistant-title">{presentExplanationText(heading, settings)}</h3>
+      <Heading id="contextual-assistant-title">{presentExplanationText(heading, settings)}</Heading>
       <p>Answers use authorised Kribwise evidence and calculations. Missing facts stay unknown. Basic explanations are available without paid AI.</p>
       {context.housingProfileId && <p>
         <Link href="/profile">{presentExplanationText("Review and edit your housing profile", settings)}</Link>

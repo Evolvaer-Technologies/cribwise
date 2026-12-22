@@ -1,6 +1,7 @@
 // Read-only smoke check. Never use the application's default project as staging.
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
+import { validateStagingTests } from "../apps/web/lib/server/deployment.mjs";
 import assert from "node:assert/strict";
 
 const read = path => parseEnv(readFileSync(new URL(path, import.meta.url), "utf8"));
@@ -8,6 +9,11 @@ const current = read("../apps/web/.env.local").NEXT_PUBLIC_SUPABASE_URL;
 const stage = read("../.env.staging.local");
 const url = stage.NEXT_PUBLIC_SUPABASE_URL;
 const key = stage.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+validateStagingTests({
+  KW_LIVE_SUPABASE_URL: url,
+  KW_LIVE_SUPABASE_PUBLISHABLE_KEY: key,
+  KRIBWISE_TARGETS: process.env.KRIBWISE_TARGETS ?? stage.KRIBWISE_TARGETS,
+});
 if (!current || !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url ?? "") ||
     new URL(current).hostname === new URL(url).hostname ||
     !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key ?? "")) {

@@ -1,3 +1,4 @@
+import { boundedProviderJson } from "./ai/input";
 import { lstat, mkdir, open, readdir, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -45,6 +46,8 @@ async function quota(signal: AbortSignal) {
   const minute = Math.floor(Date.now() / 60000);
   const endpoint = process.env.KRIBWISE_IMPORT_REDIS_URL;
   const token = process.env.KRIBWISE_IMPORT_REDIS_TOKEN;
+  if (!endpoint && !token && (process.env.VERCEL || ["staging","production"].includes(process.env.KRIBWISE_ENV??"")))
+    throw new ImportError("import_unavailable");
   if (!endpoint && !token)
     return diskQuota(
       process.env.KRIBWISE_IMPORT_DIR || join(tmpdir(), "kribwise-imports-" + process.getuid?.()),
@@ -66,7 +69,7 @@ async function quota(signal: AbortSignal) {
     ]),
   });
   if (!response.ok) throw new ImportError("import_unavailable");
-  const { result } = await response.json();
+  const { result } = await boundedProviderJson(response,4096,signal) as {result:number};
   if (!Number.isSafeInteger(result) || result < 1) throw new ImportError("import_unavailable");
   return result <= capacity;
 }

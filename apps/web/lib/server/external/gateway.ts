@@ -52,7 +52,7 @@ export async function gateway(request: Request, parts: string[], sandbox = false
   try {
     after(async () => {
       try {
-        await commerceServiceClient()?.rpc("record_cribwise_api_health", {
+        await commerceServiceClient("api")?.rpc("record_cribwise_api_health", {
           p_product: product, p_sandbox: sandbox, p_status: response.status,
           p_ms: elapsed,
         }).abortSignal(AbortSignal.timeout(1500));
@@ -80,7 +80,7 @@ async function serve(request: Request, reference: string | undefined, name: Prod
   if (active >= 32 || ++attempts > 200) return fail("rate_limited");
   active++;
   try {
-    const service = commerceServiceClient();
+    const service = commerceServiceClient("api");
     if (!service) return fail("unavailable");
     const { limit, after } = pagination.data;
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8000)]);

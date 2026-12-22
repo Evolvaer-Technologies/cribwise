@@ -44,6 +44,7 @@ const guides = {
 };
 type Props = {
   area: keyof typeof guides;
+  landmarkLabel?: string;
   basis: string;
   weeklyCosts?: number[];
   comparisonId?: string;
@@ -100,7 +101,7 @@ function Evidence({ answer }: { answer: Answer }) {
 export function ExplanationPanel(props: Props) {
   return <Panel key={props.propertyId ?? props.comparisonId ?? props.area} {...props} />;
 }
-function Panel({ area, basis, weeklyCosts, propertyId, comparisonId }: Props) {
+function Panel({ landmarkLabel, area, basis, weeklyCosts, propertyId, comparisonId }: Props) {
   const [title, summary, detail, question] = guides[area];
   const topics = propertyId
     ? ["checks", "epc", "energy", "council-tax", "bills", "community"]
@@ -139,7 +140,7 @@ function Panel({ area, basis, weeklyCosts, propertyId, comparisonId }: Props) {
     }
   }
   return (
-    <section className="kw-panel kw-explain" aria-label={"Understanding " + title}>
+    <section className="kw-panel kw-explain" aria-label={landmarkLabel ?? "Understanding " + title}>
       <p>{summary}</p>
       <ContextualHelp label={"More about " + title}>
         <Personalise weekly={weeklyCosts} />

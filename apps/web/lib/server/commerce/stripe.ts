@@ -1,3 +1,4 @@
+import { boundedProviderJson } from "../ai/input";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import type {
@@ -91,11 +92,12 @@ export function createStripeProvider(
     throw new StripeProviderError("Stripe test-mode credentials are not configured", false);
 
   async function request(path: string, init: RequestInit) {
+    const signal = AbortSignal.timeout(10000);
     let response: Response;
     try {
       response = await fetcher(`https://api.stripe.com/v1/${path}`, {
         ...init,
-        signal: AbortSignal.timeout(10000),
+        signal,
         redirect: "error",
         cache: "no-store",
         headers: {
@@ -108,7 +110,7 @@ export function createStripeProvider(
     }
     let body: unknown;
     try {
-      body = await response.json();
+      body = await boundedProviderJson(response,512_000,signal);
     } catch {
       throw new StripeProviderError("Stripe returned an invalid response", response.status >= 500);
     }

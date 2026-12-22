@@ -1,3 +1,4 @@
+import { boundedProviderJson } from "./ai/input";
 import "server-only";
 import { normaliseUKPostcode, type AddressProvider } from "@evolvaer/property-core";
 import { z } from "zod";
@@ -35,20 +36,21 @@ export function idealPostcodes(
       const postcode = normaliseUKPostcode(value);
       if (!postcode || !config.licensed || !config.apiKey.trim()) return "unavailable";
       try {
+        const deadline=AbortSignal.any([signal,AbortSignal.timeout(5000)]);
         const response = await request(
           "https://api.ideal-postcodes.co.uk/v1/postcodes/" + postcode.replace(" ", ""),
           {
             headers: { Authorization: "Bearer " + config.apiKey },
-            signal,
+            signal:deadline,
             cache: "no-store",
             redirect: "error",
             credentials: "omit",
           },
         );
         if ([402, 429].includes(response.status)) return "quota_exhausted";
-        if (response.status === 404) return (await response.json()).code === 4040 ? [] : "unavailable";
+        if (response.status === 404) return (await boundedProviderJson(response,4096,deadline) as {code:number}).code === 4040 ? [] : "unavailable";
         if (!response.ok) return "unavailable";
-        return responseSchema.parse(await response.json()).result.map((row) => ({
+        return responseSchema.parse(await boundedProviderJson(response,512_000,deadline)).result.map((row) => ({
           level: "postal" as const,
           uprn: row.uprn,
           address: {

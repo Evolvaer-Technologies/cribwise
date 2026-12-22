@@ -25,11 +25,23 @@ export async function commerceUser(request: Request) {
   return { client, user: data.user };
 }
 
-export function commerceServiceClient(): SupabaseClient<Database> | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
+const credentials = {
+  api:"KRIBWISE_API_RPC_TOKEN",
+  partner:"KRIBWISE_PARTNER_RPC_TOKEN",
+  payment:"KRIBWISE_PAYMENT_RPC_TOKEN",
+} as const;
+
+export function commerceServiceClient(scope:keyof typeof credentials): SupabaseClient<Database> | null {
+  const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const token=process.env[credentials[scope]];
+  if(!url || !key || !token) return null;
+  // Supabase verifies the token and enforces the database role. Never fall back to a privileged key.
+  return createClient<Database>(url,key,{
+    accessToken:async()=>token,
+    global:{fetch:(input,init)=>fetch(input,{
+      ...init,redirect:"error",cache:"no-store",
+      signal:AbortSignal.any([...(init?.signal?[init.signal]:[]),AbortSignal.timeout(8000)]),
+    })},
   });
 }

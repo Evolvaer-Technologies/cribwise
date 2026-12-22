@@ -19,6 +19,7 @@ jobs:
           node-version: 22.24.0
           cache: npm
       - run: npm ci
+      - run: npm run test:infrastructure
       - run: npm run typecheck
       - run: npm run test:unit -- --reporter=default --reporter=junit --outputFile.junit=playwright-report/unit.xml
       - run: npm run test:integration -- --reporter=default --reporter=junit --outputFile.junit=playwright-report/integration.xml
@@ -56,6 +57,9 @@ jobs:
           if-no-files-found: error
 
   staging:
+    environment: staging
+    env:
+      KRIBWISE_TARGETS: ${{ vars.KRIBWISE_TARGETS }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.KW_LIVE_TESTS_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10

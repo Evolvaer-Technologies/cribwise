@@ -97,6 +97,7 @@ export function Discovery({
     <div className="discover-homes">
       <ExplanationPanel
         area="homes"
+        landmarkLabel="Understanding search results"
         basis="Explore includes published rental listings and canonical property records. Availability, identity matches and listing details should be confirmed before acting."
       />
       <form className="kw-assistant-form" onSubmit={(event) => void interpret(event)}>
@@ -148,6 +149,7 @@ export function Discovery({
       )}
       <ContextualAssistant
         context={{ topic: "checks" }}
+        headingTag="h2"
         heading="Ask a general housing question"
       />
     </div>

@@ -1,3 +1,4 @@
+import { boundedJson } from "./ai/input";
 import "server-only";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -30,10 +31,11 @@ export const areaGuides=cache(async()=>{
   const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if(!url || !key || process.env.KRIBWISE_AREA_GUIDES!=="true") return [];
   try {
+    const signal=AbortSignal.timeout(3000);
     const response=await fetch(new URL("/rest/v1/rpc/cribwise_area_guides",url),{
       method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:"{}",cache:"no-store",
-      signal:AbortSignal.timeout(3000),
+      signal,redirect:"error",
     });
-    return response.ok?guide.array().max(50).parse(await response.json()):[];
+    return response.ok?guide.array().max(50).parse(await boundedJson(response,1_000_000,signal)):[];
   } catch {return [];}
 });

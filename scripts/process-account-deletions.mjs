@@ -1,20 +1,27 @@
 import pg from "pg";
 import { processAccountDeletionBatch } from "../infra/workers/account-deletion.mjs";
 
-const connectionString = process.env.SUPABASE_DB_URL || process.env.DATABASE_URL;
+const connectionString = process.env.KRIBWISE_DELETION_DB_URL;
 if (!connectionString) {
-  console.error("SUPABASE_DB_URL or DATABASE_URL is required");
+  console.error("KRIBWISE_DELETION_DB_URL is required");
   process.exit(1);
 }
 
-const limit = Number.parseInt(process.argv[2] ?? "10", 10);
-const pool = new pg.Pool({ connectionString, max: 1 });
+const limit = Number(process.argv[2] ?? "10");
+const pool = new pg.Pool({ connectionString, max: 1, connectionTimeoutMillis: 5000, statement_timeout: 30000 });
 
 try {
-  const accounts = await processAccountDeletionBatch(pool, limit);
+  const client=await pool.connect();
+  let accounts;
+  try {
+    await client.query("set role kw_deletion_worker");
+    accounts = await processAccountDeletionBatch(client, limit);
+  } finally {
+    client.release(true);
+  }
   console.log(JSON.stringify({ processed: accounts.length }));
 } catch (error) {
-  console.error(error instanceof Error ? error.message : "Account deletion batch failed");
+  console.error("Account deletion batch failed");
   process.exitCode = 1;
 } finally {
   await pool.end();
