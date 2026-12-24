@@ -1,8 +1,13 @@
 {
   "name": "cribwise",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
-  "engines": { "node": ">=22" },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "generate:openapi": "node --experimental-strip-types scripts/generate-openapi.mjs",
     "check:openapi": "node --experimental-strip-types scripts/generate-openapi.mjs --check",
@@ -13,6 +18,7 @@
     "test:integration": "npm run test:integration -w @evolvaer/web --",
     "test:live-auth": "npm run test:live-auth -w @evolvaer/web --",
     "test:live-property": "npm run test:live-property -w @evolvaer/web --",
+    "test:live-storage": "npm run test:live-storage -w @evolvaer/web --",
     "test:e2e": "npm run test:e2e -w @evolvaer/web --",
     "test:coverage": "npm run test:coverage -w @evolvaer/web --",
     "check:apple": "node --env-file-if-exists=apps/web/.env.local scripts/check-apple.mjs",
@@ -44,8 +50,12 @@
     "test:load": "cd apps/web && node tests/api-smoke.mjs --load"
   },
   "overrides": {
-    "@expo/fingerprint": { "minimatch": "11.0.10" },
-    "simple-plist": { "plist": "5.0.1" }
+    "@expo/fingerprint": {
+      "minimatch": "11.0.10"
+    },
+    "simple-plist": {
+      "plist": "5.0.1"
+    }
   },
   "devDependencies": {
     "embedded-postgres": "17.12.0-beta.19",

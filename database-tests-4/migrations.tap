@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: initialize empty app schema
+ok 1 - initialize empty app schema
+  ---
+  duration_ms: 1825.689852
+  type: 'test'
+  ...
+# Subtest: upgrade populated 001 to head
+ok 2 - upgrade populated 001 to head
+  ---
+  duration_ms: 3011.46461
+  type: 'test'
+  ...
+# Subtest: upgrade populated 002 to head
+ok 3 - upgrade populated 002 to head
+  ---
+  duration_ms: 1698.363545
+  type: 'test'
+  ...
+# Subtest: upgrade populated 003 to head
+ok 4 - upgrade populated 003 to head
+  ---
+  duration_ms: 1707.416321
+  type: 'test'
+  ...
+# Subtest: upgrade populated 004 to head
+ok 5 - upgrade populated 004 to head
+  ---
+  duration_ms: 1729.221797
+  type: 'test'
+  ...
+# Subtest: account deletion schedule requires the grace period and runs as service_role
+ok 6 - account deletion schedule requires the grace period and runs as service_role
+  ---
+  duration_ms: 1133.812497
+  type: 'test'
+  ...
+# Subtest: assistant retention schedule requires migration 037 and runs as service_role
+ok 7 - assistant retention schedule requires migration 037 and runs as service_role
+  ---
+  duration_ms: 1199.404345
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12387.742595

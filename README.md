@@ -104,9 +104,15 @@ These commands ignore app credentials and do not load `.env.local`.
 - `npm run test:live-property` requires the staging URL and publishable key. The Passport
   check skips unless the email, password and `KW_LIVE_PROPERTY_ID` are set. Choose a
   property visible to the account with property features enabled.
+- `npm run test:live-storage` verifies that the primary disposable account can upload,
+  download and delete a synthetic private community image. Anonymous upload/read denial
+  is always checked. Set `KW_LIVE_TEST_SECOND_EMAIL` and
+  `KW_LIVE_TEST_SECOND_PASSWORD` to an unrelated disposable staging account to verify
+  cross-account read denial.
 
-For GitHub Actions, configure all five values as repository secrets and set the repository
-variable `KW_LIVE_TESTS_ENABLED=true` to run the staging job on pushes to main.
+For GitHub Actions, configure the staging URL, publishable key, primary account and
+property values, plus optional second-account credentials, as repository secrets. Set
+`KW_LIVE_TESTS_ENABLED=true` to run the staging job on pushes to main.
 
 ## Account deletion
 

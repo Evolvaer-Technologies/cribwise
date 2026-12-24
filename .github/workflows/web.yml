@@ -102,3 +102,12 @@ jobs:
           KW_LIVE_TEST_EMAIL: ${{ secrets.KW_LIVE_TEST_EMAIL }}
           KW_LIVE_TEST_PASSWORD: ${{ secrets.KW_LIVE_TEST_PASSWORD }}
           KW_LIVE_PROPERTY_ID: ${{ secrets.KW_LIVE_PROPERTY_ID }}
+      - name: Live community Storage staging
+        run: npm run test:live-storage
+        env:
+          KW_LIVE_SUPABASE_URL: ${{ secrets.KW_LIVE_SUPABASE_URL }}
+          KW_LIVE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.KW_LIVE_SUPABASE_PUBLISHABLE_KEY }}
+          KW_LIVE_TEST_EMAIL: ${{ secrets.KW_LIVE_TEST_EMAIL }}
+          KW_LIVE_TEST_PASSWORD: ${{ secrets.KW_LIVE_TEST_PASSWORD }}
+          KW_LIVE_TEST_SECOND_EMAIL: ${{ secrets.KW_LIVE_TEST_SECOND_EMAIL }}
+          KW_LIVE_TEST_SECOND_PASSWORD: ${{ secrets.KW_LIVE_TEST_SECOND_PASSWORD }}
