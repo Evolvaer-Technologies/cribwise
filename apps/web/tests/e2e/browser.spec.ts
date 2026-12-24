@@ -310,6 +310,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(demo.getByText(/Illustrative only/)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       const card = demo.getByRole("article").first();
+      await expect(card).toContainText("Example · The rent covers water. Electricity is separate.");
       await expect(card).toHaveCSS("background-color", theme === "light" ? "rgb(255, 255, 255)" : "rgb(38, 41, 60)");
       // Keep fixed mobile navigation outside the component snapshot.
       await card.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));

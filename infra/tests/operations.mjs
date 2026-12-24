@@ -92,6 +92,9 @@ export async function operations(t,{admin,actor,first,second,limited,a,b,c,grant
     await admin.query("begin");
     try {
       await admin.query("create role kw_ops_test_collector nologin");
+      // Managed postgres is not a superuser. Membership and the role are
+      // scoped to this transaction and rolled back together below.
+      await admin.query("grant kw_ops_test_collector to current_user");
       await admin.query("grant usage on schema cribwise_admin to kw_ops_test_collector");
       await admin.query("grant execute on function cribwise_admin.model_sample(uuid,timestamptz,text,text,integer,integer,integer,numeric,text,numeric) to kw_ops_test_collector");
       await admin.query("set local role kw_ops_test_collector");

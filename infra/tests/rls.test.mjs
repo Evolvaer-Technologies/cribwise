@@ -39,7 +39,19 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     // Exercise a preinstalled extension, as on managed Supabase. The fresh
     // migration suite separately covers installation in public by 049.
     await admin.query("create schema extensions; create extension pgcrypto with schema extensions");
-    for (const file of migrations) await admin.query(sql("../migrations/" + file));
+    // Match current Auth's generated confirmation field without editing its
+    // upstream bootstrap fixture. Only email verification is used here.
+    await admin.query(`alter table auth.users drop column confirmed_at,
+      add column email_confirmed_at timestamptz;
+      alter table auth.users add column confirmed_at timestamptz
+        generated always as (email_confirmed_at) stored`);
+    for (const file of migrations) {
+      await admin.query(sql("../migrations/" + file));
+      // Simulate managed default table grants on the pre-upgrade schema.
+      if (file === "037_grounded_assistant_privacy.sql")
+        await admin.query(`grant all on public.cribwise_ai_conversations,
+          public.cribwise_tenancy_documents to service_role`);
+    }
   }
   await t.test("pgcrypto bindings preserve extension placement and restrict compatibility functions", async () => {
     const { rows: [extension] } = await admin.query(
@@ -1044,6 +1056,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     assert.equal(removed, 2);
     await assert.rejects(worker.query("select content from cribwise_tenancy_documents"),
       { code: "42501" });
+    await denied(worker, "select * from public.cribwise_ai_conversations");
     await owner.query(remove, [household, b]);
     await count(member, "select * from cribwise_ai_conversations where id=$1", 0, [groupConversation]);
     await owner.query("select delete_cribwise_group($1)", [household]);

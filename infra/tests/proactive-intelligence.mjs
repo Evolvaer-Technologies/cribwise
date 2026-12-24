@@ -428,7 +428,7 @@ export async function proactiveIntelligence(t, { admin, alice, bob, anon, person
     const candidateId = randomUUID();
     const jobId = randomUUID();
     await admin.query(
-      "update auth.users set email=$2,confirmed_at=clock_timestamp() where id=$1",
+      "update auth.users set email=$2,email_confirmed_at=clock_timestamp() where id=$1",
       [a, "monitoring-test@example.invalid"],
     );
     await alice.query(
