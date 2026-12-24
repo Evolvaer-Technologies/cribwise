@@ -46,9 +46,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: ./node_modules/.bin/playwright install --with-deps --only-shell chromium
-      - run: npm run test:e2e -- --reporter=list,junit --forbid-only
+      - id: chromium
+        run: npm run test:e2e -- --reporter=list,junit --forbid-only --update-snapshots=none
         env:
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: playwright-report/browser.xml
+      # Only retain the synthetic cost cards. Other journeys may contain private data.
+      - uses: actions/upload-artifact@v4
+        if: failure() && steps.chromium.outcome == 'failure'
+        with:
+          name: chromium-cost-snapshots
+          path: |
+            apps/web/test-results/browser-demo-components-*/cost-*-expected.png
+            apps/web/test-results/browser-demo-components-*/cost-*-actual.png
+            apps/web/test-results/browser-demo-components-*/cost-*-diff.png
+          retention-days: 7
+          if-no-files-found: warn
       - run: npm run test:load
       - uses: actions/upload-artifact@v4
         if: always()
