@@ -92,17 +92,22 @@ export async function operations(t,{admin,actor,first,second,limited,a,b,c,grant
     await admin.query("begin");
     try {
       await admin.query("create role kw_ops_test_collector nologin");
-      // Managed postgres is not a superuser. Membership and the role are
-      // scoped to this transaction and rolled back together below.
-      await admin.query("grant kw_ops_test_collector to current_user");
+      // Inspect the collector's effective grants without changing membership
+      // of the managed postgres role. Embedded postgres can also assume it.
+      const signature="cribwise_admin.model_sample(uuid,timestamptz,text,text,integer,integer,integer,numeric,text,numeric)";
       await admin.query("grant usage on schema cribwise_admin to kw_ops_test_collector");
-      await admin.query("grant execute on function cribwise_admin.model_sample(uuid,timestamptz,text,text,integer,integer,integer,numeric,text,numeric) to kw_ops_test_collector");
-      await admin.query("set local role kw_ops_test_collector");
-      await recordOperationalSample(admin,sample);
+      await admin.query(`grant execute on function ${signature} to kw_ops_test_collector`);
+      assert.equal(await value(admin,"has_schema_privilege('kw_ops_test_collector','cribwise_admin','USAGE')"),true);
+      assert.equal(await value(admin,"has_function_privilege('kw_ops_test_collector',$1,'EXECUTE')",[signature]),true);
       for (const table of ["events","permissions","model_samples","requests","cases"]) {
-        assert.equal(await value(admin,"has_table_privilege(current_user,$1,'SELECT')",["cribwise_admin."+table]),false);
+        assert.equal(await value(admin,"has_table_privilege('kw_ops_test_collector',$1,'SELECT,INSERT,UPDATE,DELETE')",["cribwise_admin."+table]),false);
+      }
+      if (process.env.KW_SUPABASE_CI !== "1") {
+        await admin.query("set local role kw_ops_test_collector");
+        await recordOperationalSample(admin,sample);
       }
     } finally { await admin.query("rollback"); }
+    assert.equal(await value(admin,"to_regrole('kw_ops_test_collector') is null"),true);
     await recordOperationalSample(admin,sample);
     await recordOperationalSample(admin,sample);
     await recordOperationalSample(admin,{id:randomUUID(),time,type:"ai.evaluation",data:{model:"fixture",suite:"grounding",score:0.8}});
