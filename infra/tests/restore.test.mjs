@@ -2,7 +2,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync} from "node:fs";
+import {chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync} from "node:fs";
 import {Client} from "pg";
 import EmbeddedPostgres from "embedded-postgres";
 import {sql} from "./database.mjs";
@@ -20,6 +20,13 @@ test("recover a migrated database to the pre-incident WAL marker", {timeout:9000
     server=undefined;
   }
   t.after(async()=>{await stop(); rmSync(root,{recursive:true,force:true});});
+  function copyCluster(source, destination){
+    const directory=root+"/"+destination;
+    cpSync(root+"/"+source,directory,{recursive:true});
+    // PostgreSQL checks the data directory mode before starting recovery.
+    chmodSync(directory,0o700);
+    assert.equal(statSync(directory).mode & 0o7777,0o700,destination+" must be owner-only");
+  }
   async function start(name,init=false,restore=false){
     const databaseDir=root+"/"+name;
     const settings=restore ? [
@@ -47,7 +54,7 @@ test("recover a migrated database to the pre-incident WAL marker", {timeout:9000
   const previous=await definition();
   const before=await fields();
   await stop();
-  cpSync(root+"/source",root+"/base",{recursive:true});
+  copyCluster("source","base");
   await start("source");
   for(const file of migrations.filter(x=>x>="098")) await client.query(sql("../migrations/"+file));
   assert.deepEqual(await fields(),before);
@@ -61,7 +68,7 @@ test("recover a migrated database to the pre-incident WAL marker", {timeout:9000
   await client.query("select pg_switch_wal()");
   await stop();
   const began=performance.now();
-  cpSync(root+"/base",root+"/recovered",{recursive:true});
+  copyCluster("base","recovered");
   writeFileSync(root+"/recovered/recovery.signal","");
   await start("recovered",false,true);
   assert.equal((await client.query("select id from auth.users where id=$1",[id])).rowCount,1);

@@ -1,0 +1,41 @@
+TAP version 13
+# Subtest: durable extraction recovery in disposable PostgreSQL
+    # Subtest: operator provisioning separates RPC and worker roles
+    ok 1 - operator provisioning separates RPC and worker roles
+      ---
+      duration_ms: 34.501571
+      type: 'test'
+      ...
+    # Subtest: disconnect, reclaim, stale lease fencing and retry ceiling
+    ok 2 - disconnect, reclaim, stale lease fencing and retry ceiling
+      ---
+      duration_ms: 43.264511
+      type: 'test'
+      ...
+    # Subtest: independent workers share four slots, cancellation clears in-flight leases
+    ok 3 - independent workers share four slots, cancellation clears in-flight leases
+      ---
+      duration_ms: 30.886937
+      type: 'test'
+      ...
+    # Subtest: deadline survives uncooperative handler and errors are sanitised
+    ok 4 - deadline survives uncooperative handler and errors are sanitised
+      ---
+      duration_ms: 108.628893
+      type: 'test'
+      ...
+    1..4
+ok 1 - durable extraction recovery in disposable PostgreSQL
+  ---
+  duration_ms: 1748.357724
+  type: 'test'
+  ...
+1..1
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1809.984285
