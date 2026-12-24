@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { NotificationCentre } from "@/app/notifications/notification-centre";
+
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/supabase-browser", () => ({ supabase: { rpc } }));
+vi.mock("@/app/account-session", () => ({ useAccount: () => ({ profile: { userId: "person" } }) }));
+
+const readIds = new Set<string>();
+const alerts = [
+    {
+        id: "10000000-0000-4000-8000-000000000001",
+        category: "listing",
+        title: "Rent changed",
+        summary: "A followed listing changed.",
+        deep_link: "/houses",
+        created_at: "2026-12-24T12:00:00Z",
+        occurred_at: "2026-12-24T12:00:00Z",
+        read_at: null,
+    },
+    {
+        id: "10000000-0000-4000-8000-000000000002",
+        category: "evidence",
+        title: "Evidence updated",
+        summary: "A supporting record changed.",
+        deep_link: "/houses",
+        created_at: "2026-12-24T11:00:00Z",
+        occurred_at: "2026-12-24T11:00:00Z",
+        read_at: null,
+    },
+];
+
+function response(name: string) {
+    if (name === "list_cribwise_monitor_alerts")
+        return {
+            data: alerts.map((alert) => ({
+                ...alert,
+                read_at: readIds.has(alert.id) ? "2026-12-24T12:30:00Z" : null,
+            })), error: null
+        };
+    if (name === "get_cribwise_notification_preferences")
+        return {
+            data: {
+                categories: ["listing", "evidence"], emailEnabled: false, pushEnabled: false,
+                emailFrequency: "weekly", quietStart: null, quietEnd: null, timezone: "UTC",
+                digestTime: "09:00:00", financialThresholdPercent: 10,
+            }, error: null
+        };
+    if (name === "list_cribwise_monitor_subscriptions")
+        return { data: [], error: null };
+    if (name === "list_cribwise_monitor_profile_subscriptions")
+        return { data: [], error: null };
+    if (name === "mark_cribwise_monitor_alert_read")
+        return { data: null, error: null };
+    return { data: null, error: { message: `Unexpected RPC ${name}` } };
+}
+
+afterEach(() => {
+    cleanup();
+    rpc.mockReset();
+    readIds.clear();
+});
+
+it("marks every unread notification read and reloads the inbox", async () => {
+    rpc.mockImplementation(async (name: string, args?: { p_id?: string }) => {
+        if (name === "mark_cribwise_monitor_alert_read" && args?.p_id)
+            readIds.add(args.p_id);
+        return response(name);
+    });
+
+    render(<NotificationCentre />);
+
+    await screen.findByText("2 unread");
+    const markAll = screen.getByRole("button", { name: "Mark all read" });
+    fireEvent.click(markAll);
+
+    await waitFor(() => expect(screen.getByText("0 unread")).toBeTruthy());
+    expect(readIds.size).toBe(2);
+    expect(rpc.mock.calls.filter(([name]) => name === "mark_cribwise_monitor_alert_read")).toHaveLength(2);
+    expect(screen.getByText("All notifications marked as read.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Mark all read" }) as HTMLButtonElement).disabled).toBe(true);
+});

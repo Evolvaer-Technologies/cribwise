@@ -162,6 +162,26 @@ export function NotificationCentre() {
     await load();
   }
 
+  async function markAllRead() {
+    if (!supabase || busy) return;
+    const unread = alerts.filter((alert) => !alert.read_at);
+    if (!unread.length) return;
+    setBusy(true);
+    setNotice("");
+    for (const alert of unread) {
+      const { error } = await supabase.rpc("mark_cribwise_monitor_alert_read", { p_id: alert.id });
+      if (error) {
+        setBusy(false);
+        setNotice("Could not mark every notification as read. Please retry.");
+        await load();
+        return;
+      }
+    }
+    setBusy(false);
+    setNotice("All notifications marked as read.");
+    await load();
+  }
+
   async function updateSubscription(subscription: Subscription) {
     if (!supabase || busy) return;
     const nextStatus = subscription.status === "active" ? "paused" : "active";
@@ -197,29 +217,66 @@ export function NotificationCentre() {
   }
 
   if (!profile?.userId) {
-    return <section className="notification-page">
-      <p className="notification-kicker">Your account</p>
-      <h1>Notifications</h1>
-      <p>Sign in to view and manage private housing notifications.</p>
-      <Link className="button" href="/login">Log in</Link>
-    </section>;
+    return <main className="notification-signed-out">
+      <section className="notification-signin-hero">
+        <div>
+          <p className="notification-kicker">Your account</p>
+          <h1>Stay current on the homes that matter.</h1>
+          <p>Sign in to follow properties, comparisons and housing profiles, then manage every update in one private inbox.</p>
+        </div>
+        <Link className="button notification-signin-button" href="/login">Log in</Link>
+      </section>
+      <section className="notification-signin-grid" aria-label="Notification benefits">
+        <article>
+          <span>01</span>
+          <h2>Follow your shortlist</h2>
+          <p>Keep housing changes, evidence updates and cost changes together.</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h2>Choose what matters</h2>
+          <p>Set categories, quiet hours and delivery preferences for your account.</p>
+        </article>
+        <article>
+          <span>03</span>
+          <h2>Control monitoring</h2>
+          <p>Pause or remove any property, comparison or profile follow at any time.</p>
+        </article>
+      </section>
+    </main>;
   }
 
   const visibleAlerts = alerts.filter((alert) => view === "all" || !alert.read_at);
+  const unreadCount = alerts.filter((item) => !item.read_at).length;
   return <div className="notification-page">
+    <aside className="notification-rail" aria-label="Account sections">
+      <p className="notification-rail-label">Account</p>
+      <nav>
+        <Link href="/profile">Profile</Link>
+        <Link href="/my-comparisons">Comparisons</Link>
+        <Link href="/notifications" aria-current="page">Notifications <span>{unreadCount}</span></Link>
+        <Link href="/saved">Saved homes</Link>
+      </nav>
+    </aside>
     <header className="notification-heading">
       <div>
         <p className="notification-kicker">Personal housing updates</p>
         <h1>Notifications</h1>
         <p>Alerts remain private to your account. Links only open supported Kribwise sections.</p>
       </div>
-      <span className="notification-unread" aria-label={`${alerts.filter((item) => !item.read_at).length} unread`}>
-        {alerts.filter((item) => !item.read_at).length} unread
-      </span>
+      <div className="notification-heading-actions">
+        <span className="notification-unread" aria-label={`${alerts.filter((item) => !item.read_at).length} unread`}>
+          {alerts.filter((item) => !item.read_at).length} unread
+        </span>
+        <button type="button" className="notification-mark-all" disabled={busy || !alerts.some((item) => !item.read_at)}
+          onClick={() => void markAllRead()}>
+          {busy ? "Updating…" : "Mark all read"}
+        </button>
+      </div>
     </header>
     {notice && <p className="notification-notice" role="status">{notice}</p>}
 
-    <section className="notification-section" aria-labelledby="notification-list-title">
+    <section className="notification-section notification-feed" aria-labelledby="notification-list-title">
       <div className="notification-section-heading">
         <h2 id="notification-list-title">Your updates</h2>
         <label>Show
@@ -249,7 +306,7 @@ export function NotificationCentre() {
       </p>}
     </section>
 
-    <section className="notification-section" aria-labelledby="notification-preferences-title">
+    <section className="notification-section notification-settings" aria-labelledby="notification-preferences-title">
       <h2 id="notification-preferences-title">Delivery and alert preferences</h2>
       <p>In-app updates are available here. Email is optional and off until you enable it.</p>
       <form className="notification-preferences" onSubmit={(event) => void savePreferences(event)}>
@@ -324,7 +381,7 @@ export function NotificationCentre() {
       </form>
     </section>
 
-    <section className="notification-section" aria-labelledby="monitoring-title">
+    <section className="notification-section notification-monitoring" aria-labelledby="monitoring-title">
       <h2 id="monitoring-title">Monitoring</h2>
       <p>Pause or remove the properties, comparisons and profiles you follow.</p>
       {subscriptions.length ? <ul className="notification-subscriptions">
