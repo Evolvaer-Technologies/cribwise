@@ -1,0 +1,366 @@
+<testsuites id="" name="" tests="38" failures="4" skipped="0" errors="0" time="65.819929">
+<testsuite name="browser.spec.ts" timestamp="2026-12-24T15:00:42.702Z" hostname="" tests="38" failures="4" skipped="0" time="35.917" errors="0">
+<testcase name="homepage navigation reaches unavailable catalogue" classname="browser.spec.ts" time="0.974">
+</testcase>
+<testcase name="guest manual creation and editing keep the same comparison" classname="browser.spec.ts" time="1.339">
+</testcase>
+<testcase name="public example and missing AI use local comparisons" classname="browser.spec.ts" time="0.778">
+</testcase>
+<testcase name="appearance switches computed colours" classname="browser.spec.ts" time="0.446">
+</testcase>
+<testcase name="mobile quick navigation" classname="browser.spec.ts" time="0.582">
+</testcase>
+<testcase name="password recovery is visible and unavailable auth is explicit" classname="browser.spec.ts" time="0.271">
+</testcase>
+<testcase name="guest can create a temporary housing profile and use it in comparisons" classname="browser.spec.ts" time="4.129">
+</testcase>
+<testcase name="axe /" classname="browser.spec.ts" time="1.041">
+<system-out>
+<![CDATA[/ []
+]]>
+</system-out>
+</testcase>
+<testcase name="axe /houses?sample=1" classname="browser.spec.ts" time="1.088">
+<system-out>
+<![CDATA[/houses?sample=1 []
+]]>
+</system-out>
+</testcase>
+<testcase name="axe /compare" classname="browser.spec.ts" time="1.113">
+<system-out>
+<![CDATA[/compare []
+]]>
+</system-out>
+</testcase>
+<testcase name="axe /community" classname="browser.spec.ts" time="1.082">
+<system-out>
+<![CDATA[/community []
+]]>
+</system-out>
+</testcase>
+<testcase name="axe /groups" classname="browser.spec.ts" time="1.058">
+<system-out>
+<![CDATA[/groups []
+]]>
+</system-out>
+</testcase>
+<testcase name="axe /login" classname="browser.spec.ts" time="0.665">
+<system-out>
+<![CDATA[/login []
+]]>
+</system-out>
+</testcase>
+<testcase name="axe /login?mode=signup" classname="browser.spec.ts" time="0.636">
+<system-out>
+<![CDATA[/login?mode=signup []
+]]>
+</system-out>
+</testcase>
+<testcase name="manual entry survives a blocked listing and monthly candidates stay out of weekly rent" classname="browser.spec.ts" time="0.764">
+</testcase>
+<testcase name="group navigation distinguishes the example from private groups" classname="browser.spec.ts" time="0.967">
+</testcase>
+<testcase name="release smoke checks pass against the isolated build" classname="browser.spec.ts" time="0.225">
+<system-err>
+</system-err>
+</testcase>
+<testcase name="mobile menu exposes the primary routes and Escape returns focus" classname="browser.spec.ts" time="0.477">
+</testcase>
+<testcase name="demo components light at 375px" classname="browser.spec.ts" time="0.828">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../tests/e2e/visual/browser.spec.ts/cost-light-375.png]]
+
+[[ATTACHMENT|../test-results/browser-demo-components-light-at-375px/cost-light-375-actual.png]]
+
+[[ATTACHMENT|../test-results/browser-demo-components-light-at-375px/cost-light-375-diff.png]]
+
+[[ATTACHMENT|../test-results/browser-demo-components-light-at-375px/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(locator).toHaveScreenshot(expected) failed" type="expect.toHaveScreenshot">
+<![CDATA[  browser.spec.ts:302:5 › demo components light at 375px ───────────────────────────────────────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('[data-origin="demo"]').getByRole('article').first()
+      3531 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: cost-light-375.png
+
+    Call log:
+      - Expect "toHaveScreenshot(cost-light-375.png)" locator('[data-origin="demo"]').getByRole('article').first() with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('[data-origin="demo"]').getByRole('article').first()
+        - locator resolved to <article data-tone="financial" class="kw-stack kw-panel">…</article>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 3531 pixels (ratio 0.03 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('[data-origin="demo"]').getByRole('article').first()
+        - locator resolved to <article data-tone="financial" class="kw-stack kw-panel">…</article>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 3531 pixels (ratio 0.03 of all image pixels) are different.
+
+
+      314 |       // Keep fixed mobile navigation outside the component snapshot.
+      315 |       await card.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    > 316 |       await expect(card).toHaveScreenshot(`cost-${theme}-${width}.png`, {
+          |                          ^
+      317 |         animations: "disabled", maxDiffPixelRatio: 0.015,
+      318 |       });
+      319 |     });
+        at /home/runner/work/cribwise/cribwise/apps/web/tests/e2e/browser.spec.ts:316:26
+
+    attachment #1: cost-light-375 (image/png) ──────────────────────────────────────────────────────
+    Expected: visual/browser.spec.ts/cost-light-375.png
+    Received: ../../test-results/browser-demo-components-light-at-375px/cost-light-375-actual.png
+    Diff:     ../../test-results/browser-demo-components-light-at-375px/cost-light-375-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../test-results/browser-demo-components-light-at-375px/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="demo components light at 1280px" classname="browser.spec.ts" time="0.95">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../tests/e2e/visual/browser.spec.ts/cost-light-1280.png]]
+
+[[ATTACHMENT|../test-results/browser-demo-components-light-at-1280px/cost-light-1280-actual.png]]
+
+[[ATTACHMENT|../test-results/browser-demo-components-light-at-1280px/cost-light-1280-diff.png]]
+
+[[ATTACHMENT|../test-results/browser-demo-components-light-at-1280px/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(locator).toHaveScreenshot(expected) failed" type="expect.toHaveScreenshot">
+<![CDATA[  browser.spec.ts:302:5 › demo components light at 1280px ──────────────────────────────────────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('[data-origin="demo"]').getByRole('article').first()
+      5014 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: cost-light-1280.png
+
+    Call log:
+      - Expect "toHaveScreenshot(cost-light-1280.png)" locator('[data-origin="demo"]').getByRole('article').first() with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('[data-origin="demo"]').getByRole('article').first()
+        - locator resolved to <article data-tone="financial" class="kw-stack kw-panel">…</article>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 5014 pixels (ratio 0.03 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('[data-origin="demo"]').getByRole('article').first()
+        - locator resolved to <article data-tone="financial" class="kw-stack kw-panel">…</article>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 5014 pixels (ratio 0.03 of all image pixels) are different.
+
+
+      314 |       // Keep fixed mobile navigation outside the component snapshot.
+      315 |       await card.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    > 316 |       await expect(card).toHaveScreenshot(`cost-${theme}-${width}.png`, {
+          |                          ^
+      317 |         animations: "disabled", maxDiffPixelRatio: 0.015,
+      318 |       });
+      319 |     });
+        at /home/runner/work/cribwise/cribwise/apps/web/tests/e2e/browser.spec.ts:316:26
+
+    attachment #1: cost-light-1280 (image/png) ─────────────────────────────────────────────────────
+    Expected: visual/browser.spec.ts/cost-light-1280.png
+    Received: ../../test-results/browser-demo-components-light-at-1280px/cost-light-1280-actual.png
+    Diff:     ../../test-results/browser-demo-components-light-at-1280px/cost-light-1280-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../test-results/browser-demo-components-light-at-1280px/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="demo components dark at 375px" classname="browser.spec.ts" time="0.927">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../tests/e2e/visual/browser.spec.ts/cost-dark-375.png]]
+
+[[ATTACHMENT|../test-results/browser-demo-components-dark-at-375px/cost-dark-375-actual.png]]
+
+[[ATTACHMENT|../test-results/browser-demo-components-dark-at-375px/cost-dark-375-diff.png]]
+
+[[ATTACHMENT|../test-results/browser-demo-components-dark-at-375px/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(locator).toHaveScreenshot(expected) failed" type="expect.toHaveScreenshot">
+<![CDATA[  browser.spec.ts:302:5 › demo components dark at 375px ────────────────────────────────────────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('[data-origin="demo"]').getByRole('article').first()
+      3372 pixels (ratio 0.02 of all image pixels) are different.
+
+      Snapshot: cost-dark-375.png
+
+    Call log:
+      - Expect "toHaveScreenshot(cost-dark-375.png)" locator('[data-origin="demo"]').getByRole('article').first() with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('[data-origin="demo"]').getByRole('article').first()
+        - locator resolved to <article data-tone="financial" class="kw-stack kw-panel">…</article>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 3372 pixels (ratio 0.02 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('[data-origin="demo"]').getByRole('article').first()
+        - locator resolved to <article data-tone="financial" class="kw-stack kw-panel">…</article>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 3372 pixels (ratio 0.02 of all image pixels) are different.
+
+
+      314 |       // Keep fixed mobile navigation outside the component snapshot.
+      315 |       await card.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    > 316 |       await expect(card).toHaveScreenshot(`cost-${theme}-${width}.png`, {
+          |                          ^
+      317 |         animations: "disabled", maxDiffPixelRatio: 0.015,
+      318 |       });
+      319 |     });
+        at /home/runner/work/cribwise/cribwise/apps/web/tests/e2e/browser.spec.ts:316:26
+
+    attachment #1: cost-dark-375 (image/png) ───────────────────────────────────────────────────────
+    Expected: visual/browser.spec.ts/cost-dark-375.png
+    Received: ../../test-results/browser-demo-components-dark-at-375px/cost-dark-375-actual.png
+    Diff:     ../../test-results/browser-demo-components-dark-at-375px/cost-dark-375-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../test-results/browser-demo-components-dark-at-375px/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="demo components dark at 1280px" classname="browser.spec.ts" time="0.952">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|../tests/e2e/visual/browser.spec.ts/cost-dark-1280.png]]
+
+[[ATTACHMENT|../test-results/browser-demo-components-dark-at-1280px/cost-dark-1280-actual.png]]
+
+[[ATTACHMENT|../test-results/browser-demo-components-dark-at-1280px/cost-dark-1280-diff.png]]
+
+[[ATTACHMENT|../test-results/browser-demo-components-dark-at-1280px/error-context.md]]
+]]>
+</system-out>
+<failure message="expect(locator).toHaveScreenshot(expected) failed" type="expect.toHaveScreenshot">
+<![CDATA[  browser.spec.ts:302:5 › demo components dark at 1280px ───────────────────────────────────────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('[data-origin="demo"]').getByRole('article').first()
+      4885 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: cost-dark-1280.png
+
+    Call log:
+      - Expect "toHaveScreenshot(cost-dark-1280.png)" locator('[data-origin="demo"]').getByRole('article').first() with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('[data-origin="demo"]').getByRole('article').first()
+        - locator resolved to <article data-tone="financial" class="kw-stack kw-panel">…</article>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 4885 pixels (ratio 0.03 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('[data-origin="demo"]').getByRole('article').first()
+        - locator resolved to <article data-tone="financial" class="kw-stack kw-panel">…</article>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 4885 pixels (ratio 0.03 of all image pixels) are different.
+
+
+      314 |       // Keep fixed mobile navigation outside the component snapshot.
+      315 |       await card.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    > 316 |       await expect(card).toHaveScreenshot(`cost-${theme}-${width}.png`, {
+          |                          ^
+      317 |         animations: "disabled", maxDiffPixelRatio: 0.015,
+      318 |       });
+      319 |     });
+        at /home/runner/work/cribwise/cribwise/apps/web/tests/e2e/browser.spec.ts:316:26
+
+    attachment #1: cost-dark-1280 (image/png) ──────────────────────────────────────────────────────
+    Expected: visual/browser.spec.ts/cost-dark-1280.png
+    Received: ../../test-results/browser-demo-components-dark-at-1280px/cost-dark-1280-actual.png
+    Diff:     ../../test-results/browser-demo-components-dark-at-1280px/cost-dark-1280-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../test-results/browser-demo-components-dark-at-1280px/error-context.md
+]]>
+</failure>
+</testcase>
+<testcase name="keyboard, reduced motion and axe on light components" classname="browser.spec.ts" time="2.739">
+</testcase>
+<testcase name="keyboard, reduced motion and axe on dark components" classname="browser.spec.ts" time="2.46">
+</testcase>
+<testcase name="Homes passport at 375px in dark mode" classname="browser.spec.ts" time="1.489">
+</testcase>
+<testcase name="Homes passport at 1366px in light mode" classname="browser.spec.ts" time="1.579">
+</testcase>
+<testcase name="postcode discovery separates historical intelligence from offers" classname="browser.spec.ts" time="0.497">
+</testcase>
+<testcase name="private weekly contributions on /compare" classname="browser.spec.ts" time="0.531">
+</testcase>
+<testcase name="private weekly contributions on /budget" classname="browser.spec.ts" time="0.446">
+</testcase>
+<testcase name="private weekly contributions on /groups" classname="browser.spec.ts" time="0.5">
+</testcase>
+<testcase name="private shift-aware commute comparison on mobile" classname="browser.spec.ts" time="0.842">
+</testcase>
+<testcase name="mobile contextual help opens and returns focus on /houses" classname="browser.spec.ts" time="0.425">
+</testcase>
+<testcase name="mobile contextual help opens and returns focus on /compare" classname="browser.spec.ts" time="0.485">
+</testcase>
+<testcase name="mobile contextual help opens and returns focus on /budget" classname="browser.spec.ts" time="0.43">
+</testcase>
+<testcase name="mobile contextual help opens and returns focus on /groups" classname="browser.spec.ts" time="0.432">
+</testcase>
+<testcase name="mobile contextual help opens and returns focus on /community" classname="browser.spec.ts" time="0.396">
+</testcase>
+<testcase name="mobile community discovery navigates by district without putting a postcode in the URL" classname="browser.spec.ts" time="0.738">
+</testcase>
+<testcase name="mobile Join free keeps the default header and footer out of signup" classname="browser.spec.ts" time="0.636">
+</testcase>
+</testsuite>
+</testsuites>

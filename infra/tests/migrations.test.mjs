@@ -54,7 +54,18 @@ for (const version of [0, 1, 2, 3, 4]) {
     }
     const before = await snapshot(admin, existing);
     await apply(files.slice(version));
-    if (!version) await databaseTypes(admin);
+    if (!version) {
+      await databaseTypes(admin);
+      // A fresh install must keep the original extension functions, not wrap them.
+      const { rows } = await admin.query(`
+        select count(*)::int as originals from pg_depend d
+        join pg_extension e on e.oid=d.refobjid
+        where d.classid='pg_proc'::regclass and d.refclassid='pg_extension'::regclass
+          and d.deptype='e' and e.extname='pgcrypto'
+          and d.objid in ('public.digest(text,text)'::regprocedure,
+                          'public.gen_random_bytes(integer)'::regprocedure)`);
+      assert.deepEqual(rows, [{ originals: 2 }]);
+    }
     const current = await schema();
     assert.equal(current.length, 41);
     for (const table of current.filter(name => !tables.includes(name))) {

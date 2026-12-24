@@ -1,0 +1,895 @@
+TAP version 13
+# Subtest: Kribwise database boundaries
+    # Subtest: viewings enforce ownership, idempotency, revision conflicts and tombstones
+    ok 1 - viewings enforce ownership, idempotency, revision conflicts and tombstones
+      ---
+      duration_ms: 7.85644
+      type: 'test'
+      ...
+    # Subtest: only a trusted store verifier may issue a bounded grant
+    ok 2 - only a trusted store verifier may issue a bounded grant
+      ---
+      duration_ms: 27.182087
+      type: 'test'
+      ...
+    # Subtest: community denies unauthenticated, anonymous-session and direct table writes
+    ok 3 - community denies unauthenticated, anonymous-session and direct table writes
+      ---
+      duration_ms: 50.833488
+      type: 'test'
+      ...
+    # Subtest: draft publication, persistent ownership, revision checks and private history
+    ok 4 - draft publication, persistent ownership, revision checks and private history
+      ---
+      duration_ms: 133.26208
+      type: 'test'
+      ...
+    # Subtest: comments, replies, unique reactions and account-private bookmarks
+    ok 5 - comments, replies, unique reactions and account-private bookmarks
+      ---
+      duration_ms: 54.337013
+      type: 'test'
+      ...
+    # Subtest: reliability uses neutral category scores and never likes or disputed reports
+    ok 6 - reliability uses neutral category scores and never likes or disputed reports
+      ---
+      duration_ms: 58.772372
+      type: 'test'
+      ...
+    # Subtest: engagement reactions, usefulness and reminders stay private and capped
+    ok 7 - engagement reactions, usefulness and reminders stay private and capped
+      ---
+      duration_ms: 10.353065
+      type: 'test'
+      ...
+    # Subtest: community extraction jobs are idempotent and deletion cancels work
+    ok 8 - community extraction jobs are idempotent and deletion cancels work
+      ---
+      duration_ms: 13.613152
+      type: 'test'
+      ...
+    # Subtest: private group content never enters public lists and revocation is immediate
+    ok 9 - private group content never enters public lists and revocation is immediate
+      ---
+      duration_ms: 140.361517
+      type: 'test'
+      ...
+    # Subtest: private group invitations can be revoked and members can leave
+    ok 10 - private group invitations can be revoked and members can leave
+      ---
+      duration_ms: 15.924994
+      type: 'test'
+      ...
+    # Subtest: explicit moderation, parent suppression, restore, terminal removal and deletion
+    ok 11 - explicit moderation, parent suppression, restore, terminal removal and deletion
+      ---
+      duration_ms: 43.485746
+      type: 'test'
+      ...
+    # Subtest: stable keyset pagination across new posts and identical timestamps
+    ok 12 - stable keyset pagination across new posts and identical timestamps
+      ---
+      duration_ms: 22.28818
+      type: 'test'
+      ...
+    # Subtest: community directory enforces location identity, valid levels and coarse districts
+    ok 13 - community directory enforces location identity, valid levels and coarse districts
+      ---
+      duration_ms: 11.707307
+      type: 'test'
+      ...
+    # Subtest: subscriptions are explicit, private and scoped to the session
+    ok 14 - subscriptions are explicit, private and scoped to the session
+      ---
+      duration_ms: 106.159632
+      type: 'test'
+      ...
+    # Subtest: local and topic filters respect hierarchy, overlapping follows and private groups
+    ok 15 - local and topic filters respect hierarchy, overlapping follows and private groups
+      ---
+      duration_ms: 51.130185
+      type: 'test'
+      ...
+    # Subtest: business organisation, RBAC and tenant isolation
+    ok 16 - business organisation, RBAC and tenant isolation
+      ---
+      duration_ms: 8.193457
+      type: 'test'
+      ...
+    # Subtest: workplaces, shifts and relocation programmes
+    ok 17 - workplaces, shifts and relocation programmes
+      ---
+      duration_ms: 9.268558
+      type: 'test'
+      ...
+    # Subtest: expiring invitations and sponsored entitlements
+    ok 18 - expiring invitations and sponsored entitlements
+      ---
+      duration_ms: 14.785099
+      type: 'test'
+      ...
+    # Subtest: 1809–1811 only active participants can resolve linked overnight shifts
+    ok 19 - 1809–1811 only active participants can resolve linked overnight shifts
+      ---
+      duration_ms: 15.266976
+      type: 'test'
+      ...
+    # Subtest: 1812–1814 voluntary stages are withdrawable and absent from exports
+    ok 20 - 1812–1814 voluntary stages are withdrawable and absent from exports
+      ---
+      duration_ms: 7.73108
+      type: 'test'
+      ...
+    # Subtest: 1815 duplicate allocations, exhausted funds and refunds
+    ok 21 - 1815 duplicate allocations, exhausted funds and refunds
+      ---
+      duration_ms: 11.829571
+      type: 'test'
+      ...
+    # Subtest: 1815 renewal funds one new move and cancellation stops access
+    ok 22 - 1815 renewal funds one new move and cancellation stops access
+      ---
+      duration_ms: 112.168355
+      type: 'test'
+      ...
+    # Subtest: 1816–1817 audit minimisation and role boundaries
+    ok 23 - 1816–1817 audit minimisation and role boundaries
+      ---
+      duration_ms: 7.098076
+      type: 'test'
+      ...
+    # Subtest: 1818 a closed small cohort stays suppressed after reopening
+    ok 24 - 1818 a closed small cohort stays suppressed after reopening
+      ---
+      duration_ms: 10.863204
+      type: 'test'
+      ...
+    # Subtest: 1818 sufficiently large groups release rounded fixed statistics
+    ok 25 - 1818 sufficiently large groups release rounded fixed statistics
+      ---
+      duration_ms: 10.865178
+      type: 'test'
+      ...
+    # Subtest: 1904 owner-only creation, scoped permissions and digest-only storage
+    ok 26 - 1904 owner-only creation, scoped permissions and digest-only storage
+      ---
+      duration_ms: 7.396626
+      type: 'test'
+      ...
+    # Subtest: 1902 all rights required before projection and rechecked on completion
+    ok 27 - 1902 all rights required before projection and rechecked on completion
+      ---
+      duration_ms: 14.829576
+      type: 'test'
+      ...
+    # Subtest: 1905 concurrent workers share capacity and abandoned leases expire
+    ok 28 - 1905 concurrent workers share capacity and abandoned leases expire
+      ---
+      duration_ms: 6.406352
+      type: 'test'
+      ...
+    # Subtest: 1906 retries, duplicate completions, weighted allowances and overage cap
+    ok 29 - 1906 retries, duplicate completions, weighted allowances and overage cap
+      ---
+      duration_ms: 12.342065
+      type: 'test'
+      ...
+    # Subtest: 1904–1905 revocation during delivery, minute and monthly caps
+    ok 30 - 1904–1905 revocation during delivery, minute and monthly caps
+      ---
+      duration_ms: 6.237928
+      type: 'test'
+      ...
+    # Subtest: 1911/1917 licensed community release requires two sufficiently large eligible cells
+    ok 31 - 1911/1917 licensed community release requires two sufficiently large eligible cells
+      ---
+      duration_ms: 23.843811
+      type: 'test'
+      ...
+    # Subtest: 1914 sandbox keys are isolated, rate limited and revocable
+    ok 32 - 1914 sandbox keys are isolated, rate limited and revocable
+      ---
+      duration_ms: 14.450304
+      type: 'test'
+      ...
+    # Subtest: 1915/1918 operations and pilot reports exclude individual responses
+    ok 33 - 1915/1918 operations and pilot reports exclude individual responses
+      ---
+      duration_ms: 121.602966
+      type: 'test'
+      ...
+    # Subtest: 2001–2005 approved contexts, versioning and disclosure without ranking inputs
+    ok 34 - 2001–2005 approved contexts, versioning and disclosure without ranking inputs
+      ---
+      duration_ms: 6.469848
+      type: 'test'
+      ...
+    # Subtest: 2006/2011 direct visits, withdrawal, account isolation and expiry
+    ok 35 - 2006/2011 direct visits, withdrawal, account isolation and expiry
+      ---
+      duration_ms: 11.336508
+      type: 'test'
+      ...
+    # Subtest: 2007–2008 concurrent delivery, order conflicts and fixed commissions
+    ok 36 - 2007–2008 concurrent delivery, order conflicts and fixed commissions
+      ---
+      duration_ms: 8.802226
+      type: 'test'
+      ...
+    # Subtest: 2009–2012 quality, aggregate suppression, reconciliation and suspension
+    ok 37 - 2009–2012 quality, aggregate suppression, reconciliation and suspension
+      ---
+      duration_ms: 13.973646
+      type: 'test'
+      ...
+    # Subtest: 2101–03 occupancy stays private and joining requires a fresh invitation
+    ok 38 - 2101–03 occupancy stays private and joining requires a fresh invitation
+      ---
+      duration_ms: 11.244649
+      type: 'test'
+      ...
+    # Subtest: 2104–05 exact pence, validated splits, calendar anchors and cancellation
+    ok 39 - 2104–05 exact pence, validated splits, calendar anchors and cancellation
+      ---
+      duration_ms: 15.482872
+      type: 'test'
+      ...
+    # Subtest: 2106 agreement, contribution retries and total protection
+    ok 40 - 2106 agreement, contribution retries and total protection
+      ---
+      duration_ms: 7.301803
+      type: 'test'
+      ...
+    # Subtest: 2107 vault rechecks ownership, deletion and expiry
+    ok 41 - 2107 vault rechecks ownership, deletion and expiry
+      ---
+      duration_ms: 7.389014
+      type: 'test'
+      ...
+    # Subtest: 2108 reminders are private, preference-aware and disappear on completion
+    ok 42 - 2108 reminders are private, preference-aware and disappear on completion
+      ---
+      duration_ms: 18.961909
+      type: 'test'
+      ...
+    # Subtest: 2109 observations validate unit, provenance and inclusive period, revoked users lose access
+    ok 43 - 2109 observations validate unit, provenance and inclusive period, revoked users lose access
+      ---
+      duration_ms: 13.641555
+      type: 'test'
+      ...
+    # Subtest: 2111–12 private maintenance and editable tasks
+    ok 44 - 2111–12 private maintenance and editable tasks
+      ---
+      duration_ms: 13.438113
+      type: 'test'
+      ...
+    # Subtest: 2110 prior snapshot version, complete month and expenditure
+    ok 45 - 2110 prior snapshot version, complete month and expenditure
+      ---
+      duration_ms: 118.982563
+      type: 'test'
+      ...
+    # Subtest: 2115 central grants and revocation
+    ok 46 - 2115 central grants and revocation
+      ---
+      duration_ms: 4.446426
+      type: 'test'
+      ...
+    # Subtest: 2113 and 2118 separate opt-ins, return window and suppression
+    ok 47 - 2113 and 2118 separate opt-ins, return window and suppression
+      ---
+      duration_ms: 18.085327
+      type: 'test'
+      ...
+    # Subtest: 2116–17 corrections, closure, revoked membership and erasure
+    ok 48 - 2116–17 corrections, closure, revoked membership and erasure
+      ---
+      duration_ms: 14.01666
+      type: 'test'
+      ...
+    # Subtest: reports are private and only reviewers can issue corrections
+    ok 49 - reports are private and only reviewers can issue corrections
+      ---
+      duration_ms: 152.869481
+      type: 'test'
+      ...
+    # Subtest: owner can create a group and return it in the same statement
+    ok 50 - owner can create a group and return it in the same statement
+      ---
+      duration_ms: 1.017875
+      type: 'test'
+      ...
+    # Subtest: RLS enabled on all application tables and no client TRUNCATE grants
+    ok 51 - RLS enabled on all application tables and no client TRUNCATE grants
+      ---
+      duration_ms: 0.922281
+      type: 'test'
+      ...
+    # Subtest: housing profiles enforce ownership, versioning and private defaults
+    ok 52 - housing profiles enforce ownership, versioning and private defaults
+      ---
+      duration_ms: 25.110071
+      type: 'test'
+      ...
+    # Subtest: fixed definer paths and narrowly granted execution
+    ok 53 - fixed definer paths and narrowly granted execution
+      ---
+      duration_ms: 3.685579
+      type: 'test'
+      ...
+    # Subtest: anonymous clients cannot read or mutate any private table or call user RPCs
+    ok 54 - anonymous clients cannot read or mutate any private table or call user RPCs
+      ---
+      duration_ms: 3.786171
+      type: 'test'
+      ...
+    # Subtest: only published listings are visible and clients have no catalogue writes
+    ok 55 - only published listings are visible and clients have no catalogue writes
+      ---
+      duration_ms: 2.779983
+      type: 'test'
+      ...
+    # Subtest: personal CRUD across all kinds and no forged ownership or reassignment
+    ok 56 - personal CRUD across all kinds and no forged ownership or reassignment
+      ---
+      duration_ms: 14.025423
+      type: 'test'
+      ...
+    # Subtest: owner membership trigger, metadata cannot confer authority, direct roster and token writes denied
+    ok 57 - owner membership trigger, metadata cannot confer authority, direct roster and token writes denied
+      ---
+      duration_ms: 7.81053
+      type: 'test'
+      ...
+    # Subtest: seven day expiry, unknown tokens, acceptance and replay
+    ok 58 - seven day expiry, unknown tokens, acceptance and replay
+      ---
+      duration_ms: 6.74977
+      type: 'test'
+      ...
+    # Subtest: members see shared pairs, only current creators write, personal copies stay separate
+    ok 59 - members see shared pairs, only current creators write, personal copies stay separate
+      ---
+      duration_ms: 196.636251
+      type: 'test'
+      ...
+    # Subtest: removal revokes future access on the same connection including the creator's own copy
+    ok 60 - removal revokes future access on the same connection including the creator's own copy
+      ---
+      duration_ms: 4.107686
+      type: 'test'
+      ...
+    # Subtest: rolled-back acceptance restores token and removes uncommitted membership
+    ok 61 - rolled-back acceptance restores token and removes uncommitted membership
+      ---
+      duration_ms: 4.824928
+      type: 'test'
+      ...
+    # Subtest: overlapping token redemption waits on the winning transaction and fails after commit
+    ok 62 - overlapping token redemption waits on the winning transaction and fails after commit
+      ---
+      duration_ms: 3.693671
+      type: 'test'
+      ...
+    # Subtest: two-account private group staging: revoke, leave, remove and delete
+    ok 63 - two-account private group staging: revoke, leave, remove and delete
+      ---
+      duration_ms: 16.055145
+      type: 'test'
+      ...
+    # Subtest: household preferences, decisions and allocations respect opt-in and membership RLS
+    ok 64 - household preferences, decisions and allocations respect opt-in and membership RLS
+      ---
+      duration_ms: 235.711911
+      type: 'test'
+      ...
+    # Subtest: assistant conversations and tenancy documents are private, scoped and retained briefly
+    ok 65 - assistant conversations and tenancy documents are private, scoped and retained briefly
+      ---
+      duration_ms: 208.949108
+      type: 'test'
+      ...
+    # Subtest: account deletion can be cancelled or processed server-side
+    ok 66 - account deletion can be cancelled or processed server-side
+      ---
+      duration_ms: 30.553582
+      type: 'test'
+      ...
+    # Subtest: member and owner deletion cascade only through dependent rows
+    ok 67 - member and owner deletion cascade only through dependent rows
+      ---
+      duration_ms: 16.458123
+      type: 'test'
+      ...
+    # Subtest: hierarchy rejects orphaned, cross-scope, self and cyclic parentage
+    ok 68 - hierarchy rejects orphaned, cross-scope, self and cyclic parentage
+      ---
+      duration_ms: 2.942588
+      type: 'test'
+      ...
+    # Subtest: partial identities and repeated unit labels stay distinct, registry keys retain history
+    ok 69 - partial identities and repeated unit labels stay distinct, registry keys retain history
+      ---
+      duration_ms: 5.254625
+      type: 'test'
+      ...
+    # Subtest: prices require compatible identities, scopes and safe minor units
+    ok 70 - prices require compatible identities, scopes and safe minor units
+      ---
+      duration_ms: 2.076822
+      type: 'test'
+      ...
+    # Subtest: observations and match decisions pin valid targets and evidence revisions
+    ok 71 - observations and match decisions pin valid targets and evidence revisions
+      ---
+      duration_ms: 4.324413
+      type: 'test'
+      ...
+    # Subtest: evidence links cannot cross scopes or supersede themselves
+    ok 72 - evidence links cannot cross scopes or supersede themselves
+      ---
+      duration_ms: 2.78439
+      type: 'test'
+      ...
+    # Subtest: insights require a pinned same-scope support link at commit
+    ok 73 - insights require a pinned same-scope support link at commit
+      ---
+      duration_ms: 2.32704
+      type: 'test'
+      ...
+    # Subtest: flag defaults off and clients cannot enable it
+    ok 74 - flag defaults off and clients cannot enable it
+      ---
+      duration_ms: 6.739871
+      type: 'test'
+      ...
+    # Subtest: switching off immediately hides existing scopes, homes and offers on open sessions
+    ok 75 - switching off immediately hides existing scopes, homes and offers on open sessions
+      ---
+      duration_ms: 5.007642
+      type: 'test'
+      ...
+    # Subtest: exact building, flat, room and offer discussions never fan out
+    ok 76 - exact building, flat, room and offer discussions never fan out
+      ---
+      duration_ms: 57.369747
+      type: 'test'
+      ...
+    # Subtest: unconfirmed, incorrect level, stale canonical ID and unrelated offer roll back atomically
+    ok 77 - unconfirmed, incorrect level, stale canonical ID and unrelated offer roll back atomically
+      ---
+      duration_ms: 14.375782
+      type: 'test'
+      ...
+    # Subtest: unresolved references stay private, corrections move one association with revision checks
+    ok 78 - unresolved references stay private, corrections move one association with revision checks
+      ---
+      duration_ms: 33.701279
+      type: 'test'
+      ...
+    # Subtest: private and group associations are scoped and revoked with access
+    ok 79 - private and group associations are scoped and revoked with access
+      ---
+      duration_ms: 92.342819
+      type: 'test'
+      ...
+    # Subtest: structured observations remain pending until moderator approval
+    ok 80 - structured observations remain pending until moderator approval
+      ---
+      duration_ms: 47.631239
+      type: 'test'
+      ...
+    # Subtest: expired public offers stay in history but disappear from client reads
+    ok 81 - expired public offers stay in history but disappear from client reads
+      ---
+      duration_ms: 3.038353
+      type: 'test'
+      ...
+    # Subtest: owner, anonymous, restricted and group boundaries remain separate when enabled
+    ok 82 - owner, anonymous, restricted and group boundaries remain separate when enabled
+      ---
+      duration_ms: 5.0985
+      type: 'test'
+      ...
+    # Subtest: no client raw records, principal columns or writes even with feature enabled
+    ok 83 - no client raw records, principal columns or writes even with feature enabled
+      ---
+      duration_ms: 9.515672
+      type: 'test'
+      ...
+    # Subtest: passport gate, RLS and group removal apply to every read
+    ok 84 - passport gate, RLS and group removal apply to every read
+      ---
+      duration_ms: 19.023983
+      type: 'test'
+      ...
+    # Subtest: public releases pin revisions and never include source secrets or withdrawn contributions
+    ok 85 - public releases pin revisions and never include source secrets or withdrawn contributions
+      ---
+      duration_ms: 29.947928
+      type: 'test'
+      ...
+    # Subtest: stale dependencies and invalidated insights cannot be served
+    ok 86 - stale dependencies and invalidated insights cannot be served
+      ---
+      duration_ms: 24.385649
+      type: 'test'
+      ...
+# (node:2458) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+# (Use `node --trace-deprecation ...` to show where the warning was created)
+    # Subtest: corrections are private, authorised, bounded and rate limited
+    ok 87 - corrections are private, authorised, bounded and rate limited
+      ---
+      duration_ms: 54.64643
+      type: 'test'
+      ...
+    # Subtest: review is administrative and cannot cross scope or level
+    ok 88 - review is administrative and cannot cross scope or level
+      ---
+      duration_ms: 5.054103
+      type: 'test'
+      ...
+    # Subtest: same unit text in different namespaces cannot establish identity
+    ok 89 - same unit text in different namespaces cannot establish identity
+      ---
+      duration_ms: 2.531768
+      type: 'test'
+      ...
+    # Subtest: repeat imports collapse and stale evidence cannot authorise a merge
+    ok 90 - repeat imports collapse and stale evidence cannot authorise a merge
+      ---
+      duration_ms: 2.047278
+      type: 'test'
+      ...
+    # Subtest: conflicting room labels and different dwelling parents block review approval
+    ok 91 - conflicting room labels and different dwelling parents block review approval
+      ---
+      duration_ms: 3.319667
+      type: 'test'
+      ...
+    # Subtest: rollback restores queue, aliases and intelligence together
+    ok 92 - rollback restores queue, aliases and intelligence together
+      ---
+      duration_ms: 2.556196
+      type: 'test'
+      ...
+    # Subtest: concurrent identical requests commit once and competing decisions fail
+    ok 93 - concurrent identical requests commit once and competing decisions fail
+      ---
+      duration_ms: 25.571577
+      type: 'test'
+      ...
+    # Subtest: reversal preserves originals and history, invalidates fresh results and never replays an old merge
+    ok 94 - reversal preserves originals and history, invalidates fresh results and never replays an old merge
+      ---
+      duration_ms: 5.8941
+      type: 'test'
+      ...
+    # Subtest: different concurrent merge keys have a single winner
+    ok 95 - different concurrent merge keys have a single winner
+      ---
+      duration_ms: 10.252293
+      type: 'test'
+      ...
+    # Subtest: tariff observations retain revisions, respect the recorded cutoff and deny browser roles
+    ok 96 - tariff observations retain revisions, respect the recorded cutoff and deny browser roles
+      ---
+      duration_ms: 226.062883
+      type: 'test'
+      ...
+    # Subtest: synthetic writes require a fixture and target identity must still match
+    ok 97 - synthetic writes require a fixture and target identity must still match
+      ---
+      duration_ms: 198.787076
+      type: 'test'
+      ...
+    # Subtest: concurrent delivery commits one observation and invalidates the existing insight
+    ok 98 - concurrent delivery commits one observation and invalidates the existing insight
+      ---
+      duration_ms: 20.190151
+      type: 'test'
+      ...
+    # Subtest: expired claims refresh, disagreements retain originals and are linked
+    ok 99 - expired claims refresh, disagreements retain originals and are linked
+      ---
+      duration_ms: 22.286433
+      type: 'test'
+      ...
+    # Subtest: private utility snapshots coexist in the Passport and its history
+    ok 100 - private utility snapshots coexist in the Passport and its history
+      ---
+      duration_ms: 448.960192
+      type: 'test'
+      ...
+    # Subtest: job inventory is exact and isolated from account fixtures
+    ok 101 - job inventory is exact and isolated from account fixtures
+      ---
+      duration_ms: 1.907928
+      type: 'test'
+      ...
+    # Subtest: a worker with execute grants can run one batch without table or enqueue rights
+    ok 102 - a worker with execute grants can run one batch without table or enqueue rights
+      ---
+      duration_ms: 4.076378
+      type: 'test'
+      ...
+    # Subtest: only authorised queue routines are accessible and targets are scope bound
+    ok 103 - only authorised queue routines are accessible and targets are scope bound
+      ---
+      duration_ms: 19.627959
+      type: 'test'
+      ...
+    # Subtest: duplicate enqueue is atomic and schedule and priority survive replay
+    ok 104 - duplicate enqueue is atomic and schedule and priority survive replay
+      ---
+      duration_ms: 15.046248
+      type: 'test'
+      ...
+    # Subtest: overlapping claims respect four global slots and never share a job
+    ok 105 - overlapping claims respect four global slots and never share a job
+      ---
+      duration_ms: 156.695768
+      type: 'test'
+      ...
+    # Subtest: expired lease after an effect retries once and rejects the stale token
+    ok 106 - expired lease after an effect retries once and rejects the stale token
+      ---
+      duration_ms: 42.685353
+      type: 'test'
+      ...
+    # Subtest: retry backoff doubles, arbitrary failures are sanitised and attempts terminate
+    ok 107 - retry backoff doubles, arbitrary failures are sanitised and attempts terminate
+      ---
+      duration_ms: 26.809739
+      type: 'test'
+      ...
+    # Subtest: timeout cancels synthetic work and late results cannot settle twice
+    ok 108 - timeout cancels synthetic work and late results cannot settle twice
+      ---
+      duration_ms: 154.068419
+      type: 'test'
+      ...
+    # Subtest: lost settlement acknowledgement leaves the committed result authoritative
+    ok 109 - lost settlement acknowledgement leaves the committed result authoritative
+      ---
+      duration_ms: 78.314113
+      type: 'test'
+      ...
+    # Subtest: subscriptions enforce ownership, status controls and private defaults
+    ok 110 - subscriptions enforce ownership, status controls and private defaults
+      ---
+      duration_ms: 30.650224
+      type: 'test'
+      ...
+    # Subtest: outbox publication is versioned, idempotent and transactionally queued
+    ok 111 - outbox publication is versioned, idempotent and transactionally queued
+      ---
+      duration_ms: 7.484097
+      type: 'test'
+      ...
+    # Subtest: property and search alerts preserve provenance and reject stale availability claims
+    ok 112 - property and search alerts preserve provenance and reject stale availability claims
+      ---
+      duration_ms: 90.988405
+      type: 'test'
+      ...
+    # Subtest: expired evidence is surfaced as outdated and invalidates dependent outputs
+    ok 113 - expired evidence is surfaced as outdated and invalidates dependent outputs
+      ---
+      duration_ms: 22.757571
+      type: 'test'
+      ...
+    # Subtest: community alerts require currently published property-intelligence consent
+    ok 114 - community alerts require currently published property-intelligence consent
+      ---
+      duration_ms: 67.491085
+      type: 'test'
+      ...
+    # Subtest: delayed events do not alert subscriptions created after the change
+    ok 115 - delayed events do not alert subscriptions created after the change
+      ---
+      duration_ms: 10.800724
+      type: 'test'
+      ...
+    # Subtest: comparison subscriptions are owner-scoped and expired subscriptions stop alerting
+    ok 116 - comparison subscriptions are owner-scoped and expired subscriptions stop alerting
+      ---
+      duration_ms: 208.975236
+      type: 'test'
+      ...
+    # Subtest: saved profiles receive constraint results for matching authorized listings
+    ok 117 - saved profiles receive constraint results for matching authorized listings
+      ---
+      duration_ms: 47.54812
+      type: 'test'
+      ...
+    # Subtest: profile community alerts retain consent and verification details
+    ok 118 - profile community alerts retain consent and verification details
+      ---
+      duration_ms: 154.989776
+      type: 'test'
+      ...
+    # Subtest: material financial changes alert with changed inputs and below-threshold changes do not
+    ok 119 - material financial changes alert with changed inputs and below-threshold changes do not
+      ---
+      duration_ms: 84.319782
+      type: 'test'
+      ...
+    # Subtest: transport alerts match saved destinations and identify periodic source data
+    ok 120 - transport alerts match saved destinations and identify periodic source data
+      ---
+      duration_ms: 140.125759
+      type: 'test'
+      ...
+    # Subtest: decision snapshots generate grounded change explanations
+    ok 121 - decision snapshots generate grounded change explanations
+      ---
+      duration_ms: 65.101124
+      type: 'test'
+      ...
+    # Subtest: notification settings, grouped email delivery, cooldowns and revocation are enforced
+    ok 122 - notification settings, grouped email delivery, cooldowns and revocation are enforced
+      ---
+      duration_ms: 338.363978
+      type: 'test'
+      ...
+    # Subtest: failed event jobs remain available for bounded operator review
+    ok 123 - failed event jobs remain available for bounded operator review
+      ---
+      duration_ms: 3.782209
+      type: 'test'
+      ...
+    # Subtest: catalog, private boundaries and authorized checkout records
+    ok 124 - catalog, private boundaries and authorized checkout records
+      ---
+      duration_ms: 18.851565
+      type: 'test'
+      ...
+    # Subtest: Stripe webhook events are idempotent, ordered and refund access
+    ok 125 - Stripe webhook events are idempotent, ordered and refund access
+      ---
+      duration_ms: 19.672813
+      type: 'test'
+      ...
+    # Subtest: organization access, subscription expiry and membership revocation
+    ok 126 - organization access, subscription expiry and membership revocation
+      ---
+      duration_ms: 60.39974
+      type: 'test'
+      ...
+    # Subtest: promotional expiry and concurrent usage reservation are enforced
+    ok 127 - promotional expiry and concurrent usage reservation are enforced
+      ---
+      duration_ms: 22.741406
+      type: 'test'
+      ...
+    # Subtest: account cleanup removes the private graph without deleting the catalogue
+    ok 128 - account cleanup removes the private graph without deleting the catalogue
+      ---
+      duration_ms: 23.198335
+      type: 'test'
+      ...
+    # Subtest: 2201–02 closed deployment, spoofed metadata, stale MFA and granular grants
+    ok 129 - 2201–02 closed deployment, spoofed metadata, stale MFA and granular grants
+      ---
+      duration_ms: 63.59591
+      type: 'test'
+      ...
+    # Subtest: 2203–04 labelled metrics and ticket-bound lifecycle support
+    ok 130 - 2203–04 labelled metrics and ticket-bound lifecycle support
+      ---
+      duration_ms: 20.524786
+      type: 'test'
+      ...
+    # Subtest: 2205 public records only, bounded provenance
+    ok 131 - 2205 public records only, bounded provenance
+      ---
+      duration_ms: 27.713934
+      type: 'test'
+      ...
+    # Subtest: 2206–07 two simultaneous decisions, pinned history and reversal
+    ok 132 - 2206–07 two simultaneous decisions, pinned history and reversal
+      ---
+      duration_ms: 170.59334
+      type: 'test'
+      ...
+    # Subtest: 2208 revision races, dispute, expiry and idempotent reprocessing
+    ok 133 - 2208 revision races, dispute, expiry and idempotent reprocessing
+      ---
+      duration_ms: 26.668894
+      type: 'test'
+      ...
+    # Subtest: 2215, 2217–18 default off, emergency stop, stale recovery and escalation
+    ok 134 - 2215, 2217–18 default off, emergency stop, stale recovery and escalation
+      ---
+      duration_ms: 10.06094
+      type: 'test'
+      ...
+    # Subtest: 2209–10 report scope, independent appeal and contributor-only decisions
+    ok 135 - 2209–10 report scope, independent appeal and contributor-only decisions
+      ---
+      duration_ms: 46.016061
+      type: 'test'
+      ...
+    # Subtest: 2211 dead letters, one concurrent retry and no payload or lease disclosure
+    ok 136 - 2211 dead letters, one concurrent retry and no payload or lease disclosure
+      ---
+      duration_ms: 5.508014
+      type: 'test'
+      ...
+    # Subtest: 2211 extraction consent and sent notification protection
+    ok 137 - 2211 extraction consent and sent notification protection
+      ---
+      duration_ms: 6.502858
+      type: 'test'
+      ...
+    # Subtest: 2212–13 telemetry excludes prompts and duplicate log deliveries
+    ok 138 - 2212–13 telemetry excludes prompts and duplicate log deliveries
+      ---
+      duration_ms: 8.853991
+      type: 'test'
+      ...
+    # Subtest: 2214 ticketed commercial actions exclude payment identifiers
+    ok 139 - 2214 ticketed commercial actions exclude payment identifiers
+      ---
+      duration_ms: 11.143031
+      type: 'test'
+      ...
+    # Subtest: 2216 private request tracking and cancellation, no forced account deletion
+    ok 140 - 2216 private request tracking and cancellation, no forced account deletion
+      ---
+      duration_ms: 9.408467
+      type: 'test'
+      ...
+    # Subtest: 2301–03 no default tracking, strict contract, independent consent and duplicate handling
+    ok 141 - 2301–03 no default tracking, strict contract, independent consent and duplicate handling
+      ---
+      duration_ms: 10.43943
+      type: 'test'
+      ...
+    # Subtest: 2304–09 only live dashboards, consistent assignment, first exposure and revocation
+    ok 142 - 2304–09 only live dashboards, consistent assignment, first exposure and revocation
+      ---
+      duration_ms: 112.485402
+      type: 'test'
+      ...
+    # Subtest: 2310 single-use attribution, no referrer disclosure and withdrawal cascade
+    ok 143 - 2310 single-use attribution, no referrer disclosure and withdrawal cascade
+      ---
+      duration_ms: 10.019452
+      type: 'test'
+      ...
+    # Subtest: 2312–13 reviewed geography, source eligibility, draft and expiry isolation
+    ok 144 - 2312–13 reviewed geography, source eligibility, draft and expiry isolation
+      ---
+      duration_ms: 6.259261
+      type: 'test'
+      ...
+    # Subtest: 2314–15 feedback stays separate, invalid payloads and demo feedback rejected
+    ok 145 - 2314–15 feedback stays separate, invalid payloads and demo feedback rejected
+      ---
+      duration_ms: 3.304789
+      type: 'test'
+      ...
+    # Subtest: audit integrity, transactional rollback and immediate revocation
+    ok 146 - audit integrity, transactional rollback and immediate revocation
+      ---
+      duration_ms: 4.018445
+      type: 'test'
+      ...
+    1..146
+ok 1 - Kribwise database boundaries
+  ---
+  duration_ms: 8973.684258
+  type: 'test'
+  ...
+1..1
+# tests 147
+# suites 0
+# pass 147
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9145.4671

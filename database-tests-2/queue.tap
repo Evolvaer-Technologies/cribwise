@@ -1,0 +1,18 @@
+TAP version 13
+# due { ms: 0.052, blocks: 10 }
+# expired { ms: 0.015, blocks: 3 }
+# Subtest: synthetic extraction backlog plans
+ok 1 - synthetic extraction backlog plans
+  ---
+  duration_ms: 4179.950176
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4242.420409

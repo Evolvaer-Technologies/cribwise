@@ -1,0 +1,224 @@
+TAP version 13
+# Subtest: Kribwise database boundaries
+    # Subtest: viewings enforce ownership, idempotency, revision conflicts and tombstones
+    ok 1 - viewings enforce ownership, idempotency, revision conflicts and tombstones
+      ---
+      duration_ms: 9.249113
+      type: 'test'
+      ...
+    # Subtest: only a trusted store verifier may issue a bounded grant
+    ok 2 - only a trusted store verifier may issue a bounded grant
+      ---
+      duration_ms: 31.759938
+      type: 'test'
+      ...
+    # Subtest: community denies unauthenticated, anonymous-session and direct table writes
+    ok 3 - community denies unauthenticated, anonymous-session and direct table writes
+      ---
+      duration_ms: 62.688283
+      type: 'test'
+      ...
+    # Subtest: draft publication, persistent ownership, revision checks and private history
+    ok 4 - draft publication, persistent ownership, revision checks and private history
+      ---
+      duration_ms: 66.606119
+      type: 'test'
+      ...
+    # Subtest: comments, replies, unique reactions and account-private bookmarks
+    ok 5 - comments, replies, unique reactions and account-private bookmarks
+      ---
+      duration_ms: 52.516959
+      type: 'test'
+      ...
+    # Subtest: reliability uses neutral category scores and never likes or disputed reports
+    ok 6 - reliability uses neutral category scores and never likes or disputed reports
+      ---
+      duration_ms: 43.844037
+      type: 'test'
+      ...
+    # Subtest: engagement reactions, usefulness and reminders stay private and capped
+    ok 7 - engagement reactions, usefulness and reminders stay private and capped
+      ---
+      duration_ms: 10.811307
+      type: 'test'
+      ...
+    # Subtest: community extraction jobs are idempotent and deletion cancels work
+    ok 8 - community extraction jobs are idempotent and deletion cancels work
+      ---
+      duration_ms: 13.365335
+      type: 'test'
+      ...
+    # Subtest: private group content never enters public lists and revocation is immediate
+    ok 9 - private group content never enters public lists and revocation is immediate
+      ---
+      duration_ms: 58.149694
+      type: 'test'
+      ...
+    # Subtest: private group invitations can be revoked and members can leave
+    ok 10 - private group invitations can be revoked and members can leave
+      ---
+      duration_ms: 12.388924
+      type: 'test'
+      ...
+    # Subtest: explicit moderation, parent suppression, restore, terminal removal and deletion
+    ok 11 - explicit moderation, parent suppression, restore, terminal removal and deletion
+      ---
+      duration_ms: 50.737067
+      type: 'test'
+      ...
+    # Subtest: stable keyset pagination across new posts and identical timestamps
+    ok 12 - stable keyset pagination across new posts and identical timestamps
+      ---
+      duration_ms: 28.027194
+      type: 'test'
+      ...
+    # Subtest: community directory enforces location identity, valid levels and coarse districts
+    ok 13 - community directory enforces location identity, valid levels and coarse districts
+      ---
+      duration_ms: 13.276742
+      type: 'test'
+      ...
+    # Subtest: subscriptions are explicit, private and scoped to the session
+    ok 14 - subscriptions are explicit, private and scoped to the session
+      ---
+      duration_ms: 19.586092
+      type: 'test'
+      ...
+    # Subtest: local and topic filters respect hierarchy, overlapping follows and private groups
+    ok 15 - local and topic filters respect hierarchy, overlapping follows and private groups
+      ---
+      duration_ms: 54.298086
+      type: 'test'
+      ...
+    # Subtest: business organisation, RBAC and tenant isolation
+    ok 16 - business organisation, RBAC and tenant isolation
+      ---
+      duration_ms: 7.70668
+      type: 'test'
+      ...
+    # Subtest: workplaces, shifts and relocation programmes
+    ok 17 - workplaces, shifts and relocation programmes
+      ---
+      duration_ms: 11.176017
+      type: 'test'
+      ...
+    # Subtest: expiring invitations and sponsored entitlements
+    not ok 18 - expiring invitations and sponsored entitlements
+      ---
+      duration_ms: 1.881514
+      type: 'test'
+      location: '/home/runner/work/cribwise/cribwise/infra/tests/business.mjs:84:13'
+      failureType: 'testCodeFailure'
+      error: 'function public.digest(text, unknown) does not exist'
+      code: '42883'
+      name: 'error'
+      stack: |-
+        /home/runner/work/cribwise/cribwise/node_modules/pg/lib/client.js:694:17
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async TestContext.<anonymous> (file:///home/runner/work/cribwise/cribwise/infra/tests/business.mjs:89:29)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async businessTests (file:///home/runner/work/cribwise/cribwise/infra/tests/business.mjs:84:5)
+        async TestContext.<anonymous> (file:///home/runner/work/cribwise/cribwise/infra/tests/rls.test.mjs:105:3)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    # Subtest: 1809–1811 only active participants can resolve linked overnight shifts
+    ok 19 - 1809–1811 only active participants can resolve linked overnight shifts
+      ---
+      duration_ms: 14.434617
+      type: 'test'
+      ...
+    # Subtest: 1812–1814 voluntary stages are withdrawable and absent from exports
+    ok 20 - 1812–1814 voluntary stages are withdrawable and absent from exports
+      ---
+      duration_ms: 8.951902
+      type: 'test'
+      ...
+    # Subtest: 1815 duplicate allocations, exhausted funds and refunds
+    not ok 21 - 1815 duplicate allocations, exhausted funds and refunds
+      ---
+      duration_ms: 1.19131
+      type: 'test'
+      location: '/home/runner/work/cribwise/cribwise/infra/tests/relocation.mjs:49:11'
+      failureType: 'testCodeFailure'
+      error: 'Invalid sponsored allowance'
+      code: 'P0001'
+      name: 'error'
+      stack: |-
+        /home/runner/work/cribwise/cribwise/node_modules/pg/lib/client.js:694:17
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async value (file:///home/runner/work/cribwise/cribwise/infra/tests/relocation.mjs:6:20)
+        async TestContext.<anonymous> (file:///home/runner/work/cribwise/cribwise/infra/tests/relocation.mjs:50:22)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async relocationTests (file:///home/runner/work/cribwise/cribwise/infra/tests/relocation.mjs:49:3)
+        async TestContext.<anonymous> (file:///home/runner/work/cribwise/cribwise/infra/tests/rls.test.mjs:106:3)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    # Subtest: 1815 renewal funds one new move and cancellation stops access
+    not ok 22 - 1815 renewal funds one new move and cancellation stops access
+      ---
+      duration_ms: 1.255932
+      type: 'test'
+      location: '/home/runner/work/cribwise/cribwise/infra/tests/relocation.mjs:61:11'
+      failureType: 'testCodeFailure'
+      error: 'Invalid price configuration'
+      code: 'P0001'
+      name: 'error'
+      stack: |-
+        /home/runner/work/cribwise/cribwise/node_modules/pg/lib/client.js:694:17
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async value (file:///home/runner/work/cribwise/cribwise/infra/tests/relocation.mjs:6:20)
+        async TestContext.<anonymous> (file:///home/runner/work/cribwise/cribwise/infra/tests/relocation.mjs:62:19)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async relocationTests (file:///home/runner/work/cribwise/cribwise/infra/tests/relocation.mjs:61:3)
+        async TestContext.<anonymous> (file:///home/runner/work/cribwise/cribwise/infra/tests/rls.test.mjs:106:3)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    # Subtest: 1816–1817 audit minimisation and role boundaries
+    ok 23 - 1816–1817 audit minimisation and role boundaries
+      ---
+      duration_ms: 9.349795
+      type: 'test'
+      ...
+    # Subtest: 1818 a closed small cohort stays suppressed after reopening
+    ok 24 - 1818 a closed small cohort stays suppressed after reopening
+      ---
+      duration_ms: 10.66337
+      type: 'test'
+      ...
+    # Subtest: 1818 sufficiently large groups release rounded fixed statistics
+    ok 25 - 1818 sufficiently large groups release rounded fixed statistics
+      ---
+      duration_ms: 12.185588
+      type: 'test'
+      ...
+    1..25
+not ok 1 - Kribwise database boundaries
+  ---
+  duration_ms: 717.098272
+  type: 'test'
+  location: '/home/runner/work/cribwise/cribwise/infra/tests/rls.test.mjs:33:1'
+  failureType: 'testCodeFailure'
+  error: 'function public.gen_random_bytes(integer) does not exist'
+  code: '42883'
+  name: 'error'
+  stack: |-
+    /home/runner/work/cribwise/cribwise/node_modules/pg/lib/client.js:694:17
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async scalar (file:///home/runner/work/cribwise/cribwise/infra/tests/external-api.mjs:6:63)
+    async externalApiTests (file:///home/runner/work/cribwise/cribwise/infra/tests/external-api.mjs:20:15)
+    async TestContext.<anonymous> (file:///home/runner/work/cribwise/cribwise/infra/tests/rls.test.mjs:107:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 26
+# suites 0
+# pass 22
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 884.289176

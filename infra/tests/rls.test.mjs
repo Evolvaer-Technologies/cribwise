@@ -35,8 +35,31 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
   const migrations = readdirSync(new URL("../migrations/", import.meta.url))
     .filter((f) => f.endsWith(".sql"))
     .sort();
-  if (!process.env.KW_SUPABASE_CI)
+  if (!process.env.KW_SUPABASE_CI) {
+    // Exercise a preinstalled extension, as on managed Supabase. The fresh
+    // migration suite separately covers installation in public by 049.
+    await admin.query("create schema extensions; create extension pgcrypto with schema extensions");
     for (const file of migrations) await admin.query(sql("../migrations/" + file));
+  }
+  await t.test("pgcrypto bindings preserve extension placement and restrict compatibility functions", async () => {
+    const { rows: [extension] } = await admin.query(
+      "select extnamespace::regnamespace::text as location from pg_extension where extname='pgcrypto'",
+    );
+    if (!process.env.KW_SUPABASE_CI) assert.equal(extension.location, "extensions");
+    assert.ok(["public", "extensions"].includes(extension.location));
+    if (extension.location === "extensions") {
+      const { rows } = await admin.query(`
+        select public.digest('fixture','sha256') = extensions.digest('fixture','sha256') as matches,
+          octet_length(public.gen_random_bytes(32)) as bytes`);
+      assert.deepEqual(rows, [{ matches: true, bytes: 32 }]);
+      for (const role of ["anon", "authenticated", "service_role"]) {
+        const result = await admin.query(`
+          select has_function_privilege($1, 'public.digest(text,text)', 'execute') as digest,
+            has_function_privilege($1, 'public.gen_random_bytes(integer)', 'execute') as random`, [role]);
+        assert.deepEqual(result.rows, [{ digest: false, random: false }], role);
+      }
+    }
+  });
   await admin.query(sql("../staging/catalogue.sql"));
   const metadata = { role: "owner", owner_id: a, group_id: group, sub: a, cribwise: { admin: true } };
   async function actor(id) {

@@ -1,0 +1,17 @@
+TAP version 13
+# { restoreAndVerifyMs: 722, migrations: 102 }
+# Subtest: recover a migrated database to the pre-incident WAL marker
+ok 1 - recover a migrated database to the pre-incident WAL marker
+  ---
+  duration_ms: 7849.688454
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7918.936338
