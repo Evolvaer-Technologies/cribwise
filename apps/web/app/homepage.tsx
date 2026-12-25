@@ -9,7 +9,7 @@ import { catalog as samples, sources, type Listing } from "./houses/catalog";
 import { examples as discussions } from "./community/questions";
 import { ListingEntry } from "./listing-entry";
 import { money, people, total, useFlatDemo } from "./flat-demo";
-import { SiteHeader, SiteFooter } from "./site-frame";
+import { SiteFooter } from "./site-frame";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -170,7 +170,6 @@ export function Homepage({ feed }: { feed: Feed }) {
   return <div className="landing cw-home">
     <section className="rental-hero" aria-labelledby="hero-heading">
       <Image className="rental-scene" src="/landing/housemates.png" alt="" fill sizes="(max-width: 640px) 640px, 100vw" preload />
-      <SiteHeader />
       <div className="rental-content">
         <h1 id="hero-heading">Compare homes.<br />Decide together.</h1>
         <p>Compare rent, bills and travel time across listing sites. Explore common renting questions in the community.</p>

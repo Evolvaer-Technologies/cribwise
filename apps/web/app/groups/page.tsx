@@ -1,4 +1,4 @@
-import { SiteFooter, SiteHeader } from "../site-frame";
+import { SiteFooter } from "../site-frame";
 import { GroupsClient } from "./groups-client";
 import { GroupBoard } from "./group-board";
 import "../landing.css";
@@ -15,7 +15,6 @@ export default async function GroupsPage({ searchParams }: {
   const params = await searchParams;
   if (params.invite || params.private) return <GroupsClient invite={params.invite} />;
   return <div className="landing cw-home flat">
-    <SiteHeader active="group" />
     <GroupBoard />
     <SiteFooter />
   </div>;

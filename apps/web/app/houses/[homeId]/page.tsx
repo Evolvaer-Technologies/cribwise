@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { SiteHeader, SiteFooter } from "../../site-frame";
+import { SiteFooter } from "../../site-frame";
 import { homesDirectory, homesEnabled } from "../../../lib/server/homes";
 import { publishedId } from "../../../lib/data-origin";
 import { loadListings } from "../../../lib/server/listings";
@@ -24,7 +24,6 @@ export default async function PropertyPage({ params }: { params: Promise<{ homeI
   if (feed && feed.mode !== "unavailable" && !listing) notFound();
   return (
     <div className="landing cw-home">
-      <SiteHeader active="houses" />
       <div className="cw-wrap pp kw-stack">
         <Link className="pp-back" href={demo ? "/houses?sample=1" : "/houses"}>
           ← Back to Homes

@@ -6,7 +6,7 @@ import { ContributionPlanner } from "../contribution-planner";
 
 import Link from "next/link";
 import { GroupHero } from "./group-hero";
-import { SiteHeader, SiteFooter } from "../site-frame";
+import { SiteFooter } from "../site-frame";
 import { useLibrary } from "../library";
 
 import { AccountPage } from "../account/account-page";
@@ -405,7 +405,6 @@ export function GroupsClient({ invite }: { invite?: string }) {
 
   return (
     <div className="landing cw-home flat">
-      <SiteHeader active="private" />
       <GroupHero label="Groups · Private" title="My groups"
         description="Invite housemates and compare your favourite homes together.">
         <div className="flat-actions">

@@ -1,6 +1,6 @@
 import { PartnerServices } from "../partners/services";
 import { homesDirectory, homesEnabled } from "../../lib/server/homes";
-import { SiteFooter, SiteHeader } from "../site-frame";
+import { SiteFooter } from "../site-frame";
 import { HouseFeed } from "./house-feed";
 import "../landing.css";
 import "./houses.css";
@@ -36,7 +36,6 @@ export default async function Houses({
       : [];
   return (
     <div className="landing cw-home house-feed">
-      <SiteHeader active="houses" />
       <HouseFeed
         key={JSON.stringify([where, sample])}
         where={where}

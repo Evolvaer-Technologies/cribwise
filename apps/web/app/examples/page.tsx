@@ -2,7 +2,7 @@ import Link from "next/link";
 import { sampleComparisons } from "../../lib/demo-comparison";
 import { ComparisonBrowse } from "../comparison-browse";
 import { RentPreview } from "../rent-preview";
-import { SiteFooter, SiteHeader } from "../site-frame";
+import { SiteFooter } from "../site-frame";
 import "../landing.css";
 import "../houses/houses.css";
 import "./examples.css";
@@ -18,7 +18,6 @@ export default function Examples() {
   }));
 
   return <div className="landing house-feed examples">
-    <SiteHeader active="houses" />
     <section className="cream">
       <div className="cw-wrap example-hero">
         <div>

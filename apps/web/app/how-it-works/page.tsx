@@ -1,7 +1,7 @@
 import { publicUrl } from "@/lib/server/growth-pages";
 import Image from "next/image";
 import Link from "next/link";
-import { SiteFooter, SiteHeader } from "../site-frame";
+import { SiteFooter } from "../site-frame";
 import { GuideActions, RentExample } from "./guide-tools";
 import "../landing.css";
 import "./walkthrough.css";
@@ -41,7 +41,6 @@ const steps = [
 
 export default function HowItWorks() {
   return <div className="landing cw-home walkthrough">
-    <SiteHeader />
     <section className="cream">
       <div className="cw-wrap walk-intro">
         <Image src="/demo/studio-v2.png" alt="" width={960} height={720} sizes="(max-width: 760px) 92vw, 544px" preload />

@@ -2,7 +2,7 @@
 
 import { useLibrary } from "../library";
 
-import { SiteHeader, SiteFooter } from "../site-frame";
+import { SiteFooter } from "../site-frame";
 import "../landing.css";
 import "./create.css";
 import { useAccount } from "../account-session";
@@ -347,7 +347,6 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
 
   return (
     <div className="landing cw-builder">
-      <SiteHeader active="compare" />
       <section className="cream">
         <div className="cw-wrap build-intro">
           <div>

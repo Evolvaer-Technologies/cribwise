@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { SiteFooter, SiteHeader } from "./site-frame";
+import { SiteFooter } from "./site-frame";
 import "./landing.css";
 import "./legal.css";
 
@@ -17,7 +17,6 @@ export function LegalPage({ privacy = false, summary, sections }: {
   sections: [string, string, ReactNode][];
 }) {
   return <div className="landing cw-legal">
-    <SiteHeader />
     <section className="cream">
       <div className="cw-wrap legal-intro">
         <p className="cw-kicker">Kribwise · Updated 16 December 2026</p>

@@ -1,4 +1,4 @@
-import { SiteHeader, SiteFooter } from "../../site-frame";
+import { SiteFooter } from "../../site-frame";
 import "../../landing.css";
 import "./sample.css";
 import { notFound } from "next/navigation";
@@ -98,7 +98,6 @@ export default async function ComparisonPage({ params }: { params: Promise<{ pub
     .map(({ item }) => item);
 
   return <div className="landing cw-home sample-page">
-    <SiteHeader active="compare" />
     <div className="cw-wrap sample-body">
       <div className="sample-top">
         <div>

@@ -1,4 +1,4 @@
-import { SiteHeader, SiteFooter } from "../site-frame";
+import { SiteFooter } from "../site-frame";
 import { Portal } from "./portal";
 import "../landing.css";
 import "../relocation/relocation.css";
@@ -6,7 +6,6 @@ import "../relocation/relocation.css";
 export const metadata = { title: "Developer portal", robots: { index: false } };
 export default function Developers() {
   return <div className="landing cw-home">
-    <SiteHeader active="account" />
     <main className="relocation">
       <h1>Intelligence API</h1>
       <p>Use a sandbox key with <code>/api/sandbox/v1</code> for synthetic data. Live access at <code>/api/v1</code> requires a licence.</p>

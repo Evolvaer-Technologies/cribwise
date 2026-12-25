@@ -10,7 +10,8 @@ test.beforeEach(async ({ context, baseURL }) => {
 
 test("homepage navigation reaches unavailable catalogue", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Homes", exact: true }).first().click();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.locator("#cw-nav").getByRole("link", { name: "Homes", exact: true }).click();
   await expect(page).toHaveURL(/\/houses$/);
   await expect(page.getByText(/Listings are temporarily unavailable/)).toBeVisible();
 });
@@ -256,6 +257,7 @@ test("manual entry survives a blocked listing and monthly candidates stay out of
 
 test("group navigation distinguishes the example from private groups", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   const nav = page.locator("#cw-nav");
   await expect(nav.getByText("Private groups")).toHaveAttribute("href", "/groups?private=1");
   await nav.getByRole("link", { name: "Groups", exact: true }).click();
