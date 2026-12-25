@@ -483,7 +483,9 @@ main.shell:has(.landing) {
 
 @media(max-width:380px) {
   .cw-header {
-    font-size: .875rem
+    font-size:.875rem;
+    min-height:72px;
+    padding-inline:5%
   }
 }
 
@@ -2168,8 +2170,110 @@ main.shell:has(.landing) {
 
 /* Keep all destinations reachable at intermediate widths and enlarged text. */
 .cw-header {
-  position: relative;
-  flex-wrap: wrap
+  --copy:#f8f8ff;
+  --paper:#12121b;
+  --card:#26293c;
+  --accent:#a3b2ff;
+  --muted:#c9cde0;
+  position:relative;
+  width:100%;
+  max-width:none;
+  margin:0;
+  padding-inline:max(7%,calc((100vw - 78rem)/2 + 1rem));
+  min-height:82px;
+  background:#090b1b;
+  color:#f8f8ff;
+  border-bottom:1px solid #ffffff12;
+  flex-wrap:wrap
+}
+
+.cw-brand::before { display:none }
+
+.cw-brand img {
+  width:40px;
+  height:40px;
+  object-fit:contain;
+  border-radius:50%
+}
+
+.cw-brand span {
+  color:inherit
+}
+
+.cw-header a,
+.cw-header button {
+  color:#f8f8ff
+}
+
+.cw-header .cw-menu {
+  border-color:#ffffff3d
+}
+
+.cw-header .theme-control {
+  --surface:#26293c;
+  --text:#f8f8ff;
+  --border:#484c66;
+  --brand:#a3b2ff;
+  --subtle:#343957
+}
+
+.cw-header .cw-pill.dark {
+  background:#304ffe;
+  color:white
+}
+
+/* Shared page-cover treatment for inner routes */
+.house-cover,
+.budget-intro,
+.flat-hero,
+.compare-intro,
+.build-intro,
+.profile-banner {
+  background:#252331;
+  color:white
+}
+
+.compare-intro,
+.build-intro,
+.profile-banner {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border-radius:1.25rem;
+  background-image:linear-gradient(90deg,#101122ef,#10112288 58%,transparent),url("/landing/housemates.png");
+  background-position:center;
+  background-size:cover
+}
+
+.compare-intro,
+.build-intro {
+  min-height:clamp(10rem,18vw,14rem);
+  align-items:center
+}
+
+.profile-banner {
+  min-height:clamp(8rem,12vw,10rem)
+}
+
+.compare-intro h1,
+.build-intro h1,
+.profile-banner h1,
+.house-cover h1,
+.budget-intro h1,
+.flat-hero h1 {
+  color:white
+}
+
+.compare-intro :is(p,.cw-kicker),
+.build-intro :is(p,.cw-kicker),
+.profile-banner :is(p,.cw-kicker) {
+  color:#e8eaff
+}
+
+.compare-intro .cw-kicker,
+.build-intro .cw-kicker,
+.profile-banner .cw-kicker {
+  color:#ffe59a
 }
 
 .cw-header nav {

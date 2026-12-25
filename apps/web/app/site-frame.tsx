@@ -8,7 +8,10 @@ import { PrimaryLinks, type Destination } from "./primary-links";
 import { ThemeSwitch } from "./theme-switch";
 
 function Brand() {
-  return <Link className="cw-brand" href="/">Kribwise</Link>;
+  return <Link className="cw-brand" href="/" aria-label="Kribwise home">
+    <img src="/kribwise-logo.png" alt="" width="40" height="40" />
+    <span>Kribwise</span>
+  </Link>;
 }
 
 export function SiteHeader({ active }: { active?: Destination }) {

@@ -88,6 +88,16 @@ test("appearance switches computed colours", async ({ page }) => {
   }
 });
 
+test("shared navbar logo and theme remain consistent across pages", async ({ page }) => {
+  for (const route of ["/", "/houses", "/compare", "/community", "/groups", "/profile"]) {
+    await page.goto(route);
+    const header = page.locator("body > header");
+    await expect(header).toBeVisible();
+    await expect(header.getByRole("link", { name: "Kribwise home" }).locator("img")).toBeVisible();
+    await expect(header).toHaveCSS("background-color", "rgb(9, 11, 27)");
+  }
+});
+
 test("mobile quick navigation", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
