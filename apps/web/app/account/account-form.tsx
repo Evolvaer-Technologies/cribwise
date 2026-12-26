@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useLibrary } from "../library";
 import { supabase } from "../../lib/supabase-browser";
 
@@ -15,7 +15,7 @@ export function GuestWarning() {
   return <p role="status">Signing in ends your guest session. Your current comparisons and selections won’t transfer. <Link href={work.draft ? "/create" : "/my-comparisons"}>Return to comparisons</Link></p>;
 }
 
-export function AccountForm({ login, destination }: { login: boolean; destination: string }) {
+export function AccountForm({ login, destination, children }: { login: boolean; destination: string; children?: ReactNode }) {
   const router = useRouter();
   const [busy, setBusy] = useState<Provider | "email" | null>(null);
   const [error, setError] = useState("");
@@ -101,67 +101,79 @@ export function AccountForm({ login, destination }: { login: boolean; destinatio
   }
 
   if (confirmation) return (
-    <div className="signup-confirm" role="status">
-      <h2>Check your inbox</h2>
-      <p>Look for a confirmation link at <strong>{confirmation}</strong> to finish signing up.</p>
-      <button type="button" onClick={() => setConfirmation("")}>Use another email</button>
-    </div>
+    <>
+      {children}
+      <div className="signup-confirm" role="status">
+        <h2>Check your inbox</h2>
+        <p>Look for a confirmation link at <strong>{confirmation}</strong> to finish signing up.</p>
+        <button type="button" onClick={() => setConfirmation("")}>Use another email</button>
+      </div>
+    </>
   );
 
   if (recoverySent) return (
     <div className="signup-confirm" role="status">
-      <h2>Check your inbox</h2>
+      <h1 id="signup-title">Check your inbox</h1>
       <p>If an account exists for <strong>{recoverySent}</strong>, a password reset link is on its way.</p>
       <button type="button" onClick={() => { setRecovery(false); setRecoverySent(""); }}>Back to log in</button>
     </div>
   );
 
   return (
-    <form onSubmit={submit} method="post" aria-busy={busy !== null}>
-      {!recovery && <div className="provider-buttons">
-        {displayed.map(provider =>
-          <button key={provider} type="button" disabled={!!busy || !enabled?.[provider]} onClick={() => connect(provider)}>
-            <ProviderIcon provider={provider} />
-            <span>
-              {busy === provider ? "Connecting…" : providers[provider]}
-              {!enabled?.[provider] && <small>{supabase && !enabled ? "Checking…" : "Unavailable"}</small>}
-            </span>
+    <>
+      {recovery ? (
+        <div className="signup-heading" aria-live="polite">
+          <h1 id="signup-title">Forgot your password?</h1>
+          <p>Enter your account email and we’ll send you a reset link.</p>
+        </div>
+      ) : children}
+      <form onSubmit={submit} method="post" aria-busy={busy !== null}>
+        {!recovery && <div className="provider-buttons">
+          {displayed.map(provider =>
+            <button key={provider} type="button" disabled={!!busy || !enabled?.[provider]} onClick={() => connect(provider)}>
+              <ProviderIcon provider={provider} />
+              <span>
+                {busy === provider ? "Connecting…" : providers[provider]}
+                {!enabled?.[provider] && <small>{supabase && !enabled ? "Checking…" : "Unavailable"}</small>}
+              </span>
+            </button>
+          )}
+        </div>}
+        {!recovery && <div className="signup-or">or use email</div>}
+        <label>Email address
+          <input name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
+        </label>
+        {!recovery && (
+          <div className="signup-password">
+            <div className="password-label-row">
+              <label htmlFor="account-password">Password</label>
+              {login && (
+                <button type="button" className="password-recovery" disabled={!!busy} onClick={() => { setError(""); setVisible(false); setRecovery(true); }}>
+                  Forgot password?
+                </button>
+              )}
+            </div>
+            <input id="account-password" name="password" type={visible ? "text" : "password"} autoComplete={login ? "current-password" : "new-password"}
+              minLength={login ? undefined : 8} placeholder={login ? "Enter your password" : "At least 8 characters"} required />
+            <button type="button" aria-controls="account-password" aria-label={visible ? "Hide password" : "Show password"}
+              onClick={() => setVisible(!visible)}>{visible ? "Hide" : "Show"}</button>
+          </div>
+        )}
+        <button type="submit" disabled={!supabase || !!busy}>
+          {busy === "email"
+            ? (recovery ? "Sending reset…" : login ? "Logging in…" : "Creating account…")
+            : recovery ? "Send reset link" : login ? "Log in" : "Create account"}
+        </button>
+        {error && <p role="alert">{error}</p>}
+        {!supabase && <p role="status">Authentication is unavailable in this preview. <Link href="/onboarding">Preview onboarding</Link></p>}
+        {recovery && (
+          <button type="button" className="signup-recovery" disabled={!!busy}
+            onClick={() => { setError(""); setRecovery(false); }}>
+            Back to log in
           </button>
         )}
-      </div>}
-      {!recovery && <div className="signup-or">or use email</div>}
-      <label>Email address
-        <input name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
-      </label>
-      {recovery && (
-        <button type="button" className="signup-recovery" onClick={() => setRecovery(false)}>
-          Back to log in
-        </button>
-      )}
-      {!recovery && (
-        <div className="signup-password">
-          <div className="password-label-row">
-            <label htmlFor="account-password">Password</label>
-            {login && (
-              <button type="button" className="password-recovery" onClick={() => setRecovery(true)}>
-                Forgot password?
-              </button>
-            )}
-          </div>
-          <input id="account-password" name="password" type={visible ? "text" : "password"} autoComplete={login ? "current-password" : "new-password"}
-            minLength={login ? undefined : 8} placeholder={login ? "Enter your password" : "At least 8 characters"} required />
-          <button type="button" aria-controls="account-password" aria-label={visible ? "Hide password" : "Show password"}
-            onClick={() => setVisible(!visible)}>{visible ? "Hide" : "Show"}</button>
-        </div>
-      )}
-      <button type="submit" disabled={!supabase || !!busy}>
-        {busy === "email"
-          ? (recovery ? "Sending reset…" : login ? "Logging in…" : "Creating account…")
-          : recovery ? "Send reset link" : login ? "Log in" : "Create account"}
-      </button>
-      {error && <p role="alert">{error}</p>}
-      {!supabase && <p role="status">Authentication is unavailable in this preview. <Link href="/onboarding">Preview onboarding</Link></p>}
-    </form>
+      </form>
+    </>
   );
 }
 

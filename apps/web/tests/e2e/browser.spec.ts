@@ -110,9 +110,30 @@ test("password recovery is visible and unavailable auth is explicit", async ({ p
   await page.goto("/login");
   await expect(page.getByRole("button", { name: "Forgot password?" })).toBeVisible();
   await page.getByRole("button", { name: "Forgot password?" }).click();
+  await expect(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Account access" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to log in" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   await expect(page.getByText(/Authentication is unavailable in this preview/)).toBeVisible();
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`password recovery shares the account theme in ${colorScheme} mode`, async ({ page }) => {
+    await page.setViewportSize({ width: colorScheme === "dark" ? 375 : 1280, height: 812 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Forgot password?" }).click();
+    const frame = page.locator(".signup");
+    const surface = colorScheme === "dark" ? "rgb(16, 17, 28)" : "rgb(255, 255, 255)";
+    await expect(frame).toHaveCSS("background-color", surface);
+    await expect(page.getByLabel("Email address")).toHaveCSS("background-color", surface);
+    await page.goto("/auth/return?mode=recovery&error=expired");
+    await expect(frame).toHaveCSS("background-color", surface);
+    await expect(frame.getByRole("link", { name: "Back to log in" })).toHaveAttribute("href", "/login");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  });
+}
 
 test("guest can create a temporary housing profile and use it in comparisons", async ({ page }) => {
   await page.goto("/profile");

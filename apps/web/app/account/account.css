@@ -1,5 +1,5 @@
-body:has(.signup) > :is(.masthead,.footer) { display:none }
-main.shell:has(.signup) { width:100% }
+body:has(.signup) { display:flex; flex-direction:column; min-height:100svh }
+main.shell:has(.signup) { display:grid; flex:1; width:100% }
 .signup {
   --brand:light-dark(#304ffe,#a3b2ff);
   --text:light-dark(#12121b,#f8f8ff);
@@ -9,7 +9,6 @@ main.shell:has(.signup) { width:100% }
   --subtle:light-dark(#ececf3,#2b2d42);
   --gap:clamp(.65rem,1.85svh,1.15rem);
   --frame:clamp(.8rem,1.5vw,1.6rem);
-  min-height:100svh;
   display:grid;
   grid-template-columns:1fr 1fr;
   padding:var(--frame);
@@ -18,7 +17,7 @@ main.shell:has(.signup) { width:100% }
 }
 .signup-cover {
   position:relative; isolation:isolate; background:#312c35; border-radius:1.6rem;
-  display:flex; flex-direction:column; justify-content:space-between;
+  display:flex; flex-direction:column; justify-content:flex-end;
   padding:clamp(1.4rem,3vw,3rem); color:white;
 }
 .signup-cover img,.signup-cover::before { border-radius:inherit; z-index:-2; object-fit:cover; object-position:50% 44% }
@@ -27,13 +26,10 @@ main.shell:has(.signup) { width:100% }
   background:linear-gradient(180deg,#15121cb3,transparent 32%,transparent 52%,#15121ce8);
 }
 .signup-caption { font:700 clamp(2rem,3.5vw,4rem)/1.1 Poppins,sans-serif; letter-spacing:-.045em }
-.signup-caption span { color:#ffe395 }
+.signup-caption span { color:#ffda51 }
 .signup-panel { width:min(86%,25rem); min-width:0; overflow-wrap:anywhere; place-self:center; padding-block:.5rem }
 .signup-panel,.signup-panel form { display:grid; gap:var(--gap); grid-template-columns:minmax(0,1fr) }
-.signup-top,.signup-brand,.signup-or { display:flex; align-items:center }
-.signup-top { justify-content:space-between }
-.signup-brand { gap:.4em; font-size:1.3rem; color:white }
-.signup-brand::before { content:""; width:1em; height:1em; border-radius:50%; background:#405cff }
+.signup-or { display:flex; align-items:center }
 .signup-panel nav,.provider-buttons { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:.5rem }
 .signup-panel nav { background:var(--subtle); padding:4px; border-radius:2rem }
 .signup-panel nav a,.signup-panel form button {
@@ -76,14 +72,14 @@ main.shell:has(.signup) { width:100% }
 .password-label-row { display:flex; align-items:center; justify-content:space-between; gap:.75rem }
 .password-label-row label { margin:0 }
 .signup-panel .password-recovery { min-height:44px; padding:0; border:0; border-radius:0; color:var(--brand); background:transparent; text-decoration:underline; font-size:.875rem }
-.signup-recovery { min-height:44px; padding:0; border:0; border-radius:0; color:var(--brand); background:transparent; text-decoration:underline; justify-self:end }
+.signup-recovery { display:flex; align-items:center; font-weight:600; font-size:.9rem; min-height:44px; padding:0; border:0; border-radius:0; color:var(--brand); background:transparent; text-decoration:underline; justify-self:center }
 @media(max-width:800px) and (orientation:portrait), (max-width:660px) {
   .signup { grid-template-columns:100%; grid-template-rows:auto 1fr; padding:.75rem; gap:.5rem }
   .signup-cover { min-height:clamp(5rem,20svh,12rem); padding:.85rem 1rem; border-radius:1.1rem }
   .signup-cover::before { background:linear-gradient(130deg,#110e21cf,transparent 80%) }
   .signup-caption { display:none }
   .signup-panel { width:min(96%,25rem) }
-  .signup-brand { font-size:1.15rem }
+  .signup-panel:not(:has(nav)) { align-self:start; margin-top:clamp(.5rem,5svh,3rem) }
 }
 @media(max-height:760px) {
   .signup { --gap:.65rem }
@@ -101,13 +97,13 @@ main.shell:has(.signup) { width:100% }
 }
 @media(max-height:580px) {
   .signup { --gap:.3rem }
-  .signup-panel h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .signup-panel:has(nav) h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 }
 @media(max-height:490px) and (orientation:landscape) {
   .signup { grid-template-columns:32% 1fr; grid-template-rows:auto }
   .signup-panel { width:95% }
   .signup-caption { display:none }
-  .signup-panel form { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem }
+  .signup-panel form:has(.signup-password) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem }
   .signup-panel form > :is(.provider-buttons,.signup-or,button,p) { grid-column:1/-1 }
   .signup-panel input { font-size:.875rem; padding-left:.5rem }
 }
