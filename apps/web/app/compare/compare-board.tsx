@@ -7,6 +7,7 @@ import { ContributionPlanner } from "../contribution-planner";
 
 import Image from "next/image";
 import Link from "next/link";
+import { CompareHero } from "./compare-hero";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ComparisonInsight, weeklyTotal, type Focus } from "./comparison-insight";
@@ -58,29 +59,24 @@ export function CompareBoard() {
   const extras = houses.length > examples.length;
 
   return <>
-    <section className="cream">
-      <div className="cw-wrap compare-intro">
-        <div>
-          <h1>Compare homes</h1>
-          <p>See what each home costs with bills, then vote with housemates.</p>
-        </div>
-        <div className="compare-actions">
-          <Link className="cw-pill blue" href="/create">Compare my homes →</Link>
-          <Link href="/my-comparisons">Saved comparisons</Link>
-        </div>
+    <CompareHero>
+      <h1>Compare homes</h1>
+      <div className="compare-actions">
+        <Link className="cw-pill blue" href="/create">Compare my homes<span aria-hidden="true"> →</span></Link>
+        <Link href="/my-comparisons">Saved comparisons</Link>
       </div>
-    </section>
-    <HousingProfileMatches houses={houses} commuteResults={commuteResults} />
+    </CompareHero>
     <HouseBreakdown enabled={false} houses={houses} favourite={favourite}
       onCommuteEstimate={reportCommuteEstimate}>
       <button onClick={() => add.current?.showModal()}>+ Add a listing</button>
       {(extras || choice !== null) && <button onClick={reset}>Reset selection</button>}
-      <a className="group-progress" href="#votes">{choice === null ? "3 of 4 voted · Sam’s turn" : "Everyone has voted"} ↓</a>
+      <a className="group-progress" href="#votes">Votes ({votes.filter(v => v !== null).length}/{votes.length}) ↓</a>
     </HouseBreakdown>
+    <HousingProfileMatches houses={houses} commuteResults={commuteResults} />
     <section className="cream" id="votes">
       <div className="cw-wrap vote-board">
         <div>
-          <p className="cw-kicker">Housemate votes</p>
+          <p className="cw-kicker">Example · Housemate votes</p>
           <h2 aria-live="polite">{favourite ? `${favourite.name} is winning.` : "It’s a tie."}</h2>
           <p>{favourite ? `${highest} of 4 votes for ${favourite.name}.` : winners.map(h => h.name).join(" and ") + " have two votes each."} {cheapest.name} costs {money(total(cheapest))} over the contract, the lowest total.</p>
           <button className="cw-pill blue" onClick={() => vote.current?.showModal()}>{choice === null ? "Cast my vote" : "Change my vote"}</button>
@@ -119,12 +115,15 @@ export function CompareBoard() {
         add.current?.close();
       }}>
         <label>House name<input name="name" required pattern=".*\S.*" maxLength={80} /></label>
-        <label>Area<input name="area" required pattern=".*\S.*" maxLength={80} /></label>
-        <label>Weekly rent per person (£)<input name="rent" required type="number" min="0" step=".01" max="100000" /></label>
-        <label>Weekly bills per person (£)<input name="bills" required type="number" min="0" step=".01" max="100000" placeholder="0 if included" /></label>
-        <label>Contract weeks<input name="weeks" required type="number" min="1" max="104" /></label>
-        <label>Deposit (£, optional)<input name="deposit" type="number" min="0" max="100000" step=".01" /></label>
-        <label>Commute (optional)<input name="commute" maxLength={60} placeholder="15 min walk" /></label>
+        <label>Weekly rent per person (£)<input name="rent" required type="number" inputMode="decimal" min="0" step=".01" max="100000" /></label>
+        <label>Weekly bills per person (£)<input name="bills" required type="number" inputMode="decimal" min="0" step=".01" max="100000" placeholder="0 if included" /></label>
+        <label>Contract weeks<input name="weeks" required type="number" inputMode="numeric" min="1" max="104" /></label>
+        <details className="extra-listing">
+          <summary>Area, deposit and journey (optional)</summary>
+          <label>Area<input name="area" maxLength={80} /></label>
+          <label>Deposit (£, optional)<input name="deposit" type="number" inputMode="decimal" min="0" max="100000" step=".01" /></label>
+          <label>Commute (optional)<input name="commute" maxLength={60} placeholder="15 min walk" /></label>
+        </details>
         <div className="compare-actions"><button className="cw-pill blue">Add house</button>
           <button type="button" onClick={() => add.current?.close()}>Cancel</button></div>
       </form>
@@ -374,14 +373,10 @@ export function HouseBreakdown({
   const [view, setView] = useState<typeof views[number]>("Bar chart");
   const [weekly, setWeekly] = useState(false);
   const [focus, setFocus] = useState<Focus>("contract");
-  const cards = useRef<HTMLElement>(null);
+  const [expanded, setExpanded] = useState(false);
   function select(topic: Focus) {
     setFocus(topic);
     if (topic === "weekly" || topic === "contract") setWeekly(topic === "weekly");
-  }
-  function slide(direction: number) {
-    const rail = cards.current;
-    if (rail) rail.scrollBy({ left: direction * (rail.clientWidth + 12) / 2 });
   }
   const cost = weekly ? weeklyTotal : total;
   const lowest = Math.min(...houses.map(cost));
@@ -389,71 +384,81 @@ export function HouseBreakdown({
     <div className="cw-wrap compare-body">
       <div className="board-tools">
         <div>
-          <h2>{children ? "Example comparison" : "Your selection"} · {houses.length} homes</h2>
-          <p>Rent and bills per person, excluding deposits.</p>
+          <h2>{houses.every(h => h.origin === "demo") ? "Example comparison" : "Your selection"} · {houses.length} homes</h2>
+          <p>Rent and bills per person. Deposits are separate.</p>
         </div>
         <div className="cost-switch" role="group" aria-label="Cost period">
           <button aria-pressed={weekly} onClick={() => select("weekly")}>Weekly</button>
           <button aria-pressed={!weekly} onClick={() => select("contract")}>Full contract</button>
         </div>
-        {houses.length > 2 && <div className="card-nav">
-          <button aria-label="Previous home" onClick={() => slide(-1)}>←</button>
-          <button aria-label="Next home" onClick={() => slide(1)}>→</button>
-        </div>}
       </div>
-      <ExplanationPanel area="compare" weeklyCosts={houses.map(weeklyTotal)} basis={houses.map(h => h.name + " · " + money(cost(h)) + (weekly ? " per week" : " over the contract")).join(" / ")} />
-      <section ref={cards} className="house-cards" aria-label="Homes under consideration">
+      <section id="compared-homes" className="house-cards" aria-label="Homes under consideration">
         {houses.map((h, i) => {
           const photo = homePhoto(h);
           return <article key={i}>
             <div className="house-picture">
               {photo ? <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={photo} alt=""
-                width={720} height={420} sizes="(max-width: 600px) 46vw, (max-width: 900px) 45vw, 540px" />
-                : <span className="display">Added this session</span>}
-              {favourite === h && <b>Group favourite</b>}
+                width={720} height={420} sizes="(max-width: 760px) 80px, 42vw" />
+                : <span>Added this session</span>}
             </div>
             <div className="house-copy">
-              <h3>{h.name}</h3>
-              <p>{h.area}</p>
-              <div className="house-price"><strong className="display">{money(cost(h))}</strong> {weekly ? "per week" : "for " + h.weeks + " weeks"}</div>
-              <div className="price-gap" data-low={cost(h) === lowest}>
-                {cost(h) === lowest ? "Lowest cost" : money(cost(h) - lowest) + " more"}
+              <div className="house-title">
+                <h3>{h.name}</h3>
+                <p>{h.area}</p>
+                {favourite === h && <span>Group favourite</span>}
               </div>
-              <dl>
-                <div><dt>Weekly rent</dt><dd>{money(h.rent)}</dd></div>
-                <div><dt>Weekly bills</dt><dd>{h.bills ? money(h.bills) : "Included"}</dd></div>
-                <div><dt>Deposit</dt><dd>{h.deposit === null ? "Unknown" : money(h.deposit)}</dd></div>
-                {weekly && <div><dt>Contract</dt><dd>{h.weeks} weeks</dd></div>}
-                <div><dt>Journey</dt><dd>{h.commute || "Unknown"}</dd></div>
-              </dl>
+              <div className="house-price">
+                <strong>{money(cost(h))}</strong>
+                <span>{weekly ? "per week" : h.weeks + " weeks"}</span>
+                <span className="price-gap" data-low={cost(h) === lowest}>
+                  {cost(h) === lowest ? "Lowest cost" : money(cost(h) - lowest) + " more"}
+                </span>
+              </div>
             </div>
+            {expanded && <dl>
+              <div><dt>Weekly rent</dt><dd>{money(h.rent)}</dd></div>
+              <div><dt>Weekly bills</dt><dd>{h.bills ? money(h.bills) : "Included"}</dd></div>
+              <div><dt>Deposit</dt><dd>{h.deposit === null ? "Unknown" : money(h.deposit)}</dd></div>
+              {weekly && <div><dt>Contract</dt><dd>{h.weeks} weeks</dd></div>}
+              <div><dt>Journey</dt><dd>{h.commute || "Unknown"}</dd></div>
+            </dl>}
           </article>;
         })}
       </section>
-      {children && <div className="compare-actions demo-actions">{children}</div>}
+      <div className="compare-actions demo-actions">
+        <button className="toggle-details" aria-expanded={expanded} aria-controls="compared-homes"
+          onClick={() => setExpanded(!expanded)}>{expanded ? "Hide details" : "Show details"}
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg>
+        </button>
+        {children}
+      </div>
+      <ExplanationPanel area="compare" weeklyCosts={houses.map(weeklyTotal)} basis={houses.map(h => h.name + " · " + money(cost(h)) + (weekly ? " per week" : " over the contract")).join(" / ")} />
       <CommutePlanner homes={houses.map(h=>({name:h.name}))}
         onEstimate={onCommuteEstimate}
         destinations={activeProfile?.destinationPreferences ?? []} />
       <ContributionPlanner homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
       <ComparisonInsight enabled={enabled} houses={houses} weekly={weekly} focus={focus} onSelect={select} />
-      <section id="breakdown" className="line-items">
-        <h2>{view === "Table" ? "All costs by home" : weekly ? "Weekly rent and bills" : "Full contract rent and bills"}</h2>
-        <div className="cost-switch" role="group" aria-label="Cost breakdown view">
-          {views.map(label => <button key={label} aria-pressed={view === label}
-            onClick={() => setView(label)}>{label}</button>)}
-        </div>
-        {view !== "Table" ? <CostCharts houses={houses} pie={view === "Pie chart"} weekly={weekly} /> :
-        <div className="cost-scroll" role="region" aria-label="Compare costs across houses" tabIndex={0}>
-          <table>
-            <thead><tr><td />{houses.map((h,i) => <th key={i} scope="col">{h.name}</th>)}</tr></thead>
-            <tbody>{rows.map(([label, value]) => <tr key={label} data-selected={label === (weekly ? "Weekly total" : "Contract total")}>
-              <th scope="row">{label}</th>
-              {houses.map((h,i) => <td key={i}>{value(h)}</td>)}
-            </tr>)}</tbody>
-          </table>
-        </div>}
-        <p className="cost-note">Totals include rent and bills per person. Deposits are separate.</p>
-      </section>
+      <details className="comparison-charts">
+        <summary>Cost charts and table</summary>
+        <section id="breakdown" className="line-items">
+          <h2>{view === "Table" ? "All costs by home" : weekly ? "Weekly rent and bills" : "Full contract rent and bills"}</h2>
+          <div className="cost-switch" role="group" aria-label="Cost breakdown view">
+            {views.map(label => <button key={label} aria-pressed={view === label}
+              onClick={() => setView(label)}>{label}</button>)}
+          </div>
+          {view !== "Table" ? <CostCharts houses={houses} pie={view === "Pie chart"} weekly={weekly} /> :
+          <div className="cost-scroll" role="region" aria-label="Compare costs across houses" tabIndex={0}>
+            <table>
+              <thead><tr><td />{houses.map((h,i) => <th key={i} scope="col">{h.name}</th>)}</tr></thead>
+              <tbody>{rows.map(([label, value]) => <tr key={label} data-selected={label === (weekly ? "Weekly total" : "Contract total")}>
+                <th scope="row">{label}</th>
+                {houses.map((h,i) => <td key={i}>{value(h)}</td>)}
+              </tr>)}</tbody>
+            </table>
+          </div>}
+          <p className="cost-note">Totals include rent and bills per person. Deposits are separate.</p>
+        </section>
+      </details>
     </div>
   );
 }

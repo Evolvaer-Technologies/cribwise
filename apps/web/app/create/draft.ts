@@ -72,6 +72,7 @@ function validDraft(value: Draft): boolean {
 // The library provider remounts on identity changes. Only explicit recovery
 // consent lets an unfinished comparison survive a refresh in this tab.
 export function useDraft(owner: string | null | undefined) {
+  const [guidedRevision, setGuidedRevision] = useState(0);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [recover, setRecover] = useState(false);
   const [ready, setReady] = useState(false);
@@ -105,5 +106,11 @@ export function useDraft(owner: string | null | undefined) {
     }
   }, [ready, owner, draft, recover]);
 
-  return { draft, setDraft, recover, setRecover, ready, warning };
+  function startGuidedDraft(options: OptionInput[]) {
+    if (draft || !ready) return;
+    setDraft({ options, title: "", destination: "", photoLinks: options.map(() => ""), step: 3 });
+    setGuidedRevision(current => current + 1);
+  }
+
+  return { guidedRevision, startGuidedDraft, draft, setDraft, recover, setRecover, ready, warning };
 }

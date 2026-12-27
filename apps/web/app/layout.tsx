@@ -1,3 +1,4 @@
+import { SiteKriby } from "./kriby";
 import { MobileNav } from "./mobile-nav";
 import { SessionProvider } from "./account-session";
 import type { Metadata } from "next";
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <MastheadNavigation />
           <main className="shell" id="main" tabIndex={-1}>{children}</main>
           <MobileNav />
+          <SiteKriby />
         </SessionProvider>
       </body>
     </html>

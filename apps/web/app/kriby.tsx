@@ -1,16 +1,25 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { KribyGuide } from "./kriby-guide";
 import { useRef, useState } from "react";
 import { ComparisonInsight, type Focus } from "./compare/comparison-insight";
 import type { House } from "./flat-demo";
 import "./kriby.css";
 
-export function Kriby({ houses, sample, enabled, breakdown }: {
+// The homepage supplies the active pair from its cost preview.
+export function SiteKriby() {
+  const path = usePathname();
+  return path === "/" ? null : <Kriby key={path} />;
+}
+
+export function Kriby({ houses, sample, enabled, breakdown }: Partial<{
   houses: House[];
   sample: boolean;
   enabled: boolean;
   breakdown: string;
-}) {
+}>) {
+  const [guided, setGuided] = useState(!houses);
   const panel = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [focus, setFocus] = useState<Focus>("contract");
@@ -21,7 +30,7 @@ export function Kriby({ houses, sample, enabled, breakdown }: {
     setFocus(topic);
   }
 
-  return <>
+  return <div className="kriby-host">
     <button type="button" className="kriby-launch" aria-haspopup="dialog" aria-controls="kriby"
       onClick={() => { setOpen(true); panel.current?.showModal(); }}>
       <svg aria-hidden="true" width="26" height="26" viewBox="0 0 28 28" fill="currentColor">
@@ -30,13 +39,16 @@ export function Kriby({ houses, sample, enabled, breakdown }: {
       </svg>
       Ask Kriby
     </button>
-    <dialog id="kriby" ref={panel} aria-label="Kriby comparison assistant" onClose={() => { setOpen(false); select("contract"); }}>
+    <dialog id="kriby" ref={panel} aria-label="Kriby comparison assistant" onClose={() => { setOpen(false); setGuided(!houses); select("contract"); }}>
       <div className="kriby-top">
-        <span>{sample ? "Example homes" : "Comparing"} · {houses.map(h => h.name).join(" & ")}</span>
+        {guided || !houses ? <span>✦ Kriby</span> : <span>{sample ? "Example homes" : "Comparing"} · {houses.map(h => h.name).join(" & ")}</span>}
         <button type="button" aria-label="Close Kriby" onClick={() => panel.current?.close()}>×</button>
       </div>
-      {open && <ComparisonInsight houses={houses} enabled={enabled && !sample}
-        weekly={weekly} focus={focus} onSelect={select} breakdown={breakdown} />}
+      {open && (guided || !houses ? <KribyGuide close={() => panel.current?.close()} /> : <>
+        <button type="button" className="kriby-start" onClick={() => setGuided(true)}>Describe my own homes →</button>
+        <ComparisonInsight houses={houses} enabled={!!enabled && !sample}
+          weekly={weekly} focus={focus} onSelect={select} breakdown={breakdown} />
+      </>)}
     </dialog>
-  </>;
+  </div>;
 }

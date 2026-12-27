@@ -261,6 +261,9 @@ test("manual entry survives a blocked listing and monthly candidates stay out of
     });
   });
   await page.goto("/create");
+  const imports = page.getByText("Listing link, area and photos", { exact: true });
+  await imports.first().click();
+  await imports.nth(1).click();
   const links = page.getByLabel("Paste a listing link");
   const names = page.getByPlaceholder("Accommodation name");
   await links.first().fill("https://fixture.example/blocked");
@@ -716,4 +719,149 @@ test.describe("menu dismissal", () => {
     await expect(nav).toBeHidden();
     await expect(page).toHaveURL(/\/signup$/);
   });
+});
+
+test("Compare shows all sample totals, switches periods and opens details and charts", async ({ page }) => {
+  await page.goto("/compare");
+  const homes = page.getByRole("region", { name: "Homes under consideration" });
+  await expect(homes.getByRole("article")).toHaveCount(3);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [390, 320, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
+    expect(await page.locator("body > header").evaluate(el => el.clientHeight)).toBeLessThan(100);
+    const hero = page.locator(".compare-hero");
+    await hero.locator("img").evaluate((img: HTMLImageElement) => img.decode());
+    expect(await hero.locator(".compare-actions").evaluate(el => el.clientHeight)).toBeLessThan(70);
+    await expect(hero.getByRole("link", { name: /Compare my homes/ })).toHaveAttribute("href", "/create");
+    await expect(hero.getByRole("link", { name: "Saved comparisons" })).toHaveAttribute("href", "/my-comparisons");
+    expect(await homes.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(homes.getByText("Victoria Court")).toBeInViewport();
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
+  const cheapest = homes.getByRole("article").filter({ hasText: "Lowest cost" });
+  await expect(cheapest).toContainText("The Mill");
+  await page.getByRole("button", { name: "Weekly", exact: true }).first().click();
+  await expect(cheapest).toContainText("Victoria Court");
+  await page.getByRole("button", { name: "Show details" }).click();
+  await expect(cheapest).toContainText("£300");
+  await page.getByRole("button", { name: "Hide details" }).click();
+  await page.getByRole("link", { name: /See the breakdown/ }).click();
+  await page.getByRole("button", { name: "Table", exact: true }).click();
+  await expect(page.getByRole("table")).toContainText("Weekly total");
+  await page.goto("/compare?homes=oak,mill&sample=1");
+  const cards = homes.getByRole("article");
+  await expect(cards).toHaveCount(2);
+  expect(await cards.evaluateAll(items => items[1].getBoundingClientRect().top >= items[0].getBoundingClientRect().bottom)).toBe(true);
+});
+
+test("short comparison path keeps optional fields out of the way and preserves entered costs", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/create");
+  const places = page.getByPlaceholder("Accommodation name");
+  await expect(places).toHaveCount(2);
+  await expect(page.locator(".create-option input:visible")).toHaveCount(2);
+  await places.first().fill("Park Road");
+  await places.last().fill("City flat");
+  await page.getByRole("button", { name: /Continue to costs/ }).click();
+  await page.getByLabel("Weekly rent (£)").first().fill("140");
+  await page.getByLabel("Contract length (weeks)").first().fill("44");
+  await page.getByText("Deposit, bills and room details").first().click();
+  await page.getByLabel("Deposit (£)").first().fill("350");
+  await page.getByRole("button", { name: "Skip journey and go to review" }).click();
+  await expect(page.getByRole("heading", { name: /Check your shortlist/ })).toBeVisible();
+  await expect(page.getByRole("table").first()).toContainText("£350");
+  await page.getByRole("button", { name: /Back/ }).click();
+  await expect(page.getByLabel("Deposit (£)").first()).toHaveValue("350");
+  await expect(page.getByLabel("Weekly rent (£)").last()).toHaveValue("");
+});
+
+test("a quick example requires known bills and leaves an omitted deposit unknown", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/compare");
+  await page.getByRole("button", { name: /Add a listing/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Add a listing" });
+  await expect(dialog.locator("input:visible")).toHaveCount(4);
+  await dialog.getByLabel("House name").fill("Town flat");
+  await dialog.getByLabel(/Weekly rent/).fill("100");
+  await dialog.getByLabel("Contract weeks").fill("42");
+  await dialog.getByRole("button", { name: "Add house" }).click();
+  await expect(dialog.getByLabel(/Weekly bills/)).toBeFocused();
+  await dialog.getByLabel(/Weekly bills/).fill("0");
+  await dialog.getByRole("button", { name: "Add house" }).click();
+  await page.getByRole("button", { name: "Show details" }).click();
+  const added = page.getByRole("article").filter({ hasText: "Town flat" });
+  await expect(added).toContainText("£4,200");
+  await expect(added.getByText("Deposit").locator("..")).toContainText("Unknown");
+});
+
+test("Kriby is available across routes and only uses descriptions entered in the panel", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const launch = page.locator(".kriby-launch");
+  for (const route of ["/", "/login", "/signup", "/community", "/compare", "/groups", "/profile", "/houses", "/budget", "/create"]) {
+    await page.goto(route);
+    await expect(launch).toHaveCount(1);
+    await expect(launch).toBeInViewport();
+    if (route === "/login") {
+      await page.getByLabel("Password", {exact:true}).fill("fixture-only-password");
+      await launch.click();
+      await expect(page.getByRole("textbox", { name: "Home description" })).toHaveValue("");
+      await page.keyboard.press("Escape");
+    }
+  }
+  await page.getByPlaceholder("Accommodation name").first().fill("Existing home");
+  await launch.click();
+  await page.getByRole("button", { name: "Resume comparison" }).click();
+  await expect(page.getByPlaceholder("Accommodation name").first()).toHaveValue("Existing home");
+});
+
+test("Kriby guides typed and dictated homes into a private editable review", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "SpeechRecognition", {value: class {
+      onresult!: (value: unknown) => void;
+      onend!: () => void;
+      start() {
+        this.onresult({results:[[{transcript:"Green Court, 145 pounds a week for 44 weeks"}]]});
+        this.onend();
+      }
+      abort() {}
+    }});
+  });
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/compare");
+  await page.locator(".kriby-launch").click();
+  const guide = page.getByRole("dialog", {name:"Kriby comparison assistant"});
+  await guide.getByRole("textbox", { name: "Home description" }).fill("Maple place, £110 a week for 42 weeks");
+  await guide.getByText("Check details").click();
+  await guide.getByText("Edit details").click();
+  await guide.getByLabel("Weekly rent per person (£)").fill("115");
+  await guide.getByRole("button", {name:"Confirm first home"}).click();
+  page.once("dialog", dialog => dialog.accept());
+  await guide.getByRole("button", {name:"Dictate home description"}).click();
+  await expect(guide.getByRole("textbox", { name: "Home description" })).toHaveValue(/Green Court/);
+  await guide.getByText("Check details").click();
+  await guide.getByRole("button", {name:"Review comparison"}).click();
+  await expect(page).toHaveURL(/\/create$/);
+  await expect(page.getByRole("heading", {name:/Check your shortlist/})).toBeVisible();
+  const table = page.getByRole("table").first();
+  await expect(table).toContainText("Green Court");
+  await expect(table).toContainText("£115");
+  await expect(table).toContainText("£145");
+  expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]))).not.toContain("Green Court");
+});
+
+test("Kriby can start from a blank builder and preserves unrecognised amounts as unknown", async ({ page }) => {
+  await page.goto("/create");
+  await expect(page.getByPlaceholder("Accommodation name").first()).toBeVisible();
+  await page.locator(".kriby-launch").click();
+  const guide = page.getByRole("dialog", {name:"Kriby comparison assistant"});
+  for (const home of ["Park Road, £900 monthly", "River House"]) {
+    await guide.getByRole("textbox", {name:"Home description"}).fill(home);
+    await guide.getByText("Check details").click();
+    await expect(guide.getByText("Weekly rent unknown")).toBeVisible();
+    await guide.getByRole("button", {name: /Confirm first home|Review comparison/}).click();
+  }
+  await expect(page.getByRole("table").first()).toContainText("River House");
+  await page.getByRole("button", {name:/Costs/}).click();
+  await expect(page.getByLabel("Weekly rent (£)").first()).toHaveValue("");
 });

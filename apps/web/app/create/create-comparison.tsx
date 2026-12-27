@@ -56,9 +56,9 @@ const toOption = (input: OptionInput): LocalOption => ({
 });
 
 const steps = [
-  ["Places", "Build your shortlist.", "Start with two or more homes. Paste listing links to import details or just enter the names."],
-  ["Costs", "What does each home cost?", "Check the weekly rent and contract length. Leave unknown costs blank."],
-  ["Journey", "How long is the journey?", "Compare journeys to the same destination and add viewing notes. You can skip this step."],
+  ["Places", "Which homes do you like?", "Give each home a name or use a listing link."],
+  ["Costs", "How much is rent?", "Leave unknown costs blank."],
+  ["Journey", "Journeys and notes", "Use the same destination for each home. All fields are optional."],
   ["Review", "Check your shortlist.", "Review the details before saving. You can edit your comparison later."],
 ];
 
@@ -70,7 +70,7 @@ export function CreateComparison({ initial }: { initial?: LocalComparison }) {
   const { work } = useLibrary();
   const [revision, setRevision] = useState(0);
   if (!work.ready) return <p role="status">Loading your workspace…</p>;
-  return <Builder key={revision} initial={initial} restart={() => setRevision(n => n + 1)} />;
+  return <Builder key={initial ? revision : `${revision}-${work.guidedRevision}`} initial={initial} restart={() => setRevision(n => n + 1)} />;
 }
 
 function Builder({ initial, restart }: { initial?: LocalComparison; restart: () => void }) {
@@ -92,6 +92,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
     }
   }, [options.length]);
   const [error, setError] = useState("");
+  const [skippedJourney, setSkippedJourney] = useState(false);
   const [step, setStep] = useState(resume?.step ?? 0);
   const heading = useRef<HTMLHeadingElement>(null);
   const [extracting, setExtracting] = useState(() => options.map(() => false));
@@ -306,6 +307,10 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
     void extractFromLink(target, url);
   }, [initial, pendingListing]);
 
+  const canSkipJourney = !destination && options.every(o =>
+    !o.commuteMinutes && !o.pros && !o.concerns && o.commuteMode === "unknown"
+  );
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -317,12 +322,14 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
       setError("Add the pending photo or clear its link to continue.");
       return;
     }
+    const skipJourney = step === 1 && canSkipJourney && (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "review";
     if (step === 2 && options.some((option) => option.commuteMinutes !== "") && !destination.trim()) {
       setError("Add the journey destination so the travel times have a clear reference point.");
       return;
     }
     if (step < steps.length - 1) {
-      goTo(step + 1);
+      setSkippedJourney(skipJourney);
+      goTo(skipJourney ? 3 : step + 1);
       return;
     }
     const comparison = {
@@ -347,15 +354,12 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
 
   return (
     <div className="landing cw-builder">
-      <section className="cream">
-        <div className="cw-wrap build-intro">
+      <section className="cw-wrap builder-heading">
           <div>
             <p className="cw-kicker">{initial ? "Edit comparison" : "New comparison"} · Step {step + 1} of {steps.length}</p>
             <h1 ref={heading} tabIndex={-1}>{steps[step][1]}</h1>
             <p>{steps[step][2]}</p>
           </div>
-
-        </div>
       </section>
       <div className="build-track">
           <ol className="build-progress" aria-label="Comparison steps">
@@ -369,20 +373,20 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
       </div>
       <section className="cw-wrap build-body">
       <div className="build-meta">
-        <h2 aria-live="polite">{options.length} houses</h2>
-        <span>{initial ? "Save changes when you finish." : draft ? "Draft kept in this tab" : "Progress stays in this tab"}</span>
-      </div>
+        <h2 className="sr-only" aria-live="polite">{options.length} houses</h2>
+        <span>{initial ? "Save changes when you finish." : draft ? "Draft in this tab" : "New draft"}</span>
       {!initial && <details className="draft-settings">
-        <summary>Draft settings · {recover && !warning ? "Refresh recovery on" : "Keep progress after refresh"}</summary>
+        <summary>{recover && !warning ? "Refresh recovery on" : "Draft settings"}</summary>
         <label><input type="checkbox" checked={recover} onChange={event => setRecover(event.target.checked)} />
           Store this unfinished comparison, including links and notes, in this browser tab until I finish or discard it.
         </label>
         <p>Avoid this on shared devices. Turn it off to clear the browser copy.</p>
         {draft && <button type="button" disabled={busy} onClick={clearDraft}>Discard draft</button>}
       </details>}
+      </div>
       {!initial && warning && <p role="alert">{warning}</p>}
       {!initial && <p className="guest-limit">{library.signedIn ? "Finish to save to your account." :
-        "Completed guest comparisons clear on refresh. Sign in before starting to save or export."}</p>}
+        "Guest comparisons disappear on refresh. Sign in before starting to save or export."}</p>}
       <form autoComplete="off" className="create-form" onSubmit={submit}>
         {step === 2 && <label className="create-title">Journey destination (optional)
           <input value={destination} onChange={(event) => {
@@ -402,28 +406,29 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
               <legend className="sr-only">House {optionSide(index)}</legend>
               <div className="build-house">
                 <span aria-hidden="true">{optionSide(index)}</span>
-                <h3>{step === 0 ? `House ${optionSide(index)}` : option.name}</h3>
+                <h3>{step === 0 ? <label htmlFor={`home-name-${option.key}`}>Home {optionSide(index)} name</label> : option.name}</h3>
                 {step === 0 && options.length > 2 && <button type="button" disabled={busy}
                   onClick={() => removeHouse(index)} aria-label={`Remove house ${optionSide(index)}`}>Remove</button>}
               </div>
               {step === 0 && <>
-              <div className="listing-extract">
-                <label>Paste a listing link<input type="text" inputMode="url" maxLength={2000} value={option.listingUrl} onChange={(event) => updateOption(index, "listingUrl", event.target.value)} onPaste={(event) => {
-                  const pasted = event.clipboardData.getData("text").trim();
-                  if (!usableListingUrl(pasted)) return;
-                  event.preventDefault();
-                  updateOption(index, "listingUrl", pasted);
-                  void extractFromLink(index, pasted);
-                }} placeholder="https://example.com/listing" /></label>
-                <button type="button" disabled={!option.listingUrl.trim() || extracting[index]} onClick={() => extractFromLink(index)}>
-                  {extracting[index] ? "Reading listing…" : "Extract details"}
-                </button>
-                {extractMessages[index] && <p role="status">{extractMessages[index]}</p>}
-              </div>
-              <label>Place name<input value={option.name} onChange={(event) => updateOption(index, "name", event.target.value)} maxLength={100} required placeholder="Accommodation name" /></label>
-              <label>Area<input value={option.area} onChange={(event) => updateOption(index, "area", event.target.value)} maxLength={100} placeholder="Neighbourhood, town or city" /></label>
-              <details className="build-photos" open={!!photoLinks[index] || undefined}>
-                <summary>Add a photo link</summary>
+              <input id={`home-name-${option.key}`} value={option.name} onChange={(event) => updateOption(index, "name", event.target.value)} maxLength={100} required placeholder="Accommodation name" />
+              <details className="build-photos" open={!!(option.listingUrl || option.area || photoLinks[index] || option.images.length) || undefined}>
+                <summary>Listing link, area and photos</summary>
+                <div className="listing-extract">
+                  <label>Paste a listing link<input type="text" inputMode="url" maxLength={2000} value={option.listingUrl} onChange={(event) => updateOption(index, "listingUrl", event.target.value)} onPaste={(event) => {
+                    const pasted = event.clipboardData.getData("text").trim();
+                    if (!usableListingUrl(pasted)) return;
+                    event.preventDefault();
+                    updateOption(index, "listingUrl", pasted);
+                    void extractFromLink(index, pasted);
+                  }} placeholder="https://example.com/listing" /></label>
+                  <button type="button" disabled={!option.listingUrl.trim() || extracting[index]} onClick={() => extractFromLink(index)}>
+                    {extracting[index] ? "Reading listing…" : "Extract details"}
+                  </button>
+                  {extractMessages[index] && <p role="status">{extractMessages[index]}</p>}
+                </div>
+                <label>Area<input value={option.area} onChange={(event) => updateOption(index, "area", event.target.value)} maxLength={100} placeholder="Neighbourhood, town or city" /></label>
+
                 <div className="photo-link-entry">
                   <label>Photo URL<input type="url" value={photoLinks[index]} onChange={(event) => setPhotoLinks((current) => {
                     const next = [...current];
@@ -433,7 +438,6 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                   <button type="button" onClick={() => addPhoto(index)} disabled={!photoLinks[index].trim() || option.images.length >= 8}>Add photo</button>
                   {photoMessages[index] && <p role="status">{photoMessages[index]}</p>}
                 </div>
-              </details>
                 {option.images.length > 0 && <div className="extracted-images" aria-label={`Option ${optionSide(index)} listing photos`}>
                   {option.images.map((image) => <div className="extracted-image" key={image}>
                     {/* Listing images come from the external website and may not be available later. */}
@@ -448,31 +452,11 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                     })}>Remove</button>
                   </div>)}
                 </div>}
+              </details>
               </>}
               {step === 1 && <>
-              <label>Weekly rent (£)<input type="number" min="0" step="0.01" value={option.weeklyRent} onChange={(event) => updateOption(index, "weeklyRent", event.target.value)} placeholder="Not provided" /></label>
-              <label>Deposit (£)<input type="number" min="0" step="0.01" value={option.deposit} onChange={(event) => updateOption(index, "deposit", event.target.value)} placeholder="Not provided" /></label>
-              <label>Bills
-                <select value={option.bills} onChange={(event) => updateOption(index, "bills", event.target.value)}>
-                  <option value="unknown">Not provided</option>
-                  <option value="included">Included</option>
-                  <option value="excluded">Excluded</option>
-                  <option value="partial">Partially included</option>
-                </select>
-              </label>
-              <details className="build-photos">
-              <summary>Internet and room type{option.internet !== "unknown" || option.roomType ? " · Added" : ""}</summary>
-              <label>Internet
-                <select value={option.internet} onChange={(event) => updateOption(index, "internet", event.target.value)}>
-                  <option value="unknown">Not provided</option>
-                  <option value="included">Included</option>
-                  <option value="available">Available at extra cost</option>
-                  <option value="unavailable">Unavailable</option>
-                </select>
-              </label>
-              <label>Room type<input value={option.roomType} onChange={(event) => updateOption(index, "roomType", event.target.value)} maxLength={100} placeholder="Not provided" /></label>
-              </details>
-              <label>Contract length (weeks)<input type="number" min="1" max="104" step="1" value={option.contractWeeks} onChange={(event) => updateOption(index, "contractWeeks", event.target.value)} placeholder="Not provided" /></label>
+              <label>Weekly rent (£)<input type="number" inputMode="decimal" min="0" step="0.01" value={option.weeklyRent} onChange={(event) => updateOption(index, "weeklyRent", event.target.value)} placeholder="Not provided" /></label>
+              <label>Contract length (weeks)<input type="number" inputMode="numeric" min="1" max="104" step="1" value={option.contractWeeks} onChange={(event) => updateOption(index, "contractWeeks", event.target.value)} placeholder="Not provided" /></label>
               <div className="rent-total" aria-live="polite">
                 Contract rent
                 <strong>{option.weeklyRent !== "" && Number(option.weeklyRent) >= 0 &&
@@ -480,6 +464,27 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                   ? (Number(option.weeklyRent) * Number(option.contractWeeks)).toLocaleString("en-GB", { style: "currency", currency: "GBP" })
                   : "Enter rent and weeks"}</strong>
               </div>
+              <details className="build-photos" open={!!(option.deposit || option.bills !== "unknown" || option.internet !== "unknown" || option.roomType) || undefined}>
+                <summary>Deposit, bills and room details</summary>
+                <label>Deposit (£)<input type="number" inputMode="decimal" min="0" step="0.01" value={option.deposit} onChange={(event) => updateOption(index, "deposit", event.target.value)} placeholder="Not provided" /></label>
+                <label>Bills
+                  <select value={option.bills} onChange={(event) => updateOption(index, "bills", event.target.value)}>
+                    <option value="unknown">Not provided</option>
+                    <option value="included">Included</option>
+                    <option value="excluded">Excluded</option>
+                    <option value="partial">Partially included</option>
+                  </select>
+                </label>
+                <label>Internet
+                  <select value={option.internet} onChange={(event) => updateOption(index, "internet", event.target.value)}>
+                    <option value="unknown">Not provided</option>
+                    <option value="included">Included</option>
+                    <option value="available">Available at extra cost</option>
+                    <option value="unavailable">Unavailable</option>
+                  </select>
+                </label>
+                <label>Room type<input value={option.roomType} onChange={(event) => updateOption(index, "roomType", event.target.value)} maxLength={100} placeholder="Not provided" /></label>
+              </details>
               </>}
               {step === 2 && <>
               <label>Journey time to destination (minutes)<input type="number" min="0" max="240" step="1" value={option.commuteMinutes} onChange={(event) => updateOption(index, "commuteMinutes", event.target.value)} placeholder="Not provided" /></label>
@@ -492,8 +497,11 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                   <option value="drive">Driving</option>
                 </select>
               </label>
-              <label>What you like about this place<textarea rows={3} maxLength={600} value={option.pros} onChange={(event) => updateOption(index, "pros", event.target.value)} placeholder="e.g. Closer to work, good kitchen" /></label>
-              <label>Concerns to check<textarea rows={3} maxLength={600} value={option.concerns} onChange={(event) => updateOption(index, "concerns", event.target.value)} placeholder="e.g. No deposit information yet" /></label>
+              <details className="build-photos" open={!!(option.pros || option.concerns) || undefined}>
+                <summary>Viewing notes</summary>
+                <label>What you like about this place<textarea rows={3} maxLength={600} value={option.pros} onChange={(event) => updateOption(index, "pros", event.target.value)} placeholder="e.g. Closer to work, good kitchen" /></label>
+                <label>Concerns to check<textarea rows={3} maxLength={600} value={option.concerns} onChange={(event) => updateOption(index, "concerns", event.target.value)} placeholder="e.g. No deposit information yet" /></label>
+              </details>
               </>}
               {step === 3 && <>
               <p>Internet · {{ unknown: "Unknown", included: "Included", available: "Extra cost", unavailable: "Unavailable" }[option.internet]}</p>
@@ -515,10 +523,12 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
         {initial?.decision && chosenIndex < 0 && <p role="status">Saving will clear your choice and note because the chosen house was removed.</p>}
         {error && <p role="alert">{error}</p>}
         <div className="step-actions">
-          {step > 0 && <button type="button" onClick={() => goTo(step - 1)}>← Back</button>}
+          {step > 0 && <button type="button" onClick={() => goTo(step === 3 && skippedJourney ? 1 : step - 1)}>← Back</button>}
           <button className="cw-pill blue" type="submit" disabled={busy}>
             {busy ? library.busy ? "Saving…" : !library.ready ? "Waiting for library…" : "Reading listings…" : step < steps.length - 1 ? `Continue to ${steps[step + 1][0].toLowerCase()} →` : initial ? "Save changes" : "Create comparison"}
           </button>
+          {step === 1 && canSkipJourney &&
+            <button className="skip-journey" type="submit" value="review" disabled={busy}>Skip journey and go to review</button>}
         </div>
       </form>
       </section>

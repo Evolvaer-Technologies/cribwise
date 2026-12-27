@@ -7,15 +7,10 @@
 }
 .cw-builder .cw-wrap { max-width:68rem }
 .cw-builder .cw-header { font-size:.875rem }
-.build-intro,.build-house,.build-meta,.build-progress,.build-progress button,.build-add {
+.build-house,.build-meta,.build-progress,.build-progress button,.build-add {
   display:flex; align-items:center; gap:.85rem;
 }
-.build-intro,.build-meta { justify-content:space-between }
-.build-intro { padding-block:clamp(2rem,3.6vw,3.25rem); gap:2rem }
-.build-intro .cw-kicker { margin-bottom:1rem }
-.build-intro h1 { font-size:clamp(1.75rem,3.2vw,2.5rem) }
-.cw-builder .build-intro h1:focus { outline:none }
-.build-intro h1+p { max-width:31rem; margin:1rem 0 0; color:var(--muted); line-height:1.55 }
+.build-meta { justify-content:space-between }
 .build-progress { gap:.35rem; background:var(--card); padding:.5rem; border-radius:1.25rem }
 .build-progress button {
   flex-direction:column; justify-content:center; width:5.3rem; padding:.9rem 0;
@@ -68,7 +63,6 @@
 .cw-builder .step-actions button:disabled { opacity:.65 }
 .cw-builder [role=alert] { color:light-dark(#af283f,#ffadbb) }
 @media(max-width:950px) {
-  .build-intro { flex-direction:column; align-items:start; gap:1.3rem }
   .build-progress { width:100%; max-width:31rem }
   .build-progress li { flex:1 }
   .build-progress button { width:100%; padding:.55rem 0 }
@@ -87,8 +81,6 @@
 .build-track li { flex:1; min-width:0 }
 .build-track button { width:100%; min-height:44px; flex-direction:row; padding:.35rem; gap:.4rem }
 .build-track button span { width:1.5rem; height:1.5rem; font-size:.8rem }
-.cw-builder .build-intro { padding-block:1.5rem }
-.cw-builder .build-intro h1+p { max-width:48rem; margin-top:.65rem }
 .cw-builder .build-body { padding-top:1rem }
 .build-body :is(input,select,textarea,button,summary) { scroll-margin-top:6rem }
 .draft-settings,.guest-limit { font-size:.875rem; line-height:1.5; color:var(--muted) }
@@ -103,4 +95,35 @@
 }
 @media (max-height:420px) {
   .build-track { position:static }
+}
+
+.cw-builder .builder-heading { text-align:center; padding-block:1.5rem .75rem }
+.builder-heading .cw-kicker { margin:0 0 .65rem; font-size:.8rem }
+.cw-builder .builder-heading h1 { font-size:clamp(1.55rem,3vw,2.5rem); line-height:1.2; text-wrap:balance }
+.builder-heading h1:focus { outline:none }
+.builder-heading h1 + p { margin:.65rem auto 0; color:var(--muted); line-height:1.5; text-wrap:balance }
+.cw-builder .build-body { max-width:54rem; padding-top:.4rem }
+.build-meta { align-items:baseline }
+.draft-settings[open] { flex:1 1 100% }
+.build-meta:has(details[open]) { flex-wrap:wrap }
+.cw-builder .create-option { gap:.7rem; border-radius:1.1rem; min-width:0 }
+.cw-builder .create-form input:not([type=checkbox]),.cw-builder .create-form select,
+.cw-builder .create-form textarea { font-size:1rem; min-height:48px; font-weight:400 }
+.cw-builder .create-form label { font-size:1rem }
+.cw-builder .build-house label { display:block; cursor:pointer; font-size:1.1rem }
+.build-house { min-height:2rem }
+.build-house span { width:2rem; height:2rem }
+.build-photos summary { min-height:44px; font-size:.95rem; line-height:1.5 }
+.build-photos .listing-extract { margin-bottom:.85rem }
+.build-photos .photo-link-entry { margin-top:.85rem }
+.cw-builder .step-actions { flex-wrap:wrap }
+.skip-journey { color:var(--accent); flex-basis:100%; text-decoration:underline }
+@media(max-width:540px) {
+  body:has(.cw-builder) .cw-header { min-height:66px; gap:.25rem; padding-inline:3% }
+  body:has(.cw-builder) .cw-brand img { width:32px; height:32px }
+  .cw-builder .create-options { gap:.85rem }
+  .cw-builder .create-option { padding:.85rem; gap:.5rem }
+  .cw-builder .step-actions .blue:only-child { width:100% }
+  .build-track button { min-height:44px }
+  .build-photos summary { font-size:.92rem }
 }

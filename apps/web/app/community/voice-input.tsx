@@ -16,7 +16,8 @@ type SpeechWindow = Window & {
   webkitSpeechRecognition?: new () => Recognition;
 };
 
-export function VoiceInput({ value, onChange, listening, setListening }: {
+export function VoiceInput({ subject = "post", value, onChange, listening, setListening }: {
+  subject?: "post" | "home description";
   value: string;
   onChange: (text: string) => void;
   listening: boolean;
@@ -66,15 +67,15 @@ export function VoiceInput({ value, onChange, listening, setListening }: {
     const Speech = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
     if (!Speech) return setMessage("Dictation is unavailable here. Type or use your keyboard mic.");
     if (!consent.current && !window.confirm(
-      "Your browser may send audio to its speech service. Avoid private details. Review the text before posting. Start dictation?"
+      "Your browser may send audio to its speech service. Avoid private details. Review the text before continuing. Start dictation?"
     )) return;
     consent.current = true;
-    const failure = "Couldn’t dictate. Check microphone access or type your post.";
+    const failure = "Couldn’t dictate. Check microphone access or type instead.";
     try {
       const session = new Speech();
       current.current = session;
       session.lang = navigator.language || "en-GB";
-      let feedback = "No speech detected. Try again or type your post.";
+      let feedback = "No speech detected. Try again or type instead.";
       session.onresult = ({ results }) => {
         if (current.current !== session) return;
         const words = results[0]?.[0]?.transcript.trim();
@@ -109,7 +110,7 @@ export function VoiceInput({ value, onChange, listening, setListening }: {
 
   return <>
     <button type="button" className="voice-input" aria-pressed={listening}
-      aria-label={listening ? "Stop dictation" : "Dictate post"} onClick={toggle}>
+      aria-label={listening ? "Stop dictation" : "Dictate " + subject} onClick={toggle}>
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         {listening ? <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /> :
           <><rect x="9" y="2" width="6" height="13" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-3 0h6" /></>}
