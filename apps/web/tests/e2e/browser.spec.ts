@@ -590,3 +590,25 @@ test("community feed fits mobile screens and keeps filters and posting usable", 
   await page.locator(".composer").getByRole("button", { name: "Post", exact: true }).click();
   await expect(page.getByRole("article").first()).toContainText("How quiet is this street?");
 });
+
+test("homepage hero keeps comparison, community and listing import accessible", async ({ page }) => {
+  await page.goto("/");
+  const hero = page.locator(".rental-hero");
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 900, 1360]) {
+    await page.setViewportSize({ width, height: 810 });
+    const header = page.locator("body > header");
+    const brand = await header.getByRole("link", { name: "Kribwise home" }).boundingBox();
+    const menu = await header.getByRole("button", { name: "Menu", exact: true }).boundingBox();
+    expect(Math.abs(brand!.y + brand!.height / 2 - menu!.y - menu!.height / 2)).toBeLessThan(2);
+    await expect(hero.getByRole("link", { name: "Compare homes" })).toHaveAttribute("href", "/create");
+    await expect(hero.getByRole("link", { name: "Explore community" })).toHaveAttribute("href", "/community");
+    expect(await hero.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await page.setViewportSize({ width: 320, height: 700 });
+  await hero.locator("summary").click();
+  await hero.getByLabel("Public listing link").fill("invalid");
+  await hero.getByRole("button", { name: "Add listing" }).click();
+  await expect(hero.getByRole("alert")).toContainText("Paste a public listing link");
+  expect(await hero.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});

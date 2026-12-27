@@ -169,10 +169,15 @@ export function Homepage({ feed }: { feed: Feed }) {
   const voted = votes.filter(vote => vote !== null).length;
   return <div className="landing cw-home">
     <section className="rental-hero" aria-labelledby="hero-heading">
-      <Image className="rental-scene" src="/landing/housemates.png" alt="" fill sizes="(max-width: 640px) 640px, 100vw" preload />
+      <div className="rental-photo">
+        <Image className="rental-scene" src="/landing/housemates.png" alt="" fill sizes="(max-width: 850px) 90vw, (max-width: 1440px) 43vw, 620px" preload />
+        <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round">
+          <path d="M10 41 31 31M27 57l13-13M46 59l3-11" />
+        </svg>
+      </div>
       <div className="rental-content">
-        <h1 id="hero-heading">Compare homes.<br />Decide together.</h1>
-        <p>Compare rent, bills and travel time across listing sites. Explore common renting questions in the community.</p>
+        <h1 id="hero-heading">Compare homes.<br /><span>Decide together.</span></h1>
+        <p>See rent, bills and travel times side by side. Ask other renters about the area before you decide.</p>
         <div className="rental-actions">
           <Link className="cw-pill blue" href="/create">{draft ? `Resume · Step ${draft.step + 1} of 4` : "Compare homes"}</Link>
           <Link className="cw-pill" href="/community">Explore community</Link>
