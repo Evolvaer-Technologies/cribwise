@@ -95,26 +95,24 @@ export function Discovery({
   }
   return (
     <div className="discover-homes">
-      <ExplanationPanel
-        area="homes"
-        landmarkLabel="Understanding search results"
-        basis="Explore includes published rental listings and canonical property records. Availability, identity matches and listing details should be confirmed before acting."
-      />
-      <form className="kw-assistant-form" onSubmit={(event) => void interpret(event)}>
-        <label htmlFor="natural-housing-search">Describe the home you’re looking for</label>
-        <textarea
-          id="natural-housing-search"
-          value={prompt}
-          maxLength={300}
-          rows={2}
-          placeholder="For example: 2 bedrooms near Bristol, under £200 per week"
-          onChange={(event) => setPrompt(event.target.value)}
-        />
-        <button type="submit" disabled={searching || !prompt.trim()}>
-          {searching ? "Interpreting…" : "Interpret search"}
-        </button>
-        {searchStatus && <p role="status">{searchStatus}</p>}
-      </form>
+      <details className="guided-search">
+        <summary>Describe what you need</summary>
+        <form className="kw-assistant-form" onSubmit={(event) => void interpret(event)}>
+          <label htmlFor="natural-housing-search">Describe the home you’re looking for</label>
+          <textarea
+            id="natural-housing-search"
+            value={prompt}
+            maxLength={300}
+            rows={2}
+            placeholder="For example: 2 bedrooms near Bristol, under £200 per week"
+            onChange={(event) => setPrompt(event.target.value)}
+          />
+          <button type="submit" disabled={searching || !prompt.trim()}>
+            {searching ? "Interpreting…" : "Interpret search"}
+          </button>
+          {searchStatus && <p role="status">{searchStatus}</p>}
+        </form>
+      </details>
       {!!recent.length && (
         <nav aria-label="Recently viewed homes">
           <strong>Recently viewed</strong>
@@ -147,11 +145,25 @@ export function Discovery({
           </nav>
         </details>
       )}
-      <ContextualAssistant
-        context={{ topic: "checks" }}
-        headingTag="h2"
-        heading="Ask a general housing question"
-      />
+
     </div>
+  );
+}
+
+export function DiscoveryHelp() {
+  return (
+      <details className="discovery-help">
+        <summary>Search tips and housing questions</summary>
+        <ExplanationPanel
+          area="homes"
+          landmarkLabel="Understanding search results"
+          basis="Explore includes published rental listings and canonical property records. Availability, identity matches and listing details should be confirmed before acting."
+        />
+        <ContextualAssistant
+          context={{ topic: "checks" }}
+          headingTag="h2"
+          heading="Ask a general housing question"
+        />
+      </details>
   );
 }

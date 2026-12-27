@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { DirectoryEntry } from "../../lib/server/homes";
 
 type Photo = Pick<NonNullable<DirectoryEntry["photos"]>[number], "src" | "alt" | "credit">;
@@ -41,6 +41,9 @@ function PhotoFrame({ photo }: { photo: Photo }) {
 export function HomeGallery({ demo, photos }: { demo: boolean; photos?: DirectoryEntry["photos"] }) {
   const items = demo ? examples : (photos ?? []);
   const [index, setIndex] = useState(0);
+  const viewer = useRef<HTMLDialogElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const start = useRef<{ x: number; y: number } | null>(null);
   const photo = items[index];
   if (!photo)
     return (
@@ -51,10 +54,38 @@ export function HomeGallery({ demo, photos }: { demo: boolean; photos?: Director
   function step(n: number) {
     setIndex((current) => (current + n + items.length) % items.length);
   }
+  const controls = items.length > 1 && (
+    <div className="pp-photo-controls">
+      <button aria-label="Previous photo" onClick={() => step(-1)}>
+        ←
+      </button>
+      <span aria-live="polite" aria-atomic="true">
+        {index + 1} / {items.length}
+        <span className="pp-sr"> · {photo.alt}</span>
+      </span>
+      <button aria-label="Next photo" onClick={() => step(1)}>
+        →
+      </button>
+    </div>
+  );
   return (
     <section
       className="pp-gallery"
       aria-label="Property gallery"
+      onTouchStart={event => {
+        const touch = event.touches[0];
+        start.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+      }}
+      onTouchCancel={() => { start.current = null; }}
+      onTouchEnd={event => {
+        const from = start.current;
+        start.current = null;
+        if (!from || items.length < 2) return;
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - from.x;
+        const dy = touch.clientY - from.y;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx < 0 ? 1 : -1);
+      }}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
           e.preventDefault();
@@ -63,20 +94,17 @@ export function HomeGallery({ demo, photos }: { demo: boolean; photos?: Director
       }}
     >
       <PhotoFrame key={index} photo={photo} />
-      {items.length > 1 && (
-        <div>
-          <button aria-label="Previous photo" onClick={() => step(-1)}>
-            ←
-          </button>
-          <span aria-live="polite" aria-atomic="true">
-            {index + 1} / {items.length}
-            <span className="pp-sr"> · {photo.alt}</span>
-          </span>
-          <button aria-label="Next photo" onClick={() => step(1)}>
-            →
-          </button>
-        </div>
-      )}
+      <button type="button" className="pp-expand" aria-haspopup="dialog" onClick={() => {
+        setExpanded(true);
+        viewer.current?.showModal();
+      }}>View larger</button>
+      {controls}
+      <dialog ref={viewer} className="pp-viewer" aria-label="Enlarged property photos"
+        onClose={() => setExpanded(false)}>
+        <button type="button" className="pp-close" onClick={() => viewer.current?.close()}>Close</button>
+        {expanded && <PhotoFrame key={index} photo={photo} />}
+        {expanded && controls}
+      </dialog>
     </section>
   );
 }

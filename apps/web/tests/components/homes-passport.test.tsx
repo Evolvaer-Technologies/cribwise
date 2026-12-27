@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { homesDirectory, homesEnabled } from "@/lib/server/homes";
 import { locationMatches } from "@/app/houses/discovery";
 import { HomeGallery } from "@/app/houses/home-gallery";
-import { Characteristics, RentalOffers, Facts } from "@/app/houses/passport-view";
+import { Characteristics, RentalOffers, Facts, PassportSections } from "@/app/houses/passport-view";
 import { catalog } from "@/app/houses/catalog";
 import type { PropertyPassport } from "@evolvaer/contracts";
 
@@ -157,4 +157,33 @@ test("historical values retain dispute, freshness and date", () => {
   );
   expect(screen.getByText(/Recorded rent · £195/)).toBeTruthy();
   expect(screen.getByText(/disputed · stale · Retrieved 2025-01-01/)).toBeTruthy();
+});
+
+test("passport previews distinguish loading, failed and missing records", () => {
+  const view = render(<PassportSections facts={[]} loading />);
+  expect(screen.getAllByText("Checking records…")).toHaveLength(5);
+  view.rerender(<PassportSections facts={[]} failed />);
+  expect(screen.getAllByText("Records unavailable")).toHaveLength(5);
+  view.rerender(<PassportSections facts={[]} />);
+  expect(screen.getByText("Band and charge unknown")).toBeTruthy();
+  expect(screen.getByText("Broadband and mobile coverage unknown")).toBeTruthy();
+  expect(screen.getByText("No local records reported")).toBeTruthy();
+  fireEvent.click(screen.getByText("Connectivity"));
+  expect(screen.getByText(/test your mobile signal indoors/)).toBeTruthy();
+});
+
+test("passport previews preserve warnings and keep unverified claims out of summaries", () => {
+  const fact: PropertyPassport["facts"][number] = {
+    attribute: "broadband", id, revision: 1, source: "community", status: "known",
+    value: "Unverified speed claim", verification: "disputed", freshness: "stale",
+    retrievedAt: "2025-01-01T00:00:00Z", effectiveFrom: null, observedAt: null,
+    expiresAt: null, confidence: null, dimension: null,
+  };
+  const view = render(<PassportSections facts={[fact]} />);
+  expect(screen.getAllByText("Disputed · Outdated")).toHaveLength(2);
+  view.rerender(<PassportSections facts={[{ ...fact, verification: "unverified", freshness: "unknown" }]} />);
+  expect(screen.getAllByText("Reported · broadband")).toHaveLength(2);
+  for (const summary of view.container.querySelectorAll("summary")) {
+    expect(summary.textContent).not.toContain("Unverified speed claim");
+  }
 });

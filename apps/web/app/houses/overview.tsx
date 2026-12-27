@@ -1,4 +1,5 @@
 "use client";
+import { weeklyTotal } from "@evolvaer/client/pricing";
 import { GrowthContext } from "../growth-context";
 import { measure } from "@/lib/growth";
 import { AdditionalCosts } from "./services";
@@ -80,7 +81,7 @@ export function Overview({ home, data }: { home?: Listing; data?: PropertyPasspo
     <div className="kw-stack">
       <div className="pp-metrics">
         <div>
-          <span>Advertised rent</span>
+          <span>{home?.origin === "demo" ? "Example rent" : "Advertised rent"}</span>
           <strong>
             {home ? (
               <PriceDisplay amount={home.rent} period="week" />
@@ -90,6 +91,10 @@ export function Overview({ home, data }: { home?: Listing; data?: PropertyPasspo
               "Unavailable"
             )}
           </strong>
+        </div>
+        <div>
+          <span>Rent with bills</span>
+          <strong>{home ? <PriceDisplay amount={weeklyTotal(home)} period="week" /> : "Unavailable"}</strong>
         </div>
         <div>
           <span>Listing bedrooms</span>
@@ -102,6 +107,12 @@ export function Overview({ home, data }: { home?: Listing; data?: PropertyPasspo
           </strong>
         </div>
       </div>
+      {home && <p className="pp-basis">Price basis unconfirmed. Check whether the rent covers one person or the whole home.</p>}
+      <nav className="pp-jumps" aria-label="Passport sections">
+        <a href="#pp-offers">Offers</a>
+        <a href="#pp-costs">Living costs</a>
+        <a href="#pp-details">Details &amp; evidence</a>
+      </nav>
       <div className="kw-panel kw-stack">
         <strong>
           {topics.length - missing.length} of {topics.length} key details reported
@@ -115,21 +126,22 @@ export function Overview({ home, data }: { home?: Listing; data?: PropertyPasspo
           unverified or out of date. Check the source and date in Supporting evidence.
         </ContextualHelp>
       </div>
-      {home && <><ListingActions home={home} /><GrowthContext homes={[home]}/></>}
+      {home && <GrowthContext homes={[home]}/>}
     </div>
   );
 }
 export function LivingCosts({ home, data }: { home?: Listing; data?: PropertyPassport | null }) {
   return (
     <section className="kw-panel kw-stack">
-      <h2>Estimated living costs</h2>
+      <h2 id="pp-costs" tabIndex={-1}>Estimated living costs</h2>
       {home ? (
         <>
           <PriceDisplay
-            amount={(Math.round(home.rent * 100) + Math.round(home.bills * 100)) / 100}
+            amount={weeklyTotal(home)}
             period="week"
           />
           <ContractCost amount={total(home)} duration={home.weeks + " weeks"} />
+          <p className="kw-caption">Listed rent and bills only. Deposit and unlisted expenses are separate.</p>
           <ContextualHelp label="What’s included?">
             The estimate uses the listed weekly rent and bills over the advertised term. It excludes the
             deposit and any unlisted costs such as council tax or travel. Confirm the payment schedule

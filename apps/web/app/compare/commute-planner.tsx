@@ -91,9 +91,11 @@ function LegFields({
   label,
   value: l,
   change,
+  outbound,
 }: {
   label: string;
   value: Leg;
+  outbound?: Leg;
   change: (v: Leg) => void;
 }) {
   function field(
@@ -115,6 +117,11 @@ function LegFields({
   return (
     <fieldset className="kw-stack">
       <legend>{label}</legend>
+      {outbound?.mode && outbound.minutes && !l.mode && !l.minutes && !l.parking && !l.toll && !l.other && (
+        <button type="button" onClick={() => change({ ...l, mode: outbound.mode, minutes: outbound.minutes })}>
+          Copy outbound mode and minutes
+        </button>
+      )}
       <label>
         Travel mode
         <select
@@ -219,6 +226,8 @@ function Result({
     onEstimate?.(index, result);
     return () => onEstimate?.(index, null);
   }, [index, result, onEstimate]);
+  if (visits.some(v => Number(v.weeks) && (!v.routes[index].outbound.mode || !v.routes[index].return.mode)))
+    return <p>{name} · Choose travel modes for both journeys to see an estimate.</p>;
   if (!result) return <p>{name} · Check days, times, travel modes, costs and pass details.</p>;
   return (
     <div className="kw-stack">
@@ -269,8 +278,7 @@ function Planner({
   return (
     <div className="kw-stack">
       <p>
-        Private to this screen. Closing clears your plan. Enter your usual week and select only days you
-        travel. A finish before the start means the next day.
+        Choose a home, check your schedule and enter both journeys. Closing this planner clears your private entries.
       </p>
       <label>
         Editing journeys for
@@ -282,75 +290,76 @@ function Planner({
           ))}
         </select>
       </label>
-      <label>
-        Monthly travel pass (£, optional)
-        <input
-          autoComplete="off"
-          inputMode="decimal"
-          value={passes[index]}
-          onChange={(e) => setPasses(passes.map((p, i) => (i === index ? e.target.value : p)))}
-        />
-      </label>
       {visits.map((v, i) => (
         <fieldset className="kw-stack" key={i}>
           <legend>Destination {i + 1}{v.label ? ` · ${v.label}` : ""}</legend>
-          <p>These days and times apply to all homes.</p>
-          <div className="kw-grid">
-            <label>
-              Destination type
-              <select value={v.kind} onChange={(e) => update(i, { kind: e.target.value as Kind })}>
-                <option value="work">Workplace</option>
-                <option value="school">School</option>
-                <option value="university">University</option>
-                <option value="other">Other regular destination</option>
-              </select>
-            </label>
-            <label>
-              Travel weeks per year
-              <input
-                type="number"
-                min="0"
-                max="52"
-                value={v.weeks}
-                onChange={(e) => update(i, { weeks: e.target.value })}
-              />
-            </label>
-            <label>
-              Arrive by
-              <input
-                type="time"
-                value={v.start}
-                onChange={(e) => update(i, { start: e.target.value })}
-              />
-            </label>
-            <label>
-              Leave from
-              <input type="time" value={v.end} onChange={(e) => update(i, { end: e.target.value })} />
-            </label>
-          </div>
-          <div className="kw-days">
-            {days.map((name, d) => (
-              <label key={name}>
-                <input
-                  type="checkbox"
-                  checked={v.days.includes(d + 1)}
-                  onChange={(e) =>
-                    update(i, {
-                      days: e.target.checked
-                        ? [...v.days, d + 1].sort()
-                        : v.days.filter((day) => day !== d + 1),
-                    })
-                  }
-                />
-                {name}
+          <details className="travel-schedule">
+            <summary>
+              Edit schedule · {v.kind} · {v.days.length === 5 && v.days.every((day, d) => day === d + 1)
+                ? "Mon–Fri"
+                : v.days.map(day => days[day - 1].slice(0, 3)).join(", ") || "Choose days"}
+              {" · "}{v.start || "?"}–{v.end || "?"}{v.end && v.end < v.start ? " (+1 day)" : ""}
+              {" · "}{v.weeks || "?"} weeks/year
+            </summary>
+            <p>This schedule applies to all homes. An earlier finish time means the next day.</p>
+            <div className="kw-grid">
+              <label>
+                Destination type
+                <select value={v.kind} onChange={(e) => update(i, { kind: e.target.value as Kind })}>
+                  <option value="work">Workplace</option>
+                  <option value="school">School</option>
+                  <option value="university">University</option>
+                  <option value="other">Other regular destination</option>
+                </select>
               </label>
-            ))}
-          </div>
+              <label>
+                Travel weeks per year
+                <input
+                  type="number"
+                  min="0"
+                  max="52"
+                  value={v.weeks}
+                  onChange={(e) => update(i, { weeks: e.target.value })}
+                />
+              </label>
+              <label>
+                Arrive by
+                <input
+                  type="time"
+                  value={v.start}
+                  onChange={(e) => update(i, { start: e.target.value })}
+                />
+              </label>
+              <label>
+                Leave from
+                <input type="time" value={v.end} onChange={(e) => update(i, { end: e.target.value })} />
+              </label>
+            </div>
+            <div className="kw-days">
+              {days.map((name, d) => (
+                <label key={name}>
+                  <input
+                    type="checkbox"
+                    checked={v.days.includes(d + 1)}
+                    onChange={(e) =>
+                      update(i, {
+                        days: e.target.checked
+                          ? [...v.days, d + 1].sort()
+                          : v.days.filter((day) => day !== d + 1),
+                      })
+                    }
+                  />
+                  {name}
+                </label>
+              ))}
+            </div>
+          </details>
           <div className="kw-grid">
             {(["outbound", "return"] as const).map((dir) => (
               <LegFields
                 key={dir}
                 label={dir === "outbound" ? "Outbound" : "Return"}
+                outbound={dir === "return" ? v.routes[index].outbound : undefined}
                 value={v.routes[index][dir]}
                 change={(l) =>
                   update(i, {
@@ -367,6 +376,15 @@ function Planner({
           )}
         </fieldset>
       ))}
+      <label>
+        Monthly travel pass (£, optional)
+        <input
+          autoComplete="off"
+          inputMode="decimal"
+          value={passes[index]}
+          onChange={(e) => setPasses(passes.map((p, i) => (i === index ? e.target.value : p)))}
+        />
+      </label>
       <button type="button" onClick={() => setVisits([...visits, visit(homes)])}>
         Add destination
       </button>

@@ -2,7 +2,7 @@
 import { render, screen, cleanup } from "@testing-library/react";
 import { afterEach, it, expect } from "vitest";
 import { encodeEpc, type PassportFact } from "@evolvaer/contracts";
-import { Facts } from "@/app/houses/passport-view";
+import { Facts, PassportSections } from "@/app/houses/passport-view";
 afterEach(cleanup);
 const value = encodeEpc([
   { number: "0000-0000-0000-0000-0001", lodged: "2011-01-01", grade: "D", score: 0 },
@@ -30,4 +30,11 @@ it("does not imply a bare listing rating is official", () => {
   render(<Facts items={[{ ...fact, value: "A", source: "listing" }]} />);
   expect(screen.getByText(/validity unavailable/)).toBeTruthy();
   expect(screen.queryByText(/MHCLG/)).toBeNull();
+});
+
+it("keeps verification limits visible before opening the section", () => {
+  render(<PassportSections facts={[{ ...fact, status: "known" }]} />);
+  const preview = screen.getByText("EPC D · Expired by age · Unverified");
+  expect(preview.closest("summary")).toBeTruthy();
+  expect(preview.getAttribute("data-warning")).toBe("true");
 });

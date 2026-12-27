@@ -1,5 +1,6 @@
 "use client";
 
+import { total } from "@evolvaer/client/pricing";
 import { useLibrary } from "../library";
 
 import { SiteFooter } from "../site-frame";
@@ -12,6 +13,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { optionSide, type LocalComparison, type LocalOption } from "../../lib/local-comparisons";
 
+import { DescribeOption } from "./describe-option";
 import { emptyOption, type OptionInput } from "./draft";
 
 function inputFromOption(option: LocalOption, index: number): OptionInput {
@@ -56,11 +58,54 @@ const toOption = (input: OptionInput): LocalOption => ({
 });
 
 const steps = [
-  ["Places", "Which homes do you like?", "Give each home a name or use a listing link."],
-  ["Costs", "How much is rent?", "Leave unknown costs blank."],
-  ["Journey", "Journeys and notes", "Use the same destination for each home. All fields are optional."],
-  ["Review", "Check your shortlist.", "Review the details before saving. You can edit your comparison later."],
+  ["Places", "Which homes do you like?", "Name each home, paste a link or describe it to Kriby."],
+  ["Costs", "What’s the rent?", "Enter what you know. Leave anything else blank."],
+  ["Journey", "How would you get there?", "Compare trips to one destination, or skip ahead to review."],
+  ["Review", "Check your shortlist.", "Use the steps above to change anything before you finish."],
 ];
+
+const journeyModes = [
+  ["walk", "Walking"], ["cycle", "Cycling"], ["transit", "Public transport"], ["drive", "Driving"],
+] as const;
+
+const pounds = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+
+function RentSummary({ weeklyRent, contractWeeks }: OptionInput) {
+  const weeks = Number(contractWeeks);
+  const rent = Number(weeklyRent);
+  const pennies = Math.round(rent * 100);
+  const knownRent = weeklyRent !== "" && rent >= 0 && pennies / 100 === rent && Number.isSafeInteger(pennies * 104);
+  const knownWeeks = Number.isInteger(weeks) && weeks > 0 && weeks <= 104;
+  return <div className="rent-total" role="status">
+    <span>Contract rent</span>
+    {knownRent && knownWeeks ? <>
+      <strong>{pounds.format(total({ rent, bills: 0, weeks }))}</strong>
+      <small>{pounds.format(rent)} × {weeks} {weeks === 1 ? "week" : "weeks"} · Rent only</small>
+    </> : <small>{!knownRent && !knownWeeks ? "Add rent and weeks to see the total"
+      : !knownRent ? "Enter weekly rent to see the total" : "Enter 1 to 104 weeks to see the total"}</small>}
+  </div>;
+}
+
+function ReviewSummary({ homes, edit }: { homes: LocalOption[]; edit: () => void }) {
+  const rents = homes.flatMap(home => home.weeklyRent === null ? [] : [Math.round(home.weeklyRent * 100)]);
+  const missing = homes.length - rents.length;
+  const low = rents.length ? Math.min(...rents) : null;
+  const high = rents.length ? Math.max(...rents) : null;
+  const differentLengths = new Set(homes.flatMap(home => home.contractWeeks === null ? [] : [home.contractWeeks])).size > 1;
+  return <section className="review-summary" aria-labelledby="review-heading">
+    <div>
+      <p className="cw-kicker">Weekly rent · {homes.length} homes</p>
+      <h2 id="review-heading">{low === null || high === null ? "No rents entered yet"
+        : low !== high ? `${pounds.format(low / 100)} – ${pounds.format(high / 100)}`
+        : missing ? `${pounds.format(low / 100)} known rent`
+        : `${pounds.format(low / 100)} at every home`}</h2>
+      {missing > 0 && <p>Rent missing for {missing} {missing === 1 ? "home" : "homes"}.</p>}
+      {differentLengths && <p>Contract lengths differ. Check the weeks alongside total rent.</p>}
+      <p>Extra bills and deposits are separate.</p>
+    </div>
+    <button type="button" onClick={edit}>Edit costs <span aria-hidden="true">→</span></button>
+  </section>;
+}
 
 function defaultTitle(options: { name: string }[]) {
   return (options.map(option => option.name.trim()).join(" or ") + "?").slice(0, 160);
@@ -91,6 +136,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
       added.current = false;
     }
   }, [options.length]);
+  const [describing, setDescribing] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [skippedJourney, setSkippedJourney] = useState(false);
   const [step, setStep] = useState(resume?.step ?? 0);
@@ -388,17 +434,22 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
       {!initial && <p className="guest-limit">{library.signedIn ? "Finish to save to your account." :
         "Guest comparisons disappear on refresh. Sign in before starting to save or export."}</p>}
       <form autoComplete="off" className="create-form" onSubmit={submit}>
-        {step === 2 && <label className="create-title">Journey destination (optional)
+        {step === 2 && <label className="create-title">Journey destination{options.some(o => o.commuteMinutes !== "") ? " (required for travel times)" : " (optional)"}
           <input value={destination} onChange={(event) => {
             setDestination(event.target.value);
             setOptions((current) => current.map(item => ({ ...item, reviewedByUser: false })));
           }} maxLength={100} placeholder="e.g. your workplace or station" />
         </label>}
         {step === 3 && <>
-          <label className="create-title">Comparison question (optional)
-          <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} placeholder="Leave blank to use the house names" />
-        </label>
-          <ComparisonTable comparison={preview} />
+          <ReviewSummary homes={preview.options} edit={() => goTo(1)} />
+          <div className="review-table">
+            {options.length > 2 && <p>Scroll sideways to see more homes.</p>}
+            <ComparisonTable comparison={preview} />
+          </div>
+          <div className="review-progress">
+            <h2>Home checks</h2>
+            <span role="status">{options.filter(option => option.reviewedByUser).length} of {options.length} checked · Optional</span>
+          </div>
         </>}
         <div className="create-options">
           {options.map((option, index) => (
@@ -412,6 +463,11 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
               </div>
               {step === 0 && <>
               <input id={`home-name-${option.key}`} value={option.name} onChange={(event) => updateOption(index, "name", event.target.value)} maxLength={100} required placeholder="Accommodation name" />
+              {(!option.name || !option.weeklyRent || !option.contractWeeks || !option.deposit) &&
+                <button type="button" className="describe-option" disabled={busy}
+                  aria-haspopup="dialog" onClick={() => setDescribing(index)}>
+                  <span aria-hidden="true">✦</span> Describe with Kriby
+                </button>}
               <details className="build-photos" open={!!(option.listingUrl || option.area || photoLinks[index] || option.images.length) || undefined}>
                 <summary>Listing link, area and photos</summary>
                 <div className="listing-extract">
@@ -457,13 +513,14 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
               {step === 1 && <>
               <label>Weekly rent (£)<input type="number" inputMode="decimal" min="0" step="0.01" value={option.weeklyRent} onChange={(event) => updateOption(index, "weeklyRent", event.target.value)} placeholder="Not provided" /></label>
               <label>Contract length (weeks)<input type="number" inputMode="numeric" min="1" max="104" step="1" value={option.contractWeeks} onChange={(event) => updateOption(index, "contractWeeks", event.target.value)} placeholder="Not provided" /></label>
-              <div className="rent-total" aria-live="polite">
-                Contract rent
-                <strong>{option.weeklyRent !== "" && Number(option.weeklyRent) >= 0 &&
-                  Number.isInteger(Number(option.contractWeeks)) && Number(option.contractWeeks) > 0 && Number(option.contractWeeks) <= 104
-                  ? (Number(option.weeklyRent) * Number(option.contractWeeks)).toLocaleString("en-GB", { style: "currency", currency: "GBP" })
-                  : "Enter rent and weeks"}</strong>
+              <div className="build-choices" role="group" aria-label="Contract shortcuts">
+                {["44", "51", "52"].map(weeks => <button key={weeks} type="button"
+                  aria-pressed={option.contractWeeks === weeks}
+                  onClick={() => updateOption(index, "contractWeeks", option.contractWeeks === weeks ? "" : weeks)}>
+                  {weeks} weeks
+                </button>)}
               </div>
+              <RentSummary {...option} />
               <details className="build-photos" open={!!(option.deposit || option.bills !== "unknown" || option.internet !== "unknown" || option.roomType) || undefined}>
                 <summary>Deposit, bills and room details</summary>
                 <label>Deposit (£)<input type="number" inputMode="decimal" min="0" step="0.01" value={option.deposit} onChange={(event) => updateOption(index, "deposit", event.target.value)} placeholder="Not provided" /></label>
@@ -487,16 +544,18 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
               </details>
               </>}
               {step === 2 && <>
-              <label>Journey time to destination (minutes)<input type="number" min="0" max="240" step="1" value={option.commuteMinutes} onChange={(event) => updateOption(index, "commuteMinutes", event.target.value)} placeholder="Not provided" /></label>
-              <label>Journey mode
-                <select value={option.commuteMode} onChange={(event) => updateOption(index, "commuteMode", event.target.value)}>
-                  <option value="unknown">Not provided</option>
-                  <option value="walk">Walking</option>
-                  <option value="cycle">Cycling</option>
-                  <option value="transit">Public transport</option>
-                  <option value="drive">Driving</option>
-                </select>
+              <label>Journey time to destination (minutes)
+                <input type="number" inputMode="numeric" min="0" max="240" step="1"
+                  value={option.commuteMinutes} onChange={event => updateOption(index, "commuteMinutes", event.target.value)}
+                  placeholder="e.g. 20" />
               </label>
+              <div className="build-choices build-modes" role="group" aria-label="Journey mode">
+                {journeyModes.map(([mode, label]) => <button key={mode} type="button"
+                  aria-pressed={option.commuteMode === mode}
+                  onClick={() => updateOption(index, "commuteMode", option.commuteMode === mode ? "unknown" : mode)}>
+                  {label}
+                </button>)}
+              </div>
               <details className="build-photos" open={!!(option.pros || option.concerns) || undefined}>
                 <summary>Viewing notes</summary>
                 <label>What you like about this place<textarea rows={3} maxLength={600} value={option.pros} onChange={(event) => updateOption(index, "pros", event.target.value)} placeholder="e.g. Closer to work, good kitchen" /></label>
@@ -504,7 +563,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
               </details>
               </>}
               {step === 3 && <>
-              <p>Internet · {{ unknown: "Unknown", included: "Included", available: "Extra cost", unavailable: "Unavailable" }[option.internet]}</p>
+              <p className="review-internet">Internet · {{ unknown: "Unknown", included: "Included", available: "Extra cost", unavailable: "Unavailable" }[option.internet]}</p>
               {option.pros && <p>Likes · {option.pros}</p>}
               {option.concerns && <p>Concerns · {option.concerns}</p>}
               <label className="review-check"><input type="checkbox" checked={option.reviewedByUser} onChange={(event) => setOptions((current) => {
@@ -512,7 +571,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                 next[index] = { ...current[index] };
                 next[index].reviewedByUser = event.target.checked;
                 return next;
-              })} /> I have checked the details I entered for this place</label>
+              })} /> I’ve checked these details</label>
               </>}
             </fieldset>
           ))}
@@ -520,6 +579,13 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
         {step === 0 && <button className="build-add" type="button" onClick={addHouse}>
           <span aria-hidden="true">＋</span> Add another house
         </button>}
+        {step === 3 && <details className="build-photos review-title" open={!!title || undefined}>
+          <summary>Customise your comparison question (optional)</summary>
+          <label className="create-title">Comparison question
+            <input value={title} onChange={event => setTitle(event.target.value)} maxLength={160}
+              placeholder={defaultTitle(options)} />
+          </label>
+        </details>}
         {initial?.decision && chosenIndex < 0 && <p role="status">Saving will clear your choice and note because the chosen house was removed.</p>}
         {error && <p role="alert">{error}</p>}
         <div className="step-actions">
@@ -532,6 +598,13 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
         </div>
       </form>
       </section>
+      {describing !== null && <DescribeOption option={options[describing]} side={optionSide(describing)}
+        close={() => setDescribing(null)}
+        apply={fields => {
+          setOptions(current => current.map((item, i) => i === describing
+            ? { ...item, ...fields, reviewedByUser: false } : item));
+          setError("");
+        }} />}
       <SiteFooter />
     </div>
   );

@@ -31,6 +31,7 @@ it("applies only the validated discovery filters to the existing search", async 
   vi.stubGlobal("fetch", fetch);
   const user = userEvent.setup();
   render(<Discovery catalog={[]} records={[]} term="" onArea={vi.fn()} onSearch={onSearch} showRecords={false} />);
+  await user.click(screen.getByText("Describe what you need"));
   await user.type(
     screen.getByLabelText("Describe the home you’re looking for"),
     "2 bedrooms near Bristol under £200 per week",

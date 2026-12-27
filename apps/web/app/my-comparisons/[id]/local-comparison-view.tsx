@@ -1,5 +1,7 @@
 "use client";
 
+import "./results.css";
+
 import { ExplanationPanel } from "../../intelligence/explanation-panel";
 
 import { CommutePlanner } from "../../compare/commute-planner";
@@ -676,6 +678,31 @@ function SavedComparisonDecision({
   </section>;
 }
 
+function RentHighlight({ options, contract = false }: { options: LocalOption[]; contract?: boolean }) {
+  const amounts = options.map(option => {
+    const rent = contract ? contractRent(option) : option.weeklyRent;
+    return rent === null ? null : Math.round(rent * 100);
+  });
+  const known = amounts.filter((rent): rent is number => rent !== null);
+  const missing = amounts.length - known.length;
+  const lowest = known.length ? Math.min(...known) : null;
+  const leaders = options.filter((_, i) => amounts[i] === lowest);
+  const period = contract ? "contract" : "weekly";
+  return <div className="rent-highlight">
+    <dt>{missing ? "Compare" : "Lowest"} {period} rent</dt>
+    {missing || lowest === null ? <dd>
+      <strong>Incomplete</strong>
+      <span>{missing} {missing === 1 ? "home needs" : "homes need"} {contract ? "rent or weeks" : "weekly rent"}</span>
+    </dd> : <dd>
+      <strong>{pounds(lowest / 100)}</strong>
+      <span>{leaders.length > 1 ? "Tie · " : ""}
+        {leaders.map(home => home.name).join(" · ")}
+        {contract && leaders.length === 1 && ` · ${leaders[0].contractWeeks} weeks`}
+      </span>
+    </dd>}
+  </div>;
+}
+
 function FactSummary({ options, destination }: { options: LocalOption[]; destination: string }) {
   const facts = options.length === 2 ? pairFacts(options, destination) : shortlistFacts(options);
   const missing = options.flatMap((option, index) => {
@@ -695,12 +722,21 @@ function FactSummary({ options, destination }: { options: LocalOption[]; destina
 
   return (
     <section className="summary-panel" aria-labelledby="draft-summary-title">
-      <p className="eyebrow">At a glance</p>
-      <h2 id="draft-summary-title">Comparison summary</h2>
+      <h2 id="draft-summary-title" className="sr-only">Comparison summary</h2>
+      <dl className="rent-highlights">
+        <RentHighlight options={options} />
+        <RentHighlight options={options} contract />
+      </dl>
+      {new Set(options.flatMap(o => o.contractWeeks === null ? [] : [o.contractWeeks])).size > 1 &&
+        <p className="term-warning">Contract lengths differ. Check that each covers your whole stay.</p>}
+      <p className="cost-note">Rent only. Extra bills, deposits and other charges are separate.</p>
+      <details className="result-facts">
+      <summary>Compare details and see what’s missing</summary>
       <ul className="fact-list">{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
       <p className="cost-note">Contract rent is weekly rent multiplied by contract weeks. It excludes any bills, deposits and other charges.</p>
       {missing.length > 0 && <div className="missing-facts"><strong>Still to check</strong><ul>{missing.map((item) => <li key={item}>{item}</li>)}</ul></div>}
       <small>Based on the details you entered. Verify them against the original listings.</small>
+      </details>
     </section>
   );
 }
@@ -768,7 +804,7 @@ export function LocalComparisonView({ id }: { id: string }) {
   useEffect(() => {
     setSelected(comparison?.decision?.side ?? "");
     setNote(comparison?.decision?.note ?? "");
-  }, [id, comparison?.decision]);
+  }, [id, comparison?.decision?.side, comparison?.decision?.note, comparison?.decision?.savedAt]);
   useEffect(() => setCommuteResults([]), [comparison?.id, comparison?.options]);
 
   async function printComparison() {
@@ -781,21 +817,22 @@ export function LocalComparisonView({ id }: { id: string }) {
   }
 
   async function saveDecision() {
-    if (!comparison || !selected) return;
+    if (!comparison || !selected || library.busy) return;
     try {
       const updated: LocalComparison = {
         ...comparison,
         decision: { side: selected, note: note.trim(), savedAt: new Date().toISOString() },
       };
       await library.save(updated);
-      setDecisionMessage("Your choice was updated.");
+      setDecisionMessage(signedIn ? "Decision saved to your account." : "Decision saved for this visit.");
     } catch {
       setDecisionMessage("Could not save your decision.");
     }
   }
 
   async function clearDecision() {
-    if (!comparison) return;
+    if (!comparison?.decision || library.busy) return;
+    if (!window.confirm("Clear your saved choice and private note? Any unsaved edits will also be lost.")) return;
     try {
       const updated = { ...comparison, decision: undefined };
       await library.save(updated);
@@ -837,6 +874,9 @@ export function LocalComparisonView({ id }: { id: string }) {
     </section>
   );
 
+  const saved = comparison.decision;
+  const changed = selected !== (saved?.side ?? "") || note.trim() !== (saved?.note ?? "");
+  const savedHome = comparison.options.find((_, i) => optionSide(i) === saved?.side);
   const areaKeys = new Set(comparison.options.map((option) => option.area.split(",")[0].trim().toLowerCase()).filter(Boolean));
   const areaExamples = sampleComparisons.filter((item) =>
     item.options.some((option) => areaKeys.has(option.area?.split(",")[0].trim().toLowerCase() ?? ""))).slice(0, 3);
@@ -844,6 +884,7 @@ export function LocalComparisonView({ id }: { id: string }) {
   return (
     <div className="comparison-layout">
     <section className="content">
+      <header className="result-header">
       <Link className="back-dashboard" href="/my-comparisons">← My comparisons</Link>
       <h1>{comparison.title}</h1>
       <p>{signedIn ? "Saved privately to your account." : "Guest comparison. Closing or refreshing this tab clears it. Sign in before starting to save or export."}</p>
@@ -852,11 +893,11 @@ export function LocalComparisonView({ id }: { id: string }) {
         <a href="#cost-planner-title">Plan costs</a>
         <a href="#decision-title">Your choice</a>
       </div>
-      <ExplanationPanel area="compare" comparisonId={signedIn ? comparison.id : undefined} basis="Your saved rent, contract length and bills entries. Extra costs are separate." />
-      {signedIn && <TenancyDocumentAssistant />}
+      </header>
+      <FactSummary options={comparison.options} destination={comparison.destination} />
       <div className="quick-comparison">
         <ComparisonTable comparison={comparison} />
-        <p>Total rent covers the full contract. Extra bills and deposits are separate.</p>
+        {comparison.options.length > 2 && <p>Scroll sideways to compare more homes.</p>}
       </div>
       <div className="comparison">
         {comparison.options.map((option, index) =>
@@ -864,7 +905,8 @@ export function LocalComparisonView({ id }: { id: string }) {
             onReviewChange={reviewed => changeReview(index, reviewed)} />)}
       </div>
       {reviewMessage && <p role="status">{reviewMessage}</p>}
-      <FactSummary options={comparison.options} destination={comparison.destination} />
+      <ExplanationPanel area="compare" comparisonId={signedIn ? comparison.id : undefined} basis="Your saved rent, contract length and bills entries. Extra costs are separate." />
+      {signedIn && <TenancyDocumentAssistant />}
       <SavedComparisonDecision comparison={comparison} commuteResults={commuteResults}
         onSaveSnapshot={saveComparisonSnapshot} />
       <CostPlanner options={comparison.options} />
@@ -877,21 +919,43 @@ export function LocalComparisonView({ id }: { id: string }) {
       <section className="decision-panel" aria-labelledby="decision-title">
         <p className="eyebrow">Your choice</p>
         <h2 id="decision-title">Make your decision</h2>
-        {comparison.decision && <p className="decision-saved">Currently chosen: Option {comparison.decision.side} · {comparison.options.find((_, i) => optionSide(i) === comparison.decision?.side)?.name}</p>}
-        <div className="decision-choices">
-          {comparison.options.map((_, i) => optionSide(i)).map((side, index) => <button key={side} type="button" aria-pressed={selected === side} onClick={() => { setSelected(side); setDecisionMessage(""); }}>
-            Option {side}<span>{comparison.options[index].name}</span>
-          </button>)}
+        {savedHome ? <p className="decision-saved">
+          <span aria-hidden="true">✓</span> {signedIn ? "Saved choice" : "Choice for this visit"} · {savedHome.name}
+        </p> : <p>Pick a home, then save your decision. You can change your mind later.</p>}
+        <div className="decision-choices" role="group" aria-label="Choose a home">
+          {comparison.options.map((home, index) => {
+            const side = optionSide(index);
+            const active = selected === side;
+            return <button key={side} type="button" aria-pressed={active} disabled={library.busy}
+              onClick={() => { setSelected(side); setDecisionMessage(""); }}>
+              <span className="choice-top">
+                <span className="choice-letter">{side}</span>
+                {active && <strong>✓ Selected</strong>}
+              </span>
+              <strong className="choice-name">{home.name}</strong>
+              {home.area && <span>{home.area}</span>}
+              <span className="choice-rent">{home.weeklyRent === null ? "Rent unknown" : pounds(home.weeklyRent) + " / week"}</span>
+              <span>{home.contractWeeks === null ? "Contract length unknown" : home.contractWeeks === 1 ? "1 week" : home.contractWeeks + " weeks"}</span>
+            </button>;
+          })}
         </div>
-        <label className="decision-reason">Why are you choosing this place? <span>(optional)</span>
-          <textarea rows={3} maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What mattered most to you?" />
+        <label className="decision-reason">Why this home? (optional)
+          <textarea rows={2} maxLength={1000} value={note} disabled={library.busy}
+            onChange={event => { setNote(event.target.value); setDecisionMessage(""); }}
+            placeholder="What mattered most to you?" />
         </label>
-        <div className="decision-actions">
-          <button className="button" type="button" disabled={!selected} onClick={saveDecision}>{comparison.decision ? "Update decision" : "Save decision"}</button>
-          {comparison.decision && <button type="button" onClick={clearDecision}>Clear decision</button>}
-        </div>
-        {decisionMessage && <p role="status">{decisionMessage}</p>}
         <small>{signedIn ? "Your choice and note are private to your account." : "Your choice and note last only for this visit."}</small>
+        <p role="status">{decisionMessage || (changed ? selected ? "Unsaved changes" : "Choose a home to save your note." : "")}</p>
+        <div className="decision-actions">
+          <button className="button" type="button" disabled={!selected || !changed || library.busy}
+            onClick={saveDecision}>{saved ? "Update decision" : "Save decision"}</button>
+          {changed && <button type="button" disabled={library.busy} onClick={() => {
+            setSelected(saved?.side ?? "");
+            setNote(saved?.note ?? "");
+            setDecisionMessage("");
+          }}>Discard changes</button>}
+          {saved && <button type="button" disabled={library.busy} onClick={clearDecision}>Clear decision</button>}
+        </div>
       </section>
       {comparison.decision && <div className="print-decision">
         <h2>My decision</h2>
@@ -904,7 +968,7 @@ export function LocalComparisonView({ id }: { id: string }) {
       <section className="sidebar-panel">
         <h2>At a glance</h2>
         <ul className="sidebar-facts">
-          <li><span>Places</span><strong>2</strong></li>
+          <li><span>Places</span><strong>{comparison.options.length}</strong></li>
           {comparison.options.map((option, i) => <li key={i}><span>Area {optionSide(i)}</span><strong>{option.area || "Not provided"}</strong></li>)}
           <li><span>Decision</span><strong>{comparison.decision ? `Option ${comparison.decision.side}` : "Open"}</strong></li>
           <li><span>Reviewed</span><strong>{comparison.options.filter((option) => option.reviewedByUser).length} of {comparison.options.length}</strong></li>

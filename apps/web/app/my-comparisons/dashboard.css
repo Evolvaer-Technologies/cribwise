@@ -1,0 +1,65 @@
+.shortlist-dashboard { max-width:68rem; margin:auto; padding-block:1.5rem 5rem }
+.shortlist-dashboard .dashboard-heading {
+  background:linear-gradient(110deg,light-dark(#edf0ff,#242d50),light-dark(#fff2f7,#372437));
+  padding:clamp(1.1rem,3vw,2.25rem); border-radius:1.5rem;
+}
+.shortlist-dashboard .eyebrow { margin:0 0 .35rem; color:light-dark(#3045cd,#bdc7ff); font-weight:700 }
+.shortlist-dashboard h1 { margin:0; font:700 clamp(1.55rem,4vw,2.5rem)/1.2 Poppins,sans-serif }
+.shortlist-dashboard .button,.draft-actions .open-shortlist {
+  background:#304ffe; color:white; font-weight:600; padding:.7rem 1.1rem; border-radius:2rem;
+  display:inline-flex; min-height:46px; justify-content:center; align-items:center;
+}
+.draft-step { margin:.65rem 0 0; font-weight:600 }
+.shortlist-dashboard .guest-notice { font-size:.9rem; color:var(--secondary); margin:1rem 0 }
+.guest-notice a { text-decoration:underline }
+.shortlist-dashboard .welcome {
+  display:grid; justify-items:center; text-align:center; gap:.9rem;
+  margin-top:1.25rem; border:1px solid var(--border); background:var(--surface);
+}
+.welcome-homes { width:min(12rem,70%); margin-top:.8rem }
+.shortlist-dashboard .welcome h2 { font-size:clamp(1.2rem,3vw,1.65rem); margin:0; text-wrap:balance }
+.shortlist-dashboard .welcome p { max-width:31rem; color:var(--secondary); margin:0 }
+.shortlist-dashboard .welcome a { padding:.7rem }
+.shortlist-dashboard .dashboard-counts { gap:.6rem; margin-top:1.25rem }
+.shortlist-dashboard .dashboard-counts button {
+  display:flex; align-items:center; gap:.55rem; padding:.65rem; min-height:48px; border-radius:1rem;
+}
+.shortlist-dashboard .dashboard-counts strong { font:700 1rem Poppins,sans-serif; margin:0 }
+.shortlist-dashboard .dashboard-counts button[aria-pressed=true] { background:#304ffe; color:white }
+.shortlist-dashboard .library-controls { margin-top:1rem; gap:.75rem }
+.shortlist-dashboard .library-controls :is(input,select) { width:100%; min-width:0; border-radius:.85rem }
+.shortlist-dashboard .results-heading { min-height:44px; color:var(--secondary) }
+.shortlist-dashboard .dashboard-list { align-items:start }
+.shortlist-dashboard .dashboard-list > li { min-width:0; border-radius:1.35rem }
+.shortlist-dashboard .dashboard-list h2 { font-size:1.2rem; line-height:1.35 }
+.dashboard-list [data-decided=true] .draft-status span:first-child { color:light-dark(#105f46,#a9f9d7); background:light-dark(#ddf7ed,#143b34) }
+.shortlist-rows { margin:0 }
+.shortlist-rows > div { grid-template-columns:1fr 1fr; align-items:center; padding-block:.85rem }
+.shortlist-rows dt { color:var(--text); font-weight:600; display:flex; align-items:center; gap:.55rem }
+.shortlist-rows b {
+  display:grid; place-items:center; flex:none; width:1.8rem; height:1.8rem;
+  border-radius:50%; color:#12121b; background:#ffda51; font-size:.9rem;
+}
+.shortlist-rows > div:nth-child(even) b { background:#ff79a8 }
+.shortlist-rows dd { text-align:right; font-variant-numeric:tabular-nums }
+.shortlist-rows dd span { display:block; color:var(--secondary); font-size:.85rem; font-weight:400 }
+.shortlist-dashboard .draft-actions { border-top:1px solid var(--border); gap:.5rem 1rem }
+.shortlist-dashboard .draft-actions a,.manage-shortlist summary { display:inline-flex; align-items:center; min-height:44px }
+.manage-shortlist { margin-left:auto }
+.manage-shortlist summary { color:var(--brand); font-weight:600; cursor:pointer }
+.manage-shortlist summary::after { content:"＋"; margin-left:.2rem }
+.manage-shortlist[open] { flex-basis:100%; border-top:1px solid var(--border) }
+.manage-shortlist[open] summary { display:flex }
+.manage-shortlist[open] summary::after { content:"−" }
+.manage-shortlist button { margin-right:1rem }
+.manage-shortlist span { display:block }
+@media(max-width:600px) {
+  body:has(.shortlist-dashboard) .cw-header { min-height:66px; gap:.25rem; padding-inline:3% }
+  body:has(.shortlist-dashboard) .cw-brand img { width:32px; height:32px }
+  .shortlist-dashboard .dashboard-heading .button { width:100% }
+  .shortlist-dashboard .dashboard-counts button { font-size:.82rem; padding:.55rem; gap:.35rem }
+  .shortlist-dashboard .library-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .shortlist-dashboard .library-controls label:first-child { grid-column:1/-1 }
+  .shortlist-dashboard .draft-actions { gap:.35rem .65rem }
+  .draft-actions .open-shortlist { padding-inline:.7rem }
+}

@@ -3,14 +3,47 @@
 import { useLibrary } from "../library";
 
 import { useRef, useState, type ChangeEvent } from "react";
-import { ComparisonTable } from "./comparison-table";
+import { contractRent } from "./comparison-table";
+import "./dashboard.css";
 import Link from "next/link";
 import { privateInput } from "../../lib/data-origin";
 import { normalizeLocalComparisons, optionSide, type LocalComparison } from "../../lib/local-comparisons";
 
+const currency = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 0 });
+
+function HomeRows({ options }: Pick<LocalComparison, "options">) {
+  return <dl className="shortlist-rows">
+    {options.map((home, index) => {
+      const rent = contractRent(home);
+      return <div key={index}>
+        <dt><b>{optionSide(index)}</b>{home.name}</dt>
+        <dd>
+          <strong>{home.weeklyRent === null ? "Rent unknown" : currency.format(home.weeklyRent) + "/week"}</strong>
+          <span>{home.contractWeeks === null ? "Length unknown" : home.contractWeeks + (home.contractWeeks === 1 ? " week" : " weeks")}
+            {rent !== null && ` · ${currency.format(rent)} rent`}</span>
+        </dd>
+      </div>;
+    })}
+  </dl>;
+}
+
+function WelcomeHomes() {
+  return <svg className="welcome-homes" viewBox="0 0 240 132" aria-hidden="true">
+    <circle cx="177" cy="36" r="28" fill="#ffda51" />
+    <path d="M26 114V60L83 17l57 43v54" fill="#304ffe" />
+    <path d="M12 65 83 11l71 54" fill="none" stroke="#8596ff" strokeWidth="10" strokeLinecap="round" />
+    <path d="M48 114V78h24v36M92 68h22v21H92z" fill="#fff" />
+    <path d="M121 114V75l43-33 43 33v39" fill="#ff79a8" />
+    <path d="M115 76l49-38 49 38" fill="none" stroke="#12121b" strokeWidth="7" strokeLinecap="round" />
+    <path d="M153 114V93a11 11 0 0 1 22 0v21" fill="#12121b" />
+    <path d="M15 114h211" stroke="#219c70" strokeWidth="7" strokeLinecap="round" />
+  </svg>;
+}
+
 export function MyComparisons() {
   const library = useLibrary();
   const { comparisons, ready, signedIn } = library;
+  const { draft } = library.work;
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
@@ -104,19 +137,22 @@ export function MyComparisons() {
   }
 
   return (
-    <section className="content dashboard">
+    <section className="content dashboard shortlist-dashboard">
       <header className="dashboard-heading">
         <div>
           <p className="eyebrow">{signedIn ? "Private to your account" : "Guest session"}</p>
           <h1>My comparisons</h1>
+          {draft && <p className="draft-step">Draft · Step {draft.step + 1} of 4 · {["Places", "Costs", "Journey", "Review"][draft.step]}</p>}
         </div>
-        <Link className="button" href="/create">{library.work.draft ? "Resume comparison" : "+ New comparison"}</Link>
+        <Link className="button" href="/create">{draft ? "Resume comparison" : "+ New comparison"}</Link>
       </header>
-      {ready && !signedIn && <p>Closing or refreshing this tab clears completed guest comparisons. Only signed-in users can save or export comparisons. <Link href="/login">Log in</Link> or <Link href="/signup">create an account</Link> before starting.</p>}
+      {ready && !signedIn && <p className="guest-notice">Guest comparisons clear when you refresh or close this tab. <Link href="/login">Log in</Link> or <Link href="/signup">create an account</Link> before starting to save and export.</p>}
       {!ready && !library.failed && <p role="status">Loading comparisons…</p>}
       {ready && comparisons.length === 0 && <div className="welcome">
-        <h2>Start with two or more places</h2>
-        <p>Paste the listing links or type in the names. Add rent, bills and journey times to compare the homes.</p>
+        <WelcomeHomes />
+        <h2>{draft ? "Pick up where you left off" : "Which homes are on your list?"}</h2>
+        <p>{draft ? "Resume your draft above. Your finished comparison will appear here."
+          : "Start with two names or listing links. Add what you know and compare the costs side by side."}</p>
         <Link href="/c/demo">See a worked example →</Link>
       </div>}
       {comparisons.length > 0 && <div className="dashboard-counts" aria-label="Quick filters">
@@ -127,8 +163,8 @@ export function MyComparisons() {
           ["Decided", decidedCount, "decided", "all"],
         ] as const).map(([label, count, decision, review]) => (
           <button key={label} type="button"
-            aria-pressed={!search && decisionFilter === decision && reviewFilter === review}
-            onClick={() => { setQuery(""); setDecisionFilter(decision); setReviewFilter(review); }}>
+            aria-pressed={decisionFilter === decision && reviewFilter === review}
+            onClick={() => { setDecisionFilter(decision); setReviewFilter(review); }}>
             <strong>{count}</strong>{label}
           </button>
         ))}
@@ -149,16 +185,16 @@ export function MyComparisons() {
         </label>
         <label>Decision status
           <select value={decisionFilter} onChange={(event) => setDecisionFilter(event.target.value as "all" | "open" | "decided")}>
-            <option value="all">All comparisons</option>
-            <option value="open">Decision open</option>
+            <option value="all">All</option>
+            <option value="open">Open</option>
             <option value="decided">Decided</option>
           </select>
         </label>
         <label>Detail review
           <select value={reviewFilter} onChange={(event) => setReviewFilter(event.target.value as typeof reviewFilter)}>
             <option value="all">All reviews</option>
-            <option value="needs-review">Needs review</option>
-            <option value="reviewed">All places reviewed</option>
+            <option value="needs-review">Pending</option>
+            <option value="reviewed">Reviewed</option>
           </select>
         </label>
       </div>}
@@ -170,21 +206,27 @@ export function MyComparisons() {
       {comparisons.length > 0 && !visibleComparisons.length && <h2>No matching comparisons</h2>}
       <ul className="dashboard-list">
         {visibleComparisons.map((comparison) => (
-          <li key={comparison.id}>
+          <li key={comparison.id} data-decided={!!comparison.decision}>
             <div className="draft-status">
               <span>{comparison.decision ? `Chosen · ${comparison.options.find((_, i) => optionSide(i) === comparison.decision?.side)?.name}` : "Still deciding"}</span>
               <span>{comparison.options.filter(option => option.reviewedByUser).length} of {comparison.options.length} reviewed</span>
             </div>
             <h2><Link href={`/my-comparisons/${comparison.id}`}>{comparison.title} →</Link></h2>
-            <ComparisonTable comparison={comparison} compact />
+            <HomeRows options={comparison.options} />
             <div className="draft-actions">
+              <Link className="open-shortlist" href={`/my-comparisons/${comparison.id}`}>Open comparison</Link>
               <Link href={`/my-comparisons/${comparison.id}/edit`}>Edit</Link>
-              <button type="button" onClick={() => duplicate(comparison)}>Make a copy</button>
-              {confirmDelete === comparison.id ? <>
-                <span>Remove this comparison?</span>
-                <button type="button" onClick={() => remove(comparison.id)}>Yes, remove</button>
-                <button type="button" onClick={() => setConfirmDelete(null)}>Cancel</button>
-              </> : <button type="button" onClick={() => setConfirmDelete(comparison.id)}>Remove</button>}
+              <details className="manage-shortlist" onToggle={e => {
+                if (!e.currentTarget.open && confirmDelete === comparison.id) setConfirmDelete(null);
+              }}>
+                <summary>More</summary>
+                <button type="button" disabled={library.busy} onClick={() => duplicate(comparison)}>Make a copy</button>
+                {confirmDelete === comparison.id ? <>
+                  <span>Remove this comparison?</span>
+                  <button type="button" disabled={library.busy} onClick={() => remove(comparison.id)}>Yes, remove</button>
+                  <button type="button" onClick={() => setConfirmDelete(null)}>Cancel</button>
+                </> : <button type="button" onClick={() => setConfirmDelete(comparison.id)}>Remove</button>}
+              </details>
             </div>
           </li>
         ))}

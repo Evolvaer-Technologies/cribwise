@@ -14,7 +14,7 @@ import {
 import "./contribution-planner.css";
 
 type Home = { name: string; rent?: number | null; bills?: number; perPerson?: boolean };
-type Props = { homes: Home[]; weeklyLimit?: number; size?: number };
+type Props = { homes: Home[]; weeklyLimit?: number; size?: number; guided?: boolean };
 const identifier = (index: number) => "00000000-0000-4000-8000-" + String(index).padStart(12, "0");
 const pounds = (money: Money) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(money.minorUnits / 100);
@@ -33,7 +33,7 @@ type Method = keyof typeof methods;
 type Entry = { value: string; fixed: boolean; personal: string; bill: string };
 const blank = (): Entry => ({ value: "", fixed: false, personal: "", bill: "" });
 
-function Scenario({ home, size = 2, weeklyLimit }: Omit<Props, "homes"> & { home: Home }) {
+function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> & { home: Home }) {
   const [basis, setBasis] = useState(home.perPerson ? "person" : "");
   const [rent, setRent] = useState(String(home.rent ?? ""));
   const [bills, setBills] = useState(String(home.bills ?? ""));
@@ -133,50 +133,9 @@ function Scenario({ home, size = 2, weeklyLimit }: Omit<Props, "homes"> & { home
         : method === "room"
           ? "Weekly room rent (£)"
           : "Weekly rent contribution (£)";
-  return (
+  const options = (
     <>
       <div className="kw-grid">
-        <label>
-          Price basis
-          <select value={basis} onChange={(e) => setBasis(e.target.value)}>
-            <option value="">Choose a basis</option>
-            <option value="person">Per person</option>
-            <option value="household">Whole household</option>
-          </select>
-        </label>
-        <label>
-          People
-          <select
-            value={rows.length}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              setRows(Array.from({ length: n }, (_, i) => rows[i] ?? blank()));
-              setBillRule("equal");
-            }}
-          >
-            {Array.from({ length: Math.max(20, size) }, (_, i) => (
-              <option key={i}>{i + 1}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Weekly rent (£)
-          <input
-            inputMode="decimal"
-            autoComplete="off"
-            value={rent}
-            onChange={(e) => setRent(e.target.value)}
-          />
-        </label>
-        <label>
-          Extra weekly bills (£)
-          <input
-            inputMode="decimal"
-            autoComplete="off"
-            value={bills}
-            onChange={(e) => setBills(e.target.value)}
-          />
-        </label>
         <label>
           Share rent by
           <select
@@ -262,6 +221,61 @@ function Scenario({ home, size = 2, weeklyLimit }: Omit<Props, "homes"> & { home
           </fieldset>
         ))}
       </div>
+    </>
+  );
+  return (
+    <>
+      <div className="kw-grid">
+        <label>
+          Price basis
+          <select value={basis} onChange={(e) => setBasis(e.target.value)}>
+            <option value="">Choose a basis</option>
+            <option value="person">Per person</option>
+            <option value="household">Whole household</option>
+          </select>
+        </label>
+        <label>
+          People
+          <select
+            value={rows.length}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              setRows(Array.from({ length: n }, (_, i) => rows[i] ?? blank()));
+              setBillRule("equal");
+            }}
+          >
+            {Array.from({ length: Math.max(20, size) }, (_, i) => (
+              <option key={i}>{i + 1}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Weekly rent (£)
+          <input
+            inputMode="decimal"
+            autoComplete="off"
+            value={rent}
+            onChange={(e) => setRent(e.target.value)}
+          />
+        </label>
+        <label>
+          Extra weekly bills (£)
+          <input
+            inputMode="decimal"
+            autoComplete="off"
+            value={bills}
+            onChange={(e) => setBills(e.target.value)}
+          />
+        </label>
+      </div>
+      {guided ? (
+        <details className="split-options">
+          <summary>{method === "equal" && billRule === "equal" && !rows.some(row => row.personal)
+            ? "Split equally · Customise shares or add extras"
+            : "Custom split · Edit shares and extras"}</summary>
+          <div className="kw-stack">{options}</div>
+        </details>
+      ) : options}
       <div role="status" className="kw-stack">
         {result ? (
           <>
@@ -291,14 +305,13 @@ function Scenario({ home, size = 2, weeklyLimit }: Omit<Props, "homes"> & { home
   );
 }
 
-function PrivatePlan({ homes, weeklyLimit, size }: Props) {
+function PrivatePlan({ homes, weeklyLimit, size, guided }: Props) {
   const [index, setIndex] = useState(0);
   const home = homes[index] ?? homes[0];
   return (
     <div className="kw-stack">
       <p>
-        Private to this screen. Closing clears the plan. It does not change saved costs or establish
-        legal liability.
+        Closing this planner or changing homes clears your private entries. Estimates do not change saved costs or create legal obligations.
       </p>
       <label>
         Home to split
@@ -310,7 +323,7 @@ function PrivatePlan({ homes, weeklyLimit, size }: Props) {
           ))}
         </select>
       </label>
-      <Scenario key={index} home={home} weeklyLimit={weeklyLimit} size={size} />
+      <Scenario guided={guided} key={index} home={home} weeklyLimit={weeklyLimit} size={size} />
     </div>
   );
 }

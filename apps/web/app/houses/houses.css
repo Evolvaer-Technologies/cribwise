@@ -6,13 +6,13 @@
 .house-cover .cw-kicker { color:#ffe69e; margin:0 0 .35rem; font-size:.72rem }
 .house-cover h1 { font-size:clamp(1.75rem,3vw,2.45rem); line-height:1.15 }
 .house-cover h1+p { font-size:.9rem; margin:.5rem 0 0; max-width:26rem }
-.house-search form {
+.house-search > form {
   display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr auto; align-items:center; gap:.9rem;
   background:var(--card); padding:.9rem 1.15rem; border-radius:1rem; margin-top:.75rem; border:1px solid var(--line)
 }
 .house-search label { min-width:0; display:grid; color:var(--muted); font-weight:600; font-size:.78rem }
 .house-search label+label { border-left:1px solid var(--line); padding-left:.9rem }
-.house-search :is(select,input) { min-width:0; width:100%; color:var(--copy); font-size:.9rem; min-height:2rem }
+.house-search :is(select,input) { min-width:0; width:100%; color:var(--copy); font-size:.9rem; min-height:44px }
 .house-search input::placeholder { color:var(--muted) }
 .house-tools,.house-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.65rem }
 .house-tools { margin-block:.8rem }
@@ -36,26 +36,26 @@
 .feed-heading label { color:var(--muted); font-size:.85rem; font-weight:600 }
 .feed-heading select { min-height:44px }
 .feed-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.35rem }
-.feed-grid article { border-radius:1rem; overflow:hidden; border:1px solid var(--line); background:var(--card); display:flex; flex-direction:column }
+.feed-grid article { border-radius:1.4rem; overflow:hidden; border:1px solid var(--line); background:var(--card); display:flex; flex-direction:column }
 .feed-photo { position:relative; color:var(--ink) }
-.feed-photo img { width:100%; aspect-ratio:1.85; height:auto; object-fit:cover; display:block }
+.feed-photo img { width:100%; aspect-ratio:1.65; height:auto; object-fit:cover; display:block }
 .feed-photo :is(span,button) { background:white; position:absolute; top:.75rem; border-radius:3em; display:grid; place-items:center }
 .feed-photo span { left:.75rem; padding:.55em 1em; font-weight:600; font-size:.78rem }
 .feed-photo button { right:.75rem; width:44px; height:44px }
 .feed-photo button[aria-pressed=true] { color:#c61254 }
 .feed-details { padding:1rem; display:flex; flex-direction:column; flex:1 }
-.house-title { display:flex; gap:.5rem; justify-content:space-between; align-items:baseline }
-.house-title span { text-align:right; flex:none }
-.house-title small { display:block; font-size:.73rem }
-.feed-details h3 { font-size:1.05rem; color:var(--copy) }
+.feed-title { display:flex; gap:.5rem; justify-content:space-between; align-items:baseline }
+.feed-title span { text-align:right; flex:none }
+
+.feed-details h3 { font-size:1.2rem; color:var(--copy) }
 .feed-details p { margin:.25rem 0 .6rem; font-size:.86rem; color:var(--muted) }
 .feed-details>div { font-size:var(--caption-size); color:var(--muted) }
-.feed-details strong { font-size:1.15rem; color:var(--copy); margin-right:.1em }
+.feed-details strong { font-size:1.4rem; color:var(--copy); margin-right:.1em }
 .feed-tags { display:flex; gap:.6em; flex-wrap:wrap; margin:.15rem 0 .45rem }
 .feed-tags span { background:#ececf3; color:var(--ink); font-weight:600; padding:.35rem .65rem; font-size:.78rem; border-radius:3em }
 .feed-tags span:first-child { background:#e3f7eb; color:#096040 }
 .feed-tags span[data-extra=true] { background:#fff1df; color:#8f3b08 }
-.feed-details p:last-of-type { padding-bottom:.8rem; border-bottom:1px solid var(--line); font-size:var(--caption-size) }
+.feed-details .feed-basis { padding-bottom:.8rem; border-bottom:1px solid var(--line); font-size:var(--caption-size) }
 .feed-heading h2,.house-feed dialog h2 { font-size:1.1rem }
 .house-actions { margin-top:auto; justify-content:space-between }
 .house-actions .cw-pill { padding:.55rem .85rem; min-height:44px; font-size:.84rem }
@@ -75,16 +75,16 @@
 .feed-import .cw-entry [role=alert] { grid-column:1/-1; grid-row:2; color:white }
 @media(max-width:1050px) {
   .feed-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .house-search form { gap:.5rem; padding:.8rem }
+  .house-search > form { gap:.5rem; padding:.8rem }
   .house-search label+label { padding-left:.5rem }
 }
 @media(max-width:850px) {
-  .house-search form { grid-template-columns:minmax(0,1fr) auto }
-  .house-search form button { grid-area:1/2; min-height:44px }
+  .house-search > form { grid-template-columns:minmax(0,1fr) auto }
+  .house-search > form button { grid-area:1/2; min-height:44px }
   .house-search label:first-child { grid-area:1/1 }
   .house-search label+label { grid-column:1/-1; border:none; border-top:1px solid var(--line); padding:.5rem 0 0; grid-template-columns:1fr 1fr; align-items:center }
-  .house-search[data-expanded=false] label+label { display:none }
-  .house-search form :is(input,select) { font-size:1rem }
+  .house-search[data-expanded=false] > form label+label { display:none }
+  .house-search > form :is(input,select) { font-size:1rem }
   .house-tools { gap:.5rem; margin-block:.45rem }
   .house-tools :is(.feed-toggle,[aria-pressed]) { padding:0 .7rem }
   .feed-filters :is(button,select) { padding-inline:1em }
@@ -93,8 +93,8 @@
   .house-search { padding-top:.5rem }
   .house-cover::before { background:linear-gradient(90deg,#101122dc,#10112266) }
   .house-cover h1+p { font-size:.82rem }
-  .house-search form { margin-top:.6rem }
-  .feed-photo img { aspect-ratio:2.1 }
+  .house-search > form { margin-top:.6rem }
+
   .feed-grid,.feed-import .cw-entry { grid-template-columns:minmax(0,1fr) }
   .feed-import .cw-entry button { width:100% }
   .feed-selection { padding:.55em 1em; gap:.65em; font-size:.85rem; border-radius:1.3em }
@@ -114,5 +114,48 @@
 .discover-homes :is(a,button,summary) { min-height:44px; padding:.7rem 1rem; border:1px solid var(--kw-line); color:var(--kw-link); border-radius:var(--kw-pill); font-weight:600; cursor:pointer }
 .discover-homes summary { border-radius:var(--kw-radius); background:var(--kw-surface) }
 .feed-passport {color:var(--kw-link);font-weight:600;min-height:44px;display:flex;align-items:center;font-size:var(--body-size)}
-.feed-no-photo {aspect-ratio:1.85;display:grid;place-items:center;background:var(--kw-surface);color:var(--kw-muted)}
+.feed-no-photo {aspect-ratio:1.65;display:grid;place-items:center;background:var(--kw-surface);color:var(--kw-muted)}
 .feed-credit {display:block;padding:.5rem 1rem;color:var(--kw-muted)}
+
+.house-feed .house-cover { padding-block:clamp(1.6rem,5vw,4.5rem) }
+.house-cover h1 { text-wrap:balance; font-size:clamp(2rem,4vw,3.2rem) }
+.house-search > form { box-shadow:0 6px 20px #12121b08 }
+.house-feed .feed-heading { border-top:0; padding-top:0 }
+.feed-heading select { max-width:100%; font-size:1rem; color:var(--copy); background:var(--card); border-radius:.8rem; padding-inline:.4rem }
+.discover-homes nav { flex-wrap:nowrap; overflow-x:auto; padding:.3rem; margin-inline:-.3rem; scrollbar-width:thin }
+.discover-homes nav > * { flex:none; max-width:95% }
+.discover-homes nav strong { font-size:.9rem }
+.discover-homes nav :is(button,a) { font-size:.9rem; background:var(--card); border:1px solid var(--line) }
+.discover-homes .guided-search summary,.discovery-help summary {
+  display:list-item; cursor:pointer; min-height:44px; padding:.75rem 0; border:none;
+  background:transparent; font:600 .95rem/1.4 Inter,sans-serif; color:var(--accent);
+}
+.discovery-help { margin-bottom:1.5rem }
+.feed-grid article[data-selected=true] { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) }
+.photo-passport { position:absolute; inset:0 }
+.photo-passport:focus-visible { outline:3px solid var(--yellow); outline-offset:-5px }
+.feed-photo button { box-shadow:0 2px 10px #12121b26 }
+.feed-photo span { max-width:calc(100% - 5rem) }
+.feed-details .feed-area { font-size:.95rem }
+.feed-details .feed-facts { display:flex; flex-wrap:wrap; gap:.35rem .75rem; color:var(--copy); margin-bottom:.55rem; font-size:.88rem }
+.feed-facts span + span { padding-left:.7rem; border-left:1px solid var(--line) }
+.feed-details .feed-basis { margin-bottom:0; font-size:.88rem }
+.feed-details .feed-passport { margin-bottom:.25rem; font-size:.95rem; color:var(--accent) }
+.feed-details .house-actions .cw-pill { flex:1; justify-content:center; font-size:.9rem }
+.feed-empty { background:var(--card); border:1px solid var(--line); border-radius:1.25rem; padding:1.25rem }
+.feed-empty a { display:inline-block; color:var(--accent); font-weight:600; padding:.65rem 0 }
+@media(max-width:760px) {
+  body:has(.house-feed) .cw-header { min-height:66px; gap:.25rem; padding-inline:3% }
+  body:has(.house-feed) .cw-brand img { width:32px; height:32px }
+  .house-feed .feed-selection { bottom:calc(8.6rem + env(safe-area-inset-bottom)) }
+  .house-feed .feed-selection summary { min-height:44px; padding-block:.75rem }
+  .house-feed .feed-selection { gap:.25rem .55rem; padding:.4rem .65rem }
+  .feed-grid article { scroll-margin-bottom:13rem }
+  .discover-homes { margin:.25rem 0 .65rem }
+  .house-tools button:last-of-type { margin-left:0 }
+  .house-tools { gap:.15rem .65rem }
+  .house-tools :is(.feed-toggle,[aria-pressed]) { padding-inline:.75rem }
+}
+@media(max-height:480px) {
+  .house-feed .feed-selection { position:static }
+}

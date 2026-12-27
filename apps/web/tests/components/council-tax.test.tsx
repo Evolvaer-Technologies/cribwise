@@ -7,7 +7,7 @@ import {
   type CouncilTaxSnapshot,
   type PassportFact,
 } from "@evolvaer/contracts";
-import { Facts } from "@/app/houses/passport-view";
+import { Facts, PassportSections } from "@/app/houses/passport-view";
 
 afterEach(cleanup);
 const record = {
@@ -104,4 +104,11 @@ it("retains actual bill instalments independently of average months and allocate
   expect(r.bill).toEqual(bill);
   expect(r.contributions?.map((c) => c.amount.minorUnits)).toEqual([60000, 120000]);
   expect(() => councilTaxEstimate(data, { scenario: "single", bill })).toThrow();
+});
+
+it("keeps verification limits visible before opening the section", () => {
+  render(<PassportSections facts={[{ ...fact, status: "known" }]} />);
+  const preview = screen.getByText("Recorded band C · 2026–2027 · Unverified");
+  expect(preview.closest("summary")).toBeTruthy();
+  expect(preview.getAttribute("data-warning")).toBe("true");
 });

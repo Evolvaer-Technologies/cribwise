@@ -20,7 +20,7 @@ const labels = {
 export type Focus = Exclude<Topic, "unsupported">;
 const names = (items: House[]) => new Intl.ListFormat("en-GB").format(items.map(h => h.name));
 
-function explain(homes: House[], focus: Focus) {
+function explain(homes: House[], focus: Focus, switchPeriod?: (topic: "weekly" | "contract") => void) {
   const missing = homes.filter(h => h.deposit === null);
   if (focus === "checks") {
     const questions = [
@@ -59,6 +59,30 @@ function explain(homes: House[], focus: Focus) {
       ? `${other.name} costs ${money(difference)} less ${focus === "weekly" ? "over the full contract" : "per week"}${duration}.`
       : focus !== "deposit" && homes.some(h => h.weeks !== first.weeks)
         ? "Contract lengths differ. Check that the dates cover your whole stay." : "";
+  if (switchPeriod && winners.length === 1) {
+    const contract = focus === "contract";
+    const alternate = contract ? "weekly" : "contract";
+    return { title, text: <>
+      <div className="decision-price">
+        <strong>{money(lowest)}</strong>
+        <span>{contract ? `for ${first.weeks} weeks` : focus === "weekly" ? "per week" : "deposit"}
+          {focus !== "deposit" && " · per person"}</span>
+      </div>
+      {next && gap !== null && <span className="decision-gap">
+        {money(gap)} less than {next.name}
+      </span>}
+      {trade && <div className="decision-note">
+        <strong>{focus === "deposit" ? "Before you decide" : difference > 0
+          ? contract ? "Lower weekly cost" : "Lower contract total"
+          : "Check the dates"}</strong>
+        {trade}
+        {focus !== "deposit" && difference > 0 &&
+          <button type="button" onClick={() => switchPeriod(alternate)}>
+            {contract ? "Compare weekly costs" : "Compare contract totals"} <span aria-hidden="true">→</span>
+          </button>}
+      </div>}
+    </> };
+  }
   return { title, text: <>
     {winners.length === 1 && <strong>{money(lowest)} {period}{focus !== "deposit" && " per person"}. </strong>}
     {next && gap !== null && <>That’s {money(gap)} less than {next.name}. </>}
@@ -66,7 +90,8 @@ function explain(homes: House[], focus: Focus) {
   </> };
 }
 
-export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: configured, breakdown }: {
+export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: configured, breakdown, onBoard = false }: {
+  onBoard?: boolean;
   breakdown?: string;
   houses: House[]; weekly: boolean; focus: Focus; onSelect: (topic: Focus) => void; enabled: boolean;
 }) {
@@ -79,7 +104,7 @@ export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: co
   const valid = limit === "" || (Number(limit) >= 0 && Number(limit) <= 200000);
   const eligible = houses.filter(h => !limit || weeklyTotal(h) <= Number(limit));
   const result = !valid ? { title: "Check your weekly limit", text: "Enter an amount from £0 to £200,000." }
-    : eligible.length ? explain(eligible, focus)
+    : eligible.length ? explain(eligible, focus, onBoard ? select : undefined)
     : { title: "No homes fit this weekly limit", text: `The lowest weekly cost including bills is ${money(Math.min(...houses.map(weeklyTotal)))}.` };
 
   function select(topic: Focus) {
@@ -120,13 +145,31 @@ export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: co
     }
   }
 
+  const reset = (limit || focus !== (weekly ? "weekly" : "contract")) && (
+    <button disabled={busy} onClick={() => { setLimit(""); select(weekly ? "weekly" : "contract"); }}>Reset</button>
+  );
+
+  const controls = <>
+    <div className="insight-tools" role="group" aria-label="Explore the comparison">
+      {(["deposit","bills","journey","checks"] as const).map(topic =>
+        <button key={topic} disabled={busy} aria-pressed={focus === topic} onClick={() => select(topic)}>{labels[topic]}</button>)}
+    </div>
+    <div className="insight-limit">
+      <label>Weekly limit (£) <input type="number" min="0" max="200000" step="0.01" placeholder="Any" value={limit}
+        disabled={busy} onChange={e => { setLimit(e.target.value); setStatus(""); }} /></label>
+      {!onBoard && reset}
+      {breakdown && <Link href={breakdown}>See the breakdown →</Link>}
+    </div>
+  </>;
+
   return <section id="insight" className="compare-summary" aria-label="Comparison assistant">
     <div className="insight-heading">
       <div className="insight-brand"><span aria-hidden="true">✦</span> Kriby <small>{enabled && signedIn ? "Local calculations" : "Local preview"}</small></div>
+      {onBoard ? <a href="#breakdown">See the breakdown ↓</a> :
       <div className="cost-switch" role="group" aria-label="Cost period">
         <button disabled={busy} aria-pressed={weekly} onClick={() => select("weekly")}>Weekly</button>
         <button disabled={busy} aria-pressed={!weekly} onClick={() => select("contract")}>Full contract</button>
-      </div>
+      </div>}
     </div>
     <div aria-live="polite" className="insight-result">
       <h2>{result.title}</h2>
@@ -142,18 +185,13 @@ export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: co
           </p>)}
         </div>)}
       </details>}
-      {limit && valid && <p>{eligible.length} of {houses.length} homes within £{limit}/week. All homes are still shown above.</p>}
+      {limit && valid && <p>{eligible.length} of {houses.length} homes within £{limit}/week.{onBoard && " All homes are still shown above."}</p>}
+      {onBoard && reset}
     </div>
-    <div className="insight-tools" role="group" aria-label="Explore the comparison">
-      {(["deposit","bills","journey","checks"] as const).map(topic =>
-        <button key={topic} disabled={busy} aria-pressed={focus === topic} onClick={() => select(topic)}>{labels[topic]}</button>)}
-    </div>
-    <div className="insight-limit">
-      <label>Weekly limit (£) <input type="number" min="0" max="200000" step="0.01" placeholder="Any" value={limit}
-        disabled={busy} onChange={e => { setLimit(e.target.value); setStatus(""); }} /></label>
-      {(limit || focus !== (weekly ? "weekly" : "contract")) && <button disabled={busy} onClick={() => { setLimit(""); select(weekly ? "weekly" : "contract"); }}>Reset</button>}
-      {breakdown ? <Link href={breakdown}>See the breakdown →</Link> : <a href="#breakdown">See the breakdown ↓</a>}
-    </div>
+    {onBoard ? <details className="insight-options">
+      <summary>Budget, bills and journeys</summary>
+      {controls}
+    </details> : controls}
     <details className="insight-ask">
       <summary>Ask a follow-up question</summary>
       {enabled && signedIn ? <form onSubmit={ask}>

@@ -7,6 +7,7 @@ import { ContributionPlanner } from "../contribution-planner";
 
 import Image from "next/image";
 import Link from "next/link";
+import { ListingEntry } from "./listing-entry";
 import { CompareHero } from "./compare-hero";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -50,8 +51,9 @@ export function CompareBoard() {
     });
   }, []);
   useEffect(() => setCommuteResults([]), [houses]);
-  const add = useRef<HTMLDialogElement>(null);
+  const [adding, setAdding] = useState(false);
   const vote = useRef<HTMLDialogElement>(null);
+  const voted = votes.filter(v => v !== null).length;
   const highest = Math.max(...counts);
   const winners = houses.filter((_, i) => counts[i] === highest);
   const favourite = winners.length === 1 ? winners[0] : null;
@@ -68,9 +70,9 @@ export function CompareBoard() {
     </CompareHero>
     <HouseBreakdown enabled={false} houses={houses} favourite={favourite}
       onCommuteEstimate={reportCommuteEstimate}>
-      <button onClick={() => add.current?.showModal()}>+ Add a listing</button>
+      <button onClick={() => setAdding(true)}>+ Add a listing</button>
       {(extras || choice !== null) && <button onClick={reset}>Reset selection</button>}
-      <a className="group-progress" href="#votes">Votes ({votes.filter(v => v !== null).length}/{votes.length}) ↓</a>
+      <a className="group-progress" href="#votes">Votes ({voted}/{votes.length}) ↓</a>
     </HouseBreakdown>
     <HousingProfileMatches houses={houses} commuteResults={commuteResults} />
     <section className="cream" id="votes">
@@ -78,15 +80,25 @@ export function CompareBoard() {
         <div>
           <p className="cw-kicker">Example · Housemate votes</p>
           <h2 aria-live="polite">{favourite ? `${favourite.name} is winning.` : "It’s a tie."}</h2>
-          <p>{favourite ? `${highest} of 4 votes for ${favourite.name}.` : winners.map(h => h.name).join(" and ") + " have two votes each."} {cheapest.name} costs {money(total(cheapest))} over the contract, the lowest total.</p>
+          <p>{cheapest.name} has the lowest contract cost at {money(total(cheapest))}.</p>
+          <p className="vote-progress">{voted} of {votes.length} voted{choice === null ? " · Sam’s turn" : ""}</p>
           <button className="cw-pill blue" onClick={() => vote.current?.showModal()}>{choice === null ? "Cast my vote" : "Change my vote"}</button>
         </div>
-        <ul>{people.map((person,i) => {
-          const index = votes[i];
-          return <li key={person}><div><span aria-hidden="true">{person[0]}</span>{person}</div>
-            <strong className="display" data-leader={index !== null && houses[index] === favourite}>
-              {index === null ? "Waiting…" : houses[index].name}
-            </strong>
+        <ul>{houses.map((house, index) => {
+          const photo = homePhoto(house);
+          const voters = people.filter((_, i) => votes[i] === index);
+          return <li key={index} data-leader={house === favourite}>
+            {photo && <Image src={photo} width={56} height={56} alt="" />}
+            <div>
+              <div className="vote-result">
+                <strong>{house.name}</strong>
+                <span>{counts[index]} {counts[index] === 1 ? "vote" : "votes"}</span>
+              </div>
+              <div className="vote-track" aria-hidden="true">
+                <div style={{ width: `${counts[index] / votes.length * 100}%` }} />
+              </div>
+              <span>{voters.join(", ") || "No votes yet"}</span>
+            </div>
           </li>;
         })}</ul>
       </div>
@@ -95,39 +107,12 @@ export function CompareBoard() {
       <h2 id="vote-heading">Vote as Sam</h2>
       <p>This vote stays in this tab until you reload.</p>
       {houses.map((h,i) => <button className="vote-pick" key={i} aria-pressed={choice === i}
-        onClick={() => { setChoice(i); vote.current?.close(); }}>{h.name} · {money(total(h))}</button>)}
+        onClick={() => { setChoice(i); vote.current?.close(); }}><strong>{h.name}</strong>
+        <span>{money(total(h))} over the contract</span>
+      </button>)}
       <button onClick={() => vote.current?.close()}>Cancel</button>
     </dialog>
-    <dialog ref={add} aria-labelledby="add-heading">
-      <h2 id="add-heading">Add a listing</h2>
-      <p>Try a house in this browser session. To import links and save places, <Link href="/create">create a comparison</Link>.</p>
-      <form onSubmit={event => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const data = new FormData(form);
-        const field = (key: string) => String(data.get(key) ?? "").trim();
-        setHouses([...houses, {
-          origin: "demo", name: field("name"), area: field("area"), rent: Number(field("rent")),
-          weeks: Number(field("weeks")), bills: Number(field("bills")),
-          deposit: field("deposit") ? Number(field("deposit")) : null, commute: field("commute"),
-        }]);
-        form.reset();
-        add.current?.close();
-      }}>
-        <label>House name<input name="name" required pattern=".*\S.*" maxLength={80} /></label>
-        <label>Weekly rent per person (£)<input name="rent" required type="number" inputMode="decimal" min="0" step=".01" max="100000" /></label>
-        <label>Weekly bills per person (£)<input name="bills" required type="number" inputMode="decimal" min="0" step=".01" max="100000" placeholder="0 if included" /></label>
-        <label>Contract weeks<input name="weeks" required type="number" inputMode="numeric" min="1" max="104" /></label>
-        <details className="extra-listing">
-          <summary>Area, deposit and journey (optional)</summary>
-          <label>Area<input name="area" maxLength={80} /></label>
-          <label>Deposit (£, optional)<input name="deposit" type="number" inputMode="decimal" min="0" max="100000" step=".01" /></label>
-          <label>Commute (optional)<input name="commute" maxLength={60} placeholder="15 min walk" /></label>
-        </details>
-        <div className="compare-actions"><button className="cw-pill blue">Add house</button>
-          <button type="button" onClick={() => add.current?.close()}>Cancel</button></div>
-      </form>
-    </dialog>
+    {adding && <ListingEntry onAdd={house => setHouses([...houses, house])} onClose={() => setAdding(false)} />}
   </>;
 }
 
@@ -212,7 +197,7 @@ function HousingProfileMatches({
     .join(", ");
   return <section className="cw-wrap housing-match-summary" aria-labelledby="housing-match-title">
     <div>
-      <p className="cw-kicker">Selected housing profile</p>
+      <p className="cw-kicker">Your housing profile</p>
       <h2 id="housing-match-title">{activeProfile.name}</h2>
       <p>{activeProfile.householdType.replaceAll("_", " ")} · <Link href="/profile">Change profile or preferences</Link></p>
       {activeProfile.weeklyBudget !== null && <p>Weekly budget: £{activeProfile.weeklyBudget} per person</p>}
@@ -223,7 +208,7 @@ function HousingProfileMatches({
           {schedule.kind} · {schedule.location} · {schedule.frequencyPerWeek} days/week · {schedule.weeksPerYear} weeks/year ·
           {schedule.arrivalBy}–{schedule.departureAfter}{schedule.overnight ? " · overnight" : ""}
         </li>)}</ul>
-        <p>Use your schedule with private, per-home route inputs in the commute planner below.</p>
+        <p>Use your schedule with private, per-home route inputs in the commute planner above.</p>
       </div>}
       {activeProfile.recommendationsEnabled && Object.values(financial).some(value => value !== null) && <div>
         <h3>Private financial limits</h3>
@@ -248,24 +233,13 @@ function HousingProfileMatches({
       {activeProfile.recommendationsEnabled && <div className="comparison-tradeoffs">
         <h3>Trade-off analysis</h3>
         {tradeoffs.decision === "clear_leader"
-          ? <p>{houses.find((_, index) => `${houses[index].name}-${index}` === tradeoffs.leaderId)?.name}
-            is the only home that dominates the other compared options on the available objectives.</p>
+          ? <p>{evaluated.find(item => item.decision.candidateId === tradeoffs.leaderId)?.house.name} leads on the factors we could compare.</p>
           : <p>{tradeoffs.decision === "insufficient_evidence"
-            ? "There is not enough comparable evidence to identify a single leading home."
-            : "No home is best on every compared objective."}
-            {" "}Non-dominated options: {evaluated
-              .filter(item => tradeoffs.nonDominatedIds.includes(item.decision.candidateId))
-              .map(item => item.house.name).join(", ") || "none"}.</p>}
-        {evaluated.map(({ house, decision }) => <p key={decision.candidateId}>
-          <strong>{house.name}</strong>
-          {tradeoffs.strengths[decision.candidateId]?.length
-            ? ` Strengths: ${tradeoffLabels(tradeoffs.strengths[decision.candidateId])}.` : ""}
-          {tradeoffs.weaknesses[decision.candidateId]?.length
-            ? ` Trade-offs: ${tradeoffLabels(tradeoffs.weaknesses[decision.candidateId])}.` : ""}
-        </p>)}
+            ? "We need more information to pick a clear leader."
+            : "No single home comes out ahead on every factor."}</p>}
       </div>}
     </div>
-    {!activeProfile.recommendationsEnabled ? null : <ul>{evaluated.map(({ house, decision }) => {
+    {!activeProfile.recommendationsEnabled ? null : <ul className="profile-homes">{evaluated.map(({ house, decision }) => {
       const checks = decision.constraints;
       const counts = {
         satisfied: checks.filter(item => item.status === "satisfied").length,
@@ -275,8 +249,14 @@ function HousingProfileMatches({
       };
       const underBudget = activeProfile.weeklyBudget === null || house.rent + house.bills <= activeProfile.weeklyBudget;
       return <li key={decision.candidateId}>
-        <strong>{house.name}</strong>
-        <span>{activeProfile.weeklyBudget === null ? "Budget not set" : underBudget ? "Within weekly budget" : "Over weekly budget"}</span>
+        <h4>{house.name}</h4>
+        <span className="profile-budget">{activeProfile.weeklyBudget === null ? "Budget not set" : underBudget ? "Within weekly budget" : "Over weekly budget"}</span>
+        {tradeoffs.strengths[decision.candidateId]?.length > 0 && <span>
+          <strong>Strengths</strong> · {tradeoffLabels(tradeoffs.strengths[decision.candidateId])}
+        </span>}
+        {tradeoffs.weaknesses[decision.candidateId]?.length > 0 && <span>
+          <strong>Trade-offs</strong> · {tradeoffLabels(tradeoffs.weaknesses[decision.candidateId])}
+        </span>}
         {checks.length > 0 && <span>
           Requirements: {counts.satisfied} met · {counts.violated} not met · {counts.unknown} unknown
           {counts.notApplicable ? ` · ${counts.notApplicable} not applicable` : ""}
@@ -287,10 +267,11 @@ function HousingProfileMatches({
         </span>}
         <span>
           Evidence coverage: {decision.evidenceCoverage.covered}/{decision.evidenceCoverage.relevant} relevant attributes
-          · {decision.evidenceCoverage.stale.length} outdated · {decision.evidenceCoverage.conflicting.length} conflicting
+          {decision.evidenceCoverage.stale.length > 0 && ` · ${decision.evidenceCoverage.stale.length} outdated`}
+          {decision.evidenceCoverage.conflicting.length > 0 && ` · ${decision.evidenceCoverage.conflicting.length} conflicting`}
         </span>
         {decision.criterionContributions.length > 0 && <details>
-          <summary>Show preference contributions</summary>
+          <summary>How your preferences scored</summary>
           <ul>{decision.criterionContributions.map(item => <li key={item.id}>
             {item.label}: {Math.round(item.score * 100)}% fit · weight {item.weight} · {item.source}
             {item.freshness === "stale" ? " · outdated evidence" : ""}
@@ -317,8 +298,8 @@ const views = ["Bar chart", "Pie chart", "Table"] as const;
 function CostCharts({ houses, pie, weekly }: { houses: House[]; pie: boolean; weekly: boolean }) {
   const cost = weekly ? weeklyTotal : total;
   const maximum = Math.max(...houses.map(cost));
+  const minimum = Math.min(...houses.map(cost));
   return <div className="cost-charts">
-    <div className="cost-key"><span>Rent</span><span>Extra bills</span></div>
     <div className={pie ? "cost-pies" : "cost-bars"}>
       {houses.map((house, index) => {
         const amount = cost(house);
@@ -326,15 +307,25 @@ function CostCharts({ houses, pie, weekly }: { houses: House[]; pie: boolean; we
         const share = amount ? 100 * rent / amount : 0;
         const rentShare = Math.round(share * 10) / 10;
         return <figure key={index}>
-          <figcaption><strong>{house.name}</strong> · {weekly ? "per week" : house.weeks + " weeks"}</figcaption>
-          {pie ? <div aria-hidden="true" className="cost-pie" style={{
+          <figcaption>
+            <strong>{house.name}</strong>
+            <span>{weekly ? "Per week" : house.weeks + " weeks"}</span>
+          </figcaption>
+          {pie ? <div className="cost-pie" style={{
             background: amount ? `conic-gradient(var(--rent) ${share}%, var(--bills) 0)` : "var(--rule)"
-          }} /> : <div className="cost-track" aria-hidden="true">
-            <div style={{ width: (maximum ? amount / maximum * 100 : 0) + "%" }}>
-              <div style={{ width: share + "%" }} />
+          }}>
+            <b className="display">{money(amount)}</b>
+          </div> : <>
+            <b className="display">{money(amount)}</b>
+            <div className="cost-track" aria-hidden="true">
+              <div style={{ width: (maximum ? amount / maximum * 100 : 0) + "%" }}>
+                <div style={{ width: share + "%" }} />
+              </div>
             </div>
-          </div>}
-          <b className="display">{money(amount)}</b>
+          </>}
+          <span className="price-gap" data-low={amount === minimum}>
+            {amount === minimum ? "Lowest cost" : money(amount - minimum) + " above lowest"}
+          </span>
           <div className="cost-parts">
             <span>Rent {money(rent)}{pie && amount > 0 && ` · ${rentShare}%`}</span>
             <span>{house.bills ? `Bills ${money(amount - rent)}` : "Bills included"}
@@ -432,33 +423,45 @@ export function HouseBreakdown({
         </button>
         {children}
       </div>
+      <ComparisonInsight onBoard enabled={enabled} houses={houses} weekly={weekly} focus={focus} onSelect={select} />
+      <section className="comparison-tools" aria-labelledby="tools-heading">
+        <h2 id="tools-heading">Planning tools</h2>
+        <details className="comparison-charts">
+          <summary>Cost charts and table</summary>
+          <section id="breakdown" className="line-items">
+            <div className="breakdown-header">
+              <h2>{weekly ? "Weekly rent and bills" : "Full contract rent and bills"}</h2>
+              <button type="button" onClick={() => select(weekly ? "contract" : "weekly")}>
+                {weekly ? "Show full contract" : "Show weekly costs"} <span aria-hidden="true">⇄</span>
+              </button>
+            </div>
+            <p className="cost-note">Per person, excluding deposits.
+              {!weekly && new Set(houses.map(h => h.weeks)).size > 1 && " Contract lengths vary."}
+            </p>
+            <div className="cost-switch" role="group" aria-label="Cost breakdown view">
+              {views.map(label => <button key={label} aria-pressed={view === label}
+                onClick={() => setView(label)}>{label}</button>)}
+            </div>
+            {view !== "Table" ? <CostCharts houses={houses} pie={view === "Pie chart"} weekly={weekly} /> :
+            <>
+            <p className="table-hint">Scroll sideways to compare homes.</p>
+            <div className="cost-scroll" role="region" aria-label="Compare costs across houses" tabIndex={0}>
+              <table>
+                <thead><tr><th scope="col">Cost details</th>{houses.map((h,i) => <th key={i} scope="col">{h.name}</th>)}</tr></thead>
+                <tbody>{rows.map(([label, value]) => <tr key={label} data-selected={label === (weekly ? "Weekly total" : "Contract total")}>
+                  <th scope="row">{label}</th>
+                  {houses.map((h,i) => <td key={i}>{value(h)}</td>)}
+                </tr>)}</tbody>
+              </table>
+            </div></>}
+          </section>
+        </details>
+        <CommutePlanner homes={houses.map(h=>({name:h.name}))}
+          onEstimate={onCommuteEstimate}
+          destinations={activeProfile?.destinationPreferences ?? []} />
+        <ContributionPlanner guided homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
+      </section>
       <ExplanationPanel area="compare" weeklyCosts={houses.map(weeklyTotal)} basis={houses.map(h => h.name + " · " + money(cost(h)) + (weekly ? " per week" : " over the contract")).join(" / ")} />
-      <CommutePlanner homes={houses.map(h=>({name:h.name}))}
-        onEstimate={onCommuteEstimate}
-        destinations={activeProfile?.destinationPreferences ?? []} />
-      <ContributionPlanner homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
-      <ComparisonInsight enabled={enabled} houses={houses} weekly={weekly} focus={focus} onSelect={select} />
-      <details className="comparison-charts">
-        <summary>Cost charts and table</summary>
-        <section id="breakdown" className="line-items">
-          <h2>{view === "Table" ? "All costs by home" : weekly ? "Weekly rent and bills" : "Full contract rent and bills"}</h2>
-          <div className="cost-switch" role="group" aria-label="Cost breakdown view">
-            {views.map(label => <button key={label} aria-pressed={view === label}
-              onClick={() => setView(label)}>{label}</button>)}
-          </div>
-          {view !== "Table" ? <CostCharts houses={houses} pie={view === "Pie chart"} weekly={weekly} /> :
-          <div className="cost-scroll" role="region" aria-label="Compare costs across houses" tabIndex={0}>
-            <table>
-              <thead><tr><td />{houses.map((h,i) => <th key={i} scope="col">{h.name}</th>)}</tr></thead>
-              <tbody>{rows.map(([label, value]) => <tr key={label} data-selected={label === (weekly ? "Weekly total" : "Contract total")}>
-                <th scope="row">{label}</th>
-                {houses.map((h,i) => <td key={i}>{value(h)}</td>)}
-              </tr>)}</tbody>
-            </table>
-          </div>}
-          <p className="cost-note">Totals include rent and bills per person. Deposits are separate.</p>
-        </section>
-      </details>
     </div>
   );
 }

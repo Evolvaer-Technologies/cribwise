@@ -7,9 +7,9 @@ import { CouncilTax, CouncilLinks, taxRecord } from "./council-tax";
 import { EnergyCertificate, energyRecord } from "./energy";
 import { PriceDisplay } from "../intelligence/finance";
 import { HomeGallery } from "./home-gallery";
-import { Overview, LivingCosts } from "./overview";
+import { Overview, LivingCosts, ListingActions } from "./overview";
 import { useEffect, useState, type ReactNode } from "react";
-import { displayMoney, PropertyPassportSchema, type PassportFact, type PropertyPassport } from "@evolvaer/contracts";
+import { certificateStatus, displayMoney, PropertyPassportSchema, type PassportFact, type PropertyPassport } from "@evolvaer/contracts";
 import type { DirectoryEntry } from "../../lib/server/homes";
 import { catalog, type Listing } from "./catalog";
 import { ViewedHome } from "./discovery";
@@ -19,12 +19,13 @@ import { supabase } from "../../lib/supabase-browser";
 import { communityRepository } from "../../lib/community";
 
 const sections = [
-  ["Energy", "epc", "heating", "insulation"],
-  ["Council tax", "council_tax"],
-  ["Utilities", "utility_expenses", "water", "recurring_expenses"],
-  ["Connectivity", "broadband", "mobile"],
-  ["Community", "community", "neighbourhood", "maintenance", "property_condition"],
+  { title: "Energy", empty: "EPC and heating details missing", keys: ["epc", "heating", "insulation"], hint: "Ask for the energy certificate and check how the home is heated." },
+  { title: "Council tax", empty: "Band and charge unknown", keys: ["council_tax"], hint: "Check the band and local rate with the council." },
+  { title: "Utilities", empty: "No utility costs reported", keys: ["utility_expenses", "water", "recurring_expenses"], hint: "Ask which bills are included and whether usage limits apply." },
+  { title: "Connectivity", empty: "Broadband and mobile coverage unknown", keys: ["broadband", "mobile"], hint: "Check broadband at the exact address and test your mobile signal indoors." },
+  { title: "Community", empty: "No local records reported", keys: ["community", "neighbourhood", "maintenance", "property_condition"], hint: "Ask about noise, repairs and shared spaces at your viewing." },
 ];
+
 export const label = (key: string) => (key === "epc" ? "EPC" : key.replaceAll("_", " "));
 export function showValue(f: PassportFact) {
   if (f.attribute === "council_tax" && typeof f.value === "string" && f.value.startsWith("CT1:")) {
@@ -152,14 +153,65 @@ export function Characteristics({
     </Panel>
   );
 }
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+export function Panel({ title, children, preview, warning }: {
+  title: string; children: ReactNode; preview?: string; warning?: boolean;
+}) {
   return (
     <details className="kw-panel pp-panel">
-      <summary>{title}</summary>
+      <summary>
+        <span>{title}</span>
+        {preview && <span className="pp-preview" data-warning={warning}>{preview}</span>}
+      </summary>
       {children}
     </details>
   );
 }
+function sectionPreview(items: PassportFact[], empty: string) {
+  const warnings = [];
+  if (items.some(f => f.verification === "disputed")) warnings.push("Disputed");
+  if (items.some(f => f.verification === "superseded")) warnings.push("Superseded");
+  if (items.some(f => f.freshness === "stale")) warnings.push("Outdated");
+  if (warnings.length) return { preview: warnings.join(" · "), warning: true };
+
+  const known = items.filter(f => f.status === "known");
+  if (items.length && items.every(f => f.status === "not_applicable")) return { preview: "Not applicable" };
+  if (!known.length) return { preview: empty };
+  const ratings = known.filter(f => f.attribute === "epc");
+  const bands = known.filter(f => f.attribute === "council_tax");
+  const record = ratings.length === 1 ? energyRecord(ratings[0]) : null;
+  const tax = bands.length === 1 ? taxRecord(bands[0]) : null;
+  const source = record ? ratings[0] : bands[0];
+  const caution = source?.verification === "unverified" ? " · Unverified"
+    : source?.freshness === "unknown" ? " · Freshness unknown" : "";
+  if (record?.latest.grade) {
+    const status = certificateStatus(record.latest, new Date().toISOString().slice(0, 10));
+    return { preview: `EPC ${record.latest.grade} · ${status}${caution}`, warning: status.startsWith("Expired") || !!caution };
+  }
+  if (tax) return { preview: `Recorded band ${tax.band} · ${tax.year}–${tax.year + 1}${caution}`, warning: !!caution };
+  const labels = [...new Set(known.map(f => label(f.attribute)))];
+  return { preview: "Reported · " + labels.join(", ") };
+}
+
+export function PassportSections({ facts, loading = false, failed = false }: {
+  facts: PassportFact[]; loading?: boolean; failed?: boolean;
+}) {
+  return sections.map(({ title, keys, hint, empty }) => {
+    const items = facts.filter(f => keys.includes(f.attribute) || (title === "Community" && f.source === "community"));
+    const preview = loading ? { preview: "Checking records…" }
+      : failed ? { preview: "Records unavailable" } : sectionPreview(items, empty);
+    const applicable = !items.length || items.some(f => f.status !== "not_applicable");
+    const missing = !items.some(f => f.status === "known");
+    return <Panel key={title} title={title === "Community" ? "Community & neighbourhood" : title} {...preview}>
+      {title === "Community" && <p className="kw-caption">Renter reports may be unverified. Check the source and date of each claim.</p>}
+      {items.length > 0 && <Facts items={items} />}
+      {!loading && applicable && missing && <p className="pp-tip">{hint}</p>}
+      {!loading && applicable && title === "Council tax" && !items.some(taxRecord) && <CouncilLinks />}
+      {!loading && title === "Energy" && !missing && !items.some(f => f.attribute === "epc" && f.value !== null) &&
+        <p>No matched Energy Performance Certificate available.</p>}
+    </Panel>;
+  });
+}
+
 async function read(id: string, section: string, offset: number, signal: AbortSignal) {
   const result = await fetch("/api/properties/" + id + "?section=" + section + "&offset=" + offset, {
     signal,
@@ -274,7 +326,7 @@ export function RentalOffers({ home, data }: { home?: Listing; data?: PropertyPa
   const availability = data?.facts.filter((f) => f.attribute === "availability") ?? [];
   return (
     <section className="kw-panel kw-stack">
-      <h2>Rental offers</h2>
+      <h2 id="pp-offers" tabIndex={-1}>Rental offers</h2>
       {home && (
         <article className="pp-offer">
           <h3>{home.origin === "demo" ? "Example rent" : "Advertised by " + home.source}</h3>
@@ -319,6 +371,40 @@ export function RentalOffers({ home, data }: { home?: Listing; data?: PropertyPa
     </section>
   );
 }
+type Observations = Awaited<ReturnType<ReturnType<typeof communityRepository>["passport"]>>;
+
+function RenterReports({ id, userId }: { id?: string; userId: string | null }) {
+  const [observations, setObservations] = useState<Observations | null>();
+  useEffect(() => {
+    if (!id || !supabase) return;
+    const controller = new AbortController();
+    communityRepository(supabase, userId)
+      .passport(id, undefined, undefined, controller.signal)
+      .then(rows => { if (!controller.signal.aborted) setObservations(rows); })
+      .catch(() => { if (!controller.signal.aborted) setObservations(null); });
+    return () => controller.abort();
+  }, [id, userId]);
+  const status = !id || !supabase || observations === null ? "Community observations unavailable."
+    : !observations ? "Checking renter reports…"
+    : observations.length ? "Unverified renter reports" : "No eligible community observations.";
+  return (
+    <Panel title="Renter observations" preview={status}>
+      <p className="kw-caption">
+        These are unverified accounts from renters.
+      </p>
+      {observations?.length ? observations.map((row) => (
+        <article className="pp-offer" key={row.id}>
+          <h3>{row.payload?.category ?? (row.level ? row.level + " observation" : "Property observation")}</h3>
+          <p>{row.body}</p>
+          {row.payload?.subject && <p><strong>{row.payload.subject}</strong>{row.payload.value ? " · " + row.payload.value : ""}</p>}
+          {row.payload?.context && <p>{row.payload.context}</p>}
+          <small>{new Date(row.created_at).toLocaleDateString("en-GB")}</small>
+        </article>
+      )) : null}
+    </Panel>
+  );
+}
+
 export function PassportView({
   homeId,
   listing,
@@ -333,10 +419,6 @@ export function PassportView({
   const id = demo ? undefined : entry?.propertyId;
   const [data, setData] = useState<PropertyPassport | null>();
   const { profile } = useAccount();
-  const [observations, setObservations] = useState<Array<{
-    id:string;body:string;created_at:string;level?: "building"|"dwelling"|"room";audience?: "private"|"public"|"group";
-    payload?: {category:string;value?:string|null;subject?:string|null;context?:string|null};
-  }>>();
   useEffect(() => {
     if (!id) return;
     const controller = new AbortController();
@@ -347,17 +429,6 @@ export function PassportView({
       });
     return () => controller.abort();
   }, [id]);
-  useEffect(() => {
-    if (!id || !supabase) return;
-    const controller = new AbortController();
-    communityRepository(supabase, profile?.userId ?? null)
-      .passport(id, undefined, undefined, controller.signal)
-      .then(setObservations)
-      .catch(() => {
-        if (!controller.signal.aborted) setObservations([]);
-      });
-    return () => controller.abort();
-  }, [id, profile?.userId]);
   if (!home && !entry) return <InterfaceState state="unavailable" />;
   const facts = data?.facts ?? [];
   const address = [entry?.address, entry?.postcode].filter(Boolean).join(", ");
@@ -381,6 +452,7 @@ export function PassportView({
                 ? "Check availability with the advertiser."
                 : "A property record does not confirm availability."}
           </p>
+          {home && <ListingActions home={home} />}
         </header>
         <HomeGallery demo={demo} photos={entry?.photos} />
       </div>
@@ -395,26 +467,9 @@ export function PassportView({
       <Overview home={home} data={data} />
       <div className="pp-grid">
         <section className="kw-stack">
-          <h2>Property Passport</h2>
+          <h2 id="pp-details" tabIndex={-1}>Property Passport</h2>
           <Characteristics data={data} home={home} entry={entry} />
-          {sections.map(([title, ...keys]) => (
-            <Panel key={title} title={title}>
-              {title === "Council tax" && !facts.some(taxRecord) && (
-                <>
-                  <p>No matched council tax charge for this property. Check the band and local rate.</p>
-                  <CouncilLinks />
-                </>
-              )}
-              {title === "Energy" && !facts.some(f => f.attribute === "epc" && f.value !== null) &&
-                <p>No matched Energy Performance Certificate available.</p>}
-              <Facts
-                items={facts.filter(
-                  (f) =>
-                    keys.includes(f.attribute) || (title === "Community" && f.source === "community"),
-                )}
-              />
-            </Panel>
-          ))}
+          <PassportSections facts={facts} loading={!!id && data === undefined} failed={data === null} />
           {data?.insights.length ? (
             <Panel title="Derived insights">
               {data.insights.map((insight) => (
@@ -431,20 +486,7 @@ export function PassportView({
               ))}
             </Panel>
           ) : null}
-          <Panel title="Community observations">
-            <p className="kw-caption">
-              Community posts are unverified renter observations, not property facts.
-            </p>
-            {observations?.length ? observations.map((row) => (
-              <article className="pp-offer" key={row.id}>
-                <h3>{row.payload?.category ?? (row.level ? row.level + " observation" : "Property observation")}</h3>
-                <p>{row.body}</p>
-                {row.payload?.subject && <p><strong>{row.payload.subject}</strong>{row.payload.value ? " · " + row.payload.value : ""}</p>}
-                {row.payload?.context && <p>{row.payload.context}</p>}
-                <small>{new Date(row.created_at).toLocaleDateString("en-GB")}</small>
-              </article>
-            )) : <p>{observations ? "No eligible community observations." : "Community observations unavailable."}</p>}
-          </Panel>
+          <RenterReports key={profile?.userId ?? "guest"} id={id} userId={profile?.userId ?? null} />
           <Panel title="Location">
             <p>{address || home?.area || "Location unavailable"}</p>
             {!address && <p>Street address unavailable</p>}
@@ -461,8 +503,8 @@ export function PassportView({
         </section>
         <aside className="kw-stack">
           <RentalOffers home={home} data={data} />
-          <ExplanationPanel area="homes" propertyId={id} basis={demo ? "Illustrative home details." : "The rental offers and property records on this page."} />
           <LivingCosts home={home} data={data} />
+          <ExplanationPanel area="homes" propertyId={id} basis={demo ? "Illustrative home details." : "The rental offers and property records on this page."} />
           {home?.listingUrl && (
             <a className="kw-action" href={home.listingUrl} target="_blank" rel="noopener noreferrer">
               Check listing on {home.source} ↗
