@@ -34,6 +34,16 @@ test("a recovery session uses the account panel and submits the new password", a
   await userEvent.click(screen.getByRole("button", { name: "Hide password" }));
   expect(field.getAttribute("type")).toBe("password");
   await userEvent.click(submit);
+  expect(auth.updateUser).not.toHaveBeenCalled();
+  const confirm = screen.getByLabelText("Confirm password");
+  await userEvent.type(confirm, "new-passworD");
+  await userEvent.click(submit);
+  expect(screen.getByRole("alert").textContent).toBe("Passwords do not match.");
+  expect(auth.updateUser).not.toHaveBeenCalled();
+  await userEvent.clear(confirm);
+  await userEvent.type(confirm, "new-password");
+  expect(screen.queryByRole("alert")).toBeNull();
+  await userEvent.click(submit);
   expect(auth.updateUser).toHaveBeenCalledWith({ password: "new-password" });
   expect(await screen.findByText("Choose another password")).toBeTruthy();
   expect(router.replace).not.toHaveBeenCalled();

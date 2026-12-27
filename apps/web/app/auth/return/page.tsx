@@ -1,6 +1,7 @@
 "use client";
 
 import { AccountFrame } from "../../account/account-frame";
+import { ConfirmPassword } from "../../account/confirm-password";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -11,6 +12,7 @@ export default function AuthReturn() {
   const [retry, setRetry] = useState("");
   const [recovery, setRecovery] = useState<"checking" | "ready" | null>(null);
   const [password, setPassword] = useState("");
+  const [mismatch, setMismatch] = useState(false);
   const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
@@ -46,11 +48,15 @@ export default function AuthReturn() {
     void complete();
     return () => { active = false; };
   }, [router]);
-  async function updatePassword(event: React.FormEvent) {
+  async function updatePassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || pending || password.length < 8) return;
-    setPending(true);
     setStatus("");
+    if (new FormData(event.currentTarget).get("confirmPassword") !== password) {
+      setMismatch(true);
+      return;
+    }
+    setPending(true);
     const { error } = await supabase.auth.updateUser({ password });
     setPending(false);
     if (error) setStatus(error.message);
@@ -77,7 +83,7 @@ export default function AuthReturn() {
         <h1 id="signup-title">Choose a new password</h1>
         <p>Use at least 8 characters.</p>
       </div>
-      <form onSubmit={updatePassword} aria-busy={pending}>
+      <form method="post" onInput={() => setMismatch(false)} onSubmit={updatePassword} aria-busy={pending}>
         <div className="signup-password">
           <label htmlFor="account-password">New password</label>
           <input id="account-password" type={visible ? "text" : "password"} minLength={8}
@@ -86,6 +92,7 @@ export default function AuthReturn() {
           <button type="button" aria-controls="account-password" aria-label={visible ? "Hide password" : "Show password"}
             onClick={() => setVisible(!visible)}>{visible ? "Hide" : "Show"}</button>
         </div>
+        <ConfirmPassword mismatch={mismatch} />
         <button type="submit" disabled={pending || password.length<8}>
           {pending ? "Updating…" : "Update password"}
         </button>

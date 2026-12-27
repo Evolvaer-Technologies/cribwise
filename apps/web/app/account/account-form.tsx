@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmPassword } from "./confirm-password";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -21,6 +22,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState("");
 
+  const [mismatch, setMismatch] = useState(false);
   const [visible, setVisible] = useState(false);
   const [enabled, setEnabled] = useState<Partial<Record<Provider, boolean>> | null>(null);
   const [recovery, setRecovery] = useState(false);
@@ -72,6 +74,11 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
     const fields = new FormData(event.currentTarget);
     const email = String(fields.get("email")).trim();
     setError("");
+    const confirmPassword = fields.get("confirmPassword");
+    if (!login && !recovery && (!confirmPassword || confirmPassword !== fields.get("password"))) {
+      setMismatch(true);
+      return;
+    }
     setBusy("email");
     try {
       if (recovery) {
@@ -127,7 +134,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
           <p>Enter your account email and we’ll send you a reset link.</p>
         </div>
       ) : children}
-      <form onSubmit={submit} method="post" aria-busy={busy !== null}>
+      <form onInput={() => setMismatch(false)} onSubmit={submit} method="post" aria-busy={busy !== null}>
         {!recovery && <div className="provider-buttons">
           {displayed.map(provider =>
             <button key={provider} type="button" disabled={!!busy || !enabled?.[provider]} onClick={() => connect(provider)}>
@@ -159,6 +166,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
               onClick={() => setVisible(!visible)}>{visible ? "Hide" : "Show"}</button>
           </div>
         )}
+        {!login && !recovery && <ConfirmPassword mismatch={mismatch} />}
         <button type="submit" disabled={!supabase || !!busy}>
           {busy === "email"
             ? (recovery ? "Sending reset…" : login ? "Logging in…" : "Creating account…")

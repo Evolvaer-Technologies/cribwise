@@ -1,5 +1,6 @@
 "use client";
 
+import { FeedHeader } from "./feed-header";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
 import { Icon, PhotoTile, photoTypes, maxPhotos } from "./post-media";
@@ -151,6 +152,10 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
 
   return <>
     <div className="community-grid">
+      <FeedHeader context="Example · Posts, votes and replies stay in this tab.">
+        {live && <a href="/community">Back to community</a>}
+      </FeedHeader>
+      <label className="feed-search"><Icon name="Search" /><input type="search" aria-label="Search posts" placeholder="Search posts" value={search} onChange={e => setSearch(e.target.value)} /></label>
       <nav className="feed-tabs" aria-label="Community feeds">
         {filters.map(label => <button key={label} aria-pressed={filter === label}
           onClick={() => { setFilter(label); setTopic(""); setSearch(""); }}>
@@ -158,9 +163,6 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
         <button className="cw-pill blue" onClick={() => input.current?.focus()}>Post</button>
       </nav>
       <div className="timeline">
-        <div className="timeline-title">
-          <h1>Community</h1><a href="/community/discover">Discover communities</a>{live && <a href="/community">Back to community</a>}<small>Example · Posts, votes and replies stay in this tab.</small>
-        </div>
         <ExplanationPanel area="community" basis="This feed contains example posts, votes and replies." />
         <form id="ask" className="composer" onSubmit={event => { event.preventDefault(); post(); }}>
           <span className="initial" data-anonymous={anonymous}>{anonymous ? <Icon name="My posts" /> : name[0]}</span>
@@ -206,7 +208,6 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
             <button onClick={() => { setFilter("Latest"); setTopic(""); setSearch(""); }}>See latest posts</button></div>}
         </section>
       </div>
-      <label className="feed-search"><Icon name="Search" /><input type="search" aria-label="Search posts" placeholder="Search posts" value={search} onChange={e => setSearch(e.target.value)} /></label>
       <aside>
         <section className="trending">
           <h2>Trending topics</h2>

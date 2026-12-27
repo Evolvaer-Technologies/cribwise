@@ -57,11 +57,25 @@ test("email login authenticates and redirects to the destination", async () => {
   await userEvent.type(screen.getByLabelText("Password"), "valid-password");
   await userEvent.click(screen.getByRole("button", { name: "Log in" }));
 
+  expect(screen.queryByLabelText("Confirm password")).toBeNull();
   expect(signInWithPassword).toHaveBeenCalledWith({
     email: "renter@example.com",
     password: "valid-password",
   });
   expect(replace).toHaveBeenCalledWith("/groups?invite=sample");
+});
+
+test("signup blocks missing and mismatched confirmations", async () => {
+  showForm(false, false);
+  await userEvent.type(await screen.findByLabelText("Email address"), "renter@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "valid-password");
+  const submit = screen.getByRole("button", { name: "Create account" });
+  await userEvent.click(submit);
+  expect(signUp).not.toHaveBeenCalled();
+  await userEvent.type(screen.getByLabelText("Confirm password"), "valid-password ");
+  await userEvent.click(submit);
+  expect(screen.getByRole("alert").textContent).toBe("Passwords do not match.");
+  expect(signUp).not.toHaveBeenCalled();
 });
 
 test("email signup redirects immediately when Supabase creates a session", async () => {
@@ -73,6 +87,7 @@ test("email signup redirects immediately when Supabase creates a session", async
 
   await userEvent.type(await screen.findByLabelText("Email address"), "renter@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "valid-password");
+  await userEvent.type(screen.getByLabelText("Confirm password"), "valid-password");
   await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
   expect(signUp).toHaveBeenCalledWith({
@@ -89,6 +104,7 @@ test("email signup shows confirmation when Supabase requires email verification"
 
   await userEvent.type(await screen.findByLabelText("Email address"), "renter@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "valid-password");
+  await userEvent.type(screen.getByLabelText("Confirm password"), "valid-password");
   await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
   expect((await screen.findByRole("status")).textContent).toContain("Check your inbox");

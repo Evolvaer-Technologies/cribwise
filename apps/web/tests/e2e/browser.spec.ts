@@ -564,3 +564,27 @@ test("mobile Join free keeps the default header and footer out of signup", async
   expect(await page.evaluate(() => sessionStorage.getItem("default-layout-visible"))).toBeNull();
   await expect(page.locator("body > .masthead, body > .footer")).toHaveCount(0);
 });
+
+test("community feed fits mobile screens and keeps filters and posting usable", async ({ page }) => {
+  await page.goto("/community");
+  await expect(page.getByRole("article").first()).toBeVisible();
+  for (const width of [390, 320, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
+    if (width < 800) {
+      const nav = page.getByRole("navigation", { name: "Quick navigation" });
+      const heights = await nav.getByRole("link").evaluateAll(links =>
+        links.map(link => link.getBoundingClientRect().height));
+      expect(Math.max(...heights)).toBeLessThan(66);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.setViewportSize({ width: 320, height: 720 });
+  const tabs = page.getByRole("navigation", { name: "Community feeds" });
+  await tabs.getByRole("button", { name: "Saved" }).click();
+  await expect(tabs.getByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true");
+  await tabs.getByRole("button", { name: "Latest" }).click();
+  await page.getByLabel("Your post").fill("How quiet is this street?");
+  await page.locator(".composer").getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page.getByRole("article").first()).toContainText("How quiet is this street?");
+});

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAccount } from "../account-session";
+import { FeedHeader } from "./feed-header";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 import { supabase } from "../../lib/supabase-browser";
 import {
@@ -131,7 +132,22 @@ function Feed(
   };
   return (
     <div className="community-grid live-feed">
-      {signedIn && !groupId && !scope && <Link href="/notifications">Moderation notices and appeals</Link>}
+      <FeedHeader scoped={!!scope} context={group ? "Private group · " + group.name : "Public discussions"}>
+        <Link href="/community/following">Following</Link>
+        <Link href="/community?sample=1">Try examples</Link>
+        {signedIn && !groupId && !scope && <Link href="/notifications">Moderation notices and appeals</Link>}
+      </FeedHeader>
+      <label className="feed-search">
+        <Icon name="Search" />
+        <input
+          type="search"
+          aria-label="Search posts"
+          placeholder="Search posts"
+          maxLength={100}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </label>
       <nav className="feed-tabs" aria-label="Community feeds">
         {tabs.map((tab) =>
           tab === "Moderation" && (!moderator || groupId || scope) ? null : (
@@ -153,13 +169,6 @@ function Feed(
         )}
       </nav>
       <div className="timeline">
-        <div className="timeline-title">
-          {scope ? <h2>Discussions</h2> : <h1>Community</h1>}
-          <Link href="/community/discover">Discover communities</Link>
-          <Link href="/community/following">Following</Link>
-          <small>{group ? "Private group · " + group.name : "Public discussions"}</small>
-          <Link href="/community?sample=1">Try examples</Link>
-        </div>
         <ExplanationPanel
           area="community"
           basis="Posts are contributions from renters. Reactions do not establish their accuracy."
@@ -208,17 +217,6 @@ function Feed(
           />
         )}
       </div>
-      <label className="feed-search">
-        <Icon name="Search" />
-        <input
-          type="search"
-          aria-label="Search posts"
-          placeholder="Search posts"
-          maxLength={100}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </label>
       <aside>
         <section className="trending">
           <h2>Topics</h2>

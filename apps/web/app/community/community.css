@@ -15,7 +15,7 @@
 .community-grid .cw-pill.blue { background:var(--blue); color:white; font-weight:700; padding:.55rem 1.4rem }
 .community-grid button:disabled { opacity:.65 }
 .community-grid small,.community-grid [role=status] { color:var(--muted); font-size:.78rem }
-.feed-tabs { grid-row:1/3; display:grid; align-content:start; gap:.45rem; padding-top:1rem }
+.feed-tabs { display:grid; align-content:start; gap:.45rem; padding-top:1rem }
 .feed-tabs button,.feed-search,.community-grid aside button,.question-actions button {
   display:flex; align-items:center; gap:.85rem;
 }
@@ -23,12 +23,9 @@
 .feed-tabs .cw-pill { justify-content:center; margin-top:.75rem }
 .community-grid button:not(.cw-pill):hover { color:var(--accent) }
 .feed-tabs button[aria-pressed=true] { font-weight:700; color:var(--accent); background:var(--soft) }
-.timeline { grid-area:1/2/3/3; border-inline:1px solid var(--divider); min-width:0 }
+.timeline { min-width:0 }
 .timeline-title,.composer,.question { padding:.95rem; border-bottom:1px solid var(--divider) }
 .timeline-title,.question header,.post-options,.question-actions { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap }
-.timeline-title { justify-content:space-between }
-.community .timeline-title h1 { font-size:1.2rem }
-.timeline-title small { background:var(--soft); padding:.35rem .65rem; border-radius:2rem; font-size:.78rem }
 .composer,.question { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.85rem; scroll-margin-top:1rem }
 .initial {
   display:grid; place-items:center; width:2.7rem; aspect-ratio:1; border-radius:50%;
@@ -85,28 +82,13 @@
 .community dialog button { margin:1em 1em 0 0 }
 @media(max-width:1080px) {
   .community-grid { grid-template-columns:minmax(0,1fr) 16rem; grid-template-rows:auto 1fr; gap:0 1rem }
-  .feed-tabs { grid-area:1/1; display:flex; padding:0; justify-content:space-around; border-bottom:1px solid var(--divider) }
+  .feed-tabs { display:flex }
   .feed-tabs :is(svg,.cw-pill) { display:none }
-  .feed-tabs button { font-size:.84rem; border-radius:0; padding:.6rem .2rem; border-bottom:3px solid transparent }
-  .feed-tabs button[aria-pressed=true] { border-color:var(--accent); background:none }
-  .timeline { grid-area:2/1 }
-  .feed-search { margin:.5rem 0 }
+  .feed-tabs button { font-size:.84rem }
 }
 @media(max-width:800px) {
   .community-grid { width:min(100%,39rem); display:flex; flex-direction:column }
-  .feed-search { order:-1; margin:.6rem .8rem 0 }
-  .feed-search input { height:40px }
-  .timeline { border:none }
-  .community-grid aside { padding:1rem }
-  .feed-tabs { gap:0 }
-  .feed-tabs button { font-size:clamp(.72rem,3.15vw,.88rem); padding-inline:0 }
-  .timeline-title,.composer,.question { padding:.7rem .8rem; gap:.55rem }
-  .question { padding-bottom:.25rem }
   .initial { width:2.2rem }
-  .timeline-title small { font-size:.72rem }
-  .community .timeline-title h1 { font-size:1rem }
-  .post-options { gap:.2rem }
-  .post-options select { font-size:.77rem; padding:0; max-width:38% }
   .post-options .cw-pill.blue { padding:.4rem .8rem; font-size:.8125rem }
   .community-grid .feed-search input { font-size:1rem }
 }
@@ -136,14 +118,6 @@
 .community dialog.photo-viewer { padding:0; width:fit-content; max-width:96vw; background:#10111c }
 .photo-viewer button.photo-close { margin:0 }
 .photo-viewer img { display:block; width:auto; height:auto; max-width:95vw; max-height:85dvh; object-fit:contain; aspect-ratio:auto; margin:0 }
-@media(max-width:410px) {
-  .composer .post-options { display:grid; grid-template-columns:44px 1fr auto }
-  .composer .post-options select { max-width:100%; min-width:0 }
-  .composer .post-options select:first-of-type { grid-area:1/1/2/3; justify-self:start }
-  .composer .post-options .add-photo { grid-area:2/1 }
-  .composer .post-options .cw-pill { grid-area:2/3 }
-}
-
 .live-feed fieldset {min-width:0; border:0; padding:0; margin:0}
 .live-feed .community-note {padding:1rem; border-bottom:1px solid var(--divider)}
 .live-feed :is(a,.community-controls button,.responses form button:not(.cw-pill)) {color:var(--accent); font-weight:600}
@@ -157,5 +131,92 @@
 .live-feed .responses .question > .initial {display:none}
 .live-feed section[aria-label] > button {margin:1rem}
 .live-feed .community-controls button {font-size:.8rem}
-@media(max-width:1080px){ .live-feed .feed-tabs {flex-wrap:wrap} }
+
 .live-feed .composer label select {color:var(--accent); background:var(--soft); border:1px solid var(--divider); padding:.4rem; max-width:100%; border-radius:.5rem}
+
+/* Feed layout shared by the example, public and private discussions. */
+.community-grid {
+  grid-template-areas:"heading heading heading" "tabs posts search" "tabs posts topics";
+  grid-template-rows:auto auto 1fr;
+  gap:1rem 1.4rem;
+  padding-block:1.5rem;
+}
+.community-grid .timeline-title {
+  grid-area:heading; padding:0 0 1rem; gap:.25rem 1.25rem; justify-content:start;
+}
+.community-grid .timeline-title :is(h1,h2) {
+  display:flex; align-items:center; gap:.65rem; margin-right:auto;
+  font-size:clamp(1.45rem,3vw,2rem); letter-spacing:-.035em;
+}
+.community-grid .timeline-title a {
+  display:inline-flex; align-items:center; gap:.25rem; min-height:44px;
+  color:var(--accent); font-weight:600;
+}
+.timeline-title .discover-link [aria-hidden] { font-size:1.15rem }
+.community-grid .timeline-title small {
+  order:1; width:100%; background:none; padding:0; font-size:.84rem;
+}
+.community-grid .feed-tabs { grid-area:tabs; padding:0 }
+.community-grid .feed-search {
+  grid-area:search; margin:0; border:1px solid var(--divider); border-radius:1rem;
+}
+.feed-search:focus-within { outline:2px solid var(--accent) }
+.community-grid .feed-search input { height:46px; outline:none }
+.community-grid aside { grid-area:topics }
+.community-grid .timeline { grid-area:posts; border:0 }
+.timeline > .kw-explain { margin:0 0 .65rem; padding:0; border:0; box-shadow:none; background:none; font-size:.84rem; color:var(--muted) }
+.timeline > .kw-explain details { padding:0 }
+.community-grid :is(.composer,.question,.community-note,.empty) {
+  background:var(--card); border:1px solid var(--divider); border-radius:1.15rem;
+  margin-bottom:.85rem; padding:1rem 1.15rem .5rem;
+}
+.community-grid :is(.community-note,.empty) { padding-bottom:1rem }
+.community-grid .composer { background:var(--soft) }
+.community-grid .composer textarea { min-height:3rem }
+.community-grid .question header { min-height:2.65rem; margin-bottom:.65rem }
+.community-grid .question h2 { font-size:1.05rem; line-height:1.4 }
+.community-grid .question p { font-size:.95rem; line-height:1.55 }
+.community-grid .question-actions { margin-top:.75rem; border-top:1px solid var(--divider); padding-top:.25rem }
+.community-grid .responses .question { background:none; border:0; border-radius:0; margin:0 }
+.community-grid .question > div { min-width:0 }
+@media(max-width:1080px) {
+  .community-grid { grid-template-areas:"heading heading" "tabs search" "posts topics" }
+  .community-grid .feed-tabs {
+    flex-wrap:nowrap; overflow-x:auto; justify-content:start; gap:.4rem; border:0;
+  }
+  .community-grid .feed-tabs button {
+    flex:none; border:0; padding:.6rem .85rem; border-radius:2rem; font-weight:600;
+  }
+  .community-grid .feed-tabs button[aria-pressed=true] { background:var(--blue); color:white }
+  .feed-tabs button:focus-visible { outline-offset:-3px }
+}
+@media(max-width:800px) {
+  .community-grid { padding:1rem .9rem; gap:.6rem }
+  .community-grid .timeline-title { border:0; gap:0 .85rem; padding:0 }
+  .community-grid .timeline-title :is(h1,h2) { gap:.4rem; font-size:1.3rem }
+  .timeline-title svg { width:30px }
+  .community-grid .timeline-title a { font-size:.8rem }
+  .community-grid .timeline-title small { font-size:.76rem }
+  .community-grid aside { padding:0 }
+  .community-grid .feed-tabs { margin-inline:-.9rem; padding-inline:.9rem; scrollbar-width:thin }
+  .community-grid .feed-tabs button:not([aria-pressed=true]) { background:var(--soft) }
+  .community-grid :is(.composer,.question) { padding:.85rem .9rem .35rem; display:block }
+  .community-grid .composer textarea { height:2.75rem; min-height:2.75rem; field-sizing:content }
+  .community-grid .composer textarea:not(:placeholder-shown) { min-height:6rem }
+  .community-grid .composer > .initial { display:none }
+  .community-grid .question > .initial { float:left; margin-right:.65rem; width:2.4rem }
+  .community-grid .question header { min-height:2.4rem; gap:0 .5rem }
+  .community-grid .question header strong { width:100% }
+  .community-grid .question .scope { margin-left:0 }
+  .community-grid .question-actions { justify-content:start; gap:1.25rem }
+  .community-grid .question-actions button:last-child { margin-left:auto }
+  .community-grid .composer .post-options { display:flex; flex-wrap:wrap; gap:.3rem }
+  .community-grid .composer .post-options select { font-size:.82rem }
+}
+@media(max-width:375px) {
+  .timeline-title .discover-label { display:none }
+  body:has(.community-grid) .cw-header { padding-inline:.65rem; gap:.25rem }
+  body:has(.community-grid) .cw-brand img { width:32px; height:32px }
+  .community-grid .composer .post-options select { max-width:100% }
+  .community-grid .composer .post-options { justify-content:space-between }
+}

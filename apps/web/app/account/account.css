@@ -61,7 +61,7 @@ main.shell:has(.signup) { display:grid; flex:1; width:100% }
 }
 .signup-password { position:relative }
 .signup-password input { padding-right:4.5rem }
-.signup-panel .signup-password > button[aria-controls="account-password"] {
+.signup-panel .signup-password > button[aria-controls] {
   position:absolute; right:0; bottom:0; width:4rem; height:clamp(44px,6svh,52px);
   color:var(--brand); font-size:.875rem;
 }
@@ -104,6 +104,7 @@ main.shell:has(.signup) { display:grid; flex:1; width:100% }
   .signup-panel { width:95% }
   .signup-caption { display:none }
   .signup-panel form:has(.signup-password) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem }
+  .signup-panel form:has(#confirm-password) > label { grid-column:1/-1 }
   .signup-panel form > :is(.provider-buttons,.signup-or,button,p) { grid-column:1/-1 }
   .signup-panel input { font-size:.875rem; padding-left:.5rem }
 }
