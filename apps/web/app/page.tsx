@@ -13,5 +13,6 @@ export const metadata = {
 };
 
 export default async function Home() {
-  return <Homepage feed={await loadListings()} />;
+  const enabled = !!(process.env.OPENAI_API_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+  return <Homepage assistantEnabled={enabled} feed={await loadListings()} />;
 }

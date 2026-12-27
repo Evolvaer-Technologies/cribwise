@@ -33,7 +33,7 @@ export function Workspace() {
     <h1>Plan your move</h1>
     <p>Your homes, comparisons, budget and assistant conversations stay private.</p>
     <nav aria-label="Moving tools">{[["Homes", "/houses"], ["Compare", "/compare"], ["Budget", "/budget"],
-      ["Ask Kribwise", "#moving-help"]].map(([name, href]) => <Link key={href} href={href}>{name}</Link>)}</nav>
+      ["Ask Kriby", "#moving-help"]].map(([name, href]) => <Link key={href} href={href}>{name}</Link>)}</nav>
     <p role="status">{notice}</p>
     {plans.map(plan => <section className="move-card" key={plan.id}>
       <h2>{plan.name}</h2>

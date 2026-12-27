@@ -33,7 +33,7 @@ export default function PrivacyPage() {
         <p>Deleting a personal comparison leaves the group copy in place. If you created the shared comparison, remove it separately in <Link href="/groups?private=1">your private group</Link>. Invitation links expire after seven days.</p>
       </>],
       ["questions", "Comparison questions", <>
-        <p>The comparison controls and suggested questions run in your browser. If you submit a written question to Kribwise AI, our server checks your account and sends the question to OpenAI to identify a comparison topic and any weekly limit. We do not attach your listings, account details or notes to the question. Leave personal details out of your message.</p>
+        <p>The comparison controls and suggested questions run in your browser. If you submit a written question to Kriby, our AI assistant, our server checks your account and sends the question to OpenAI to identify a comparison topic and any weekly limit. We do not attach your listings, account details or notes to the question. Leave personal details out of your message.</p>
         <p>We limit paid requests using a coded account identifier and request times. We record the model, response time, outcome and usage estimates without the text of your question. For up to 30 seconds, we can reuse a topic and weekly limit for the same question from the same account.</p>
       </>],
       ["measurement", "Optional measurement and experiments", <>

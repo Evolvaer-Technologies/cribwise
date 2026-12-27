@@ -612,3 +612,108 @@ test("homepage hero keeps comparison, community and listing import accessible", 
   await expect(hero.getByRole("alert")).toContainText("Paste a public listing link");
   expect(await hero.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
+
+test("homepage shortcuts and clearly labelled sample questions fit narrow screens", async ({ page }) => {
+  await page.goto("/");
+  const paths = page.getByRole("region", { name: "Explore Kribwise" });
+  const community = page.getByRole("region", { name: "What renters are asking" });
+  await expect(community.getByText(/Sample discussion/)).toHaveCount(3);
+  await expect(paths.getByRole("link", { name: /Decide together/ })).toHaveAttribute("href", "/groups#shortlist");
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
+    for (const section of [paths, community]) {
+      expect(await section.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+  }
+  await paths.getByRole("link", { name: /Community/ }).click();
+  await expect(page).toHaveURL(/#community$/);
+  await paths.getByRole("link", { name: /Compare homes/ }).click();
+  await expect(page).toHaveURL(/#budget$/);
+});
+
+test("homepage Community preview opens public sample replies by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/#community");
+  const section = page.getByRole("region", { name: "What renters are asking" });
+  const threads = section.locator("details");
+  await expect(threads).toHaveCount(3);
+  await expect(section.getByRole("link", { name: "View sample thread" })).toHaveAttribute("href", "/community?sample=1#question-1");
+  await threads.nth(1).locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(threads.first().locator("p")).toBeHidden();
+  await expect(threads.nth(1).locator("p")).toBeVisible();
+  await expect(section.getByRole("link", { name: "View sample thread" })).toHaveAttribute("href", "/community?sample=1#question-3");
+  await expect(section.getByRole("link", { name: "Ask a question" })).toHaveAttribute("href", "/community#ask");
+  await expect(section.getByRole("link", { name: "Browse discussions" })).toHaveAttribute("href", "/community#discussions");
+});
+
+test("homepage closing section offers comparison on mobile and desktop", async ({ page }) => {
+  await page.goto("/");
+  const closing = page.getByRole("region", { name: /Found a few/ });
+  const action = closing.getByRole("link", { name: "Compare homes" });
+  await expect(action).toHaveAttribute("href", "/create");
+  for (const width of [320, 390, 768, 1360]) {
+    await page.setViewportSize({ width, height: 800 });
+    await closing.scrollIntoViewIfNeeded();
+    await expect.poll(() => closing.locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await closing.locator("img").evaluate((img: HTMLImageElement) => img.decode());
+    expect(await closing.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(action).toBeVisible();
+  }
+  await action.click();
+  await expect(page).toHaveURL(/\/create$/);
+});
+
+test("Kriby floats above mobile navigation and compares the chosen sample homes", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  const launch = page.getByRole("button", { name: "Ask Kriby" });
+  const nav = page.getByRole("navigation", { name: "Quick navigation" });
+  await expect(launch).toBeInViewport();
+  const button = await launch.boundingBox();
+  expect(button!.y + button!.height).toBeLessThan((await nav.boundingBox())!.y);
+  await page.getByLabel("First home", { exact: true }).selectOption("maple");
+  await launch.click();
+  const panel = page.getByRole("dialog", { name: "Kriby comparison assistant" });
+  await expect(panel).toContainText("Example homes · Maple House & The Mill");
+  await expect(panel.getByRole("link", { name: /See the breakdown/ })).toHaveAttribute("href", "/compare?homes=maple,mill&sample=1");
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await panel.getByRole("button", { name: "Viewing checks" }).click();
+  await expect(panel.getByRole("heading", { name: /questions to your viewing/ })).toBeVisible();
+  await panel.getByText("Ask a follow-up question").click();
+  await expect(panel.getByText(/calculates answers on your device/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(launch).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await launch.click();
+  await panel.getByRole("button", { name: "Close Kriby" }).click();
+  await expect(panel).toBeHidden();
+});
+
+test.describe("menu dismissal", () => {
+  test.use({ hasTouch: true });
+
+  test("outside clicks and taps close the menu and leave other controls usable", async ({ page }) => {
+    await page.goto("/");
+    const menu = page.getByRole("button", { name: "Menu", exact: true });
+    const nav = page.locator("#cw-nav");
+    await menu.click();
+    await expect(nav).toBeVisible();
+    await page.mouse.click(20, 250);
+    await expect(nav).toBeHidden();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await menu.tap();
+    await expect(nav).toBeVisible();
+    await menu.tap();
+    await expect(nav).toBeHidden();
+    await menu.tap();
+    await expect(nav).toBeVisible();
+    await page.getByRole("link", { name: "Join free", exact: true }).first().tap();
+    await expect(nav).toBeHidden();
+    await expect(page).toHaveURL(/\/signup$/);
+  });
+});

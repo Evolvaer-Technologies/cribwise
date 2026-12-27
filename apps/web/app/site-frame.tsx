@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAccount } from "./account-session";
 import { supabase } from "../lib/supabase-browser";
@@ -32,6 +32,20 @@ export function SiteHeader({ active }: { active?: Destination }) {
   }
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const navigation = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: PointerEvent) {
+      const target = event.target;
+      if (target instanceof Node && !toggle.current?.contains(target) && !navigation.current?.contains(target)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", dismiss, true);
+    return () => document.removeEventListener("pointerdown", dismiss, true);
+  }, [open]);
+
   return (
     <header className="cw-wrap cw-header" onKeyDown={event => {
       if (event.key === "Escape" && open) {
@@ -46,7 +60,7 @@ export function SiteHeader({ active }: { active?: Destination }) {
           <path d={open ? "M5 5L19 19M19 5L5 19" : "M3 5H21M3 12H21M3 19H21"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </button>
-      <nav id="cw-nav" aria-label="Main navigation" onClick={() => setOpen(false)}>
+      <nav ref={navigation} id="cw-nav" aria-label="Main navigation" onClick={() => setOpen(false)}>
         <PrimaryLinks active={active} />
         {profile?.userId
           ? <button className="cw-mobile-login" disabled={signingOut} onClick={signOut}>Log out</button>

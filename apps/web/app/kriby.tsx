@@ -1,0 +1,42 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { ComparisonInsight, type Focus } from "./compare/comparison-insight";
+import type { House } from "./flat-demo";
+import "./kriby.css";
+
+export function Kriby({ houses, sample, enabled, breakdown }: {
+  houses: House[];
+  sample: boolean;
+  enabled: boolean;
+  breakdown: string;
+}) {
+  const panel = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [focus, setFocus] = useState<Focus>("contract");
+  const [weekly, setWeekly] = useState(false);
+
+  function select(topic: Focus) {
+    if (topic === "weekly" || topic === "contract") setWeekly(topic === "weekly");
+    setFocus(topic);
+  }
+
+  return <>
+    <button type="button" className="kriby-launch" aria-haspopup="dialog" aria-controls="kriby"
+      onClick={() => { setOpen(true); panel.current?.showModal(); }}>
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 28 28" fill="currentColor">
+        <path d="M13 3C14 11 16 13 24 14C16 15 14 17 13 25C12 17 10 15 2 14C10 13 12 11 13 3Z" />
+        <path fill="#ffda51" d="M22 0Q22 5 28 6Q22 6 22 12Q21 6 16 6Q21 5 22 0Z" />
+      </svg>
+      Ask Kriby
+    </button>
+    <dialog id="kriby" ref={panel} aria-label="Kriby comparison assistant" onClose={() => { setOpen(false); select("contract"); }}>
+      <div className="kriby-top">
+        <span>{sample ? "Example homes" : "Comparing"} · {houses.map(h => h.name).join(" & ")}</span>
+        <button type="button" aria-label="Close Kriby" onClick={() => panel.current?.close()}>×</button>
+      </div>
+      {open && <ComparisonInsight houses={houses} enabled={enabled && !sample}
+        weekly={weekly} focus={focus} onSelect={select} breakdown={breakdown} />}
+    </dialog>
+  </>;
+}

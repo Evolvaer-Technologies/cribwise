@@ -1,5 +1,6 @@
 "use client";
 
+import "./comparison-insight.css";
 import { allowIntelligence } from "../../lib/data-origin";
 
 import { useState, type FormEvent } from "react";
@@ -65,7 +66,8 @@ function explain(homes: House[], focus: Focus) {
   </> };
 }
 
-export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: configured }: {
+export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: configured, breakdown }: {
+  breakdown?: string;
   houses: House[]; weekly: boolean; focus: Focus; onSelect: (topic: Focus) => void; enabled: boolean;
 }) {
   const enabled = configured && allowIntelligence(houses);
@@ -120,7 +122,7 @@ export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: co
 
   return <section id="insight" className="compare-summary" aria-label="Comparison assistant">
     <div className="insight-heading">
-      <div className="insight-brand"><span aria-hidden="true">✦</span> Kribwise AI <small>{enabled && signedIn ? "Local calculations" : "Local preview"}</small></div>
+      <div className="insight-brand"><span aria-hidden="true">✦</span> Kriby <small>{enabled && signedIn ? "Local calculations" : "Local preview"}</small></div>
       <div className="cost-switch" role="group" aria-label="Cost period">
         <button disabled={busy} aria-pressed={weekly} onClick={() => select("weekly")}>Weekly</button>
         <button disabled={busy} aria-pressed={!weekly} onClick={() => select("contract")}>Full contract</button>
@@ -150,7 +152,7 @@ export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: co
       <label>Weekly limit (£) <input type="number" min="0" max="200000" step="0.01" placeholder="Any" value={limit}
         disabled={busy} onChange={e => { setLimit(e.target.value); setStatus(""); }} /></label>
       {(limit || focus !== (weekly ? "weekly" : "contract")) && <button disabled={busy} onClick={() => { setLimit(""); select(weekly ? "weekly" : "contract"); }}>Reset</button>}
-      <a href="#breakdown">See the breakdown ↓</a>
+      {breakdown ? <Link href={breakdown}>See the breakdown →</Link> : <a href="#breakdown">See the breakdown ↓</a>}
     </div>
     <details className="insight-ask">
       <summary>Ask a follow-up question</summary>
@@ -160,7 +162,7 @@ export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: co
             placeholder="Which homes include bills?" />
         </label>
         <p>We answer common questions on this device. For other questions, we send only your question to OpenAI. Leave out personal details. Your current limit stays active unless you specify a new one.</p>
-        <button className="cw-pill blue" disabled={busy || !question.trim()}>{busy ? "Reading question…" : "Ask Kribwise AI"}</button>
+        <button className="cw-pill blue" disabled={busy || !question.trim()}>{busy ? "Reading question…" : "Ask Kriby"}</button>
       </form> : <p>{enabled ? <><Link href="/login">Sign in</Link> to ask in your own words.</> :
         "This preview calculates answers on your device. Free-text AI questions aren’t connected yet."} Try one of these questions.</p>}
       <div className="suggestions">

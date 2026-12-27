@@ -1,0 +1,64 @@
+.landing .kriby-launch {
+  position:fixed;
+  right:max(1rem, env(safe-area-inset-right));
+  bottom:calc(1rem + env(safe-area-inset-bottom));
+  z-index:9;
+  display:flex;
+  align-items:center;
+  gap:.45rem;
+  min-height:52px;
+  padding:.65rem 1.15rem .65rem .9rem;
+  border-radius:2rem;
+  border:2px solid white;
+  background:#304ffe;
+  color:white;
+  font:700 .94rem Poppins,sans-serif;
+  box-shadow:0 4px 20px #0b124340;
+}
+.landing .kriby-launch:hover { background:#203ad8 }
+.landing .kriby-launch:focus-visible { outline:3px solid #12121b; outline-offset:1px }
+#kriby {
+  position:fixed;
+  inset:auto max(1rem, env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) auto;
+  width:min(28rem, 100vw - 2rem);
+  max-height:calc(100dvh - 2rem - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  margin:0;
+  padding:0;
+  border:1px solid var(--border);
+  border-radius:1.4rem;
+  color:var(--copy);
+  background:var(--paper);
+  box-shadow:0 16px 60px #08092245;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+  scroll-padding-top:4rem;
+}
+#kriby::backdrop { background:#090b1b66 }
+.kriby-top {
+  position:sticky;
+  top:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.75rem;
+  padding:.4rem .65rem .4rem 1rem;
+  background:var(--paper);
+  font-weight:600;
+}
+.kriby-top button { flex:none; width:44px; height:44px; font-size:1.6rem; color:var(--copy) }
+#kriby .compare-summary { margin:0; padding:1rem; border:none; border-radius:0 }
+#kriby .insight-result h2 { font-size:1.3rem; line-height:1.25 }
+#kriby .cost-switch { display:flex; width:100% }
+#kriby .cost-switch button { flex:1; padding-inline:.25rem }
+#kriby .insight-tools { display:grid; grid-template-columns:1fr 1fr }
+#kriby .insight-tools button { min-height:44px; padding-inline:.25rem }
+#kriby .insight-limit a { margin:0 }
+#kriby summary { cursor:pointer }
+@media (max-width:760px) and (min-height:440px) {
+  .landing .kriby-launch {
+    bottom:calc(5rem + env(safe-area-inset-bottom));
+    min-height:46px;
+    padding:.45rem .8rem;
+    font-size:.84rem;
+  }
+}
