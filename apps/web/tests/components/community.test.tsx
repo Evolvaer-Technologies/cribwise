@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PersistentFeed } from "@/app/community/persistent-feed";
 import { communityRepository } from "@/lib/community";
@@ -50,6 +50,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.resetAllMocks();
 });
 
@@ -58,6 +59,8 @@ test("structured expense observations are sent with optional fields", async () =
   rpc.mockImplementation((name) => request(name.endsWith("write") ? { data: id } : page([])));
   render(<PersistentFeed />);
   await user.type(screen.getByLabelText("Your post"), "Monthly household costs");
+  await user.click(screen.getByRole("button", { name: "More options" }));
+  await user.click(screen.getByText("Add an observation"));
   await user.selectOptions(screen.getByLabelText("Contribution type"), "Household expense report");
   await user.type(screen.getByLabelText("Billing period"), "Monthly");
   await user.type(screen.getByLabelText("Household size"), "3");
@@ -86,6 +89,8 @@ test("unresolved property references are submitted as private associations", asy
   rpc.mockImplementation((name) => request(name.endsWith("write") ? { data: id } : page([])));
   render(<PersistentFeed />);
   await user.type(screen.getByLabelText("Your post"), "A private imported property");
+  await user.click(screen.getByRole("button", { name: "More options" }));
+  await user.click(screen.getByText("Tag a property"));
   await user.type(screen.getByLabelText("Unresolved property reference"), "Imported address");
   await user.click(screen.getByRole("button", { name: "Confirm association" }));
   const form = screen.getByLabelText("Your post").closest("form")!;
@@ -133,6 +138,7 @@ test("draft survives remount and publishing reuses the saved ID and revision", a
   });
   const view = render(<PersistentFeed />);
   await user.type(screen.getByLabelText("Your post"), "Persist this");
+  await user.click(screen.getByRole("button", { name: "More options" }));
   await user.click(screen.getByRole("button", { name: "Save draft" }));
   expect(await screen.findByText("Persist this")).toBeTruthy();
   view.unmount();
@@ -183,4 +189,52 @@ test("access failures never fall back to simulated posts", async () => {
   render(<PersistentFeed />);
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(screen.queryByText(/private failure|Simulated posts/)).toBeNull();
+});
+
+test("dictation appends editable text without publishing and stops when switching discussions", async () => {
+  const user = userEvent.setup();
+  const speech = {
+    start: vi.fn(), stop: vi.fn(), abort: vi.fn(),
+    onresult: vi.fn(), onend: vi.fn(), onerror: vi.fn(),
+  };
+  vi.stubGlobal("SpeechRecognition", function () { return speech; });
+  vi.stubGlobal("confirm", vi.fn().mockReturnValueOnce(false).mockReturnValue(true));
+  render(<PersistentFeed />);
+  const field = screen.getByLabelText("Your post") as HTMLTextAreaElement;
+  expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
+  await user.type(field, "How");
+  const mic = screen.getByRole("button", { name: "Dictate post" });
+  await user.click(mic);
+  expect(speech.start).not.toHaveBeenCalled();
+  await user.click(mic);
+  expect(speech.start).toHaveBeenCalledOnce();
+  expect(field.readOnly).toBe(true);
+  expect(field.closest("form")!.querySelector(".blue")!.hasAttribute("disabled")).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Stop dictation" }));
+  expect(speech.stop).toHaveBeenCalledOnce();
+  act(() => {
+    speech.onresult({ results: [[{ transcript: "quiet is it?" }]] });
+    speech.onend();
+  });
+  expect(field.value).toBe("How quiet is it?");
+  expect(field.readOnly).toBe(false);
+  expect(rpc.mock.calls.some(([name]) => name.endsWith("write"))).toBe(false);
+  await user.click(mic);
+  act(() => speech.onerror());
+  expect(field.readOnly).toBe(false);
+  expect(field.value).toBe("How quiet is it?");
+  await user.click(mic);
+  await user.click(screen.getByRole("button", { name: "Household" }));
+  expect(speech.abort).toHaveBeenCalledOnce();
+  act(() => speech.onresult({ results: [[{ transcript: "late" }]] }));
+  expect((screen.getByLabelText("Your post") as HTMLTextAreaElement).value).toBe("");
+});
+
+test("unsupported dictation leaves the composer usable", async () => {
+  const user = userEvent.setup();
+  render(<PersistentFeed />);
+  await user.click(screen.getByRole("button", { name: "Dictate post" }));
+  expect(screen.getByText(/Dictation is unavailable/)).toBeTruthy();
+  await user.type(screen.getByLabelText("Your post"), "Typed");
+  expect((screen.getByLabelText("Your post") as HTMLTextAreaElement).value).toBe("Typed");
 });

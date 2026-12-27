@@ -1,4 +1,5 @@
 "use client";
+import { VoiceInput } from "./voice-input";
 
 import { FeedHeader } from "./feed-header";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
@@ -74,6 +75,7 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
   const [override, setAnonymous] = useState<boolean | null>(null);
   const anonymous = override ?? defaultAnonymous;
   const name = "Maya Patel";
+  const [listening, setListening] = useState(false);
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
@@ -132,7 +134,7 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
 
   function post() {
     const title = text.trim();
-    if (checking || (!title && !photos.length)) return input.current?.focus();
+    if (listening || checking || (!title && !photos.length)) return input.current?.focus();
     const targets = audience === "Rooms" ? selected : [];
     const keywords = [/deposit/i, /guarantor/i, /44|51|contract/i, /bill|broadband/i, /commute|bus|travel/i, /mov(e|ing)|dates/i];
     const question: Question = {
@@ -167,7 +169,15 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
         <form id="ask" className="composer" onSubmit={event => { event.preventDefault(); post(); }}>
           <span className="initial" data-anonymous={anonymous}>{anonymous ? <Icon name="My posts" /> : name[0]}</span>
           <div>
-            <textarea ref={input} aria-label="Your post" maxLength={600} value={text}
+            <div className="post-privacy">
+              <select aria-label="Post as" value={anonymous ? "Anonymous" : name} onChange={e => setAnonymous(e.target.value === "Anonymous")}>
+                <option>Anonymous</option><option>{name}</option>
+              </select>
+              <select aria-label="Audience" disabled={listening} value={audience} onChange={e => e.target.value === "Rooms" ? picker.current?.showModal() : setAudience(e.target.value)}>
+                {audiences.map(label => <option key={label} value={label}>{label === "My group" ? "Flat 4B" : label}</option>)}
+              </select>
+            </div>
+            <textarea ref={input} aria-label="Your post" readOnly={listening} maxLength={600} value={text}
               onChange={event => { setText(event.target.value); setNotice(""); }}
               placeholder="What’s on your mind?" />
             <input type="file" hidden multiple ref={photoInput} accept={photoTypes.join(",")} onChange={event => {
@@ -186,13 +196,8 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
             {checking && <small role="status">Checking photos…</small>}
             <div className="post-options">
               <button type="button" className="add-photo" aria-label="Add photos" title="Add up to four photos" disabled={checking || photos.length >= maxPhotos} onClick={() => photoInput.current?.click()}><Icon name="Photo" /></button>
-              <select aria-label="Post as" value={anonymous ? "Anonymous" : name} onChange={e => setAnonymous(e.target.value === "Anonymous")}>
-                <option>Anonymous</option><option>{name}</option>
-              </select>
-              <select aria-label="Audience" value={audience} onChange={e => e.target.value === "Rooms" ? picker.current?.showModal() : setAudience(e.target.value)}>
-                {audiences.map(label => <option key={label} value={label}>{label === "My group" ? "Flat 4B" : label}</option>)}
-              </select>
-              <button className="cw-pill blue" disabled={checking || (!text.trim() && !photos.length)}>Post</button>
+              <VoiceInput value={text} onChange={setText} listening={listening} setListening={setListening} />
+              <button className="cw-pill blue" disabled={listening || checking || (!text.trim() && !photos.length)}>Post</button>
             </div>
             {audience === "Rooms" && <button className="edit-rooms" type="button" onClick={() => picker.current?.showModal()}>Edit rooms · {selected.join(", ")}</button>}
             <div role="status">{notice}</div>

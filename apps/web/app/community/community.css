@@ -40,7 +40,7 @@
 }
 .community-grid :is(textarea,input)::placeholder { color:var(--muted); font-size:.875rem }
 .post-options { border-top:1px solid var(--divider); padding-top:.55rem }
-.post-options select,.edit-rooms,.empty button,#discussions button {
+.edit-rooms,.empty button,#discussions button {
   border:0; background:transparent; color:var(--accent); font-weight:600; font-size:.875rem; min-height:44px; max-width:36%;
 }
 .post-options .cw-pill { margin-left:auto }
@@ -123,7 +123,6 @@
 .live-feed :is(a,.community-controls button,.responses form button:not(.cw-pill)) {color:var(--accent); font-weight:600}
 .live-feed .rooms a {display:block; padding:.8rem 1rem}
 .live-feed .post-options,.live-feed .community-controls {display:flex; flex-wrap:wrap; gap:.7rem; align-items:center}
-.live-feed .post-options select {max-width:100%}
 .live-feed .community-body {white-space:pre-wrap}
 .live-feed .question textarea {width:100%; background:var(--soft); border:1px solid var(--divider); border-radius:.65rem; padding:.65rem; min-height:5rem}
 .live-feed .question form {display:flex; flex-wrap:wrap; gap:.7rem}
@@ -201,8 +200,8 @@
   .community-grid .feed-tabs { margin-inline:-.9rem; padding-inline:.9rem; scrollbar-width:thin }
   .community-grid .feed-tabs button:not([aria-pressed=true]) { background:var(--soft) }
   .community-grid :is(.composer,.question) { padding:.85rem .9rem .35rem; display:block }
-  .community-grid .composer textarea { height:2.75rem; min-height:2.75rem; field-sizing:content }
-  .community-grid .composer textarea:not(:placeholder-shown) { min-height:6rem }
+  .community-grid .composer textarea[aria-label="Your post"] { height:2.75rem; min-height:2.75rem; field-sizing:content }
+  .community-grid .composer textarea[aria-label="Your post"]:not(:placeholder-shown) { min-height:6rem }
   .community-grid .composer > .initial { display:none }
   .community-grid .question > .initial { float:left; margin-right:.65rem; width:2.4rem }
   .community-grid .question header { min-height:2.4rem; gap:0 .5rem }
@@ -210,13 +209,28 @@
   .community-grid .question .scope { margin-left:0 }
   .community-grid .question-actions { justify-content:start; gap:1.25rem }
   .community-grid .question-actions button:last-child { margin-left:auto }
-  .community-grid .composer .post-options { display:flex; flex-wrap:wrap; gap:.3rem }
-  .community-grid .composer .post-options select { font-size:.82rem }
 }
 @media(max-width:375px) {
   .timeline-title .discover-label { display:none }
   body:has(.community-grid) .cw-header { padding-inline:.65rem; gap:.25rem }
   body:has(.community-grid) .cw-brand img { width:32px; height:32px }
-  .community-grid .composer .post-options select { max-width:100% }
-  .community-grid .composer .post-options { justify-content:space-between }
+}
+
+.composer .post-privacy { display:flex; gap:.6rem; align-items:center }
+.composer .post-privacy select {
+  min-width:0; max-width:52%; min-height:44px; font-size:.82rem; font-weight:600;
+  color:var(--accent); background:var(--soft); border:none; text-overflow:ellipsis;
+}
+.composer .post-photos:empty { display:none }
+.community-grid .composer .post-options { justify-content:start; gap:.25rem; padding-top:.25rem }
+.composer .voice-input { display:grid; place-items:center; width:44px; border-radius:50%; color:var(--accent) }
+.community-grid .voice-input[aria-pressed=true] { background:var(--blue); color:white }
+.composer .voice-status { flex-basis:100%; order:1; padding:.35rem 0 }
+.composer .more-options,.composer .post-extras > button { color:var(--accent); font-size:.83rem; font-weight:600 }
+.composer .post-extras details { padding:0; color:inherit }
+.composer .post-extras summary { min-height:44px; padding-block:.7rem }
+.composer .post-extras label { display:block }
+.composer .post-extras > label select { margin-left:.5rem }
+@media(max-width:800px) {
+  .community-grid .composer { padding-top:.2rem }
 }

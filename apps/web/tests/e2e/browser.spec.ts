@@ -584,6 +584,8 @@ test("community feed fits mobile screens and keeps filters and posting usable", 
   await tabs.getByRole("button", { name: "Saved" }).click();
   await expect(tabs.getByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true");
   await tabs.getByRole("button", { name: "Latest" }).click();
+  await expect(page.getByRole("button", { name: "Dictate post" })).toBeVisible();
+  await expect(page.getByLabel("Audience")).toBeVisible();
   await page.getByLabel("Your post").fill("How quiet is this street?");
   await page.locator(".composer").getByRole("button", { name: "Post", exact: true }).click();
   await expect(page.getByRole("article").first()).toContainText("How quiet is this street?");

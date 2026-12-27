@@ -1,4 +1,5 @@
 "use client";
+import { VoiceInput } from "./voice-input";
 import { useEffect, useRef, useState } from "react";
 import type { Space } from "../../lib/community-spaces";
 import { categories } from "../../lib/community";
@@ -46,6 +47,9 @@ export function Composer({
   groups: Group[];
   selectGroup: (g?: Group) => void;
 }) {
+  const [listening, setListening] = useState(false);
+  const [draftId, setDraftId] = useState(0);
+  const [more, setMore] = useState(false);
   const [body, setBody] = useState("");
   const [category, setCategory] = useState(space?.kind === "topic" ? space.name : "General");
   const [anonymous, setAnonymous] = useState(true);
@@ -64,7 +68,7 @@ export function Composer({
   }, [repo, group?.id]);
   const picker = useRef<HTMLInputElement>(null);
   async function submit(draft: boolean) {
-    if ((!body.trim() && !files.length) || busy || preparing) return;
+    if (listening || (!body.trim() && !files.length) || busy || preparing) return;
     setPreparing(true);
     setError("");
     try {
@@ -86,6 +90,9 @@ export function Composer({
           images: images.length ? images : undefined,
         })
       ) {
+        setDraftId(id => id + 1);
+        setMore(false);
+        setIntelligencePermission(false);
         setBody("");
         setFiles([]);
         setPropertyTag(null);
@@ -109,10 +116,17 @@ export function Composer({
         <Icon name="My posts" />
       </span>
       <fieldset disabled={busy || preparing}>
-        <label>
-          Audience{" "}
+        <div className="post-privacy">
           <select
-            aria-label="Audience"
+            aria-label="Post as"
+            value={anonymous ? "anonymous" : "alias"}
+            onChange={(e) => setAnonymous(e.target.value === "anonymous")}
+          >
+            <option value="anonymous">Anonymous</option>
+            <option value="alias">Renter alias</option>
+          </select>
+          <select
+            aria-label="Audience" disabled={listening}
             value={group?.id ?? ""}
             onChange={(e) => {
               if (
@@ -132,9 +146,9 @@ export function Composer({
               </option>
             ))}
           </select>
-        </label>
+        </div>
         <textarea
-          aria-label="Your post"
+          aria-label="Your post" readOnly={listening}
           ref={input}
           required={!files.length}
           maxLength={600}
@@ -142,8 +156,32 @@ export function Composer({
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
-        <PropertyTagger targets={targets} groupId={group?.id} value={propertyTag} onChange={setPropertyTag} />
-        <StructuredContributionForm value={structured} onChange={setStructured} />
+        <div key={draftId} hidden={!more} className="post-extras" onInvalidCapture={() => setMore(true)}>
+          <label>Category
+            <select
+              disabled={space?.kind === "topic"}
+              aria-label="Category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              {categories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <details>
+            <summary>Tag a property</summary>
+            <PropertyTagger targets={targets} groupId={group?.id} value={propertyTag} onChange={setPropertyTag} />
+          </details>
+          <details>
+            <summary>Add an observation</summary>
+            <StructuredContributionForm value={structured} onChange={setStructured} />
+          </details>
+          <button type="button" disabled={listening || (!body.trim() && !files.length)} onClick={() => submit(true)}>
+            Save draft
+          </button>
+        </div>
+        {propertyTag && <p>Property linked</p>}
         {structured && (
           <fieldset className="property-tagger">
             <legend>Processing permissions</legend>
@@ -186,28 +224,11 @@ export function Composer({
           >
             <Icon name="Photo" />
           </button>
-          <select
-            aria-label="Post as"
-            value={anonymous ? "anonymous" : "alias"}
-            onChange={(e) => setAnonymous(e.target.value === "anonymous")}
-          >
-            <option value="anonymous">Anonymous</option>
-            <option value="alias">Renter alias</option>
-          </select>
-          <select
-            disabled={space?.kind === "topic"}
-            aria-label="Category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          <button type="button" disabled={!body.trim() && !files.length} onClick={() => submit(true)}>
-            Save draft
+          <VoiceInput value={body} onChange={setBody} listening={listening} setListening={setListening} />
+          <button type="button" className="more-options" aria-expanded={more} onClick={() => setMore(!more)}>
+            {more ? "Less" : "More options"}
           </button>
-          <button className="cw-pill blue" disabled={!body.trim() && !files.length}>
+          <button className="cw-pill blue" disabled={listening || (!body.trim() && !files.length)}>
             Post
           </button>
         </div>
