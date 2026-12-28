@@ -156,7 +156,9 @@ test("historical values retain dispute, freshness and date", () => {
     />,
   );
   expect(screen.getByText(/Recorded rent · £195/)).toBeTruthy();
-  expect(screen.getByText(/disputed · stale · Retrieved 2025-01-01/)).toBeTruthy();
+  const source = screen.getByText("Retrieved 2025-01-01").parentElement!;
+  expect(Array.from(source.querySelectorAll("[data-caution=true]"), el => el.textContent))
+    .toEqual(["disputed", "stale"]);
 });
 
 test("passport previews distinguish loading, failed and missing records", () => {

@@ -18,6 +18,14 @@ import { useAccount } from "../account-session";
 import { supabase } from "../../lib/supabase-browser";
 import { communityRepository } from "../../lib/community";
 
+const sectionIcons = {
+  Energy: "M14 2 4 14h7l-1 8 10-12h-7z",
+  "Council tax": "M2 9 12 3l10 6H2Zm3 3v6m7-6v6m7-6v6M2 21h20",
+  Utilities: "M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13ZM9 15q0 2 2 3",
+  Connectivity: "M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-4 8 0M12 20v-.5",
+  Community: "M3 4h18v13H9l-6 4V4Zm5 5h8m-8 4h5",
+  "Supporting evidence": "M5 2h10l4 4v16H5zM9 9h6m-6 4h6m-6 4h3",
+};
 const sections = [
   { title: "Energy", empty: "EPC and heating details missing", keys: ["epc", "heating", "insulation"], hint: "Ask for the energy certificate and check how the home is heated." },
   { title: "Council tax", empty: "Band and charge unknown", keys: ["council_tax"], hint: "Check the band and local rate with the council." },
@@ -62,10 +70,11 @@ export function Facts({ items, evidence = false }: { items: PassportFact[]; evid
               {f.attribute === "rental_price" ? "Recorded rent" : label(f.attribute)} · {showValue(f)}
             </strong>
           )}
-          <div className="kw-caption">
-            {label(f.source)} · {label(f.verification)} ·{" "}
-            {f.freshness === "unknown" ? "Freshness unknown" : label(f.freshness)} ·{" "}
-            {f.observedAt ? "Observed" : "Retrieved"} {(f.observedAt ?? f.retrievedAt).slice(0, 10)}
+          <div className="kw-caption pp-source">
+            <span>{label(f.source)}</span>
+            <span data-caution={["disputed", "unverified", "superseded"].includes(f.verification)}>{label(f.verification)}</span>
+            <span data-caution={f.freshness === "stale"}>{f.freshness === "unknown" ? "Freshness unknown" : label(f.freshness)}</span>
+            <span>{f.observedAt ? "Observed" : "Retrieved"} {(f.observedAt ?? f.retrievedAt).slice(0, 10)}</span>
           </div>
           {evidence && (
             <small>
@@ -153,12 +162,18 @@ export function Characteristics({
     </Panel>
   );
 }
-export function Panel({ title, children, preview, warning }: {
-  title: string; children: ReactNode; preview?: string; warning?: boolean;
+export function Panel({ title, children, preview, warning, icon }: {
+  title: string; children: ReactNode; preview?: string; warning?: boolean; icon?: string;
 }) {
   return (
     <details className="kw-panel pp-panel">
       <summary>
+        {(icon || title === "Supporting evidence") && (
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d={icon ?? sectionIcons["Supporting evidence"]} />
+          </svg>
+        )}
         <span>{title}</span>
         {preview && <span className="pp-preview" data-warning={warning}>{preview}</span>}
       </summary>
@@ -201,7 +216,7 @@ export function PassportSections({ facts, loading = false, failed = false }: {
       : failed ? { preview: "Records unavailable" } : sectionPreview(items, empty);
     const applicable = !items.length || items.some(f => f.status !== "not_applicable");
     const missing = !items.some(f => f.status === "known");
-    return <Panel key={title} title={title === "Community" ? "Community & neighbourhood" : title} {...preview}>
+    return <Panel key={title} icon={sectionIcons[title as keyof typeof sectionIcons]} title={title === "Community" ? "Community & neighbourhood" : title} {...preview}>
       {title === "Community" && <p className="kw-caption">Renter reports may be unverified. Check the source and date of each claim.</p>}
       {items.length > 0 && <Facts items={items} />}
       {!loading && applicable && missing && <p className="pp-tip">{hint}</p>}

@@ -5,16 +5,27 @@ const destinations = [
   ["compare", "/compare", "Compare"],
   ["community", "/community", "Community"],
   ["budget", "/budget", "Budget"],
-  ["group", "/groups", "Groups"],
-  ["private", "/groups?private=1", "Private groups"],
-  ["notifications", "/notifications", "Alerts"],
+  ["guide", "/how-it-works", "How it works"],
   ["pricing", "/pricing", "Plans"],
-  ["account", "/profile", "Account"],
 ] as const;
 
-export type Destination = typeof destinations[number][0];
+const memberDestinations = [
+  ["saved", "/saved", "Saved"],
+  ["comparisons", "/my-comparisons", "My comparisons"],
+  ["living", "/my-home", "My Home"],
+  ["group", "/groups", "Groups"],
+  ["private", "/groups?private=1", "Private groups"],
+  ["notifications", "/notifications", "Notifications"],
+  ["account", "/profile", "Profile & preferences"],
+] as const;
 
-export function PrimaryLinks({ active }: { active?: Destination }) {
-  return destinations.map(([key, href, label]) =>
+export type Destination = typeof destinations[number][0] | typeof memberDestinations[number][0];
+
+export function PrimaryLinks({ active, signedIn }: { active?: Destination; signedIn: boolean }) {
+  const links = signedIn
+    ? [...destinations, ...memberDestinations.filter(([key]) =>
+        key !== "living" || process.env.NEXT_PUBLIC_LIVING_ENABLED === "true")]
+    : destinations;
+  return links.map(([key, href, label]) =>
     <Link key={key} href={href} aria-current={active === key ? "page" : undefined}>{label}</Link>);
 }

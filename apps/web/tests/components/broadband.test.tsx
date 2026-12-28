@@ -20,7 +20,8 @@ it("labels postcode precision and does not infer gigabit from fibre", () => {
   render(<ServiceDetail fact={fact("broadband", data)} />);
   expect(screen.getByText(/postcode level cannot confirm/)).toBeTruthy();
   expect(screen.getByText(/Gigabit · Unknown/)).toBeTruthy();
-  expect(screen.getByText(/900 Mbps · Upload · Unknown/)).toBeTruthy();
+  expect(screen.getByText(/↓ Download/).parentElement?.textContent).toContain("900 Mbps");
+  expect(screen.getByText(/↑ Upload/).parentElement?.textContent).toContain("Unknown");
 });
 it.each(["advertised", "resident_measured"] as const)(
   "isolates %s speeds from infrastructure",

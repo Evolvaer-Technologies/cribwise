@@ -159,3 +159,111 @@
 @media(max-height:480px) {
   .house-feed .feed-selection { position:static }
 }
+
+.house-feed .house-cover { padding-block:clamp(2rem,6vw,5rem); background:#12121b }
+.house-search .feed-toggle { gap:.4rem }
+.sample-photos {
+  display:grid;
+  grid-template-columns:2fr 1fr;
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  aspect-ratio:1.6;
+  gap:3px;
+}
+.sample-photos img { width:100%; height:100%; min-width:0; min-height:0; aspect-ratio:auto }
+.sample-photos img:first-child { grid-row:span 2 }
+
+.feed-photo span { padding:.4rem .7rem }
+.feed-title { align-items:center }
+.feed-title h3 a { color:inherit }
+.feed-title h3 a:hover { text-decoration:underline }
+.feed-details .feed-area,.feed-facts span { display:flex; align-items:center; gap:.32rem }
+.feed-details .feed-area { font-size:.9rem; margin-bottom:.85rem }
+.feed-details svg { flex:none; color:var(--accent) }
+.feed-details .feed-facts { gap:.55rem .8rem; font-size:.82rem; margin:0 0 .85rem }
+.feed-facts span + span { padding:0; border:0 }
+.feed-details .weekly-split {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:.45rem;
+  font-size:.82rem;
+  color:var(--copy);
+  font-weight:600;
+}
+.weekly-split div { width:100%; border-radius:1rem; overflow:hidden; background:var(--yellow) }
+.weekly-split i { border-radius:0; height:.55rem; display:block; background:var(--blue) }
+.weekly-split span { display:flex; align-items:center; gap:.35rem }
+.weekly-split span:first-of-type::before,.weekly-split [data-extra=true]::before {
+  content:""; width:.55rem; height:.55rem; border-radius:50%; background:var(--blue);
+}
+.weekly-split [data-extra=true]::before { background:var(--yellow) }
+.feed-details .feed-basis { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3rem; font-size:.8rem }
+.feed-details .feed-passport { font-size:.88rem }
+@media(max-width:600px) {
+  .house-feed .house-cover { padding:1.5rem 1rem }
+  .house-cover .cw-kicker { font-size:.65rem; letter-spacing:.07em }
+  .feed-details { padding:.85rem }
+  .feed-details h3 { font-size:1.08rem }
+  .feed-details strong { font-size:1.22rem }
+}
+.empty-homes-art { width:7.5rem; margin:0 auto .65rem }
+.feed-empty { text-align:center }
+.feed-empty p { margin:.35rem auto }
+@media(max-width:600px) {
+  .house-feed .house-tools { margin-block:.4rem; justify-content:space-between; gap:.25rem }
+  .house-feed .house-tools :is(button,a) { font-size:.8rem }
+  .house-feed .feed-heading select { font-size:.88rem; padding-inline:.2rem }
+  .house-feed .feed-heading h2 { font-size:1rem }
+  .discover-homes .guided-search summary { padding-block:.55rem; font-size:.87rem }
+  .discover-homes nav { margin-block:0 }
+}
+
+.saved-costs {
+  margin-bottom:1.35rem;
+  padding:clamp(1rem,3vw,1.6rem);
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:1.4rem;
+}
+.saved-costs header,.saved-costs header div {
+  display:flex;
+  align-items:center;
+  gap:.5rem 1rem;
+  flex-wrap:wrap;
+  justify-content:space-between;
+}
+.saved-costs header { margin-bottom:.6rem }
+.saved-costs h3 { font:700 1.1rem/1.3 Poppins,sans-serif }
+.saved-costs header span { font-size:.85rem }
+.saved-costs header span::before {
+  content:"";
+  display:inline-block;
+  width:.7rem;
+  height:.7rem;
+  margin-right:.35rem;
+  border-radius:50%;
+}
+.saved-costs a {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:.4rem .75rem;
+  padding-block:.65rem;
+  color:inherit;
+  font-size:.92rem;
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+.saved-costs a:hover > span:first-child { text-decoration:underline }
+.saved-track { grid-column:1/-1; background:var(--line); border-radius:1rem }
+.saved-track > span { display:flex; height:.65rem; border-radius:inherit; overflow:hidden }
+.saved-track i:first-child,.saved-costs header span:first-child::before { background:var(--blue) }
+.saved-track i:last-child,.saved-costs header span:last-child::before { background:var(--yellow) }
+.feed-grid[data-saved=true] article { scroll-margin-top:1rem }
+.feed-grid[data-saved=true] .feed-photo > img,
+.feed-grid[data-saved=true] .sample-photos { aspect-ratio:1.4 }
+@media (min-width:1000px) {
+  .feed-grid[data-saved=true] { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .saved-costs a { grid-template-columns:minmax(9rem,1fr) 3fr auto; min-height:44px }
+  .saved-track { grid-area:1/2 }
+}

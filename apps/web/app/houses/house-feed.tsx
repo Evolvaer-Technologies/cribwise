@@ -1,5 +1,7 @@
 "use client";
 
+import { weeklyTotal as weeklyCost } from "@evolvaer/client/pricing";
+import { examplePhotos } from "./home-gallery";
 import { measure } from "@/lib/growth";
 import { MoveIn } from "../my-home/residence";
 import "../my-home/living.css";
@@ -22,6 +24,61 @@ import { useEffect, useRef, useState } from "react";
 import { money, total, useFlatDemo } from "../flat-demo";
 import { ListingEntry } from "../listing-entry";
 import { catalog as samples, listingPhoto, sources, type Listing } from "./catalog";
+
+const factIcons = {
+  bed: "M3 19V6m0 10h18v3M3 11h18v5M6 11V8h5v3",
+  calendar: "M4 5h16v16H4zM4 10h16M8 3v4m8-4v4m-8 7h2m4 0h2",
+  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l4 2",
+  leaf: "M4 17C2 6 13 7 20 3c1 11-3 18-13 15M3 21l12-11",
+  pin: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
+  filters: "M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z",
+};
+
+function FactIcon({ name }: { name: keyof typeof factIcons }) {
+  return <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={factIcons[name]} />
+  </svg>;
+}
+
+function SamplePhotos({ home }: { home: Listing }) {
+  const cover = listingPhoto(home.image);
+  return (
+    <div className="sample-photos">
+      <Image src={cover} alt="" width={583} height={436} sizes="(max-width:600px) 62vw, 22vw" />
+      {examplePhotos.filter(photo => photo.src !== cover).slice(0, 2).map(photo =>
+        <Image key={photo.src} src={photo.src} alt={photo.alt} width={240} height={160}
+          sizes="(max-width:600px) 30vw, 10vw" />
+      )}
+    </div>
+  );
+}
+
+function SavedCosts({ homes }: { homes: Listing[] }) {
+  if (homes.length < 2) return null;
+  const maximum = Math.max(...homes.map(weeklyCost));
+  return (
+    <section className="saved-costs" aria-label="Saved weekly costs">
+      <header>
+        <h3>Weekly costs</h3>
+        <div><span>Rent</span><span>Bills</span></div>
+      </header>
+      {homes.map(home => (
+        <a key={home.id} href={`#saved-${home.id}`}>
+          <span>{home.name}</span>
+          <strong>{money(weeklyCost(home))}/wk</strong>
+          <span className="sr-only">{money(home.rent)} rent, {money(home.bills)} bills</span>
+          <span className="saved-track" aria-hidden="true">
+            <span style={{ width: maximum ? weeklyCost(home) / maximum * 100 + "%" : "0%" }}>
+              <i style={{ flex: home.rent }} />
+              <i style={{ flex: home.bills }} />
+            </span>
+          </span>
+        </a>
+      ))}
+    </section>
+  );
+}
 
 const filters = {
   "Bills included": (h: Listing) => !h.bills,
@@ -57,7 +114,6 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
   const budget = activeProfile?.recommendationsEnabled
     ? activeProfile.weeklyBudget ?? undefined
     : profile?.preferences?.budget;
-  const weeklyCost = (home: Listing) => (Math.round(home.rent * 100) + Math.round(home.bills * 100)) / 100;
   const fits = (home: Listing) => budget === undefined || weeklyCost(home) <= budget;
   const [onlySaved, setOnlySaved] = useState(false);
   const ready = sample || (library.ready && !library.busy);
@@ -187,9 +243,8 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
     <section className="cw-wrap house-search" data-expanded={showFilters}>
       <div className="house-cover">
         <Image src="/landing/plan-houses.webp" alt="" width={960} height={540} sizes="(max-width:1400px) 92vw, 1248px" preload />
-        <p className="cw-kicker">Homes · {feed.mode === "sample" ? "Example listings" : "Kribwise"}</p>
-        <h1>Homes to rent</h1>
-        <p>{feed.mode === "sample" ? "Explore sample prices and illustrative photos." : "Compare rent, bills and contract lengths."}</p>
+        <p className="cw-kicker">{sample ? "Example prices · Illustrative photos" : "Kribwise"}</p>
+        <h1>{onlySaved ? "Saved homes" : "Homes to rent"}</h1>
       </div>
       <form onSubmit={e => {
         e.preventDefault();
@@ -214,11 +269,10 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
       <div className="house-tools">
         <button className="feed-toggle" aria-controls="extra-filters" aria-expanded={showFilters}
           onClick={() => setShowFilters(!showFilters)}>
-          {showFilters ? "Hide filters" : "Filters"}{filterCount > 0 && ` (${filterCount})`}
+          <FactIcon name="filters" />{showFilters ? "Hide filters" : "Filters"}{filterCount > 0 && ` (${filterCount})`}
         </button>
         <button aria-pressed={onlySaved} onClick={() => {setOnlySaved(!onlySaved); setLimit(6);}}>Saved ({saved.length})</button>
         {!!filtered && <button onClick={reset}>Clear all</button>}
-        <button onClick={() => providers.current?.showModal()}>View sites ↗</button>
         {feed.mode !== "sample" ? <Link href="/houses?sample=1">Example homes</Link> : demoSelected && <Link href="/houses">All listings</Link>}
       </div>
       <div id="extra-filters" className="feed-filters">
@@ -226,6 +280,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
           <option value="">All sources</option>
           {Object.keys(sources).map(name => <option key={name}>{name}</option>)}
         </select>
+        <button onClick={() => providers.current?.showModal()}>View sites ↗</button>
         {Object.keys(filters).map(label => <button key={label} aria-pressed={active.includes(label)}
           onClick={() => {setLimit(6); setActive(active.includes(label) ? active.filter(item => item !== label) : [...active,label]);}}>{label}</button>)}
       </div>
@@ -263,28 +318,40 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
           <Link href="/profile?edit=budget">Edit budget</Link>
         </div>}
         <div className="feed-heading">
-          <h2 aria-live="polite">{matches.length} {feed.mode === "sample" && "example "}{matches.length === 1 ? "house" : "houses"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : ""}</h2>
-          <label>Sort <select value={order} onChange={e => setOrder(e.target.value)}>
+          <h2 aria-live="polite">{matches.length} {sample ? "example" : "home"}{matches.length === 1 ? "" : "s"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : ""}</h2>
+          <label><span className="sr-only">Sort</span><select value={order} onChange={e => setOrder(e.target.value)}>
             {["Best match","Lowest rent","Lowest total","Shortest commute"].map(label => <option key={label}>{label}</option>)}
           </select></label>
         </div>
         {message && <p role="status">{message}</p>}
         {!matches.length && <div className="feed-empty">
-          <p>{feed.mode === "unavailable" ? "Listings are temporarily unavailable. Please try again later." : !catalog.length ? "No homes have been published yet." : onlySaved ? "No saved homes match this view. Use a heart to save a house." : "Try a different area or a higher rent limit."}</p>
-          <p>Looking elsewhere? <Link href="/create">Compare your own listings from any location →</Link></p>
+          <svg className="empty-homes-art" aria-hidden="true" viewBox="0 0 144 96">
+            <circle cx="44" cy="44" r="39" fill="#ffda51" />
+            <path fill="#ff79a8" d="M8 85V52l28-22 28 22v33Z" />
+            <path fill="#304ffe" d="M46 85V42L84 9l38 33v43Z" />
+            <path fill="white" d="M63 46h12v13H63zm23 0h12v13H86zM23 61h12v24H23z" />
+            <circle cx="109" cy="61" r="18" fill="#e8f0ff" stroke="#12121b" strokeWidth="6" />
+            <path d="m123 75 15 15" stroke="#12121b" strokeWidth="7" strokeLinecap="round" />
+          </svg>
+          <p>{feed.mode === "unavailable" ? "Listings are temporarily unavailable." : !catalog.length ? "No homes have been published yet." : onlySaved ? "No saved homes match." : "Try a different area or a higher rent limit."}</p>
+          <p><Link href="/create">Compare your own listings →</Link></p>
           {!!catalog.length && <button className="cw-pill dark" onClick={reset}>Show all houses</button>}
         </div>}
-        <div className="feed-grid">
+        {onlySaved && <SavedCosts homes={matches.slice(0, limit)} />}
+        <div className="feed-grid" data-saved={onlySaved}>
           {matches.slice(0,limit).map(h => {
             const approved = entries.get(h.id)?.photos?.[0];
+            const cost = weeklyCost(h);
+            const rentShare = cost ? Math.round(h.rent * 100) / Math.round(cost * 100) : 0;
             const favourite = saved.includes(h.id);
             const added = tray.includes(h.id);
-            return <article key={h.id} data-selected={added}>
+            return <article key={h.id} data-selected={added}
+              id={onlySaved ? `saved-${h.id}` : undefined} tabIndex={onlySaved ? -1 : undefined}>
               <div className="feed-photo">
-                {discovery && !sample ? approved ? <>
+                {sample ? <SamplePhotos home={h} /> : discovery ? approved ? <>
                   <Image unoptimized src={approved.src} alt={approved.alt} width={583} height={436}/>
                   <small className="feed-credit">{approved.credit}</small></> :
-                  <div className="feed-no-photo">Photos unavailable</div> : <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={h.imageUrl ?? listingPhoto(h.image)} alt="" width={583} height={436} sizes="(max-width:600px) 91vw, (max-width:1000px) 44vw, 28vw" />}
+                  <div className="feed-no-photo">Photos unavailable</div> : h.imageUrl ? <Image unoptimized referrerPolicy="no-referrer" src={h.imageUrl} alt="" width={583} height={436} sizes="(max-width:600px) 91vw, (max-width:1000px) 44vw, 28vw" /> : <div className="feed-no-photo">Photos unavailable</div>}
                 <span>{sample ? "Example" : h.source}</span>
                 {discovery && (sample || approved) && <Link className="photo-passport" href={homePath(h)}
                   prefetch={false} aria-label={`View photos and details for ${h.name}`} />}
@@ -295,22 +362,27 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
               <div className="feed-details">
                 <div className="feed-title">
                   <h3>{discovery ? <Link prefetch={false} href={homePath(h)}>{h.name}</Link> : h.name}</h3>
-                  <span><strong className="display">{money(h.rent)}</strong>/wk</span>
+                  <span><strong className="display">{money(cost)}</strong>/wk</span>
                 </div>
-                <p className="feed-area">{h.area}</p>
+                <p className="feed-area"><FactIcon name="pin" />{h.area}</p>
                 <div className="feed-facts">
-                  <span>{!discovery && h.beds === 1 ? "Studio" : h.beds+" bed"}</span>
+                  <span><FactIcon name="bed" />{!discovery && h.beds === 1 ? "Studio" : h.beds+" bed"}</span>
+                  <span><FactIcon name="calendar" />{h.move}</span>
                   <span>{h.weeks} weeks</span>
-                  <span>{h.move}</span>
-                  {h.garden && <span>Garden</span>}
+                  {h.garden && <span><FactIcon name="leaf" />Garden</span>}
+                  {h.commute && <span><FactIcon name="clock" />{h.commute}</span>}
                 </div>
-                <div className="feed-tags"><span data-extra={!!h.bills}>{h.bills ? `+ ${money(h.bills)} bills` : "Bills included"}</span>{h.commute && <span>{h.commute}</span>}</div>
-                {budget !== undefined && <span className="house-gap" data-over={!fits(h)}>
-                  {money(weeklyCost(h))}/wk with bills · {fits(h) ? "Within budget" : money(weeklyCost(h) - budget) + " over"}
-                </span>}
+                <div className="weekly-split" role="group" aria-label="Weekly rent and bills">
+                  <div aria-hidden="true"><i style={{ width: `${100 * rentShare}%` }} /></div>
+                  <span>{money(h.rent)} rent</span>
+                  <span data-extra={h.bills > 0}>{h.bills ? money(h.bills) + " bills" : "Bills included"}</span>
+                </div>
                 <p className="feed-basis">{discovery ? "Rent basis unknown" : "Rent per person"}
-                  {h.bills > 0 && budget === undefined && ` · ${money(weeklyCost(h))}/wk with bills`}</p>
-                {discovery && <Link className="feed-passport" prefetch={false} href={homePath(h)}>View Property Passport →</Link>}
+                  {budget !== undefined && <span className="house-gap" data-over={!fits(h)}>
+                    {fits(h) ? "Within budget" : money(cost - budget) + " over"}
+                  </span>}
+                </p>
+                {discovery && <Link className="feed-passport" prefetch={false} href={homePath(h)}>Property Passport →</Link>}
                 <div className="house-actions">
                   <button className="cw-pill blue" disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,"tray")}>{added ? "✓ Added" : "Add to compare"}</button>
                   <a href={h.listingUrl ?? sources[h.source]} target="_blank" rel="noopener noreferrer">{h.source} ↗</a>
@@ -352,7 +424,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
     <div className="cw-wrap"><ExplanationPanel area="homes" basis={feed.mode === "unavailable" ? "No current listings are available. This is general guidance." : feed.mode === "sample" ? "Example listings and prices." : "Prices shown on the listing cards."} /></div>
     {discovery && <div className="cw-wrap"><DiscoveryHelp /></div>}
     <section className="blue feed-import"><div className="cw-wrap">
-      <h2>Can’t find it here? Paste a link.</h2>
+      <h2>Paste a listing link</h2>
       <ListingEntry houses />
     </div></section>
   </>;

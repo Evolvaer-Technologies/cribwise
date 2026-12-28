@@ -1,0 +1,42 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { MobileNav } from "@/app/mobile-nav";
+import { SiteFooter, SiteHeader } from "@/app/site-frame";
+
+const session = vi.hoisted(() => ({ profile: null as { userId: string | null } | null }));
+vi.mock("@/app/account-session", () => ({ useAccount: () => session }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/houses/demo-mill" }));
+
+afterEach(() => {
+  cleanup();
+  session.profile = null;
+  vi.unstubAllEnvs();
+});
+
+function Navigation() {
+  return <><SiteHeader /><MobileNav /><SiteFooter /></>;
+}
+
+it.each([true, false])("updates account links as the session changes, Living enabled=%s", enabled => {
+  vi.stubEnv("NEXT_PUBLIC_LIVING_ENABLED", String(enabled));
+  const { container, rerender } = render(<Navigation />);
+  const quick = () => Array.from(screen.getByLabelText("Quick navigation").querySelectorAll("a"), a => a.textContent);
+  const privateLinks = () => container.querySelectorAll(
+    'a[href="/saved"],a[href="/my-comparisons"],a[href="/profile"],a[href^="/groups"],a[href="/notifications"],a[href="/my-home"]'
+  );
+  expect(privateLinks()).toHaveLength(0);
+  session.profile = { userId: "member" };
+  rerender(<Navigation />);
+  expect(quick()).toEqual(["Homes", "Compare", "Community", enabled ? "My Home" : "Budget", "Profile"]);
+  expect(container.querySelector(".mobile-nav [aria-current]")?.textContent).toBe("Homes");
+  for (const href of ["/saved", "/my-comparisons", "/profile", "/groups", "/groups?private=1", "/notifications"]) {
+    expect(container.querySelector(`#cw-nav a[href="${href}"]`)).toBeTruthy();
+  }
+  expect(!!container.querySelector('#cw-nav a[href="/my-home"]')).toBe(enabled);
+  expect(container.querySelector('footer a[href="/saved"]')).toBeTruthy();
+  session.profile = { userId: null };
+  rerender(<Navigation />);
+  expect(privateLinks()).toHaveLength(0);
+  expect(quick()).toEqual(["Home", "Homes", "Compare", "Community", "Budget"]);
+});

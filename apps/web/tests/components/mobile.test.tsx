@@ -32,5 +32,7 @@ it("keeps operator, environment and evidence type together", () => {
   expect(screen.getByText("Modelled coverage")).toBeTruthy();
   expect(screen.getByText("Resident report")).toBeTruthy();
   expect(screen.getByText(/Download 0 Mbps · Upload unknown/)).toBeTruthy();
-  expect(screen.getByText(/Indoor · poor · Outdoor · Unknown/)).toBeTruthy();
+  const report = screen.getByText("Resident report").parentElement!;
+  expect(report.querySelector(".pp-pair > div:first-child strong")?.textContent).toBe("poor");
+  expect(report.querySelector(".pp-pair > div:last-child strong")?.textContent).toContain("Unknown");
 });

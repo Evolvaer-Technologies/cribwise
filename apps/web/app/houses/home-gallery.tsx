@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { DirectoryEntry } from "../../lib/server/homes";
 
 type Photo = Pick<NonNullable<DirectoryEntry["photos"]>[number], "src" | "alt" | "credit">;
-const examples: Photo[] = [
+export const examplePhotos: Photo[] = [
   { src: "/demo/bedroom.png", alt: "Illustrative bedroom", credit: "Kribwise · Illustrative image" },
   { src: "/demo/kitchen.png", alt: "Illustrative kitchen", credit: "Kribwise · Illustrative image" },
   {
@@ -39,7 +39,7 @@ function PhotoFrame({ photo }: { photo: Photo }) {
   );
 }
 export function HomeGallery({ demo, photos }: { demo: boolean; photos?: DirectoryEntry["photos"] }) {
-  const items = demo ? examples : (photos ?? []);
+  const items = demo ? examplePhotos : (photos ?? []);
   const [index, setIndex] = useState(0);
   const viewer = useRef<HTMLDialogElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -104,6 +104,16 @@ export function HomeGallery({ demo, photos }: { demo: boolean; photos?: Director
         <button type="button" className="pp-close" onClick={() => viewer.current?.close()}>Close</button>
         {expanded && <PhotoFrame key={index} photo={photo} />}
         {expanded && controls}
+        {expanded && items.length > 1 && (
+          <div className="pp-thumbs">
+            {items.map((item, i) => (
+              <button key={item.src + i} type="button" aria-label={`Show photo ${i + 1} · ${item.alt} · ${item.credit}`}
+                aria-pressed={index === i} onClick={() => setIndex(i)}>
+                <Image src={item.src} alt="" unoptimized fill />
+              </button>
+            ))}
+          </div>
+        )}
       </dialog>
     </section>
   );

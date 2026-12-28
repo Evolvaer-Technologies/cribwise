@@ -198,3 +198,62 @@ test("switching back to System removes override", async () => {
     );
   }
 });
+
+test("living costs accept zero and pennies but withhold totals for incomplete inputs", () => {
+  render(<BudgetBoard />, { wrapper: SessionProvider });
+  fireEvent.click(screen.getByText("Adjust living costs"));
+  const food = screen.getByLabelText("Food (£/week)");
+  const total = () => document.querySelector(".spend-ring")?.textContent;
+  expect(total()).toContain("£211");
+  for (const value of ["", "-5", "0.123", "not money"]) {
+    fireEvent.change(food, { target: { value } });
+    expect(total()).toBeUndefined();
+    expect(food.getAttribute("aria-invalid")).toBe("true");
+  }
+  fireEvent.change(food, { target: { value: "0.00" } });
+  expect(total()).toContain("£176");
+  fireEvent.change(screen.getByLabelText("Other (£/week)"), { target: { value: "5.75" } });
+  expect(total()).toContain("£181.75");
+  fireEvent.click(screen.getByRole("button", { name: "Reset to example costs" }));
+  expect(total()).toContain("£211");
+});
+
+test("income estimates distinguish a shortfall from a missed savings goal", () => {
+  render(<BudgetBoard />, { wrapper: SessionProvider });
+  fireEvent.click(screen.getByText("Income and savings"));
+  const pay = screen.getByLabelText("Take-home pay (£)");
+  const goal = screen.getByLabelText("Savings goal (£)");
+  const result = () => document.querySelector(".income-result")!.textContent;
+  expect(result()).toBe("");
+  fireEvent.change(pay, { target: { value: "0" } });
+  expect(result()).toContain("£211 short per week");
+  fireEvent.change(pay, { target: { value: "250.50" } });
+  fireEvent.change(goal, { target: { value: "40" } });
+  expect(result()).toContain("£39.5");
+  expect(result()).toContain("more needed per week");
+  fireEvent.change(goal, { target: { value: "-10" } });
+  expect(goal.getAttribute("aria-invalid")).toBe("true");
+  expect(result()).not.toContain("after saving");
+  fireEvent.change(pay, { target: { value: "1.234" } });
+  expect(result()).toBe("");
+  fireEvent.change(pay, { target: { value: "300" } });
+  fireEvent.change(screen.getByLabelText("Food (£/week)"), { target: { value: "" } });
+  expect(result()).toContain("Check your living costs");
+});
+
+test("home balances share costs, distinguish break-even and hide invalid estimates", () => {
+  render(<BudgetBoard />, { wrapper: SessionProvider });
+  fireEvent.click(screen.getByText("Income and savings"));
+  const change = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  change("Take-home pay (£)", "217");
+  change("Savings goal (£)", "10");
+  const chart = within(screen.getByRole("group", { name: "Compare remaining money" }));
+  expect(chart.getByText("Break even")).toBeTruthy();
+  expect(chart.getByText("£4 short")).toBeTruthy();
+  expect(chart.getByText("£7 left")).toBeTruthy();
+  change("Food (£/week)", "36.25");
+  expect(chart.getByText("£1.25 short")).toBeTruthy();
+  change("Savings goal (£)", "-1");
+  expect(screen.queryByRole("group", { name: "Compare remaining money" })).toBeNull();
+});

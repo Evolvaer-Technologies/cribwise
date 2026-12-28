@@ -12,7 +12,11 @@ export function MastheadNavigation() {
   else if (path === "/community" || path.startsWith("/community/")) active = "community";
   else if (path === "/budget") active = "budget";
   else if (path === "/groups") active = "group";
-  else if (path.startsWith("/profile") || path === "/my-home" || path === "/relocation" || path === "/saved") active = "account";
+  else if (path === "/how-it-works") active = "guide";
+  else if (path === "/saved") active = "saved";
+  else if (path.startsWith("/my-comparisons")) active = "comparisons";
+  else if (path === "/my-home") active = "living";
+  else if (path.startsWith("/profile") || path === "/relocation") active = "account";
   else if (path === "/notifications") active = "notifications";
   else if (path === "/pricing") active = "pricing";
 

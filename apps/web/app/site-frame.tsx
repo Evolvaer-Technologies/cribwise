@@ -61,7 +61,7 @@ export function SiteHeader({ active }: { active?: Destination }) {
         </svg>
       </button>
       <nav ref={navigation} id="cw-nav" aria-label="Main navigation" onClick={() => setOpen(false)}>
-        <PrimaryLinks active={active} />
+        <PrimaryLinks active={active} signedIn={!!profile?.userId} />
         {profile?.userId
           ? <button className="cw-mobile-login" disabled={signingOut} onClick={signOut}>Log out</button>
           : <Link className="cw-mobile-login" href="/login">Log in</Link>}
@@ -76,9 +76,15 @@ export function SiteHeader({ active }: { active?: Destination }) {
 }
 
 export function SiteFooter() {
+  const { profile } = useAccount();
   return (
     <footer><div className="cw-wrap"><div><Brand /><p>Home, figured out.</p></div>
-      <Link href="/profile">Preferences</Link><Link href="/how-it-works">How it works</Link><Link href="/my-comparisons">My comparisons</Link><Link href="/saved">Saved</Link>
+      <Link href="/how-it-works">How it works</Link>
+      {profile?.userId && <>
+        <Link href="/profile">Preferences</Link>
+        <Link href="/my-comparisons">My comparisons</Link>
+        <Link href="/saved">Saved</Link>
+      </>}
       <Link href="/privacy">Privacy policy</Link>
       <Link href="/terms">Terms of service</Link>
     </div></footer>

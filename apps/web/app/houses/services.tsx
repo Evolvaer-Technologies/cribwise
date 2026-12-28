@@ -19,6 +19,22 @@ export function Attribution({ data }: { data: ServiceContext }) {
     </p>
   );
 }
+function Signal({ label, value }: { label: string; value: "good" | "variable" | "poor" | "none" | null }) {
+  const bars = value && { good: 3, variable: 2, poor: 1, none: 0 }[value];
+  return (
+    <div>
+      <span>{label}</span>
+      <strong>
+        <span className="pp-signal" aria-hidden="true">
+          {bars === null ? "?" : [1, 2, 3].map(n => (
+            <i key={n} style={{ height: n * 5, opacity: n <= bars ? 1 : .2 }} />
+          ))}
+        </span>
+        {value ?? "Unknown"}
+      </strong>
+    </div>
+  );
+}
 export function ServiceDetail({ fact }: { fact: PassportFact }) {
   const expenses = expenseFact(fact);
   if (expenses)
@@ -66,9 +82,10 @@ export function ServiceDetail({ fact }: { fact: PassportFact }) {
                 }[o.kind]
               }
             </p>
-            <p>
-              Indoor · {o.indoor ?? "Unknown"} · Outdoor · {o.outdoor ?? "Unknown"}
-            </p>
+            <div className="pp-pair">
+              <Signal label="Indoor" value={o.indoor} />
+              <Signal label="Outdoor" value={o.outdoor} />
+            </div>
             {o.kind === "resident_measured" && (
               <p>
                 {o.measurement.location} test · Download{" "}
@@ -102,9 +119,10 @@ export function ServiceDetail({ fact }: { fact: PassportFact }) {
           <p>Coverage at {broadband.precision} level cannot confirm service at this dwelling.</p>
         )}
         <p>Technology · {broadband.technology ?? "Unknown"}</p>
-        <p>
-          Download · {speed(broadband.downloadMbps)} · Upload · {speed(broadband.uploadMbps)}
-        </p>
+        <div className="pp-pair">
+          <div><span>↓ Download</span><strong>{speed(broadband.downloadMbps)}</strong></div>
+          <div><span>↑ Upload</span><strong>{speed(broadband.uploadMbps)}</strong></div>
+        </div>
         {broadband.kind === "infrastructure" && (
           <>
             <p>

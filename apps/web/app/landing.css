@@ -2366,3 +2366,10 @@ body:has(.rental-hero) .cw-header {
     display: none !important
   }
 }
+.cw-header .cw-menu + nav {
+  max-height:calc(100dvh - 10rem);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  flex-wrap:nowrap;
+}
+.cw-header .cw-menu + nav > * { flex-shrink:0 }

@@ -14,6 +14,7 @@ test("homepage navigation reaches unavailable catalogue", async ({ page }) => {
   await page.locator("#cw-nav").getByRole("link", { name: "Homes", exact: true }).click();
   await expect(page).toHaveURL(/\/houses$/);
   await expect(page.getByText(/Listings are temporarily unavailable/)).toBeVisible();
+  await expect(page.locator(".sample-photos")).toHaveCount(0);
 });
 
 test("guest manual creation and editing keep the same comparison", async ({ page }) => {
@@ -293,8 +294,8 @@ test("group navigation distinguishes the example from private groups", async ({ 
   await page.goto("/");
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   const nav = page.locator("#cw-nav");
-  await expect(nav.getByText("Private groups")).toHaveAttribute("href", "/groups?private=1");
-  await nav.getByRole("link", { name: "Groups", exact: true }).click();
+  await expect(nav.locator('a[href^="/groups"]')).toHaveCount(0);
+  await page.goto("/groups");
   await expect(page.getByText("Housemate group")).toBeVisible();
   await page.getByText("My private groups →").click();
   await expect(page).toHaveURL(/groups\?private=1$/);
@@ -322,10 +323,12 @@ test("mobile menu exposes the primary routes and Escape returns focus", async ({
   await expect(nav).toBeVisible();
   for (const [label, href] of Object.entries({
     Homes: "/houses", Compare: "/compare", Community: "/community", Budget: "/budget",
-    "Groups": "/groups", "Private groups": "/groups?private=1", Account: "/profile",
+    "How it works": "/how-it-works", Plans: "/pricing",
   })) {
     await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
   }
+  await expect(page.getByRole("navigation", { name: "Quick navigation" }).locator("a"))
+    .toHaveText(["Home", "Homes", "Compare", "Community", "Budget"]);
   await page.keyboard.press("Tab");
   await expect(nav.getByText("Homes")).toBeFocused();
   await page.keyboard.press("Escape");
@@ -1246,6 +1249,26 @@ test("mobile dashboard combines search with decisions and confirms removal", asy
   await expect(dashboard.getByText("Open comparison")).toHaveCount(1);
 });
 
+test("saved homes compare weekly costs and link to the matching cards", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/houses?sample=1");
+  const grid = page.locator(".feed-grid");
+  for (const name of ["Oak House", "The Mill"]) {
+    await grid.getByRole("button", { name: "Save " + name }).click();
+  }
+  await page.getByRole("button", { name: "Saved (2)" }).click();
+  await expect(page.getByRole("heading", { name: "Saved homes" })).toBeVisible();
+  const chart = page.getByRole("region", { name: "Saved weekly costs" });
+  await expect(chart.getByRole("link")).toHaveCount(2);
+  await chart.getByRole("link", { name: /The Mill.*£146/ }).click();
+  const mill = grid.getByRole("article").filter({ hasText: "The Mill" });
+  await expect(mill).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await mill.getByRole("button", { name: "Save The Mill" }).click();
+  await expect(chart).toHaveCount(0);
+  await expect(grid.getByRole("article")).toHaveCount(1);
+});
+
 test("mobile Homes filters samples and keeps the tray clear of Kriby", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/houses?sample=1");
@@ -1259,6 +1282,13 @@ test("mobile Homes filters samples and keeps the tray clear of Kriby", async ({ 
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(grid.getByText("Oak House", { exact: true })).toHaveCount(0);
   await expect(grid.getByText("The Mill", { exact: true })).toBeVisible();
+  const mill = grid.getByRole("article").filter({ hasText: "The Mill" });
+  await expect(mill.locator(".sample-photos img")).toHaveCount(3);
+  await expect(mill.locator(".feed-title")).toContainText("£146/wk");
+  const split = mill.getByRole("group", { name: "Weekly rent and bills" });
+  await expect(split).toContainText("£128 rent");
+  await expect(split).toContainText("£18 bills");
+  expect(await split.locator("i").evaluate(el => parseFloat(el.style.width))).toBeCloseTo(128 / 146 * 100, 2);
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(grid.getByText("Oak House", { exact: true })).toBeVisible();
   await grid.getByRole("button", { name: "Save Oak House" }).click();
@@ -1287,6 +1317,9 @@ test("mobile passport opens a larger gallery and jumps to costs and evidence", a
   const expand = gallery.getByRole("button", { name: "View larger" });
   await expand.click();
   const viewer = page.getByRole("dialog", { name: "Enlarged property photos" });
+  await viewer.getByRole("button", { name: /^Show photo 3/ }).click();
+  await expect(viewer.getByAltText("Illustrative en-suite bathroom")).toBeVisible();
+  await viewer.getByRole("button", { name: /^Show photo 1/ }).click();
   await expect(viewer.getByAltText("Illustrative bedroom")).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expect(viewer.getByAltText("Illustrative kitchen")).toBeVisible();
@@ -1305,6 +1338,8 @@ test("mobile passport opens a larger gallery and jumps to costs and evidence", a
   await expect(page.locator(".pp-basis")).toContainText("unconfirmed");
   await page.getByRole("link", { name: "Living costs" }).click();
   await expect(page.locator("#pp-costs")).toBeInViewport();
+  await expect(page.getByRole("group", { name: "Weekly cost breakdown" })).toContainText("£146");
+  await expect(page.locator(".pp-coverage li")).toHaveCount(6);
   await page.getByRole("link", { name: "Details & evidence" }).click();
   await expect(page.locator("#pp-details")).toBeInViewport();
   await page.getByText("Broadband and mobile coverage unknown").click();
@@ -1524,12 +1559,12 @@ test("desktop housemate chat floats from first load through the footer", async (
 test("mobile quick navigation follows system and explicit colour themes", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/groups");
+  await page.goto("/budget");
   const nav = page.getByRole("navigation", { name: "Quick navigation" });
   const current = nav.locator('[aria-current="page"]');
-  await expect(current).toHaveText("Group");
+  await expect(current).toHaveText("Budget");
   await expect(nav).toHaveCSS("background-color", "rgba(15, 23, 42, 0.92)");
-  await expect(nav.getByRole("link", { name: "Home" })).toHaveCSS("color", "rgb(148, 163, 184)");
+  await expect(nav.getByRole("link", { name: "Home", exact: true })).toHaveCSS("color", "rgb(148, 163, 184)");
   await expect(current).toHaveCSS("color", "rgb(110, 231, 183)");
   await expect(current).toHaveCSS("background-color", "rgba(16, 185, 129, 0.15)");
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
@@ -1558,5 +1593,101 @@ test("mobile links fill the bar evenly and leave Kriby floating above it", async
       expect(button!.y + button!.height + 8).toBeLessThan((await nav.boundingBox())!.y);
     }
     await page.reload();
+  }
+});
+
+test("mobile budget switches periods without changing the limit and opens the chosen breakdown", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget");
+  const slider = page.getByRole("slider", { name: "Your housing limit" });
+  await slider.press("Home");
+  await expect(page.locator(".budget-summary")).toContainText("£55");
+  await page.getByRole("button", { name: "Monthly", exact: true }).click();
+  await expect(slider).toHaveValue("80");
+  await expect(page.locator(".budget-amount")).toContainText("£346.67");
+  await expect(page.locator(".budget-summary")).toContainText("£238.33");
+  // £615.33 monthly cost minus the displayed £346.67 limit.
+  await expect(page.locator(".budget-fit li").filter({ hasText: "Oak House" })).toContainText("£268.66 over");
+  await slider.press("End");
+  await expect(page.getByText("3 of 3 homes within budget")).toBeVisible();
+  await page.locator(".budget-fit").getByRole("link", { name: "Oak House" }).click();
+  await expect(page.getByLabel("Home for spending breakdown")).toHaveValue("0");
+  await expect(page.locator(".spend-ring")).toContainText("£897");
+  await page.getByRole("button", { name: "Weekly", exact: true }).click();
+  await expect(slider).toHaveValue("500");
+  await expect(page.locator(".spend-ring")).toContainText("£207");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("custom weekly spending follows the chosen home and stays out of the housing limit", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget#spending");
+  const chart = page.locator("#spending");
+  const limit = page.getByRole("slider", { name: "Your housing limit" });
+  const initial = await limit.inputValue();
+  await chart.getByText("Adjust living costs").click();
+  const food = chart.getByLabel("Food (£/week)");
+  await food.fill("40.25");
+  await chart.getByLabel("Home for spending breakdown").selectOption("0");
+  await expect(chart.locator(".spend-ring")).toContainText("£212.25");
+  await page.getByRole("button", { name: "Monthly", exact: true }).click();
+  await expect(chart.locator(".spend-ring")).toContainText("£919.75");
+  await expect(limit).toHaveValue(initial);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.reload();
+  await expect(food).toHaveValue("35");
+});
+
+test("income and savings use the selected home and clear on reload", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget#spending");
+  const plan = page.locator(".income-plan");
+  await plan.locator("summary").click();
+  await plan.getByLabel("Enter amounts").selectOption("month");
+  const pay = plan.getByLabel("Take-home pay (£)");
+  await pay.fill("1300");
+  await plan.getByLabel("Savings goal (£)").fill("130");
+  await expect(plan).toContainText("£59 left per week after saving £30");
+  await page.getByLabel("Home for spending breakdown").selectOption("0");
+  await expect(plan).toContainText("£63 left per week after saving £30");
+  await page.getByRole("button", { name: "Monthly", exact: true }).click();
+  await expect(plan).toContainText("£273 left per month after saving £130");
+  await expect(pay).toHaveValue("1300");
+  await expect(plan.getByLabel("Enter amounts")).toHaveValue("month");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.reload();
+  await expect(pay).toHaveValue("");
+});
+
+test("mobile balance bars select the home and follow the budget period", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget#spending");
+  await page.locator(".income-plan summary").click();
+  await page.getByLabel("Take-home pay (£)").fill("217");
+  await page.getByLabel("Savings goal (£)").fill("10");
+  const chart = page.getByRole("group", { name: "Compare remaining money" });
+  const victoria = chart.getByRole("button", { name: /Victoria Court/ });
+  await victoria.click();
+  await expect(victoria).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Home for spending breakdown")).toHaveValue("2");
+  await expect(page.locator(".spend-ring")).toContainText("£200");
+  await page.getByRole("button", { name: "Monthly", exact: true }).click();
+  await expect(victoria).toContainText("£30.33 left");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "Clear income and savings" }).click();
+  await expect(chart).toHaveCount(0);
+});
+
+test("Saved uses the shared theme and separates examples from personal collections", async ({ page }) => {
+  await page.goto("/saved");
+  for (const [width, theme] of [[320, "dark"], [1280, "light"]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(mode => document.documentElement.dataset.theme = mode, theme);
+    const library = page.locator(".landing.cw-home .saved-library");
+    await expect(library.getByRole("heading", { name: "Saved", exact: true })).toBeVisible();
+    await expect(library.getByRole("link", { name: /Saved homes/ })).toHaveAttribute("href", "/houses?saved=1");
+    await expect(library.getByRole("link", { name: /Saved comparisons/ })).toHaveAttribute("href", "/my-comparisons");
+    await expect(library.getByText("Saved for this visit only.")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
