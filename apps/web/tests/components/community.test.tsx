@@ -156,7 +156,13 @@ test("room changes discard unsent private text and bind writes to the selected g
   rpc.mockImplementation((name) => request(name.endsWith("write") ? { data: id } : page([])));
   render(<PersistentFeed />);
   await user.click(await screen.findByRole("button", { name: "Household" }));
+  expect(screen.getByText(/Only current members of Household/)).toBeTruthy();
   await user.type(screen.getByLabelText("Your post"), "group only");
+  const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+  vi.stubGlobal("confirm", confirm);
+  await user.click(screen.getByRole("button", { name: "Everyone" }));
+  expect((screen.getByLabelText("Your post") as HTMLTextAreaElement).value).toBe("group only");
+  expect(screen.getByRole("button", { name: "Household" }).getAttribute("aria-pressed")).toBe("true");
   await user.click(screen.getByRole("button", { name: "Everyone" }));
   expect((screen.getByLabelText("Your post") as HTMLTextAreaElement).value).toBe("");
   await user.click(screen.getByRole("button", { name: "Household" }));
@@ -237,4 +243,22 @@ test("unsupported dictation leaves the composer usable", async () => {
   expect(screen.getByText(/Dictation is unavailable/)).toBeTruthy();
   await user.type(screen.getByLabelText("Your post"), "Typed");
   expect((screen.getByLabelText("Your post") as HTMLTextAreaElement).value).toBe("Typed");
+});
+
+test("a public reply keeps its text on collapse and targets the original post", async () => {
+  rpc.mockImplementation((name, { p_query }) =>
+    request(name === "cribwise_community_write" ? { data: second, error: null }
+      : page(p_query.tab === "Thread" ? [] : [item])));
+  const user = userEvent.setup();
+  render(<PersistentFeed />);
+  const toggle = await screen.findByRole("button", { name: "Reply · 0 replies" });
+  await user.click(toggle);
+  expect(screen.getByText("Anonymous reply · Public")).toBeTruthy();
+  await user.type(screen.getByLabelText("Your answer"), "Try a viewing");
+  await user.click(toggle);
+  await user.click(toggle);
+  await user.click(screen.getByRole("button", { name: "Reply" }));
+  expect(rpc).toHaveBeenCalledWith("cribwise_community_write", {
+    p_action: expect.objectContaining({ postId: id, body: "Try a viewing", anonymous: true, draft: false }),
+  });
 });

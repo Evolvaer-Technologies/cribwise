@@ -19,7 +19,7 @@ export function MobileNav() {
   if (["/login", "/signup", "/auth/return", "/onboarding"].includes(path)) return null;
   return <nav className="mobile-nav" aria-label="Quick navigation">
     {destinations.map(([href, label, icon]) =>
-      <Link key={href} href={href} aria-current={path === href && path !== "/groups" ? "page" : undefined}>
+      <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
         {label}

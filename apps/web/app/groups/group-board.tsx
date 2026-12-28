@@ -18,40 +18,130 @@ const activity = [
   [3, "Sam was invited to the group", "2 days ago"],
 ] as const;
 
-function Chat() {
+const exampleChat = [
+  { sender: 2, text: "Oak House has a garden" },
+  { sender: 3, text: "But The Mill is £818 cheaper" },
+  { sender: 2, text: "Fair. Let’s vote!" },
+];
+
+function Chat({ expanded, setExpanded }: {
+  expanded: boolean;
+  setExpanded: (open: boolean) => void;
+}) {
   const { messages, setMessages } = useFlatDemo();
+  const [draft, setDraft] = useState("");
+  const input = useRef<HTMLTextAreaElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [messages]);
-  return <section id="chat" className="flat-chat cream" aria-label="Housemate chat">
-    <h2>Housemate chat</h2>
-    <div role="log" ref={log}>
-      <p>Oak House has a garden</p>
-      <p className="blue">But The Mill is £818 cheaper</p>
-      <p>Fair. Let’s vote!</p>
-      {messages.map((message, i) => <p className="blue" key={i}>{message}</p>)}
-    </div>
-    <form onSubmit={event => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const text = String(new FormData(form).get("message") ?? "").trim();
-      if (!text) return;
-      setMessages(current => [...current, text]);
-      form.reset();
-    }}>
-      <input name="message" aria-label="Housemate message" placeholder="Write a message…" maxLength={500} required />
-      <button aria-label="Send housemate message">↑</button>
-    </form>
-  </section>;
+  }, [messages, expanded]);
+
+  return (
+    <section id="chat" className="flat-chat" aria-label="Housemate chat" data-expanded={expanded}
+      onKeyDown={event => {
+        if (event.key === "Escape" && expanded && toggle.current?.offsetWidth) {
+          setExpanded(false);
+          toggle.current.focus();
+        }
+      }}>
+      <button ref={toggle} className="chat-toggle" aria-expanded={expanded}
+        aria-controls="chat-content" onClick={() => setExpanded(!expanded)}>
+        <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-6 4V5a2 2 0 0 1 1-2Z"/>
+          <path d="M7 9h10M7 13h6"/>
+        </svg>
+        {expanded ? "Minimise chat" : "Housemate chat"}
+        <span aria-hidden="true">{expanded ? "−" : "+"}</span>
+      </button>
+      <div id="chat-content">
+        <header>
+          <h2>Housemate chat</h2>
+          <strong>Example</strong>
+        </header>
+        <p id="chat-hint">Only you see these messages. They clear on reload.</p>
+        <div role="log" aria-label="Example conversation" tabIndex={0} ref={log}>
+          {[...exampleChat, ...messages.map(text => ({ sender: 3, text }))].map(({ sender, text }, i) => (
+            <div className="flat-message" key={i} data-mine={sender === 3}>
+              {sender !== 3 && <span className={colours[sender]} aria-hidden="true">{people[sender][0]}</span>}
+              <div>
+                <small>{sender === 3 ? "You · Sam" : people[sender]}</small>
+                <p>{text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        {!draft && (
+          <div className="flat-suggestions" role="group" aria-label="Suggested replies">
+            {["Compare bills?", "Book a viewing?"].map(text => (
+              <button type="button" key={text} onClick={() => {
+                setDraft(text);
+                input.current?.focus();
+              }}>{text}</button>
+            ))}
+          </div>
+        )}
+        <form onSubmit={event => {
+          event.preventDefault();
+          const text = draft.trim();
+          if (!text) return;
+          setMessages(current => [...current, text]);
+          setDraft("");
+          input.current?.focus();
+        }}>
+          <textarea
+            ref={input}
+            name="message"
+            aria-label="Housemate message"
+            aria-describedby="chat-hint"
+            placeholder="Write a message…"
+            maxLength={500}
+            rows={1}
+            required
+            value={draft}
+            onChange={event => setDraft(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+          />
+          <button aria-label="Send housemate message" disabled={!draft.trim()}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m3 4 18 8-18 8 3-8-3-8ZM6 12h14" />
+            </svg>
+          </button>
+        </form>
+        {draft.length >= 450 && <small role="status">{500 - draft.length} characters left</small>}
+      </div>
+    </section>
+  );
 }
 
 export function GroupBoard() {
   const { hideBudget, budgets, houses, choice, setChoice, votes, counts } = useFlatDemo();
+  const [chatOpen, setChatOpen] = useState(false);
+  useEffect(() => {
+    if (window.matchMedia?.("(min-width:961px)").matches && location.hash !== "#members") {
+      setChatOpen(true);
+    }
+    function openLinkedChat() {
+      if (location.hash === "#chat") setChatOpen(true);
+      if (location.hash === "#members") setChatOpen(false);
+    }
+    openLinkedChat();
+    window.addEventListener("hashchange", openLinkedChat);
+    return () => window.removeEventListener("hashchange", openLinkedChat);
+  }, []);
   const [copyStatus, setCopyStatus] = useState("");
   const invite = useRef<HTMLDialogElement>(null);
   const voted = votes.filter(vote => vote !== null).length;
   const shortlist = [1, 0, ...houses.slice(2).map((_, i) => i + 2)];
+  const topVotes = Math.max(...counts);
+  const leaders = houses.filter((_, i) => counts[i] === topVotes);
   const cheapest = Math.min(...houses.map(total));
 
   async function copyDemo() {
@@ -71,11 +161,10 @@ export function GroupBoard() {
         <Link className="cw-pill blue" href="/groups?private=1">My private groups →</Link>
       </div>
     </GroupHero>
-    <div className="cw-wrap"><ExplanationPanel area="groups" basis="Flat 4B uses example votes and homes." /></div>
     <nav className="cw-wrap flat-jumps" aria-label="Group sections">
       <a href="#shortlist">Shortlist</a>
-      <a href="#chat">Chat</a>
       <a href="#members">Members</a>
+      <a href="#chat" onClick={() => setChatOpen(true)}>Chat</a>
       <a href="#activity">Activity</a>
     </nav>
     <div className="cw-wrap flat-board">
@@ -91,6 +180,19 @@ export function GroupBoard() {
                 <strong aria-live="polite">{voted} of {people.length} voted</strong>
                 <progress aria-label="Housemates who voted" max={people.length} value={voted} />
               </div>
+            </div>
+            <div className="flat-tally">
+              <div role="status">
+                <strong>{leaders.length === 1 ? leaders[0].name + " leads" : "Tied for first"}</strong>
+                <span>{leaders.length === 1
+                  ? topVotes + " of " + voted + " votes"
+                  : leaders.map(h => h.name).join(" and ") + " · " + topVotes + " votes each"}</span>
+              </div>
+              <a href="#members" aria-label="See housemate votes">
+                {people.map((person, i) => (
+                  <span key={person} className={colours[i]} aria-hidden="true" data-initial={person[0]} />
+                ))}
+              </a>
             </div>
             <ul>{shortlist.map(i => {
               const house = houses[i];
@@ -109,7 +211,10 @@ export function GroupBoard() {
                   <div className="flat-price"><strong className="display">{money(total(house))}</strong> per person · {house.weeks} weeks</div>
                 </div>
                 <div className="flat-vote">
-                  <b>{counts[i]} {counts[i] === 1 ? "vote" : "votes"}</b>
+                  <div className="flat-support">
+                    <b>{counts[i]} {counts[i] === 1 ? "vote" : "votes"}</b>
+                    {counts[i] > 0 && <small>{people.filter((_, member) => votes[member] === i).join(", ")}</small>}
+                  </div>
                   <button className="cw-pill" aria-label={choice === i ? `Remove Sam’s vote for ${house.name}` : `Vote for ${house.name} as Sam`} aria-pressed={choice === i}
                     onClick={() => setChoice(choice === i ? null : i)}>{choice === i ? "Voted ✓" : "Vote"}</button>
                 </div>
@@ -118,6 +223,7 @@ export function GroupBoard() {
             <Link className="flat-compare" href="/compare">Compare rent and bills →</Link>
           </div>
         </section>
+        <ExplanationPanel area="groups" basis="Flat 4B uses example votes and homes." />
         <ContributionPlanner size={people.length} homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
         <section id="activity" className="flat-latest">
           <h2>Group activity</h2>
@@ -129,11 +235,11 @@ export function GroupBoard() {
           </div>
         </section>
       </div>
-      <div>
-        <Chat />
+      <div className="flat-sidebar">
         <section className="flat-members" id="members" aria-labelledby="member-heading">
           <div className="flat-heading">
             <h2 id="member-heading">Housemates</h2>
+            <a href="#shortlist">View votes ↑</a>
           </div>
           <div role="status">{copyStatus}</div>
           <ul>{people.map((person, i) => {
@@ -154,6 +260,7 @@ export function GroupBoard() {
           </div>
           <p>Sample budgets. Your votes and chat stay in this tab until you reload.</p>
         </section>
+        <Chat expanded={chatOpen} setExpanded={setChatOpen} />
       </div>
     </div>
     <dialog ref={invite} className="white" aria-labelledby="invite-heading">

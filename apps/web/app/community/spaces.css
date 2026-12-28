@@ -67,3 +67,187 @@
 .space-actions label {
   flex: 1 1 7rem;
 }
+
+.spaces .space-search {
+  padding:1rem; background:var(--kw-surface); border:1px solid var(--kw-line); border-radius:1.2rem;
+}
+.space-search label { font-weight:600 }
+.spaces .space-search :is(input,select) { margin-top:.4rem; font-weight:400; font-size:1rem; border-radius:.8rem }
+.spaces .space-path { color:var(--kw-muted); line-height:1.6 }
+.spaces .kw-grid > article { border-radius:1.25rem; overflow-wrap:anywhere }
+.spaces .kw-grid .kw-heading a { text-decoration:none; display:inline-flex; min-height:44px; align-items:center }
+.spaces .kw-grid .kw-heading a:hover { text-decoration:underline }
+
+.spaces > nav:first-child {
+  gap:.25rem;
+  background:var(--soft);
+  border-radius:1rem;
+  padding:.25rem;
+  width:fit-content;
+}
+.spaces > nav:first-child a {
+  display:grid;
+  align-items:center;
+  min-height:44px;
+  text-decoration:none;
+  padding:.4rem .8rem;
+  color:inherit;
+  border-radius:.8rem;
+}
+.spaces > nav:first-child a:is(:hover,[aria-current]) { background:var(--kw-surface); color:var(--kw-link) }
+.directory-banner {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.75rem;
+  padding:clamp(1rem,4vw,3rem);
+  background:linear-gradient(108deg,#2132bb,#304ffe);
+  border-radius:1.5rem;
+  color:white;
+}
+.directory-banner svg { width:24%; max-width:13rem; flex:none }
+.directory-banner h1 { color:inherit; line-height:1.12; letter-spacing:-.035em }
+.directory-banner p { margin-top:.5rem; line-height:1.4 }
+.space-notice:empty { position:absolute }
+.spaces .space-search { gap:.65rem }
+.space-search label:first-child { flex:3 1 18rem }
+.space-search p { flex-basis:100% }
+.space-shortcuts,.space-count { display:flex; gap:.4rem; flex-wrap:wrap; align-items:center }
+.space-count { justify-content:space-between }
+.space-shortcuts button,.space-count button {
+  background:none;
+  color:var(--kw-link);
+  font:600 .875rem Inter,sans-serif;
+  cursor:pointer;
+  min-height:44px;
+  border:0;
+}
+.space-shortcuts button { color:inherit; padding:.5rem .85rem; border:1px solid var(--kw-line); border-radius:2rem }
+.space-shortcuts button:hover { border-color:var(--kw-link) }
+.space-shortcuts button[aria-pressed=true] { color:white; background:#304ffe }
+.spaces .kw-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr)) }
+.spaces .kw-grid > article { padding:1rem }
+.spaces .kw-grid > article:hover { border-color:var(--kw-link) }
+.spaces .space-summary .kw-heading a { display:flex; gap:.75rem; font-size:1.15rem; line-height:1.3; color:var(--kw-copy) }
+.space-summary svg { flex:none; width:44px; padding:10px; border-radius:14px; color:#233bad; background:#e6eaff }
+.space-summary .topic-icon { color:#8a2050; background:#ffe1ef }
+.space-summary .space-path { padding-left:3.5rem; font-size:.82rem }
+@media (max-width:520px) {
+  .spaces { gap:.8rem }
+  .spaces > nav:first-child { width:100%; justify-content:space-around; gap:0 }
+  .spaces > nav:first-child a { padding:.25rem; font-size:.78rem }
+  .directory-banner { position:relative }
+  .directory-banner svg { position:absolute; right:1rem; top:.9rem }
+  .directory-banner h1 { max-width:72%; font-size:clamp(1.35rem,6.1vw,1.9rem) }
+  .directory-banner p { font-size:.9rem }
+  .space-shortcuts { gap:.25rem }
+  .space-shortcuts button { flex:auto; padding:.4rem; font-size:.8rem }
+}
+.spaces p.kw-caption { margin:0; color:var(--muted); font-size:.82rem }
+@media (max-width:520px) {
+  .directory { gap:.65rem }
+  .directory .space-search { padding:0; border:0; background:transparent }
+  .directory .space-search label:nth-child(2) {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    align-items:center;
+    gap:.65rem;
+  }
+  .directory .space-search select { margin:0 }
+}
+
+/* Individual communities */
+.spaces .space-banner {
+  padding:clamp(1rem,3vw,2rem);
+  gap:.5rem;
+}
+.space-banner > div { min-width:0 }
+.spaces .space-banner svg { position:static; width:22%; max-width:9rem }
+.spaces .space-banner h1 { max-width:none; margin-top:.3rem; text-wrap:balance }
+.spaces .space-banner .space-path,
+.spaces .space-banner a { color:white }
+.space-banner a { display:inline-block; padding-block:.35rem }
+.space-membership { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem 1.5rem }
+.space-membership p { flex:1 1 18rem; max-width:32rem }
+.space-membership .space-actions { flex:1 1 23rem }
+.space-membership .space-actions button { flex:1; min-height:46px; border-radius:2rem }
+.space-membership > a {
+  padding:.7rem 1.25rem;
+  border-radius:2rem;
+  background:#304ffe;
+  color:white;
+  text-decoration:none;
+  font-weight:600;
+}
+.space-areas { background:var(--soft); border-radius:1rem; padding:.25rem 1rem }
+.space-areas summary { padding:.65rem 0; font-weight:600; cursor:pointer }
+.spaces .space-areas nav { gap:.5rem; padding-block:.3rem .75rem }
+.spaces .space-areas a {
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  padding:.5rem .85rem;
+  border-radius:1.5rem;
+  border:1px solid var(--divider);
+  background:var(--kw-surface);
+  text-decoration:none;
+}
+.spaces .space-areas a:hover { border-color:currentColor }
+.space-filter input { width:1.2rem; height:1.2rem; accent-color:#304ffe }
+@media (max-width:520px) {
+  .space-membership .space-actions label { flex-basis:100%; display:flex; gap:.5rem; align-items:center }
+  .space-membership .space-actions select { min-width:0 }
+  .space-banner .space-path { font-size:.8rem }
+  .spaces .space-areas a { flex:auto; justify-content:center }
+}
+
+.my-spaces-banner {
+  padding:clamp(1.1rem,3vw,2rem);
+  border-radius:1.4rem;
+  background:radial-gradient(circle at 95% -65px,#ffda51 85px,transparent 86px),
+    linear-gradient(115deg,#2132bb,#304ffe);
+  color:white;
+}
+.my-spaces-banner h1 { line-height:1.2; letter-spacing:-.035em; margin-bottom:.65rem }
+.my-spaces-banner p { font-size:.92rem }
+.my-spaces-banner a,.my-spaces-empty a {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding:.5rem 1rem;
+  border-radius:2rem;
+  font-weight:600;
+  font-size:.9rem;
+  text-decoration:none;
+}
+.my-spaces-banner a { background:white; color:#2132bb; margin-top:.8rem }
+.my-spaces-empty { padding:1.25rem; background:var(--soft); border-radius:1.25rem }
+.my-spaces-empty h2 { font-size:1.2rem; line-height:1.25 }
+.my-spaces-empty p { margin:.6rem 0 1rem; color:var(--muted) }
+.my-spaces-empty a:first-of-type { background:#304ffe; color:white }
+.my-spaces-empty a:hover,.my-spaces-banner a:hover { text-decoration:underline }
+.my-spaces .space-search { padding:0; border:0; background:transparent }
+.my-spaces .space-actions button { flex:1; min-height:44px; border-radius:2rem }
+.my-spaces .space-actions label {
+  display:flex;
+  align-items:center;
+  gap:.65rem;
+  flex-basis:100%;
+  min-width:0;
+}
+.my-spaces .space-actions select { min-width:0 }
+.membership-state { display:flex; flex-wrap:wrap; gap:.5rem }
+.membership-state span {
+  padding:.25rem .7rem;
+  background:light-dark(#dff8ee,#133c33);
+  color:light-dark(#106549,#91efcf);
+  border-radius:1rem;
+  font-size:.8rem;
+  font-weight:600;
+}
+#followed-posts { scroll-margin-top:6rem; font-size:1.2rem }
+@media (max-width:520px) {
+  .my-spaces .space-search label:nth-child(2) { display:flex; align-items:center; gap:.65rem }
+  .my-spaces .space-search select { margin:0; min-width:0 }
+  .my-spaces-empty a { width:100%; justify-content:center; text-align:center }
+}

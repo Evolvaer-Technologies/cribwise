@@ -116,3 +116,29 @@ test("detail feed filters descendants and new posts explicitly target a joined s
   await user.click(screen.getByRole("button", { name: "Leave" }));
   expect(screen.queryByLabelText("Your post")).toBeNull();
 });
+
+test("membership filters count overlaps once and preserve the followed feed", async () => {
+  const user = userEvent.setup();
+  Object.assign(directory.find((s) => s.slug === "leeds")!, { joined: true, following: true });
+  directory.find((s) => s.slug === "manchester")!.joined = true;
+  render(<SpaceDirectory route="following" />);
+  const filters = within(await screen.findByRole("group", { name: "Filter my communities" }));
+  expect(filters.getByRole("button", { name: "All 2" })).toBeTruthy();
+  await user.click(filters.getByRole("button", { name: "Following 1" }));
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  await user.selectOptions(screen.getByLabelText("Notifications"), "digest");
+  expect(directory.find((s) => s.slug === "leeds")!.notifications).toBe("digest");
+  await user.click(filters.getByRole("button", { name: "Joined 2" }));
+  await user.type(screen.getByLabelText("Find a community"), "Manchester");
+  expect(screen.queryByRole("heading", { name: "Leeds" })).toBeNull();
+  expect(screen.getByRole("link", { name: /Go to my feed/ })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(screen.getAllByRole("article")).toHaveLength(2);
+});
+
+test("an empty membership list offers discovery without inactive settings", async () => {
+  render(<SpaceDirectory route="following" />);
+  expect(await screen.findByRole("link", { name: "Explore areas and topics" })).toBeTruthy();
+  expect(screen.queryByLabelText("Notifications")).toBeNull();
+  expect(screen.queryByRole("group", { name: "Filter my communities" })).toBeNull();
+});

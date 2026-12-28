@@ -433,13 +433,39 @@ export function GroupsClient({ invite }: { invite?: string }) {
               <section className="group-panel">
                 <h2 className="group-name">{selected.name}</h2>
                 <p>Only signed-in members of this group can read its comparisons.</p>
+                <nav className="group-shortcuts" aria-label="Private group sections">
+                  <a href="#shared-comparisons">Comparisons</a>
+                  <a href="#group-members">Members</a>
+                  <a href="#household-decisions-title">Decisions</a>
+                  <a href="#group-votes-title">Votes</a>
+                </nav>
+                <h3 id="shared-comparisons">Group comparisons</h3>
+                {comparisons.length === 0 && <p>No comparisons in this group yet.</p>}
+                <ul className="group-comparisons">
+                  {comparisons.map((comparison) => (
+                    <li key={comparison.id}>
+                      <strong>{comparison.title}</strong>
+                      <div className="group-shared-options">
+                        <SharedOption option={comparison.option_a} side="A" />
+                        <SharedOption option={comparison.option_b} side="B" />
+                      </div>
+                      {comparison.creator_id === user.id && <div className="draft-actions">
+                        {confirmRemove === comparison.id ? <>
+                          <span>Remove this comparison for every group member?</span>
+                          <button type="button" disabled={busy} onClick={() => removeComparison(comparison)}>Yes, remove</button>
+                          <button type="button" onClick={() => setConfirmRemove(null)}>Cancel</button>
+                        </> : <button type="button" aria-label={`Remove ${comparison.title} from group`} onClick={() => setConfirmRemove(comparison.id)}>Remove from group</button>}
+                      </div>}
+                    </li>
+                  ))}
+                </ul>
                 {selected.owner_id === user.id && (
                   <div className="group-invite">
                     <button type="button" disabled={busy} onClick={createInvite}>Create invite link</button>
                     {inviteLink && <><input aria-label="Invite link" readOnly value={inviteLink} onFocus={(event) => event.target.select()} /><button type="button" onClick={copyInvite}>Copy invite link</button><button type="button" disabled={busy} onClick={revokeInvite}>Revoke invite</button></>}
                   </div>
                 )}
-                <section className="group-members" aria-label="Group members">
+                <section id="group-members" className="group-members" aria-label="Group members">
                   <h3>Members ({members.length})</h3>
                   <ul>
                     {members.map((member, index) => (
@@ -507,26 +533,6 @@ export function GroupsClient({ invite }: { invite?: string }) {
                   memberIds={members.map(member => member.user_id)}
                   comparisons={comparisons}
                 />
-                <h3>Group comparisons</h3>
-                {comparisons.length === 0 && <p>No comparisons in this group yet.</p>}
-                <ul className="group-comparisons">
-                  {comparisons.map((comparison) => (
-                    <li key={comparison.id}>
-                      <strong>{comparison.title}</strong>
-                      <div className="group-shared-options">
-                        <SharedOption option={comparison.option_a} side="A" />
-                        <SharedOption option={comparison.option_b} side="B" />
-                      </div>
-                      {comparison.creator_id === user.id && <div className="draft-actions">
-                        {confirmRemove === comparison.id ? <>
-                          <span>Remove this comparison for every group member?</span>
-                          <button type="button" disabled={busy} onClick={() => removeComparison(comparison)}>Yes, remove</button>
-                          <button type="button" onClick={() => setConfirmRemove(null)}>Cancel</button>
-                        </> : <button type="button" aria-label={`Remove ${comparison.title} from group`} onClick={() => setConfirmRemove(comparison.id)}>Remove from group</button>}
-                      </div>}
-                    </li>
-                  ))}
-                </ul>
               </section>
             )}
           </div>

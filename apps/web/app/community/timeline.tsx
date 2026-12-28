@@ -1,4 +1,5 @@
 "use client";
+import { ReplyForm, ReplyToggle } from "./reply-form";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { reportCategories } from "@/lib/report-categories";
@@ -96,7 +97,7 @@ export function Timeline({
           Discussions unavailable. <button onClick={() => retry((n) => n + 1)}>Retry</button>
         </p>
       ) : !items.length ? (
-        <p className="empty">No contributions here yet.</p>
+        <p className="empty">{query.tab === "Thread" ? "No replies yet." : "No contributions here yet."}</p>
       ) : more ? (
         <button className="cw-pill blue" onClick={() => setPages((n) => n + 1)}>
           Load more
@@ -258,13 +259,11 @@ function Contribution({
         {published && (
           <div className="question-actions">
             {!item.parentId && (!item.postId || signedIn) && (
-              <button
-                aria-expanded={open}
-                aria-label={item.postId ? "Reply to comment" : item.replies + " replies"}
-                onClick={() => setOpen(!open)}
-              >
-                <Icon name="Unanswered" /> {item.postId ? "Reply" : item.replies}
-              </button>
+              <ReplyToggle
+                count={item.postId ? undefined : item.replies}
+                open={open}
+                toggle={() => setOpen(!open)}
+              />
             )}
             <button
               disabled={!signedIn || busy}
@@ -401,27 +400,14 @@ function Contribution({
         {open && published && (
           <div className="responses">
             {signedIn && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void respond(false);
-                }}
-              >
-                <textarea
-                  aria-label="Your answer"
-                  placeholder="Post your reply anonymously…"
-                  required
-                  maxLength={1200}
-                  value={reply}
-                  onChange={(e) => setReply(e.target.value)}
-                />
-                <button className="cw-pill blue" disabled={busy || !reply.trim()}>
-                  Reply
-                </button>
-                <button type="button" disabled={busy || !reply.trim()} onClick={() => respond(true)}>
-                  Save draft
-                </button>
-              </form>
+              <ReplyForm
+                value={reply}
+                onChange={setReply}
+                busy={busy}
+                audience={groupId ? "Anonymous reply · Private group" : "Anonymous reply · Public"}
+                onReply={() => void respond(false)}
+                onDraft={() => void respond(true)}
+              />
             )}
             {!item.postId && <Timeline query={{ tab: "Thread", id, groupId }} controls={controls} />}
           </div>

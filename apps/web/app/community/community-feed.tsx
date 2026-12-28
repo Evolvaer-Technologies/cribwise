@@ -1,7 +1,8 @@
 "use client";
+import { ReplyForm, ReplyToggle } from "./reply-form";
 import { VoiceInput } from "./voice-input";
 
-import { FeedHeader } from "./feed-header";
+import { FeedHeader, FeedSearch } from "./feed-header";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
 import { Icon, PhotoTile, photoTypes, maxPhotos } from "./post-media";
@@ -12,9 +13,10 @@ import { examples, rooms, topics, type Question } from "./questions";
 
 const filters = ["Latest", "Popular", "Unanswered", "My posts", "Saved"] as const;
 const audiences = ["Everyone", "My group", "Other groups", "Rooms"];
-const online = [128, 64, 41, 96];
+
 
 function QuestionCard({ question: q, update }: { question: Question; update: (changes: Partial<Question>) => void }) {
+  const [reply, setReply] = useState("");
   const [open, setOpen] = useState(false);
   useEffect(() => {
     function reveal() {
@@ -39,7 +41,7 @@ function QuestionCard({ question: q, update }: { question: Question; update: (ch
       </div> : null}
       {q.id === 2 && <Image src="/houses/0.png" alt="Oak House exterior" width={720} height={420} sizes="(max-width:600px) 85vw, 560px" />}
       <div className="question-actions">
-        <button aria-label={answers + " replies"} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="Unanswered" /> {answers}</button>
+        <ReplyToggle count={answers} open={open} toggle={() => setOpen(!open)} />
         <button aria-pressed={!!q.liked} aria-label={`Like, ${q.votes} likes`}
           onClick={() => update({ liked: !q.liked, votes: q.votes + (q.liked ? -1 : 1) })}><Icon name="Like" /> {q.votes}</button>
         <button aria-label="Save post" aria-pressed={!!q.bookmarked} onClick={() => update({ bookmarked: !q.bookmarked })}><Icon name="Saved" /></button>
@@ -48,17 +50,15 @@ function QuestionCard({ question: q, update }: { question: Question; update: (ch
       {q.rooms.length > 0 && <small>{q.rooms.join(" · ")}</small>}
       {q.sample && <p><b>Sample answer</b> {q.sample}</p>}
       {q.replies?.map((reply, i) => <p key={i}><b>You</b> {reply}</p>)}
-      <form onSubmit={event => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const reply = String(new FormData(form).get("reply")).trim();
-        if (!reply) return;
-        update({ replies: [...(q.replies ?? []), reply] });
-        form.reset();
-      }}>
-        <textarea aria-label="Your answer" name="reply" placeholder="Post your reply…" maxLength={1200} required />
-        <button className="cw-pill blue">Reply</button>
-      </form>
+      <ReplyForm
+        value={reply}
+        onChange={setReply}
+        audience="Example thread · Only in this tab"
+        onReply={() => {
+          update({ replies: [...(q.replies ?? []), reply.trim()] });
+          setReply("");
+        }}
+      />
     </div>}
     </div>
   </article>;
@@ -155,9 +155,12 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
   return <>
     <div className="community-grid">
       <FeedHeader context="Example · Posts, votes and replies stay in this tab.">
+        <button className="room-preview" disabled={listening} onClick={() => picker.current?.showModal()}>
+          Group rooms · Preview
+        </button>
         {live && <a href="/community">Back to community</a>}
       </FeedHeader>
-      <label className="feed-search"><Icon name="Search" /><input type="search" aria-label="Search posts" placeholder="Search posts" value={search} onChange={e => setSearch(e.target.value)} /></label>
+      <FeedSearch search={search} onSearch={setSearch} topic={topic} onTopic={setTopic} topics={topics} />
       <nav className="feed-tabs" aria-label="Community feeds">
         {filters.map(label => <button key={label} aria-pressed={filter === label}
           onClick={() => { setFilter(label); setTopic(""); setSearch(""); }}>
@@ -165,7 +168,6 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
         <button className="cw-pill blue" onClick={() => input.current?.focus()}>Post</button>
       </nav>
       <div className="timeline">
-        <ExplanationPanel area="community" basis="This feed contains example posts, votes and replies." />
         <form id="ask" className="composer" onSubmit={event => { event.preventDefault(); post(); }}>
           <span className="initial" data-anonymous={anonymous}>{anonymous ? <Icon name="My posts" /> : name[0]}</span>
           <div>
@@ -179,7 +181,7 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
             </div>
             <textarea ref={input} aria-label="Your post" readOnly={listening} maxLength={600} value={text}
               onChange={event => { setText(event.target.value); setNotice(""); }}
-              placeholder="What’s on your mind?" />
+              placeholder="Ask a question or share a tip…" />
             <input type="file" hidden multiple ref={photoInput} accept={photoTypes.join(",")} onChange={event => {
               const files = Array.from(event.target.files ?? []);
               event.target.value = "";
@@ -194,6 +196,7 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
             </div>}
             {photoError && <small role="alert">{photoError}</small>}
             {checking && <small role="status">Checking photos…</small>}
+            {text.length >= 500 && <small className="post-remaining" role="status">{600 - text.length} characters left</small>}
             <div className="post-options">
               <button type="button" className="add-photo" aria-label="Add photos" title="Add up to four photos" disabled={checking || photos.length >= maxPhotos} onClick={() => photoInput.current?.click()}><Icon name="Photo" /></button>
               <VoiceInput value={text} onChange={setText} listening={listening} setListening={setListening} />
@@ -223,20 +226,16 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
             document.getElementById("discussions")?.scrollIntoView();
           }}><small>{i + 1}</small> #{label.replaceAll(" ", "")}</button>)}
         </section>
-        <section className="rooms">
-          <h2>Group rooms</h2>
-          {rooms.map((room,i) => <button key={room} onClick={() => chooseRooms([room])}>
-            <span className="initial">{room[0]}</span><span>{room}<small>{online[i]} online · sample</small></span>
-          </button>)}
-        </section>
         <details><summary>How posting works</summary>
           <p>Choose Anonymous or post as the fictional renter {name}.</p>
           <p>This example previews your audience. Posts, replies, likes and bookmarks disappear on refresh.</p>
         </details>
+        <ExplanationPanel area="community" basis="This feed contains example posts, votes and replies." />
       </aside>
     </div>
-    <dialog onClose={event => event.currentTarget.querySelector("form")?.reset()} ref={picker} aria-labelledby="room-title">
-      <h2 id="room-title">Pick one or more rooms</h2>
+    <dialog className="room-picker" onClose={event => event.currentTarget.querySelector("form")?.reset()} ref={picker} aria-labelledby="room-title">
+      <h2 id="room-title">Group rooms</h2>
+      <p>Pick one or more example rooms for your post. Nothing is shared outside this tab.</p>
       <form key={selected.join()} onSubmit={event => {
         event.preventDefault();
         const names = new FormData(event.currentTarget).getAll("room").map(String);

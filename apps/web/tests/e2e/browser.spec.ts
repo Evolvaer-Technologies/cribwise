@@ -549,7 +549,15 @@ test("mobile community discovery navigates by district without putting a postcod
   await expect(page).toHaveURL(/\/community\/m14$/);
   await expect(page.getByRole("heading",{name:"M14"})).toBeVisible();
   await page.getByRole("link",{name:"Greater Manchester",exact:true}).click();
-  await expect(page.getByRole("link",{name:"Bolton · Town"})).toBeVisible();
+  const bolton = page.getByRole("link", { name: "Bolton · Town" });
+  await expect(bolton).toBeVisible();
+  await expect(page.getByLabel(/Include smaller/)).toHaveCount(0);
+  const areas = page.getByText("Explore 4 areas in Greater Manchester");
+  await areas.click();
+  await expect(bolton).toBeHidden();
+  await areas.click();
+  await bolton.click();
+  await expect(page.getByRole("heading", { name: "Bolton" })).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 
@@ -1304,4 +1312,231 @@ test("mobile passport opens a larger gallery and jumps to costs and evidence", a
   await expect(page.getByText("Community observations unavailable.")).toBeVisible();
   await expect(page.getByText("No eligible community observations.")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("mobile community combines topics with search and reviews voice text before posting", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "SpeechRecognition", { value: class {
+      onresult!: (event: unknown) => void;
+      onend!: () => void;
+      start() {
+        this.onresult({ results: [[{ transcript: "Can I check the heating?" }]] });
+        this.onend();
+      }
+      abort() {}
+    } });
+  });
+  await page.goto("/community?sample=1");
+  const nav = page.getByRole("navigation", { name: "Quick navigation" });
+  const launcher = page.getByRole("button", { name: "Ask Kriby" });
+  const button = await launcher.boundingBox();
+  expect(button!.y).toBeGreaterThanOrEqual((await nav.boundingBox())!.y);
+  const alerts = await nav.getByRole("link", { name: "Alerts" }).boundingBox();
+  expect(button!.x).toBeGreaterThanOrEqual(alerts!.x + alerts!.width);
+  await launcher.click();
+  await expect(page.getByRole("dialog", { name: "Kriby comparison assistant" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  const topics = page.getByLabel("Filter posts by topic");
+  const search = page.getByLabel("Search posts");
+  await topics.selectOption("Deposits");
+  await search.fill("£600");
+  await expect(page.getByRole("article").first()).toContainText("£600 deposit");
+  await topics.selectOption("Bills included");
+  await expect(page.getByText("No matching posts")).toBeVisible();
+  await page.getByText("See latest posts").click();
+  const composer = page.locator(".composer");
+  const mic = composer.getByRole("button", { name: "Dictate post" });
+  page.once("dialog", dialog => dialog.dismiss());
+  await mic.click();
+  await expect(page.getByLabel("Your post")).toHaveValue("");
+  page.once("dialog", dialog => dialog.accept());
+  await mic.click();
+  await expect(page.getByLabel("Your post")).toHaveValue("Can I check the heating?");
+  await expect(page.getByLabel("Audience")).toHaveValue("Everyone");
+  await expect(page.getByRole("article").filter({ hasText: "Can I check the heating?" })).toHaveCount(0);
+  await page.getByLabel("Your post").fill("a".repeat(520));
+  await expect(composer.getByRole("status").filter({ hasText: "80 characters left" })).toBeVisible();
+  await page.getByLabel("Your post").fill("Can I check the heating first?");
+  await composer.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page.getByRole("article").first()).toContainText("Can I check the heating first?");
+  await page.reload();
+  await expect(page.getByRole("article").first()).toBeVisible();
+  await expect(page.getByText("Can I check the heating first?")).toHaveCount(0);
+});
+
+test("compact directory combines local search and quick filters", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/community/discover");
+  await page.getByRole("button", { name: "Topics", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Deposits" })).toBeVisible();
+  const search = page.getByLabel("Find a community");
+  await search.fill("M14 6AB");
+  await expect(page.getByText(/No matching communities/)).toBeVisible();
+  await expect(page).toHaveURL(/\/community\/discover$/);
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(search).toHaveValue("");
+  await page.getByRole("button", { name: "Neighbourhoods" }).click();
+  await expect(page.getByRole("heading", { name: "Hulme" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Deposits" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("My communities gives mobile guests a route to discover without private controls", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/community/following");
+  await expect(page.getByRole("heading", { name: "My communities" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in to manage your communities" })).toHaveAttribute("href", "/login");
+  await expect(page.getByLabel("Notifications", { exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("link", { name: "Explore areas and topics" }).click();
+  await expect(page.getByLabel("Find a community")).toBeVisible();
+});
+
+test("mobile example replies survive collapse and stay within their thread", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/community?sample=1#question-1");
+  const thread = page.locator("#question-1");
+  const field = thread.getByLabel("Your answer");
+  await field.fill("What about move-in costs?");
+  const toggle = thread.getByRole("button", { name: "14 replies" });
+  await toggle.click();
+  await expect(field).toBeHidden();
+  await toggle.click();
+  await expect(field).toHaveValue("What about move-in costs?");
+  await thread.getByRole("button", { name: "Reply", exact: true }).click();
+  await expect(field).toHaveValue("");
+  await expect(thread.getByRole("button", { name: "15 replies" })).toBeVisible();
+  await expect(thread.getByText("What about move-in costs?", { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("sample room picker keeps mobile audience choices local and cancellable", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/community?sample=1");
+  const picker = page.getByRole("button", { name: "Group rooms · Preview" });
+  await picker.click();
+  const dialog = page.getByRole("dialog", { name: "Group rooms" });
+  await dialog.getByLabel("Leeds renters").check();
+  await dialog.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByLabel("Audience")).toHaveValue("Rooms");
+  await picker.click();
+  await dialog.getByLabel("Manchester renters").check();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Edit rooms · Leeds renters", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("mobile example group reflects a tie and links votes to housemates", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/groups");
+  const nav = await page.getByRole("navigation", { name: "Quick navigation" }).boundingBox();
+  const kriby = await page.getByRole("button", { name: "Ask Kriby" }).boundingBox();
+  expect(kriby!.y).toBeGreaterThanOrEqual(nav!.y);
+  const summary = page.locator(".flat-tally");
+  await expect(summary).toContainText("The Mill leads");
+  await page.getByRole("button", { name: "Vote for Oak House as Sam" }).click();
+  await expect(summary).toContainText("Tied for first");
+  await expect(summary).toContainText("2 votes each");
+  await page.getByRole("link", { name: "See housemate votes" }).click();
+  await expect(page).toHaveURL(/#members$/);
+  await expect(page.locator("#members li").filter({ hasText: "Sam" })).toContainText("Oak House");
+  await page.getByRole("link", { name: "View votes ↑" }).click();
+  await page.getByRole("button", { name: "Remove Sam’s vote for Oak House" }).click();
+  await expect(summary).toContainText("The Mill leads");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("example housemate chat lets users edit suggestions and clears on reload", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/groups#chat");
+  const chat = page.getByRole("region", { name: "Housemate chat" });
+  const input = chat.getByLabel("Housemate message", { exact: true });
+  const send = chat.getByRole("button", { name: "Send housemate message" });
+  const log = chat.getByRole("log");
+  await input.fill("   ");
+  await expect(send).toBeDisabled();
+  await input.fill("");
+  await chat.getByRole("button", { name: "Compare bills?" }).click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("Compare bills?");
+  await expect(log).not.toContainText("Compare bills?");
+  await input.press("End");
+  await input.press("Shift+Enter");
+  await input.pressSequentially("On Friday?");
+  await input.press("Enter");
+  await expect(log).toContainText("Compare bills? On Friday?");
+  await expect(input).toHaveValue("");
+  await input.fill("x".repeat(500));
+  await expect(chat.getByRole("status")).toHaveText("0 characters left");
+  await send.click();
+  await expect(log).toContainText("x".repeat(500));
+  expect(await log.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.reload();
+  await expect(log).toBeVisible();
+  await expect(log).not.toContainText("On Friday?");
+});
+
+test("housemate chat stays reachable while scrolling and keeps unsent text", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/groups");
+  const chat = page.getByRole("region", { name: "Housemate chat" });
+  const toggle = chat.getByRole("button", { name: "Housemate chat" });
+  await expect(toggle).toBeInViewport();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await toggle.click();
+  const input = chat.getByLabel("Housemate message", { exact: true });
+  await input.fill("Can we visit?");
+  await input.press("Escape");
+  await expect(input).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await toggle.click();
+  await expect(input).toHaveValue("Can we visit?");
+  const nav = await page.getByRole("navigation", { name: "Quick navigation" }).boundingBox();
+  const box = await chat.boundingBox();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(nav!.y);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(input).toHaveValue("Can we visit?");
+});
+
+test("desktop housemate chat floats from first load through the footer", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/groups");
+  const chat = page.getByRole("region", { name: "Housemate chat" });
+  const input = chat.getByLabel("Housemate message", { exact: true });
+  await expect(input).toBeInViewport();
+  const start = await chat.boundingBox();
+  for (const fraction of [0.5, 1, 0]) {
+    await page.evaluate(f => window.scrollTo({
+      top: (document.documentElement.scrollHeight - innerHeight) * f, behavior: "instant",
+    }), fraction);
+    await expect(chat).toBeInViewport({ ratio: 0.99 });
+    expect((await chat.boundingBox())!.y).toBeCloseTo(start!.y, 0);
+  }
+  const kriby = await page.getByRole("button", { name: "Ask Kriby" }).boundingBox();
+  expect(start!.y + start!.height).toBeLessThan(kriby!.y);
+  await chat.getByRole("button", { name: "Minimise chat" }).click();
+  await expect(input).toBeHidden();
+  await chat.getByRole("button", { name: "Housemate chat" }).click();
+  await expect(input).toBeInViewport();
+});
+
+test("mobile quick navigation follows system and explicit colour themes", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/groups");
+  const nav = page.getByRole("navigation", { name: "Quick navigation" });
+  const current = nav.locator('[aria-current="page"]');
+  await expect(current).toHaveText("Group");
+  await expect(nav).toHaveCSS("background-color", "rgba(15, 23, 42, 0.92)");
+  await expect(nav.getByRole("link", { name: "Home" })).toHaveCSS("color", "rgb(148, 163, 184)");
+  await expect(current).toHaveCSS("color", "rgb(110, 231, 183)");
+  await expect(current).toHaveCSS("background-color", "rgba(16, 185, 129, 0.15)");
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+  await expect(nav).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(current).toHaveCSS("color", "rgb(48, 79, 254)");
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  await expect(current).toHaveCSS("color", "rgb(110, 231, 183)");
 });

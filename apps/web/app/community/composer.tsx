@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { VoiceInput } from "./voice-input";
 import { useEffect, useRef, useState } from "react";
 import type { Space } from "../../lib/community-spaces";
@@ -37,6 +38,7 @@ export function Composer({
   space,
   group,
   groups,
+  groupError,
   selectGroup,
   busy,
   save,
@@ -45,6 +47,7 @@ export function Composer({
   input: React.RefObject<HTMLTextAreaElement | null>;
   group?: Group;
   groups: Group[];
+  groupError?: boolean;
   selectGroup: (g?: Group) => void;
 }) {
   const [listening, setListening] = useState(false);
@@ -104,7 +107,47 @@ export function Composer({
       setPreparing(false);
     }
   }
+  function switchRoom(next?: Group) {
+    if (next?.id === group?.id || busy || preparing) return;
+    if ((listening || body.trim() || files.length || propertyTag || structured) &&
+        !window.confirm("Switch rooms and clear this unsaved post?")) return;
+    selectGroup(next);
+  }
+
   return (
+    <>
+      {!space && (
+        <section className="room-switch" aria-label="Group rooms">
+          <div className="room-heading">
+            <h2>Group rooms</h2>
+            <Link href="/groups?private=1">My private groups</Link>
+          </div>
+          {groupError && <p role="alert">Groups unavailable. You’re in public discussions.</p>}
+          {groups.length > 0 && (
+            <div className="room-options">
+              <button disabled={busy || preparing} aria-pressed={!group}
+                onClick={() => switchRoom()}>Everyone</button>
+              {groups.map((room) => (
+                <button key={room.id} disabled={busy || preparing}
+                  aria-pressed={room.id === group?.id} onClick={() => switchRoom(room)}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"
+                    fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="5" y="10" width="14" height="11" rx="3" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+                  </svg>
+                  {room.name}
+                </button>
+              ))}
+            </div>
+          )}
+          {!groupError && (
+            <small role="status">
+              {group ? "Private · Only current members of " + group.name + " can read this room."
+                : "Public · Anyone can read these discussions."}
+            </small>
+          )}
+        </section>
+      )}
     <form
       className="composer"
       onSubmit={(event) => {
@@ -128,16 +171,7 @@ export function Composer({
           <select
             aria-label="Audience" disabled={listening}
             value={group?.id ?? ""}
-            onChange={(e) => {
-              if (
-                (body.trim() || files.length) &&
-                !window.confirm("Switch discussions and clear this unsaved post?")
-              )
-                return;
-              setPropertyTag(null);
-              setStructured(undefined);
-              selectGroup(groups.find((g) => g.id === e.target.value));
-            }}
+            onChange={(e) => switchRoom(groups.find((g) => g.id === e.target.value))}
           >
             <option value="">{space ? space.name + " (public)" : "Everyone"}</option>
             {groups.map((g) => (
@@ -152,7 +186,7 @@ export function Composer({
           ref={input}
           required={!files.length}
           maxLength={600}
-          placeholder="What’s on your mind?"
+          placeholder="Ask a question or share a tip…"
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
@@ -215,6 +249,7 @@ export function Composer({
           ))}
         </div>
         {error && <p role="alert">{error}</p>}
+        {body.length >= 500 && <small className="post-remaining" role="status">{600 - body.length} characters left</small>}
         <div className="post-options">
           <button
             type="button"
@@ -234,5 +269,6 @@ export function Composer({
         </div>
       </fieldset>
     </form>
+    </>
   );
 }

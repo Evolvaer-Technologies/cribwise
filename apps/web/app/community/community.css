@@ -67,8 +67,8 @@
 .feed-search input { width:100%; min-width:0; background:transparent; border:none; height:46px }
 .community-grid aside section { border:1px solid var(--divider); border-radius:1.2rem; padding:.9rem 0; margin-bottom:1rem }
 .community-grid aside h2 { font-size:1rem; padding:0 1rem .5rem }
-.community-grid aside button { text-align:left; font-size:.875rem; padding:.45rem 1rem; width:100%; font-weight:600 }
-.community-grid aside button:is(:hover,[aria-pressed=true]) { background:var(--soft); color:var(--accent) }
+.community-grid aside :is(.rooms,.trending) button { text-align:left; font-size:.875rem; padding:.45rem 1rem; width:100%; font-weight:600 }
+.community-grid aside :is(.rooms,.trending) button:is(:hover,[aria-pressed=true]) { background:var(--soft); color:var(--accent) }
 .rooms small { display:block; font-weight:400 }
 .community-grid details { font-size:.84rem; color:var(--muted); padding:0 1rem 1.5rem }
 .community-grid summary { cursor:pointer }
@@ -163,8 +163,8 @@
 .community-grid .feed-search input { height:46px; outline:none }
 .community-grid aside { grid-area:topics }
 .community-grid .timeline { grid-area:posts; border:0 }
-.timeline > .kw-explain { margin:0 0 .65rem; padding:0; border:0; box-shadow:none; background:none; font-size:.84rem; color:var(--muted) }
-.timeline > .kw-explain details { padding:0 }
+.community-grid aside > .kw-explain { margin:0 0 .65rem; padding:0; border:0; box-shadow:none; background:none; font-size:.84rem; color:var(--muted) }
+.community-grid aside > .kw-explain details { padding:0 }
 .community-grid :is(.composer,.question,.community-note,.empty) {
   background:var(--card); border:1px solid var(--divider); border-radius:1.15rem;
   margin-bottom:.85rem; padding:1rem 1.15rem .5rem;
@@ -193,7 +193,7 @@
   .community-grid { padding:1rem .9rem; gap:.6rem }
   .community-grid .timeline-title { border:0; gap:0 .85rem; padding:0 }
   .community-grid .timeline-title :is(h1,h2) { gap:.4rem; font-size:1.3rem }
-  .timeline-title svg { width:30px }
+  .timeline-title :is(h1,h2) svg { width:30px }
   .community-grid .timeline-title a { font-size:.8rem }
   .community-grid .timeline-title small { font-size:.76rem }
   .community-grid aside { padding:0 }
@@ -212,8 +212,8 @@
 }
 @media(max-width:375px) {
   .timeline-title .discover-label { display:none }
-  body:has(.community-grid) .cw-header { padding-inline:.65rem; gap:.25rem }
-  body:has(.community-grid) .cw-brand img { width:32px; height:32px }
+  body:has(.community-grid,.spaces) .cw-header { padding-inline:.65rem; gap:.25rem }
+  body:has(.community-grid,.spaces) .cw-brand img { width:32px; height:32px }
 }
 
 .composer .post-privacy { display:flex; gap:.6rem; align-items:center }
@@ -234,3 +234,183 @@
 @media(max-width:800px) {
   .community-grid .composer { padding-top:.2rem }
 }
+
+.community-grid .timeline-title {
+  padding:1.25rem 1.5rem; gap:.4rem 1rem; border:0; border-radius:1.4rem;
+  background:linear-gradient(115deg,light-dark(#edf0ff,#232847),light-dark(#fff2f6,#372338));
+}
+.community-grid .timeline-title .discover-link {
+  background:#304ffe; color:white; padding:.65rem 1rem; border-radius:2rem; gap:.4rem;
+}
+.timeline-title .community-links {
+  order:2; display:flex; flex-wrap:wrap; gap:0 1rem; align-items:center;
+}
+.community-grid .feed-search {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto);
+  gap:.45rem; padding:0 .65rem; background:var(--card);
+}
+.feed-search label { display:flex; align-items:center; gap:.45rem; min-width:0 }
+.feed-search svg { flex:none }
+.community-grid .feed-search select {
+  width:7rem; max-width:100%; min-height:44px; padding-left:.5rem; font-weight:600;
+  background:var(--card); color:var(--copy); border-left:1px solid var(--divider); text-overflow:ellipsis;
+}
+.community-grid .composer {
+  background:var(--card); padding:1rem; border-radius:1.3rem;
+  box-shadow:0 5px 18px #12121b08;
+}
+.community-grid .composer:focus-within { border-color:var(--accent) }
+.community-grid .composer textarea[aria-label="Your post"] {
+  padding:.65rem .25rem; min-height:3.5rem; height:auto; max-height:15rem;
+  scroll-margin-block:5rem 10rem; outline-offset:0;
+}
+.community-grid .post-privacy select { padding:0 .55rem; border-radius:.85rem }
+.community-grid .composer .post-options { padding-top:.55rem; gap:.45rem }
+.community-grid .composer .add-photo,.community-grid .composer .voice-input {
+  border-radius:50%; background:var(--soft); color:var(--accent);
+}
+.community-grid .composer .voice-input[aria-pressed=true] { background:#af1642; color:white }
+.community-grid .composer .voice-input[aria-pressed=false] {
+  background:light-dark(#e7ecff,#303764); color:light-dark(#243cce,#ccd4ff);
+}
+.post-remaining { display:block; text-align:end; padding-bottom:.35rem }
+.feed-caution { font-size:.86rem; margin:.5rem 0 1rem; color:var(--muted) }
+.community-grid .question { border-radius:1.3rem; padding-top:1.15rem }
+.community-grid .question h2 { font:600 1.07rem/1.4 Poppins,sans-serif; letter-spacing:-.015em }
+.community-grid .question header strong { font-size:.92rem }
+.community-grid .question-actions button { justify-content:center; border-radius:1rem; padding:0 .5rem }
+.community-grid .question-actions button[aria-pressed=true] { background:var(--soft) }
+.community-grid .question .scope { font-weight:600 }
+.community-grid .responses { padding-inline:.5rem }
+.community-grid .responses .question { margin-top:.5rem; padding:.55rem; background:var(--soft) }
+.community-grid aside > .kw-explain { margin:1rem 0; padding:.85rem; background:var(--soft) }
+@media(max-width:800px) {
+  body:has(.community-grid,.spaces) .cw-header { min-height:66px; gap:.25rem; padding-inline:3% }
+  .community-grid .timeline-title { padding:.85rem; gap:.3rem .4rem; border-radius:1.15rem }
+  .community-grid .timeline-title .discover-link { padding:.5rem .8rem }
+  .community-grid .timeline-title small { font-size:.82rem; line-height:1.45 }
+  .community-grid .timeline-title .discover-label { display:none }
+  .community-grid .composer { padding:.7rem .8rem }
+  .community-grid .composer textarea[aria-label="Your post"]:placeholder-shown { height:3.5rem }
+  .community-grid .composer .post-options { gap:.25rem }
+  .community-grid .composer .post-options .cw-pill { padding:.5rem 1.05rem; font-size:.91rem }
+  .community-grid .question-actions { gap:.55rem }
+  .community-grid .feed-search select { width:min(35vw,9rem) }
+  .community-grid .question header strong { width:auto }
+  .community-grid .question header { align-content:center; gap:.1rem .45rem }
+}
+@media(max-width:360px) {
+  .community-grid .timeline-title :is(h1,h2) { font-size:1.13rem }
+  .timeline-title :is(h1,h2) svg { width:24px }
+  .community-grid .timeline-title .discover-link { padding:.5rem .65rem }
+  .community-grid .composer .post-options .cw-pill { padding-inline:.7rem }
+  .community-grid .composer .more-options { font-size:.8rem }
+}
+
+/* Discussion cards and inline threads */
+.community-grid .question header { align-items:baseline; align-content:center; gap:.15rem .55rem }
+.community-grid .question .scope {
+  background:var(--soft);
+  padding:.25rem .55rem;
+  border-radius:.7rem;
+  font-size:.76rem;
+}
+.community-grid .question h2 { margin-bottom:.5rem; text-wrap:pretty }
+.community-grid .question-actions {
+  justify-content:flex-start;
+  gap:.25rem;
+  padding-block:.35rem;
+}
+.community-grid .question-actions button { gap:.32rem; padding-inline:.45rem }
+.community-grid .question-actions button:last-child { margin-left:auto }
+.community-grid .question-actions .reply-toggle {
+  background:var(--soft);
+  color:var(--accent);
+  font-weight:600;
+  padding-inline:.75rem;
+  border-radius:2rem;
+}
+.community-grid .question-actions .reply-toggle[aria-expanded=true] { color:white; background:#304ffe }
+.community-grid .responses { padding:.85rem 0 .5rem }
+.community-grid .responses > p,
+.community-grid .responses .question {
+  background:var(--soft);
+  border-radius:.25rem 1rem 1rem 1rem;
+  padding:.85rem;
+  margin-bottom:.7rem;
+  white-space:pre-wrap;
+}
+.community-grid .responses > p b { font-size:.82rem; color:var(--accent); margin-bottom:.25rem }
+.community-grid .responses .question header { min-height:0 }
+.community-grid .responses .question .responses { padding-bottom:0 }
+.community-grid .question .reply-form {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:.45rem .85rem;
+}
+.community-grid .reply-form small { flex-basis:100% }
+.community-grid .question .reply-form textarea {
+  background:var(--kw-surface);
+  color:inherit;
+  border:1px solid var(--divider);
+  border-radius:1rem;
+  padding:.75rem;
+  min-height:4rem;
+  font-size:1rem;
+}
+.community-grid .reply-form textarea:focus { outline:2px solid var(--accent); outline-offset:1px }
+.community-grid .community-controls:empty { display:none }
+.community-grid .community-controls summary { cursor:pointer; padding-block:.7rem; font-size:.82rem }
+@media (max-width:420px) {
+  .community-grid .question-actions { gap:0; font-size:.78rem }
+  .community-grid .question-actions button { padding-inline:.28rem }
+  .community-grid .question-actions .reply-toggle { padding-inline:.5rem }
+  .community-grid .question header strong { width:100% }
+}
+
+/* Group rooms */
+.community-grid .room-switch {
+  background:var(--card);
+  border:1px solid var(--divider);
+  border-radius:1.25rem;
+  padding:.65rem 1rem 1rem;
+  margin-bottom:.75rem;
+}
+.room-heading { display:flex; align-items:center; justify-content:space-between; gap:.25rem; flex-wrap:wrap }
+.community-grid .room-heading h2 { font-size:1rem; letter-spacing:-.02em }
+.room-heading a,.community-grid .room-preview {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  font-size:.83rem;
+  color:var(--accent);
+  font-weight:600;
+}
+.room-options { display:flex; flex-wrap:wrap; gap:.45rem; margin:.2rem 0 .65rem; max-height:10rem; overflow:auto }
+.community-grid .room-options button {
+  display:flex;
+  align-items:center;
+  gap:.4rem;
+  max-width:100%;
+  background:var(--soft);
+  border-radius:1.4rem;
+  font-weight:600;
+  padding:.55rem .9rem;
+}
+.room-options svg { flex:none }
+.community-grid .room-options button[aria-pressed=true] { color:white; background:#304ffe }
+.room-options button:focus-visible { outline-offset:-3px }
+.community .room-picker { padding:1.25rem; max-height:85dvh; overflow:auto }
+.community .room-picker p { font-size:.9rem; line-height:1.45; color:var(--muted); margin-bottom:1rem }
+.community .room-picker label {
+  border:1px solid var(--divider);
+  padding:.75rem;
+  border-radius:.9rem;
+  margin:.45rem 0;
+  cursor:pointer;
+  font-size:.95rem;
+}
+.community .room-picker label:has(:checked) { background:var(--soft); border-color:var(--accent) }
+.community .room-picker button { min-height:44px }

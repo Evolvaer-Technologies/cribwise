@@ -39,6 +39,7 @@ export function SpaceDirectory({ route }: { route: string }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
+  const [membership, setMembership] = useState<"all" | "joined" | "following">("all");
   const [kind, setKind] = useState("");
   const [descendants, setDescendants] = useState(true);
   const ready = !!profile;
@@ -124,25 +125,29 @@ export function SpaceDirectory({ route }: { route: string }) {
   const directory = route === "discover";
   const item = rows?.find((s) => s.slug === route);
   const list = rows ?? [];
-  const results = discover(manage ? list.filter((s) => s.following || s.joined) : list, search, kind);
+  const mine = list.filter((s) => s.following || s.joined);
+  const matches = discover(list, search, kind);
+  const results = manage
+    ? matches.filter((s) => membership === "all" ? s.following || s.joined : s[membership])
+    : matches;
   const followed = list.filter((s) => s.following);
   const children = list.filter((s) => s.parent === route);
   const nested = !!item && children.length > 0;
   return (
     <>
-      <main className="cw-wrap spaces">
+      <main className={directory ? "cw-wrap spaces directory" : manage ? "cw-wrap spaces my-spaces" : "cw-wrap spaces"}>
         <nav aria-label="Community navigation">
-          <Link href="/community">All discussions</Link>
+          <Link href="/community">Discussions</Link>
           <Link href="/community/discover" aria-current={directory ? "page" : undefined}>
             Discover
           </Link>
           <Link href="/community/following" aria-current={manage ? "page" : undefined}>
-            Following &amp; membership
+            My communities
           </Link>
         </nav>
         {!repo && (
           <p className="kw-caption">
-            Directory preview · Live feeds and membership require a configured Supabase project.
+            Preview only · Discussions and joining are off.
           </p>
         )}
         {failed ? (
@@ -156,23 +161,67 @@ export function SpaceDirectory({ route }: { route: string }) {
           <p role="status">Loading communities…</p>
         ) : (
           <>
-            {item && <Path item={item} rows={rows} />}
-            <h1>
-              {directory
-                ? "Discover communities"
-                : manage
-                  ? "Your communities"
-                  : (item?.name ?? "Community unavailable")}
-            </h1>
-            <p>
-              Join to start discussions. Follow to add posts to your feed. Your choices are private, and
-              posts in these communities are public.
-            </p>
-            <div role="status">{notice}</div>
-            {manage && !user ? (
-              <Link href="/login">Sign in to manage your communities</Link>
+            {manage ? (
+              <header className="my-spaces-banner">
+                <h1>My communities</h1>
+                <p>Join to post. Follow to see discussions in your feed.</p>
+                <p>Your choices are private. Posts are public.</p>
+                {followed.length > 0 && <a href="#followed-posts">Go to my feed ↓</a>}
+              </header>
+            ) : directory || item ? (
+              <header className={item ? "directory-banner space-banner" : "directory-banner"}>
+                <div>
+                  {item && <Path item={item} rows={rows} />}
+                  <h1>{item?.name ?? "Discover communities"}</h1>
+                  {directory && <p>Find your neighbourhood or explore a housing topic.</p>}
+                </div>
+                {item?.kind === "topic" ? (
+                  <svg viewBox="0 0 174 112" aria-hidden="true">
+                    <path fill="#ff79a8" d="M64 35h105v61h-16v15l-24-15H64z"/>
+                    <path fill="#ffda51" d="M5 4h112v67H48L21 91V71H5z"/>
+                    <path stroke="#12121b" strokeWidth="7" strokeLinecap="round" d="M27 28h68M27 46h42"/>
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 174 112" aria-hidden="true">
+                    <circle cx="126" cy="47" r="35" fill="#ffda51" />
+                    <path d="M4 106V63L41 32l37 31v43" fill="#ff79a8" />
+                    <path d="M60 106V49L106 9l46 40v57" fill="white" />
+                    <path d="M87 106V77a19 19 0 0 1 38 0v29M24 67h16v19H24z" fill="#12121b" />
+                    <path d="M139 106V76a16 16 0 0 1 32 0v30" fill="#58dfaa" />
+                    <path d="M59 18c0 13-16 28-16 28S27 31 27 18a16 16 0 0 1 32 0" fill="#ffda51" />
+                    <circle cx="43" cy="18" r="6" fill="#304ffe" />
+                  </svg>
+                )}
+              </header>
+            ) : (
+              <h1>Community unavailable</h1>
+            )}
+            {directory && repo && (
+              <p>
+                Join to start discussions. Follow to add posts to your feed. Your choices are private,
+                and posts in these communities are public.
+              </p>
+            )}
+            <div role="status" className="space-notice">{notice}</div>
+            {manage && (!user || !mine.length) ? (
+              <section className="my-spaces-empty">
+                <h2>{user ? "Find your first community" : "Keep your communities together"}</h2>
+                <p>Choose a neighbourhood or housing topic and set alerts for each community.</p>
+                {!user && <Link href="/login">Sign in to manage your communities</Link>}
+                <Link href="/community/discover">Explore areas and topics</Link>
+              </section>
             ) : directory || manage ? (
               <>
+                {manage && (
+                  <div className="space-shortcuts" role="group" aria-label="Filter my communities">
+                    {(["all", "joined", "following"] as const).map((id) => (
+                      <button key={id} aria-pressed={membership === id} onClick={() => setMembership(id)}>
+                        {id === "all" ? "All" : id === "joined" ? "Joined" : "Following"}{" "}
+                        <strong>{id === "all" ? mine.length : mine.filter((s) => s[id]).length}</strong>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="space-search">
                   <label>
                     Find a community
@@ -181,7 +230,7 @@ export function SpaceDirectory({ route }: { route: string }) {
                       autoComplete="off"
                       value={search}
                       maxLength={90}
-                      placeholder="Area, district or housing topic"
+                      placeholder="Try Leeds, M14 or deposits"
                       onChange={(e) => setSearch(e.target.value)}
                     />
                   </label>
@@ -196,46 +245,93 @@ export function SpaceDirectory({ route }: { route: string }) {
                       ))}
                     </select>
                   </label>
+                  <p className="kw-caption">
+                    Search stays on your device. Postcodes match districts only.
+                  </p>
                 </div>
-                <p className="kw-caption">
-                  Search stays on this device. A UK postcode matches its district only.
-                </p>
+                {directory && (
+                  <div className="space-shortcuts" role="group" aria-label="Quick filters">
+                    {(["neighbourhood", "city", "topic"] as const).map((id) => (
+                      <button key={id} aria-pressed={kind === id}
+                        onClick={() => setKind(kind === id ? "" : id)}>
+                        {id === "neighbourhood" ? "Neighbourhoods" : id === "city" ? "Cities" : "Topics"}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="space-count">
+                  <strong role="status">
+                    {results.length} {results.length === 1 ? "community" : "communities"}
+                  </strong>
+                  {(search || kind || membership !== "all") && (
+                    <button onClick={() => { setSearch(""); setKind(""); setMembership("all"); }}>Clear filters</button>
+                  )}
+                </div>
                 <div className="kw-grid">
                   {results.map((row) => (
                     <article className="kw-panel kw-stack" key={row.slug}>
-                      <Path item={row} rows={rows} />
-                      <h2 className="kw-heading">
-                        <Link href={"/community/" + row.slug}>{row.name}</Link>
-                      </h2>
+                      <div className="space-summary">
+                        <h2 className="kw-heading">
+                          <Link href={"/community/" + row.slug}>
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                              strokeWidth="1.8" className={row.kind === "topic" ? "topic-icon" : ""}>
+                              {row.kind === "topic" ? (
+                                <path d="M4 4h16v13H10l-6 4zM8 9h8m-8 4h5" />
+                              ) : (
+                                <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z" />
+                              )}
+                            </svg>
+                            {row.name}
+                          </Link>
+                        </h2>
+                        <Path item={row} rows={rows} />
+                      </div>
+                      {manage && (
+                        <p className="membership-state">
+                          {row.joined && <span>Joined</span>}
+                          {row.following && <span>Following</span>}
+                        </p>
+                      )}
                       {actions(row)}
                     </article>
                   ))}
                 </div>
                 {!results.length && (
                   <p>
-                    No matching communities.{" "}
+                    No matching communities. {search || kind ? "Try clearing your filters." : ""}{" "}
                     {manage && <Link href="/community/discover">Explore areas and topics</Link>}
                   </p>
                 )}
-                {manage && followed.length > 0 && <h2>Posts from followed communities</h2>}
+                {manage && followed.length > 0 && <h2 id="followed-posts" tabIndex={-1}>Posts from followed communities</h2>}
               </>
             ) : item ? (
               <>
-                {actions(item)}
-                {children.length > 0 && (
-                  <nav aria-label="Related areas">
-                    {children.map((c) => (
-                      <Link key={c.slug} href={"/community/" + c.slug}>
-                        {c.name} · {kinds[c.kind]}
-                      </Link>
-                    ))}
-                  </nav>
+                {repo && (
+                  <section className="space-membership" aria-label="Community membership">
+                    {actions(item)}
+                    <p className="kw-caption">
+                      Join to post. Follow to see posts in your feed. Your choices are private.
+                      Posts are public.
+                    </p>
+                  </section>
+                )}
+                {nested && (
+                  <details className="space-areas" open={!repo}>
+                    <summary>Explore {children.length} {children.length === 1 ? "area" : "areas"} in {item.name}</summary>
+                    <nav aria-label="Related areas">
+                      {children.map((c) => (
+                        <Link key={c.slug} href={"/community/" + c.slug}>
+                          {c.name} · {kinds[c.kind]}
+                        </Link>
+                      ))}
+                    </nav>
+                  </details>
                 )}
               </>
             ) : (
               <Link href="/community/discover">Browse the directory</Link>
             )}
-            {(nested || (manage && followed.length > 0)) && (
+            {repo && (nested || (manage && followed.length > 0)) && (
               <label className="space-filter">
                 <input
                   type="checkbox"

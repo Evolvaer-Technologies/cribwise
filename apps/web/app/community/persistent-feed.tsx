@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAccount } from "../account-session";
-import { FeedHeader } from "./feed-header";
+import { FeedHeader, FeedSearch } from "./feed-header";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 import { supabase } from "../../lib/supabase-browser";
 import {
@@ -137,17 +137,7 @@ function Feed(
         <Link href="/community?sample=1">Try examples</Link>
         {signedIn && !groupId && !scope && <Link href="/notifications">Moderation notices and appeals</Link>}
       </FeedHeader>
-      <label className="feed-search">
-        <Icon name="Search" />
-        <input
-          type="search"
-          aria-label="Search posts"
-          placeholder="Search posts"
-          maxLength={100}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </label>
+      <FeedSearch search={search} onSearch={setSearch} topic={category} onTopic={setCategory} topics={categories} />
       <nav className="feed-tabs" aria-label="Community feeds">
         {tabs.map((tab) =>
           tab === "Moderation" && (!moderator || groupId || scope) ? null : (
@@ -169,10 +159,6 @@ function Feed(
         )}
       </nav>
       <div className="timeline">
-        <ExplanationPanel
-          area="community"
-          basis="Posts are contributions from renters. Reactions do not establish their accuracy."
-        />
         <div id="ask">
           {canPost ? (
             <Composer
@@ -180,6 +166,7 @@ function Feed(
               space={scope?.space}
               input={input}
               group={group}
+              groupError={props.groupError}
               groups={groups}
               selectGroup={selectGroup}
             />
@@ -198,6 +185,7 @@ function Feed(
             </p>
           )}
         </div>
+        <p className="feed-caution">Renter experiences are unverified. Check claims before deciding.</p>
         <div id="discussions">
           {notice && (
             <p className="community-note" role="status">
@@ -230,26 +218,7 @@ function Feed(
             </button>
           ))}
         </section>
-        {!scope && (
-          <section className="rooms">
-            <h2>Group rooms</h2>
-            <button disabled={busy} aria-pressed={!groupId} onClick={() => selectGroup()}>
-              Everyone
-            </button>
-            {groups.map((g) => (
-              <button
-                key={g.id}
-                disabled={busy}
-                aria-pressed={g.id === groupId}
-                onClick={() => selectGroup(g)}
-              >
-                {g.name}
-              </button>
-            ))}
-            {props.groupError && <p>Groups unavailable.</p>}
-            <Link href="/groups?private=1">My private groups</Link>
-          </section>
-        )}
+        {!scope && !signedIn && <Link href="/groups?private=1">My private groups</Link>}
         <details>
           <summary>How posting works</summary>
           <p>
@@ -261,6 +230,10 @@ function Feed(
             to keep it private.
           </p>
         </details>
+        <ExplanationPanel
+          area="community"
+          basis="Posts are contributions from renters. Reactions do not establish their accuracy."
+        />
       </aside>
     </div>
   );
