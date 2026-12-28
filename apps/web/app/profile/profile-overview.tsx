@@ -1,6 +1,7 @@
 "use client";
 
 import { PartnerPrivacy } from "../partners/services";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { money } from "../flat-demo";
@@ -23,6 +24,20 @@ const sections = {
 };
 type Section = keyof typeof sections;
 
+const icons = {
+  details: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0",
+  areas: "M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+  budget: "M18 7a5 5 0 0 0-10 0v8q0 3-3 5h14M5 12h10",
+  privacy: "M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6",
+};
+
+function ProfileIcon({ section }: { section: Section }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={icons[section]} />
+  </svg>;
+}
+
 export function ProfileOverview({ editBudget }: { editBudget: boolean }) {
   const { profile } = useAccount();
   if (!profile) return <p className="cw-wrap" role="status">Loading profile…</p>;
@@ -37,14 +52,14 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
   const [deletionStatus, setDeletionStatus] = useState("");
   const prefs = profile.preferences ?? defaults;
   const name = prefs.name || "Renter";
+  const areas = activeProfile?.preferredAreas ?? profile.preferredAreas;
+  const budget = activeProfile ? activeProfile.weeklyBudget : prefs.budget;
   const values = {
     details: [name, prefs.year || "No profile label"],
-    areas: activeProfile?.preferredAreas.length ? activeProfile.preferredAreas :
-      profile.preferredAreas.length ? profile.preferredAreas : ["All areas"],
-    budget: [activeProfile?.weeklyBudget === null ? "Not set" :
-      money(activeProfile?.weeklyBudget ?? prefs.budget) + " per person, including bills"],
-    privacy: [prefs.anonymous ? "Post anonymously by default" : "Post as a fictional renter",
-      prefs.shareBudget ? "Budget visible to group members" : "Budget private"],
+    areas: areas.length ? areas : ["All areas"],
+    budget: [budget === null ? "Not set" : money(budget), "Per person · bills included"],
+    privacy: [prefs.anonymous ? "Anonymous posts by default" : "Post as a fictional renter",
+      prefs.shareBudget ? "Budget shared with group" : "Budget private"],
   };
 
   function close(saved: boolean) {
@@ -54,7 +69,8 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
   }
 
   return <div className="cw-wrap profile-body">
-    <section className="profile-banner cream">
+    <section className="profile-banner">
+      <Image alt="" src="/landing/moving-day.webp" fill sizes="(max-width: 960px) 94vw, 928px" priority />
       <span className="display" aria-hidden="true">{name[0].toUpperCase()}</span>
       <div>
         <p className="cw-kicker">{profile.userId ? "My profile" : "Guest profile"}</p>
@@ -63,17 +79,22 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
         {!profile.userId && <p>Changes last for this visit. <Link href="/login">Log in</Link></p>}
       </div>
     </section>
+    <div className="profile-heading">
+      <h2>Preferences</h2>
+      <a href="#housing-profiles-title">Housing profiles ↓</a>
+    </div>
     <p role="status">{notice}</p>
     <div className="profile-grid">
-      {(Object.keys(sections) as Section[]).map(section => <section key={section}>
+      {(Object.keys(sections) as Section[]).map(section => <section key={section} data-section={section}>
         <div>
-          <h2>{sections[section]}</h2>
+          <ProfileIcon section={section} />
+          <h3>{sections[section]}</h3>
           <button aria-label={`Edit ${sections[section].toLowerCase()}`} onClick={() => {
             setNotice("");
             setEditing(section);
-          }}>Edit</button>
+          }} aria-haspopup="dialog">Edit</button>
         </div>
-        {values[section].map(value => <p key={value}>{value}</p>)}
+        <ul>{values[section].map((value, index) => <li key={index}>{value}</li>)}</ul>
       </section>)}
     </div>
     <div className="profile-links">
@@ -129,6 +150,7 @@ function Editor({ section, profile, close }: { section: Section; profile: Profil
   const dialog = useRef<HTMLDialogElement>(null);
   const prefs = profile.preferences ?? defaults;
   const [selected, setSelected] = useState(activeProfile?.preferredAreas ?? profile.preferredAreas);
+  const [budgetDraft, setBudgetDraft] = useState(String(activeProfile ? activeProfile.weeklyBudget ?? "" : prefs.budget));
   const [pending, setPending] = useState("");
   const [places, setPlaces] = useState<Place[]>(shortcuts);
   const [busy, setBusy] = useState(false);
@@ -205,10 +227,15 @@ function Editor({ section, profile, close }: { section: Section; profile: Profil
               {i + 1} · {area} ×
             </button>)}</div>
         </>}
-        {section === "budget" && <label>Weekly rent and bills per person (£)
-          <input name="budget" defaultValue={activeProfile?.weeklyBudget ?? prefs.budget} type="number" min={minimum} max={maximum} required />
-          <small>Enter £{minimum} to £{maximum}.</small>
-        </label>}
+        {section === "budget" && <div className="profile-budget">
+          <label>Weekly rent and bills per person (£)
+            <input name="budget" value={budgetDraft} onChange={event => setBudgetDraft(event.target.value)}
+              type="number" min={minimum} max={maximum} required />
+          </label>
+          <input type="range" aria-label="Adjust weekly budget" min={minimum} max={maximum}
+            value={budgetDraft || minimum} onChange={event => setBudgetDraft(event.target.value)} />
+          <div><span>£{minimum}</span><span>£{maximum}</span></div>
+        </div>}
         {section === "privacy" && <>
           <label><input type="checkbox" name="anonymous" defaultChecked={prefs.anonymous} /> Post anonymously by default</label>
           <label><input type="checkbox" name="shareBudget" defaultChecked={prefs.shareBudget} /> Show my budget to group members</label>

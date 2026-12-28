@@ -1691,3 +1691,25 @@ test("Saved uses the shared theme and separates examples from personal collectio
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
+
+test("profile cards sync budget edits and preserve the saved amount on cancel", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto("/profile");
+  const card = page.locator('[data-section="budget"]');
+  await card.click();
+  const dialog = page.getByRole("dialog", { name: "Edit weekly budget" });
+  const slider = dialog.getByRole("slider");
+  await dialog.getByRole("spinbutton").fill("168");
+  await expect(slider).toHaveValue("168");
+  await slider.press("ArrowRight");
+  await expect(dialog.getByRole("spinbutton")).toHaveValue("169");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(card).toContainText("£169");
+  await card.getByRole("button").click();
+  await slider.press("ArrowRight");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(card).toContainText("£169");
+  await page.getByRole("link", { name: "Housing profiles ↓" }).click();
+  await expect(page.locator("#housing-profiles-title")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
