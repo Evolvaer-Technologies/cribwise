@@ -307,7 +307,7 @@
 .chat-toggle span { font-size:1.25rem; line-height:1 }
 .flat-chat .chat-toggle:focus-visible { outline-offset:-4px }
 .flat-chat[data-expanded=false] #chat-content { display:none }
-.flat-chat[data-expanded=true] { width:23rem }
+.flat-chat[data-expanded=true] { width:23rem; z-index:10 }
 .flat-chat[data-expanded=true] .chat-toggle {
   position:sticky;
   top:0;

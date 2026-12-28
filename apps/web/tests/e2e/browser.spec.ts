@@ -1331,9 +1331,7 @@ test("mobile community combines topics with search and reviews voice text before
   const nav = page.getByRole("navigation", { name: "Quick navigation" });
   const launcher = page.getByRole("button", { name: "Ask Kriby" });
   const button = await launcher.boundingBox();
-  expect(button!.y).toBeGreaterThanOrEqual((await nav.boundingBox())!.y);
-  const alerts = await nav.getByRole("link", { name: "Alerts" }).boundingBox();
-  expect(button!.x).toBeGreaterThanOrEqual(alerts!.x + alerts!.width);
+  expect(button!.y + button!.height).toBeLessThan((await nav.boundingBox())!.y);
   await launcher.click();
   await expect(page.getByRole("dialog", { name: "Kriby comparison assistant" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -1433,7 +1431,7 @@ test("mobile example group reflects a tie and links votes to housemates", async 
   await page.goto("/groups");
   const nav = await page.getByRole("navigation", { name: "Quick navigation" }).boundingBox();
   const kriby = await page.getByRole("button", { name: "Ask Kriby" }).boundingBox();
-  expect(kriby!.y).toBeGreaterThanOrEqual(nav!.y);
+  expect(kriby!.y + kriby!.height).toBeLessThan(nav!.y);
   const summary = page.locator(".flat-tally");
   await expect(summary).toContainText("The Mill leads");
   await page.getByRole("button", { name: "Vote for Oak House as Sam" }).click();
@@ -1539,4 +1537,26 @@ test("mobile quick navigation follows system and explicit colour themes", async 
   await expect(current).toHaveCSS("color", "rgb(48, 79, 254)");
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
   await expect(current).toHaveCSS("color", "rgb(110, 231, 183)");
+});
+
+test("mobile links fill the bar evenly and leave Kriby floating above it", async ({ page }) => {
+  await page.goto("/community?sample=1");
+  const nav = page.getByRole("navigation", { name: "Quick navigation" });
+  const launch = page.getByRole("button", { name: "Ask Kriby" });
+  for (const width of [320, 390, 760]) {
+    await page.setViewportSize({ width, height: 812 });
+    for (const count of [5, 6, 4, 3, 1]) {
+      const boxes = await nav.evaluate((bar, count) => {
+        while (bar.children.length > count) bar.lastElementChild!.remove();
+        while (bar.children.length < count) bar.append(bar.firstElementChild!.cloneNode(true));
+        return Array.from(bar.children, link => link.getBoundingClientRect().toJSON());
+      }, count);
+      expect(boxes[0].left).toBe(0);
+      expect(boxes.at(-1).right).toBeCloseTo(width, 0);
+      for (const box of boxes) expect(box.width).toBeCloseTo(width / count, 0);
+      const button = await launch.boundingBox();
+      expect(button!.y + button!.height + 8).toBeLessThan((await nav.boundingBox())!.y);
+    }
+    await page.reload();
+  }
 });

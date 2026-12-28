@@ -56,7 +56,7 @@
 #kriby summary { cursor:pointer }
 @media (max-width:760px) and (min-height:440px) {
   .kriby-host .kriby-launch {
-    bottom:calc(5rem + env(safe-area-inset-bottom));
+    bottom:calc(var(--mobile-nav-height, 0px) + 1rem);
     min-height:46px;
     padding:.45rem .8rem;
     font-size:.84rem;
@@ -110,25 +110,17 @@
 }
 @media print { .kriby-host { display:none } }
 
-/* Only dock the launcher when the navigation has a spare sixth column. */
-@media screen and (max-width:760px) and (min-height:440px) {
-  body:has(.community-grid,.spaces,.flat-cover):has(.mobile-nav > a:nth-child(5):last-child) .mobile-nav {
-    grid-template-columns:1fr 1.15fr 1.5fr 1fr 1fr 3.65rem;
-  }
-  body:has(.community-grid,.spaces,.flat-cover):has(.mobile-nav > a:nth-child(5):last-child) .kriby-host .kriby-launch {
-    z-index:11;
-    right:.18rem;
-    bottom:calc(.45rem + env(safe-area-inset-bottom));
-    width:3.3rem;
-    height:3.3rem;
-    padding:0;
+@media (max-width:760px) and (min-height:440px) {
+  body:has(.mobile-nav) .kriby-launch {
     flex-direction:column;
     justify-content:center;
-    gap:.05rem;
-    font-size:.61rem;
+    gap:0;
+    width:4rem;
+    height:3rem;
+    border-radius:1rem;
+    padding:0;
+    font-size:.63rem;
     white-space:nowrap;
-    border:0;
-    border-radius:1.1rem;
-    box-shadow:0 3px 8px #304ffe33;
   }
+  body:has(.mobile-nav) .kriby-launch svg { width:21px; height:21px }
 }
