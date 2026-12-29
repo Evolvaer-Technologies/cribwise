@@ -1,6 +1,7 @@
 "use client";
 
 import "./results.css";
+import { CostPlanner } from "./cost-planner";
 
 import { ExplanationPanel } from "../../intelligence/explanation-panel";
 
@@ -45,27 +46,53 @@ const pounds = (amount: number) =>
 function OptionDetails({ option, side, destination, onReviewChange }: {
   option: LocalOption; side: string; destination: string; onReviewChange: (reviewed: boolean) => void;
 }) {
-  const rent = option.weeklyRent === null ? "Not provided" : `${new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(option.weeklyRent)} per week`;
+  const [expanded, setExpanded] = useState(false);
+  const rent = option.weeklyRent === null ? "Not provided" : pounds(option.weeklyRent) + " per week";
   const totalRent = contractRent(option);
   const bills = option.bills === "unknown" ? "Not provided" : option.bills === "partial" ? "Partially included" : option.bills === "included" ? "Included" : "Excluded";
   const internet = option.internet === "unknown" ? "Not provided" : option.internet === "included" ? "Included" : option.internet === "available" ? "Available at extra cost" : "Unavailable";
   const commuteMode = { walk: "walking", cycle: "cycling", transit: "public transport", drive: "driving", unknown: "mode not provided" }[option.commuteMode];
   return (
-    <article className="option" data-side={side}>
-      <p className="option-badge">Option {side}</p>
-      <p className={`review-status ${option.reviewedByUser ? "is-reviewed" : ""}`}>
-        {option.reviewedByUser ? "Details reviewed by you" : "Details still need your review"}
-      </p>
-      {!!option.images?.length && <PhotoGallery photos={option.images.map((url, index) => ({
+    <article className="option result-home" data-side={side} aria-labelledby={`result-home-${side}`}>
+      <div className="result-home-status">
+        <span className="option-badge">Option {side}</span>
+        <span className={`review-status ${option.reviewedByUser ? "is-reviewed" : ""}`}>
+          {option.reviewedByUser ? "✓ Reviewed by you" : "Needs review"}
+        </span>
+      </div>
+      {option.images?.length ? <PhotoGallery photos={option.images.map((url, index) => ({
         url, alt: `${option.name} listing photo ${index + 1}`, caption: option.name,
-      }))} />}
-      <h2>{option.name}</h2>
-      <p>{option.area || "Area not provided"}</p>
+      }))} /> : <div className="result-no-photo">
+        <svg aria-hidden="true" viewBox="0 0 100 64" width="84" height="54">
+          <circle cx="73" cy="21" r="18" fill="var(--yellow)" />
+          <path d="M4 59V33l21-16 21 16v26Z" fill="var(--pink)" />
+          <path d="M31 59V27L60 5l29 22v32Z" fill="var(--blue)" />
+          <path d="M13 39h9v20h-9zm31-7h10v11H44zm20 0h10v11H64z" fill="white" />
+        </svg>
+        No photo added
+      </div>}
+      <h2 id={`result-home-${side}`}>{option.name}</h2>
+      <p className="result-area">{option.area || "Area not provided"}</p>
+      <dl className="result-home-facts">
+        {[
+          ["Rent", rent, "M17 7a5 5 0 0 0-10 0v9l-3 4h15M4 12h10"],
+          ["Deposit", option.deposit === null ? "Not provided" : pounds(option.deposit), "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"],
+          ["Bills", bills, "M14 2 4 14h7l-1 8 10-12h-7z"],
+          ["Internet", internet, "M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-4 8 0M12 20v-.5"],
+        ].map(([label, value, path]) => <div key={label}>
+          <dt><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={path} />
+          </svg>{label}</dt>
+          <dd>{value}</dd>
+        </div>)}
+      </dl>
+      <button className="result-more" type="button" aria-expanded={expanded}
+        aria-controls={`result-extra-${side}`} onClick={() => setExpanded(!expanded)}>
+        {expanded ? "Hide details" : "More details"} <span aria-hidden="true">{expanded ? "−" : "+"}</span>
+      </button>
+      <div className="result-extra" id={`result-extra-${side}`}>
       <dl>
-        <div><dt>Rent</dt><dd>{rent}</dd></div>
-        <div><dt>Bills</dt><dd>{bills}</dd></div>
-        <div><dt>Deposit</dt><dd>{option.deposit === null ? "Not provided" : pounds(option.deposit)}</dd></div>
-        <div><dt>Internet</dt><dd>{internet}</dd></div>
         <div><dt>Room</dt><dd>{option.roomType || "Not provided"}</dd></div>
         <div><dt>Contract</dt><dd>{option.contractWeeks === null ? "Not provided" : `${option.contractWeeks} weeks`}</dd></div>
         <div><dt>Rent for contract</dt><dd>{totalRent === null ? "Needs rent and contract length" : pounds(totalRent)}</dd></div>
@@ -75,6 +102,7 @@ function OptionDetails({ option, side, destination, onReviewChange }: {
         {option.pros && <div><h3>What you like</h3><p>{option.pros}</p></div>}
         {option.concerns && <div><h3>Concerns to check</h3><p>{option.concerns}</p></div>}
       </div>}
+      </div>
       {option.sourceUrl && /^https?:\/\//i.test(option.sourceUrl) && (
         <a className="source-link" href={option.sourceUrl} target="_blank" rel="noopener noreferrer">View original listing</a>
       )}
@@ -703,6 +731,52 @@ function RentHighlight({ options, contract = false }: { options: LocalOption[]; 
   </div>;
 }
 
+const metrics = ["Weekly rent", "Contract rent", "Deposit", "Journey"] as const;
+
+function TradeoffChart({ options, destination }: { options: LocalOption[]; destination: string }) {
+  const [metric, setMetric] = useState<typeof metrics[number]>("Weekly rent");
+  const journey = metric === "Journey";
+  const amounts = options.map(home => {
+    if (journey) return home.commuteMinutes;
+    const amount = metric === "Contract rent" ? contractRent(home)
+      : metric === "Deposit" ? home.deposit : home.weeklyRent;
+    return amount === null ? null : Math.round(amount * 100);
+  });
+  const known = amounts.filter((value): value is number => value !== null);
+  const max = known.length ? Math.max(...known) : null;
+  const gap = max !== null && known.length === options.length ? max - Math.min(...known) : null;
+  const format = (amount: number) => journey ? amount + " min" : pounds(amount / 100);
+  return <section className="tradeoff-chart" aria-label="Compare by measure">
+    <div role="group" aria-label="Measure">
+      {metrics.map(label => <button type="button" key={label} aria-pressed={metric === label}
+        onClick={() => setMetric(label)}>{label}</button>)}
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+      <ul>
+        {options.map((home, index) => {
+          const value = amounts[index];
+          const side = optionSide(index);
+          return <li key={side}>
+            <span>{side} · {home.name}
+              {metric === "Contract rent" && home.contractWeeks !== null && <small> · {home.contractWeeks} weeks</small>}
+              {journey && value !== null && <small> · {home.commuteMode === "unknown" ? "Mode unknown" : home.commuteMode}</small>}
+            </span>
+            <strong>{value === null ? "Unknown" : format(value)}</strong>
+            {value !== null && max !== null && max > 0 && <span aria-hidden="true" className="tradeoff-track">
+              <i style={{ width: value / max * 100 + "%" }} />
+            </span>}
+          </li>;
+        })}
+      </ul>
+      {journey ? <p>Entered times{destination && ` to ${destination}`}. Check travel modes and schedules.</p>
+        : metric === "Deposit" ? <p>Upfront deposit, separate from rent.</p>
+        : gap !== null && (metric === "Weekly rent" || options.every(home => home.contractWeeks === options[0].contractWeeks))
+          ? <p>{gap === 0 ? "Same rent across all homes." : `Highest to lowest · ${format(gap)} difference`}</p>
+          : null}
+    </div>
+  </section>;
+}
+
 function FactSummary({ options, destination }: { options: LocalOption[]; destination: string }) {
   const facts = options.length === 2 ? pairFacts(options, destination) : shortlistFacts(options);
   const missing = options.flatMap((option, index) => {
@@ -730,6 +804,7 @@ function FactSummary({ options, destination }: { options: LocalOption[]; destina
       {new Set(options.flatMap(o => o.contractWeeks === null ? [] : [o.contractWeeks])).size > 1 &&
         <p className="term-warning">Contract lengths differ. Check that each covers your whole stay.</p>}
       <p className="cost-note">Rent only. Extra bills, deposits and other charges are separate.</p>
+      <TradeoffChart options={options} destination={destination} />
       <details className="result-facts">
       <summary>Compare details and see what’s missing</summary>
       <ul className="fact-list">{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
@@ -741,42 +816,52 @@ function FactSummary({ options, destination }: { options: LocalOption[]; destina
   );
 }
 
-function CostPlanner({ options }: { options: LocalOption[] }) {
-  const [weeklyBills, setWeeklyBills] = useState(() => options.map(() => ""));
-  const estimates = options.map((option, index) => {
-    if (option.weeklyRent === null || option.contractWeeks === null) return null;
-    const entered = weeklyBills[index].trim();
-    if (option.bills !== "included" && entered === "") return null;
-    const bills = entered === "" ? 0 : Number(entered);
-    if (!Number.isFinite(bills) || bills < 0) return null;
-    return (option.weeklyRent + bills) * option.contractWeeks;
-  });
-  const allKnown = estimates.every((value): value is number => value !== null);
-  const sameTerm = options[0].contractWeeks !== null && options.every(o => o.contractWeeks === options[0].contractWeeks);
-
-  return <section className="cost-planner" aria-labelledby="cost-planner-title">
-    <p className="eyebrow">Plan your budget</p>
-    <h2 id="cost-planner-title">Rent and bills estimate</h2>
-    <p>Enter a weekly bills estimate for each place where bills are not included. These figures stay on this page and are not saved.</p>
-    <div className="cost-planner-grid">
-      {options.map((option, index) => <div className="cost-planner-option" key={index}>
-        <strong>Option {optionSide(index)} · {option.name}</strong>
-        {option.bills === "included" ? <p>Bills listed as included. Add an amount only if you expect extra weekly costs.</p> :
-          <p>{option.bills === "unknown" ? "Bills arrangement is unknown." : "Allow for bills that are not fully included."}</p>}
-        <label>Extra bills per week (£)
-          <input type="number" min="0" step="0.01" value={weeklyBills[index]} placeholder={option.bills === "included" ? "0" : "Enter an estimate"} onChange={(event) => setWeeklyBills((current) => {
-            const next = [...current];
-            next[index] = event.target.value;
-            return next;
-          })} />
-        </label>
-        <p className="cost-planner-total">{estimates[index] === null ? "Add rent, contract length and bills estimate" : `${pounds(estimates[index])} over ${option.contractWeeks} weeks`}</p>
-        <small>Deposit: {option.deposit === null ? "not provided" : pounds(option.deposit)} · shown separately</small>
-      </div>)}
-    </div>
-    {allKnown && sameTerm && <p className="cost-planner-gap">Estimated gap over the same contract term: {pounds(Math.max(...estimates) - Math.min(...estimates))}.</p>}
-    {allKnown && !sameTerm && <p>These contracts cover different lengths. Compare their totals alongside the number of weeks.</p>}
-    <small>Estimates exclude deposits, one-off fees and costs you have not entered. Confirm actual bills with each provider.</small>
+function ChoiceComparison({ homes, selected, destination }: {
+  homes: LocalOption[]; selected: string; destination: string;
+}) {
+  const [other, setOther] = useState("");
+  const chosen = homes.find((_, index) => optionSide(index) === selected);
+  const alternatives = homes.map((home, index) => ({ home, side: optionSide(index) }))
+    .filter(item => item.side !== selected);
+  const against = alternatives.find(item => item.side === other) ?? alternatives[0];
+  if (!chosen || !against) return null;
+  const rival = against.home;
+  const rows = [
+    { label: "Weekly rent", left: chosen.weeklyRent, right: rival.weeklyRent },
+    { label: "Contract rent", left: contractRent(chosen), right: contractRent(rival),
+      caution: chosen.contractWeeks !== rival.contractWeeks ? "Different lengths" : "" },
+    { label: "Deposit", left: chosen.deposit, right: rival.deposit },
+    ...(destination ? [{ label: "Journey", left: chosen.commuteMinutes, right: rival.commuteMinutes,
+      caution: chosen.commuteMode === "unknown" || rival.commuteMode === "unknown" ? "Mode unknown"
+        : chosen.commuteMode !== rival.commuteMode ? "Different modes" : "" }] : []),
+  ];
+  return <section className="choice-comparison" aria-label="Choice trade-offs">
+    {alternatives.length > 1 && <label>Compare against
+      <select value={against.side} onChange={event => setOther(event.target.value)}>
+        {alternatives.map(item => <option key={item.side} value={item.side}>{item.side} · {item.home.name}</option>)}
+      </select>
+    </label>}
+    <table>
+      <thead><tr><th scope="col">Your pick</th>
+        <th scope="col">{selected} · {chosen.name}</th>
+        <th scope="col">{against.side} · {rival.name}</th>
+      </tr></thead>
+      <tbody>{rows.map(({ label, left, right, caution }) => {
+        const travel = label === "Journey";
+        const format = (value: number | null) => value === null ? "Unknown" : travel ? value + " min" : pounds(value);
+        const gap = left === null || right === null ? null : travel ? left - right
+          : (Math.round(left * 100) - Math.round(right * 100)) / 100;
+        return <tr key={label}>
+          <th scope="row">{label}</th>
+          <td>{format(left)}
+            {gap !== null && <small>{caution || (gap === 0 ? "Same" :
+              format(Math.abs(gap)) + (gap < 0 ? " less" : " more"))}</small>}
+          </td>
+          <td>{format(right)}</td>
+        </tr>;
+      })}</tbody>
+    </table>
+    <small>Rent excludes extra bills. Deposits are separate.</small>
   </section>;
 }
 
@@ -885,9 +970,11 @@ export function LocalComparisonView({ id }: { id: string }) {
     <div className="comparison-layout">
     <section className="content">
       <header className="result-header">
+      <div className="result-banner">
       <Link className="back-dashboard" href="/my-comparisons">← My comparisons</Link>
       <h1>{comparison.title}</h1>
       <p>{signedIn ? "Saved privately to your account." : "Guest comparison. Closing or refreshing this tab clears it. Sign in before starting to save or export."}</p>
+      </div>
       <div className="comparison-jumps">
         <Link href={`/my-comparisons/${comparison.id}/edit`}>Edit details</Link>
         <a href="#cost-planner-title">Plan costs</a>
@@ -909,11 +996,11 @@ export function LocalComparisonView({ id }: { id: string }) {
       {signedIn && <TenancyDocumentAssistant />}
       <SavedComparisonDecision comparison={comparison} commuteResults={commuteResults}
         onSaveSnapshot={saveComparisonSnapshot} />
-      <CostPlanner options={comparison.options} />
-      <CommutePlanner key={comparison.id} homes={comparison.options.map(o=>({name:o.name,commuteMode:o.commuteMode,commuteMinutes:o.commuteMinutes}))}
+      <CostPlanner key={"CostPlanner-" + comparison.id} options={comparison.options} />
+      <CommutePlanner key={"CommutePlanner-" + comparison.id} homes={comparison.options.map(o=>({name:o.name,commuteMode:o.commuteMode,commuteMinutes:o.commuteMinutes}))}
         destinations={activeProfile?.destinationPreferences}
         onEstimate={reportCommuteEstimate} />
-      <ContributionPlanner key={comparison.id} homes={comparison.options.map(o => ({
+      <ContributionPlanner key={"ContributionPlanner-" + comparison.id} homes={comparison.options.map(o => ({
         name: o.name, rent: o.weeklyRent, bills: o.bills === "included" ? 0 : undefined
       }))} />
       <section className="decision-panel" aria-labelledby="decision-title">
@@ -921,7 +1008,7 @@ export function LocalComparisonView({ id }: { id: string }) {
         <h2 id="decision-title">Make your decision</h2>
         {savedHome ? <p className="decision-saved">
           <span aria-hidden="true">✓</span> {signedIn ? "Saved choice" : "Choice for this visit"} · {savedHome.name}
-        </p> : <p>Pick a home, then save your decision. You can change your mind later.</p>}
+        </p> : <p>Pick a home to compare it before saving.</p>}
         <div className="decision-choices" role="group" aria-label="Choose a home">
           {comparison.options.map((home, index) => {
             const side = optionSide(index);
@@ -930,7 +1017,8 @@ export function LocalComparisonView({ id }: { id: string }) {
               onClick={() => { setSelected(side); setDecisionMessage(""); }}>
               <span className="choice-top">
                 <span className="choice-letter">{side}</span>
-                {active && <strong>✓ Selected</strong>}
+                {active ? <strong>✓ Selected</strong> : saved?.side === side ? <strong>Saved</strong> :
+                  <span className="choice-ring" aria-hidden="true" />}
               </span>
               <strong className="choice-name">{home.name}</strong>
               {home.area && <span>{home.area}</span>}
@@ -939,6 +1027,7 @@ export function LocalComparisonView({ id }: { id: string }) {
             </button>;
           })}
         </div>
+        {selected && <ChoiceComparison homes={comparison.options} selected={selected} destination={comparison.destination} />}
         <label className="decision-reason">Why this home? (optional)
           <textarea rows={2} maxLength={1000} value={note} disabled={library.busy}
             onChange={event => { setNote(event.target.value); setDecisionMessage(""); }}

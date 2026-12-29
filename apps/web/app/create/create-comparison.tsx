@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { total } from "@evolvaer/client/pricing";
 import { useLibrary } from "../library";
 
@@ -60,9 +61,17 @@ const toOption = (input: OptionInput): LocalOption => ({
 const steps = [
   ["Places", "Which homes do you like?", "Name each home, paste a link or describe it to Kriby."],
   ["Costs", "What’s the rent?", "Enter what you know. Leave anything else blank."],
-  ["Journey", "How would you get there?", "Compare trips to one destination, or skip ahead to review."],
-  ["Review", "Check your shortlist.", "Use the steps above to change anything before you finish."],
+  ["Journey", "How would you get there?", "Use one destination for every home."],
+  ["Review", "Check your shortlist.", "Tap a step to make changes."],
 ];
+
+const stepPhotos = ["plan-houses", "plan-budget", "moving-day", "plan-examples"];
+const journeyIcons = {
+  walk: "M15 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0M5 13l2-4 5-1 4 5h4M12 8l-2 7 5 3v4M10 15l-5 7",
+  cycle: "M9 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0M23 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0M5 16l4-8h7l-5 8H5M11 16 7 5H5m14 11L15 4h3",
+  transit: "M5 18V5q0-3 7-3t7 3v13H5ZM5 11h14M9 15h.1m5.9 0h.1M8 18l-2 4m10-4 2 4",
+  drive: "M3 17v-6l3-7h12l3 7v6H3Zm0-6h18M5 17v3m14-3v3M7 14h1m8 0h1",
+};
 
 const journeyModes = [
   ["walk", "Walking"], ["cycle", "Cycling"], ["transit", "Public transport"], ["drive", "Driving"],
@@ -104,6 +113,18 @@ function ReviewSummary({ homes, edit }: { homes: LocalOption[]; edit: () => void
       <p>Extra bills and deposits are separate.</p>
     </div>
     <button type="button" onClick={edit}>Edit costs <span aria-hidden="true">→</span></button>
+    {high !== null && <ul className="review-bars" aria-label="Weekly rent by home">
+      {homes.map((home, index) => {
+        const amount = home.weeklyRent === null ? null : Math.round(home.weeklyRent * 100);
+        return <li key={optionSide(index)}>
+          <span>{optionSide(index)} · {home.name}</span>
+          <strong>{amount === null ? "Unknown" : pounds.format(amount / 100)}</strong>
+          {amount !== null && high > 0 && <span className="review-track" aria-hidden="true">
+            <i style={{ width: amount / high * 100 + "%" }} />
+          </span>}
+        </li>;
+      })}
+    </ul>}
   </section>;
 }
 
@@ -401,6 +422,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
   return (
     <div className="landing cw-builder">
       <section className="cw-wrap builder-heading">
+          <Image src={`/landing/${stepPhotos[step]}.webp`} alt="" fill sizes="(max-width:1100px) 92vw, 1088px" />
           <div>
             <p className="cw-kicker">{initial ? "Edit comparison" : "New comparison"} · Step {step + 1} of {steps.length}</p>
             <h1 ref={heading} tabIndex={-1}>{steps[step][1]}</h1>
@@ -521,8 +543,8 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                 </button>)}
               </div>
               <RentSummary {...option} />
-              <details className="build-photos" open={!!(option.deposit || option.bills !== "unknown" || option.internet !== "unknown" || option.roomType) || undefined}>
-                <summary>Deposit, bills and room details</summary>
+              <details className="build-photos" open={!!(option.deposit || option.bills !== "unknown") || undefined}>
+                <summary>Deposit and bills</summary>
                 <label>Deposit (£)<input type="number" inputMode="decimal" min="0" step="0.01" value={option.deposit} onChange={(event) => updateOption(index, "deposit", event.target.value)} placeholder="Not provided" /></label>
                 <label>Bills
                   <select value={option.bills} onChange={(event) => updateOption(index, "bills", event.target.value)}>
@@ -532,6 +554,9 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                     <option value="partial">Partially included</option>
                   </select>
                 </label>
+              </details>
+              <details className="build-photos" open={!!(option.internet !== "unknown" || option.roomType) || undefined}>
+                <summary>Internet and room type</summary>
                 <label>Internet
                   <select value={option.internet} onChange={(event) => updateOption(index, "internet", event.target.value)}>
                     <option value="unknown">Not provided</option>
@@ -553,6 +578,10 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                 {journeyModes.map(([mode, label]) => <button key={mode} type="button"
                   aria-pressed={option.commuteMode === mode}
                   onClick={() => updateOption(index, "commuteMode", option.commuteMode === mode ? "unknown" : mode)}>
+                  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor"
+                    strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                    <path d={journeyIcons[mode]} />
+                  </svg>
                   {label}
                 </button>)}
               </div>

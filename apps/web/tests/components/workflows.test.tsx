@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SessionProvider } from "@/app/account-session";
+import { MyComparisons } from "@/app/my-comparisons/my-comparisons";
 import { ComparisonTable } from "@/app/my-comparisons/comparison-table";
 import { LocalComparisonView } from "@/app/my-comparisons/[id]/local-comparison-view";
 import { ComparisonInsight, type Focus } from "@/app/compare/comparison-insight";
@@ -256,4 +257,20 @@ test("home balances share costs, distinguish break-even and hide invalid estimat
   expect(chart.getByText("£1.25 short")).toBeTruthy();
   change("Savings goal (£)", "-1");
   expect(screen.queryByRole("group", { name: "Compare remaining money" })).toBeNull();
+});
+
+test("shortlist loads external previews only on request and handles a broken image", async () => {
+  const photo = "https://example.invalid/room.jpg";
+  library.mockReturnValue({ ready: true, work: {}, signedIn: false, comparisons: [{
+    ...comparison, options: [{ ...oak, images: [photo] }, { ...mill, images: ["http://example.invalid/other.jpg"] }],
+  }] });
+  const { container } = render(<MyComparisons />);
+  expect(container.querySelector(".shortlist-rows img")).toBeNull();
+  await userEvent.click(screen.getByText("Show listing photos"));
+  const images = container.querySelectorAll(".shortlist-rows img");
+  expect(images).toHaveLength(1);
+  expect(images[0].getAttribute("src")).toBe(photo);
+  expect(images[0].getAttribute("referrerpolicy")).toBe("no-referrer");
+  fireEvent.error(images[0]);
+  expect(await screen.findByText("Photo unavailable")).toBeTruthy();
 });

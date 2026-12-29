@@ -187,41 +187,96 @@ const pounds = (m: Money | null) =>
         m.minorUnits / 100,
       )
     : "Unknown";
-function Result({
-  visits,
-  pass,
-  index,
-  name,
-  onEstimate,
-}: {
+const transportIcons = {
+  walk: "M15 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0M5 13l2-4 5-1 4 5h4M12 8l-2 7 5 3v4M10 15l-5 7",
+  cycle: "M9 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0M23 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0M5 16l4-8h7l-5 8H5M11 16 7 5H5m14 11L15 4h3",
+  drive: "M3 17v-6l3-7h12l3 7v6H3Zm0-6h18M5 17v3m14-3v3M7 14h1m8 0h1",
+  transit: "M5 18V5q0-3 7-3t7 3v13H5ZM5 11h14M9 15h.1m5.9 0h.1M8 18l-2 4m10-4 2 4",
+};
+
+function RoutePreview({ route }: { route: Visit["routes"][number] }) {
+  return <div className="commute-route" aria-label="Journey preview" role="group">
+    {(["outbound", "return"] as const).map(direction => {
+      const { mode, minutes } = route[direction];
+      const icons = mode === "mixed" ? ["walk", "transit"] as const
+        : mode === "parkRide" ? ["drive", "transit"] as const : mode ? [mode] : [];
+      return <div key={direction}>
+        <span>{direction === "outbound" ? "Outbound →" : "← Return"}</span>
+        <strong>{icons.map(icon => <svg key={icon} aria-hidden="true" viewBox="0 0 24 24"
+          width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d={transportIcons[icon]} />
+        </svg>)}{minutes && /^\d+$/.test(minutes) ? minutes + " min" : "—"}</strong>
+        <small>{mode ? modes[mode] : "Choose mode"}</small>
+      </div>;
+    })}
+  </div>;
+}
+
+function project(visits: Visit[], index: number, pass: string): CommuteEstimate | null {
+  try {
+    if (visits.some((v) => !v.weeks)) return null;
+    // Weekly patterns only. A fixed Monday keeps the projection independent of the browser clock.
+    return estimateCommute({
+      weekOf: "2026-01-05",
+      currency: "GBP",
+      destinations: visits.map((v) => ({
+        kind: v.kind,
+        days: v.days,
+        start: v.start,
+        end: v.end,
+        weeksPerYear: Number(v.weeks),
+        outbound: journey(Number(v.weeks) ? v.routes[index].outbound : { ...leg(), mode: "walk" }),
+        return: journey(Number(v.weeks) ? v.routes[index].return : { ...leg(), mode: "walk" }),
+      })),
+      recurring: pass ? [{ kind: "pass", id: passId, period: "month", amount: cash(pass), source }] : [],
+    });
+  } catch {
+    return null;
+  }
+}
+
+const measures = ["Monthly cost", "Annual cost", "Annual time"] as const;
+
+function CommuteChart({ homes, estimates }: { homes: Home[]; estimates: (CommuteEstimate | null)[] }) {
+  const [measure, setMeasure] = useState<typeof measures[number]>("Monthly cost");
+  const values = estimates.map(result => {
+    if (!result || result.availability !== "available") return null;
+    if (measure === "Annual time") return result.annualTravelMinutes;
+    return (measure === "Monthly cost" ? result.monthly : result.annual)?.minorUnits ?? null;
+  });
+  const max = Math.max(0, ...values.filter((value): value is number => value !== null));
+  return <section className="commute-chart" aria-label="Travel comparison">
+    <h3>Estimated travel</h3>
+    <p>Based on your entries. Check actual services before deciding.</p>
+    <div role="group" aria-label="Travel measure">
+      {measures.map(label => <button type="button" key={label} aria-pressed={measure === label}
+        onClick={() => setMeasure(label)}>{label}</button>)}
+    </div>
+    <ul aria-live="polite">
+      {homes.map((home, i) => {
+        const value = values[i];
+        const status = estimates[i]?.availability;
+        return <li key={i}>
+          <span>{home.name}</span>
+          <strong>{value === null ? (status === "unavailable" ? "Unavailable" : "Unknown")
+            : measure === "Annual time" ? Math.floor(value / 60) + "h " + value % 60 + "m"
+            : pounds({ currency: "GBP", minorUnits: value })}</strong>
+          {value !== null && max > 0 && <span aria-hidden="true" className="commute-track">
+            <i style={{ width: value / max * 100 + "%" }} />
+          </span>}
+        </li>;
+      })}
+    </ul>
+  </section>;
+}
+
+function Result({ visits, index, name, result, onEstimate }: {
   visits: Visit[];
-  pass: string;
   index: number;
   name: string;
+  result: CommuteEstimate | null;
   onEstimate?: (index: number, result: CommuteEstimate | null) => void;
 }) {
-  const result = useMemo(() => {
-    try {
-      if (visits.some((v) => !v.weeks)) return null;
-      // Weekly patterns only. A fixed Monday keeps the projection independent of the browser clock.
-      return estimateCommute({
-        weekOf: "2026-01-05",
-        currency: "GBP",
-        destinations: visits.map((v) => ({
-          kind: v.kind,
-          days: v.days,
-          start: v.start,
-          end: v.end,
-          weeksPerYear: Number(v.weeks),
-          outbound: journey(Number(v.weeks) ? v.routes[index].outbound : { ...leg(), mode: "walk" }),
-          return: journey(Number(v.weeks) ? v.routes[index].return : { ...leg(), mode: "walk" }),
-        })),
-        recurring: pass ? [{ kind: "pass", id: passId, period: "month", amount: cash(pass), source }] : [],
-      });
-    } catch {
-      return null;
-    }
-  }, [visits, index, pass]);
   useEffect(() => {
     onEstimate?.(index, result);
     return () => onEstimate?.(index, null);
@@ -272,13 +327,14 @@ function Planner({
     : [visit(homes, true)]);
   const [passes, setPasses] = useState(() => homes.map(() => ""));
   const [index, setIndex] = useState(0);
+  const estimates = useMemo(() => passes.map((pass, i) => project(visits, i, pass)), [visits, passes]);
   function update(i: number, patch: Partial<Visit>) {
     setVisits(visits.map((v, j) => (i === j ? { ...v, ...patch } : v)));
   }
   return (
     <div className="kw-stack">
       <p>
-        Choose a home, check your schedule and enter both journeys. Closing this planner clears your private entries.
+        Enter both journeys. Closing the planner clears your private entries.
       </p>
       <label>
         Editing journeys for
@@ -354,6 +410,7 @@ function Planner({
               ))}
             </div>
           </details>
+          <RoutePreview route={v.routes[index]} />
           <div className="kw-grid">
             {(["outbound", "return"] as const).map((dir) => (
               <LegFields
@@ -389,13 +446,12 @@ function Planner({
         Add destination
       </button>
       <p>
-        Each day includes one return trip. Times include connections. Results assume repeated weekly
-        service and year-round passes. Only entered charges are included. Check actual timetables,
-        especially at night.
+        One return trip per selected day, including connections. Estimates assume weekly service, year-round passes and only the charges you enter.
       </p>
+      <CommuteChart homes={homes} estimates={estimates} />
       <div className="kw-grid" aria-live="polite">
         {homes.map((h, i) => (
-          <Result key={i} name={h.name} visits={visits} index={i} pass={passes[i]} onEstimate={onEstimate} />
+          <Result key={i} name={h.name} visits={visits} index={i} result={estimates[i]} onEstimate={onEstimate} />
         ))}
       </div>
     </div>

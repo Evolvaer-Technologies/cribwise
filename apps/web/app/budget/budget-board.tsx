@@ -1,6 +1,7 @@
 "use client";
 
-import { convertPeriod, livingPence } from "@evolvaer/contracts";
+import { parsePence } from "../../lib/parse-pence";
+import { convertPeriod } from "@evolvaer/contracts";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
 import { ContributionPlanner } from "../contribution-planner";
@@ -31,15 +32,6 @@ const livingCosts = [
   { name: "Going out", sample: "20", colour: "var(--green)" },
   { name: "Other", sample: "0", colour: "#ff905e" },
 ];
-
-function parsePence(value: string) {
-  if (/^0{1,9}(?:\.0{1,2})?$/.test(value.trim())) return 0;
-  try {
-    return livingPence(value);
-  } catch {
-    return null;
-  }
-}
 
 type SpendingProps = {
   houses: House[];

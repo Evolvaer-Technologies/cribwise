@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   checkoutResponse,
@@ -19,6 +20,7 @@ function priceText(price: CommercialPrice) {
 
 export function PricingPage({ organizationId }: { organizationId?: string } = {}) {
   const { profile } = useAccount();
+  const [billing, setBilling] = useState("All");
   const [products, setProducts] = useState<CommercialProduct[]>([]);
   const [accepted, setAccepted] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -107,21 +109,35 @@ export function PricingPage({ organizationId }: { organizationId?: string } = {}
     }
   }
 
-  const Container = organizationId ? "section" : "main";
-  return <Container className="pricing-page">
-    <header>
+  const paymentType = (price: CommercialPrice) => price.billingInterval === "one_time" ? "One-off" : "Recurring";
+  const types = new Set(products.flatMap(product => product.prices.map(paymentType)));
+  const canFilter = !organizationId && types.size > 1;
+  const visible = !canFilter || billing === "All" ? products : products
+    .map(product => ({ ...product, prices: product.prices.filter(price => paymentType(price) === billing) }))
+    .filter(product => product.prices.length > 0);
+
+  return <section className="pricing-page">
+    {organizationId ? <header>
       <p className="pricing-kicker">Kribwise plans</p>
-      {organizationId ? <h3>Relocation billing</h3> : <h1>Choose the support that fits</h1>}
+      <h3>Relocation billing</h3>
       <p>Core housing search and reviewed explanations remain available without a paid plan.</p>
-    </header>
+    </header> : <header className="plans-heading">
+      <h2>Paid options</h2>
+      {canFilter && <div role="group" aria-label="Payment type">
+        {["All", "One-off", "Recurring"].map(type => (
+          <button type="button" key={type} aria-pressed={billing === type}
+            onClick={() => setBilling(type)}>{type}</button>
+        ))}
+      </div>}
+    </header>}
     {notice && <p className="pricing-notice" role="status">{notice}</p>}
     {products.length > 0 && <div className="pricing-grid">
-      {products.map((product) => <ProductCard key={product.id} product={product}
+      {visible.map((product) => <ProductCard key={product.id} product={product}
         signedIn={!!profile?.userId} accepted={accepted} busy={busy}
         onAccept={(id, value) => setAccepted((current) => ({ ...current, [id]: value }))}
         onCheckout={(price) => void beginCheckout(price)} />)}
     </div>}
-  </Container>;
+  </section>;
 }
 
 function ProductCard({
@@ -153,7 +169,7 @@ function ProductCard({
       {signedIn ? <button className="button" type="button" disabled={!accepted[price.id] || busy !== null}
         onClick={() => onCheckout(price)}>
         {busy === price.id ? "Opening secure checkout…" : "Continue to secure checkout"}
-      </button> : <p>Sign in to purchase this plan.</p>}
+      </button> : <p><Link href="/login">Sign in</Link> to purchase this plan.</p>}
     </section>)}
   </article>;
 }

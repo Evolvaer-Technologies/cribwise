@@ -9,3 +9,61 @@
 .kw-commute input[type=checkbox] {width:1.2rem;height:1.2rem}
 .kw-commute button {border-radius:var(--kw-pill);color:var(--kw-on-action);background:var(--kw-action);padding:.65rem 1rem;justify-self:start;min-height:44px}
 .kw-commute :is(input,select,button,summary):focus-visible {outline:3px solid var(--kw-link);outline-offset:2px}
+
+.kw-commute .commute-route {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.5rem;
+}
+.commute-route > div {
+  display:grid;
+  align-content:start;
+  gap:.3rem;
+  border-radius:1rem;
+  padding:.75rem;
+  color:light-dark(#233aab,#c1ccff);
+  background:light-dark(#eef1ff,#242d50);
+}
+.commute-route > div:last-child {
+  background:light-dark(#ddf7ed,#143b34);
+  color:light-dark(#105f46,#abffdb);
+}
+.commute-route strong { display:flex; align-items:center; gap:.3rem; flex-wrap:wrap }
+.commute-route span,.commute-route small { font-size:.83rem }
+.kw-commute .commute-chart {
+  padding:clamp(.7rem,2vw,1.4rem);
+  background:var(--kw-surface);
+  border:1px solid var(--kw-line);
+  border-radius:1.25rem;
+}
+.kw-commute .commute-chart h3 { font:700 1.2rem Poppins,sans-serif }
+.kw-commute .commute-chart p { font-size:.88rem; color:var(--kw-muted) }
+.commute-chart [role=group] {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  background:light-dark(#eef1ff,#303654);
+  padding:.25rem;
+  border-radius:1rem;
+  margin-top:1rem;
+}
+.kw-commute .commute-chart button {
+  width:100%;
+  background:transparent;
+  color:var(--kw-link);
+  font-weight:600;
+  font-size:.84rem;
+  border-radius:.85rem;
+  padding:.45rem .2rem;
+}
+.kw-commute .commute-chart button[aria-pressed=true] { color:white; background:var(--blue) }
+.commute-chart li {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:.4rem;
+  margin-top:1rem;
+  font-variant-numeric:tabular-nums;
+}
+.commute-track { grid-column:1/-1; background:var(--kw-line); border-radius:1rem }
+.commute-track i { display:block; height:.7rem; background:var(--kw-link); border-radius:inherit }
+.commute-chart li:nth-child(even) i { background:var(--pink) }
+.kw-commute :is(input,select,button,summary) { scroll-margin-bottom:10rem }

@@ -523,9 +523,17 @@ test("private shift-aware commute comparison on mobile", async ({page})=>{
  await returning.getByLabel("Monday").fill("06:40");
  await returning.getByLabel("Tuesday").fill("-");
  await expect(planner.getByText("Oak House · unavailable")).toBeVisible();
+ const chart = planner.getByRole("region", { name: "Travel comparison" });
+ await expect(chart.getByRole("listitem").first()).toContainText("Unavailable");
+ await expect(chart.getByRole("listitem").first().locator("i")).toHaveCount(0);
  await returning.getByLabel("Tuesday").fill("06:40");
  await expect(planner.getByText("Oak House · available")).toBeVisible();
  await expect(planner.getByText(/Monthly £13.00 · Annual £156.00/)).toBeVisible();
+ await expect(chart.getByRole("listitem").first()).toContainText("£13.00");
+ await chart.getByRole("button", { name: "Annual cost" }).click();
+ await expect(chart.getByRole("listitem").first()).toContainText("£156.00");
+ await chart.getByRole("button", { name: "Annual time" }).click();
+ await expect(chart.getByRole("listitem").first()).toContainText("39h 0m");
  await planner.getByLabel("Editing journeys for").selectOption("1");
  await expect(returning.getByLabel("Travel mode")).toHaveValue("");
  await expect(planner.getByLabel("Arrive by")).toHaveValue("22:17");
@@ -791,13 +799,20 @@ test("short comparison path keeps optional fields out of the way and preserves e
   await page.getByRole("button", { name: /Continue to costs/ }).click();
   await page.getByLabel("Weekly rent (£)").first().fill("140");
   await page.getByLabel("Contract length (weeks)").first().fill("44");
-  await page.getByText("Deposit, bills and room details").first().click();
+  await page.getByText("Deposit and bills").first().click();
+  await expect(page.getByLabel("Room type", { exact: true }).first()).toBeHidden();
+  await page.getByText("Internet and room type").first().click();
+  await page.getByLabel("Room type", { exact: true }).first().fill("Studio");
   await page.getByLabel("Deposit (£)").first().fill("350");
   await page.getByRole("button", { name: "Skip journey and go to review" }).click();
   await expect(page.getByRole("heading", { name: /Check your shortlist/ })).toBeVisible();
   await expect(page.getByRole("table").first()).toContainText("£350");
+  const bars = page.getByRole("list", { name: "Weekly rent by home" });
+  await expect(bars.locator(".review-track")).toHaveCount(1);
+  await expect(bars).toContainText("Unknown");
   await page.getByRole("button", { name: /Back/ }).click();
   await expect(page.getByLabel("Deposit (£)").first()).toHaveValue("350");
+  await expect(page.getByLabel("Room type", { exact: true }).first()).toHaveValue("Studio");
   await expect(page.getByLabel("Weekly rent (£)").last()).toHaveValue("");
 });
 
@@ -1156,6 +1171,17 @@ test("saved results compare rent periods and handle a longer incomplete shortlis
   await page.getByRole("button", { name: "Create comparison" }).click();
   const summary = page.getByRole("region", { name: "Comparison summary" });
   await expect(summary).toContainText("Tie · Town flat · Park flat");
+  const chart = summary.getByRole("region", { name: "Compare by measure" });
+  await expect(chart).toContainText("£5.00 difference");
+  await chart.getByRole("button", { name: "Contract rent" }).click();
+  await expect(chart).toContainText("£6,120.00");
+  await expect(chart).toContainText("£5,500.00");
+  await expect(chart).not.toContainText("difference");
+  await expect(chart.locator(".tradeoff-track")).toHaveCount(2);
+  await chart.getByRole("button", { name: "Deposit" }).click();
+  await expect(chart.getByText("Unknown")).toHaveCount(3);
+  await chart.getByRole("button", { name: "Journey" }).click();
+  await expect(chart.locator(".tradeoff-track")).toHaveCount(0);
   for (const tile of await summary.locator(".rent-highlight").all()) {
     const label = await tile.locator("dt").boundingBox();
     const value = await tile.locator("strong").boundingBox();
@@ -1164,9 +1190,32 @@ test("saved results compare rent periods and handle a longer incomplete shortlis
   await expect(summary).toContainText("Incomplete");
   await expect(summary).toContainText("Contract lengths differ");
   await expect(page.locator(".sidebar-facts li").first()).toContainText("Places3");
+  const card = page.getByRole("article", { name: "Town flat", exact: true });
+  await expect(card.getByText("No photo added")).toBeVisible();
+  await expect(card.getByText("Rent for contract")).toBeHidden();
+  await card.getByRole("button", { name: "More details" }).click();
+  await expect(card.getByText("£6,120.00")).toBeVisible();
+  await card.getByRole("button", { name: "Hide details" }).click();
+  await expect(card.getByRole("button", { name: "Mark details reviewed" })).toBeVisible();
+  expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await summary.getByText(/Compare details/).click();
   await expect(summary.getByText("Still to check")).toBeVisible();
   expect(await summary.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await page.getByRole("group", { name: "Choose a home" }).getByRole("button", { name: /Town flat/ }).click();
+  const tradeoffs = page.getByRole("region", { name: "Choice trade-offs" });
+  await expect(tradeoffs).toContainText("£5.00 less");
+  await expect(tradeoffs).toContainText("Different lengths");
+  await tradeoffs.getByLabel("Compare against").selectOption("C");
+  await expect(tradeoffs).toContainText("Same");
+  await expect(tradeoffs).not.toContainText("Different lengths");
+  const planner = page.getByRole("region", { name: "Rent and bills estimate" });
+  await planner.getByLabel(/Weekly limit including bills/).fill("130");
+  await planner.getByLabel(/Extra bills per week/).first().fill("10.25");
+  await expect(planner).toContainText("£0.25 over your weekly limit");
+  await planner.getByRole("button", { name: "Full contract" }).click();
+  await expect(planner).toContainText("£6,642.75 over 51 weeks");
+  await expect(planner.locator(".rent-stack")).toHaveCount(1);
+  expect(await planner.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
 
 test("mobile choice separates saved decisions from edits and confirms clearing", async ({ page }) => {
@@ -1187,6 +1236,10 @@ test("mobile choice separates saved decisions from edits and confirms clearing",
   const hill = panel.getByRole("button", { name: /Hill flat/ });
   await expect(hill).toContainText("Rent unknown");
   await town.click();
+  const tradeoffs = panel.getByRole("region", { name: "Choice trade-offs" });
+  await expect(tradeoffs.getByRole("columnheader").nth(1)).toContainText("Town flat");
+  await expect(tradeoffs.getByRole("row", { name: /Weekly rent/ })).toContainText("Unknown");
+  await expect(tradeoffs).not.toContainText("£0.00");
   const note = panel.getByRole("textbox");
   await note.fill("Short walk");
   await save.click();
@@ -1210,6 +1263,7 @@ test("mobile choice separates saved decisions from edits and confirms clearing",
   page.once("dialog", dialog => dialog.accept());
   await clear.click();
   await expect(saved).toHaveCount(0);
+  await expect(tradeoffs).toHaveCount(0);
   await expect(note).toHaveValue("");
   await expect(save).toBeDisabled();
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
@@ -1235,6 +1289,11 @@ test("mobile dashboard combines search with decisions and confirms removal", asy
   await page.locator(".back-dashboard").click();
   const dashboard = page.locator(".shortlist-dashboard");
   await expect(dashboard.getByText("Chosen · Oak House")).toBeVisible();
+  await expect(dashboard.locator('[data-chosen="true"]')).toContainText("Oak House");
+  await expect(dashboard.locator(".shortlist-track")).toHaveCount(1);
+  await dashboard.getByRole("button", { name: "Contract rent" }).click();
+  await expect(dashboard.getByRole("button", { name: "Contract rent" })).toHaveAttribute("aria-pressed", "true");
+  await dashboard.getByRole("button", { name: "Weekly rent" }).click();
   await expect(dashboard.getByText("Rent unknown")).toBeVisible();
   const search = dashboard.getByRole("searchbox");
   await search.fill("River");
@@ -1748,4 +1807,33 @@ test("disabled My Home keeps the branded shell without household controls", asyn
   await expect(page.getByRole("heading", { name: "My Home is unavailable" })).toBeVisible();
   await expect(page.getByText("Join a household")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("How it works switches steps and demonstrates contract costs on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/how-it-works");
+  const path = page.getByRole("group", { name: "Comparison steps" });
+  await path.getByRole("button", { name: /Choose/ }).click();
+  await expect(page.getByText(/Your choice stays private/)).toBeVisible();
+  await path.getByRole("button", { name: /Check/ }).click();
+  await page.getByRole("link", { name: /Try the cost example/ }).click();
+  const chart = page.locator(".walk-calculator");
+  await expect(chart.locator("[aria-live]")).toContainText("per week");
+  await chart.getByRole("button", { name: "Full contract" }).click();
+  await expect(chart.locator("[aria-live]")).toContainText("over the contract");
+  await expect(chart.locator(".walk-bar i")).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("pricing keeps free features accessible without a catalogue", async ({ page }) => {
+  await page.goto("/pricing");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
+    await expect(page.getByRole("link", { name: "Explore homes →" })).toHaveAttribute("href", "/houses");
+    await expect(page.getByText("Reviewed explanations")).toBeVisible();
+    await expect(page.locator(".pricing-notice")).toContainText("unavailable");
+    await expect(page.getByText("Continue to secure checkout")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });

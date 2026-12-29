@@ -5,26 +5,55 @@ import { useLibrary } from "../library";
 import { useRef, useState, type ChangeEvent } from "react";
 import { contractRent } from "./comparison-table";
 import "./dashboard.css";
+import Image from "next/image";
 import Link from "next/link";
 import { privateInput } from "../../lib/data-origin";
 import { normalizeLocalComparisons, optionSide, type LocalComparison } from "../../lib/local-comparisons";
 
 const currency = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 0 });
 
-function HomeRows({ options }: Pick<LocalComparison, "options">) {
-  return <dl className="shortlist-rows">
-    {options.map((home, index) => {
-      const rent = contractRent(home);
-      return <div key={index}>
-        <dt><b>{optionSide(index)}</b>{home.name}</dt>
-        <dd>
-          <strong>{home.weeklyRent === null ? "Rent unknown" : currency.format(home.weeklyRent) + "/week"}</strong>
-          <span>{home.contractWeeks === null ? "Length unknown" : home.contractWeeks + (home.contractWeeks === 1 ? " week" : " weeks")}
-            {rent !== null && ` · ${currency.format(rent)} rent`}</span>
-        </dd>
-      </div>;
-    })}
-  </dl>;
+function PreviewPhoto({ src, name }: { src: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <small>Photo unavailable</small>;
+  return <Image src={src} alt={name} width={320} height={180} unoptimized
+    referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+}
+
+function HomeRows({ options, decision }: Pick<LocalComparison, "options" | "decision">) {
+  const [contract, setContract] = useState(false);
+  const [photos, setPhotos] = useState(false);
+  const amounts = options.map(home => contract ? contractRent(home) : home.weeklyRent);
+  const highest = Math.max(...amounts.filter((n): n is number => n !== null));
+  const hasPhotos = options.some(home => home.images?.some(url => url.startsWith("https://")));
+  return <>
+    <div className="shortlist-switch" role="group" aria-label="Compare rent">
+      <button aria-pressed={!contract} onClick={() => setContract(false)}>Weekly rent</button>
+      <button aria-pressed={contract} onClick={() => setContract(true)}>Contract rent</button>
+    </div>
+    {hasPhotos && <button className="shortlist-preview" aria-pressed={photos}
+      onClick={() => setPhotos(!photos)}>{photos ? "Hide photos" : "Show listing photos"}</button>}
+    <dl className="shortlist-rows" aria-live="polite">
+      {options.map((home, index) => {
+        const side = optionSide(index);
+        const amount = amounts[index];
+        const photo = photos && home.images?.find(url => url.startsWith("https://"));
+        return <div key={side} data-chosen={decision?.side === side}>
+          <dt>
+            {photo && <PreviewPhoto key={photo} src={photo} name={home.name} />}
+            <b>{side}</b>{home.name}
+            {decision?.side === side && <span aria-label="Chosen">✓</span>}
+          </dt>
+          <dd>
+            <strong>{amount === null ? "Rent unknown" : currency.format(amount) + (contract ? "" : "/week")}</strong>
+            <span>{home.contractWeeks === null ? "Length unknown" : home.contractWeeks + (home.contractWeeks === 1 ? " week" : " weeks")}</span>
+          </dd>
+          {amount !== null && highest > 0 && <span className="shortlist-track" aria-hidden="true">
+            <i style={{ width: amount / highest * 100 + "%" }} />
+          </span>}
+        </div>;
+      })}
+    </dl>
+  </>;
 }
 
 function WelcomeHomes() {
@@ -137,8 +166,9 @@ export function MyComparisons() {
   }
 
   return (
-    <section className="content dashboard shortlist-dashboard">
+    <section className="cw-wrap content dashboard shortlist-dashboard">
       <header className="dashboard-heading">
+        <Image src="/landing/plan-examples.webp" alt="" fill preload sizes="(max-width:1100px) 92vw, 1088px" />
         <div>
           <p className="eyebrow">{signedIn ? "Private to your account" : "Guest session"}</p>
           <h1>My comparisons</h1>
@@ -146,7 +176,7 @@ export function MyComparisons() {
         </div>
         <Link className="button" href="/create">{draft ? "Resume comparison" : "+ New comparison"}</Link>
       </header>
-      {ready && !signedIn && <p className="guest-notice">Guest comparisons clear when you refresh or close this tab. <Link href="/login">Log in</Link> or <Link href="/signup">create an account</Link> before starting to save and export.</p>}
+      {ready && !signedIn && <p className="guest-notice">Refreshing or closing this tab clears guest comparisons. <Link href="/login">Log in</Link> or <Link href="/signup">create an account</Link> before starting to save and export.</p>}
       {!ready && !library.failed && <p role="status">Loading comparisons…</p>}
       {ready && comparisons.length === 0 && <div className="welcome">
         <WelcomeHomes />
@@ -212,7 +242,7 @@ export function MyComparisons() {
               <span>{comparison.options.filter(option => option.reviewedByUser).length} of {comparison.options.length} reviewed</span>
             </div>
             <h2><Link href={`/my-comparisons/${comparison.id}`}>{comparison.title} →</Link></h2>
-            <HomeRows options={comparison.options} />
+            <HomeRows options={comparison.options} decision={comparison.decision} />
             <div className="draft-actions">
               <Link className="open-shortlist" href={`/my-comparisons/${comparison.id}`}>Open comparison</Link>
               <Link href={`/my-comparisons/${comparison.id}/edit`}>Edit</Link>
