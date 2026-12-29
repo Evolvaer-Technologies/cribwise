@@ -1879,3 +1879,56 @@ test("mobile housemate limits follow the spending selection and period", async (
   await expect(panel).toContainText("£615.33/mo");
   expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
 });
+
+test("mobile example timeline filters votes and follows Sam’s current choice", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/groups");
+  const feed = page.locator("#activity");
+  const sam = page.locator("#members li").filter({ hasText: "Sam" });
+  const filter = feed.getByRole("button", { name: "Votes only" });
+  await expect(sam).toContainText("Not voted yet");
+  await filter.click();
+  await expect(feed.getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Vote for Oak House as Sam" }).click();
+  await expect(feed).toContainText("Sam voted for Oak House");
+  await page.getByRole("button", { name: "Vote for The Mill as Sam" }).click();
+  await expect(feed.getByRole("listitem")).toHaveCount(2);
+  await expect(feed).toContainText("Sam voted for The Mill");
+  await expect(sam).toContainText("The Mill");
+  await page.getByRole("button", { name: "Remove Sam’s vote for The Mill" }).click();
+  await expect(feed.getByRole("listitem")).toHaveCount(1);
+  await expect(sam).toContainText("Not voted yet");
+  await filter.click();
+  await expect(feed.getByRole("listitem")).toHaveCount(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("mobile invitation copies only the example URL and supports manual copying", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (url: string) => {
+        if (document.body.dataset.copied) throw new Error("Denied");
+        document.body.dataset.copied = url;
+      } },
+    });
+  });
+  await page.goto("/groups?source=test#members");
+  const open = page.getByRole("button", { name: "Invite a friend" });
+  await open.click();
+  const dialog = page.getByRole("dialog", { name: "Invite a friend" });
+  const copy = dialog.getByRole("button", { name: "Copy example link" });
+  await copy.click();
+  await expect(dialog.getByRole("status")).toHaveText("Example link copied.");
+  await expect(page.locator("body")).toHaveAttribute("data-copied", new URL("/groups", page.url()).href);
+  await copy.click();
+  await expect(dialog.getByRole("status")).toContainText("selected field");
+  await expect(dialog.getByLabel("Example link")).toBeFocused();
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await open.click();
+  await expect(dialog.getByRole("status")).toBeEmpty();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).not.toBeVisible();
+});

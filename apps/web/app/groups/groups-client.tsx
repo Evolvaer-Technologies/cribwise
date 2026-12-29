@@ -1,5 +1,7 @@
 "use client";
 
+import { ShareLink } from "./share-link";
+
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
 import { ContributionPlanner } from "../contribution-planner";
@@ -158,18 +160,45 @@ export function GroupsClient({ invite }: { invite?: string }) {
   const [optionB, setOptionB] = useState("");
   const [rentA, setRentA] = useState("");
   const [rentB, setRentB] = useState("");
-  const [inviteLink, setInviteLink] = useState("");
+  const [invitation, setInvitation] = useState<{ group: string; owner: string; url: string } | null>(null);
+  const inviteLink = invitation && invitation.group === selected?.id && invitation.owner === user?.id
+    ? invitation.url : "";
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const { comparisons: localDrafts } = useLibrary();
+  const { comparisons: library } = useLibrary();
+  const localDrafts = library.filter(item => item.origin === "user_private" && item.options.length >= 2);
+  const [savedMode, setSavedMode] = useState(false);
+  const [enterHomes, setEnterHomes] = useState(false);
+  const useSaved = savedMode && localDrafts.length > 0;
   const [draftToShare, setDraftToShare] = useState("");
   const draft = localDrafts.find(item => item.origin === "user_private" && item.id === draftToShare);
-  const [pair, setPair] = useState([0, 1]);
+  const [pair, setPair] = useState<number[]>([]);
+  const validPair = draft && pair.length === 2 && pair[0] !== pair[1] &&
+    pair.every(index => draft.options[index] !== undefined);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const activeUser = useRef<string | null>(null);
   const acceptedInvite = useRef<string | null>(null);
 
 
+
+  function openGroup(group: Group) {
+    if (group.id === selected?.id) return;
+    setInvitation(null);
+    setMessage("");
+    setConfirmRemove(null);
+    setDraftToShare("");
+    setPair([]);
+    setSavedMode(false);
+    setEnterHomes(false);
+    setTitle("");
+    setOptionA("");
+    setOptionB("");
+    setRentA("");
+    setRentB("");
+    setMembers([]);
+    setComparisons([]);
+    setSelected(group);
+  }
 
   useEffect(() => {
     if (!supabase) return;
@@ -177,11 +206,13 @@ export function GroupsClient({ invite }: { invite?: string }) {
       const next = session?.user.id ?? null;
       if (activeUser.current !== next) {
         activeUser.current = next;
+        setGroupName("");
+        setMessage("");
         setSelected(null);
         setGroups([]);
         setMembers([]);
         setComparisons([]);
-        setInviteLink("");
+        setInvitation(null);
       }
       setUser(session?.user ?? null);
       setChecking(false);
@@ -256,36 +287,28 @@ export function GroupsClient({ invite }: { invite?: string }) {
 
   async function createGroup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !user || busy) return;
+    if (!supabase || !user || busy || groupName.trim().length < 2) return;
     setBusy(true);
     const { data, error } = await supabase.from("cribwise_groups")
       .insert({ name: groupName.trim(), owner_id: user.id })
       .select("id,name,owner_id").single();
     setBusy(false);
+    if (activeUser.current !== user.id) return;
     if (error) return setMessage(error.message);
     setGroups((current) => [data, ...current]);
-    setSelected(data);
+    openGroup(data);
     setGroupName("");
     setMessage("Group created.");
   }
 
   async function createInvite() {
-    if (!supabase || !selected || busy) return;
+    if (!supabase || !selected || !user || selected.owner_id !== user.id || busy) return;
     setBusy(true);
     const { data, error } = await supabase.rpc("create_cribwise_group_invite", { p_group_id: selected.id });
     setBusy(false);
     if (error) return setMessage(error.message);
-    setInviteLink(`${window.location.origin}/groups?invite=${data}`);
+    setInvitation({ group: selected.id, owner: user.id, url: `${window.location.origin}/groups?invite=${data}` });
     setMessage("Single-use invitation created. It expires in seven days.");
-  }
-
-  async function copyInvite() {
-    try {
-      await navigator.clipboard.writeText(inviteLink);
-      setMessage("Invitation link copied. Share it only with the person you want to invite.");
-    } catch {
-      setMessage("Select and copy the invitation link from the field.");
-    }
   }
 
   async function revokeInvite() {
@@ -299,7 +322,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
     });
     setBusy(false);
     if (error) return setMessage(error.message);
-    setInviteLink("");
+    setInvitation(null);
     setMessage("Invitation revoked.");
   }
 
@@ -326,13 +349,19 @@ export function GroupsClient({ invite }: { invite?: string }) {
     setSelected(null);
     setMembers([]);
     setComparisons([]);
-    setInviteLink("");
+    setInvitation(null);
     setMessage("Group deleted.");
   }
 
   async function createComparison(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !selected || !user || busy) return;
+    if (title.trim().length < 4) return;
+    if (!enterHomes) {
+      setEnterHomes(true);
+      return;
+    }
+    if (!optionA.trim() || !optionB.trim()) return;
     setBusy(true);
     const { data, error } = await supabase.from("cribwise_group_comparisons")
       .insert({
@@ -352,11 +381,12 @@ export function GroupsClient({ invite }: { invite?: string }) {
     setOptionB("");
     setRentA("");
     setRentB("");
+    setEnterHomes(false);
     setMessage("Comparison added to this group.");
   }
 
   async function shareDraft() {
-    if (!supabase || !selected || !user || !draft || busy) return;
+    if (!supabase || !selected || !user || !draft || !validPair || busy) return;
     setBusy(true);
     const { data, error } = await supabase.from("cribwise_group_comparisons")
       .insert({
@@ -372,6 +402,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
     const added = groupComparison(data);
     if (added) setComparisons((current) => [added, ...current]);
     setDraftToShare("");
+    setPair([]);
     setMessage("Comparison shared with this group. Your saved decision was not shared.");
   }
 
@@ -417,24 +448,48 @@ export function GroupsClient({ invite }: { invite?: string }) {
           <ExplanationPanel area="groups" basis="Your group shares a snapshot of the comparison. Check for changes since it was shared." />
           <p className="group-account">Signed in as {user.email}</p>
           <form className="group-form" id="new-group" onSubmit={createGroup}>
-            <h2>Create a group</h2>
-            <label>Group name<input value={groupName} onChange={(event) => setGroupName(event.target.value)} minLength={2} maxLength={80} required placeholder="e.g. Our next home" /></label>
-            <button className="button" disabled={busy} type="submit">Create group</button>
+            <h2>New private group</h2>
+            <label>Group name<input value={groupName} onChange={(event) => setGroupName(event.target.value)} minLength={2} maxLength={80} required placeholder="At least 2 characters" /></label>
+            <button className="button" disabled={busy || groupName.trim().length < 2} type="submit">Create group</button>
           </form>
           <div className="group-grid" id="your-groups">
             <section className="group-panel">
-              <h2>Your groups</h2>
+              <h2>Your groups <span className="group-count">{groups.length}</span></h2>
               {groups.length === 0 && <p>Create your first group above or open an invitation from a friend.</p>}
+              {selected && (title || optionA || optionB || rentA || rentB || draftToShare) && (
+                <p className="group-access">Switching or creating groups clears unfinished comparison entries.</p>
+              )}
               <ul className="group-list">
-                {groups.map((group) => <li key={group.id}><button type="button" aria-current={selected?.id === group.id ? "true" : undefined} onClick={() => { setSelected(group); setInviteLink(""); }}>{group.name}</button></li>)}
+                {groups.map(group => (
+                  <li key={group.id}>
+                    <button type="button" disabled={busy} aria-label={group.name}
+                      aria-describedby={`group-role-${group.id}`}
+                      aria-current={selected?.id === group.id ? "true" : undefined}
+                      onClick={() => openGroup(group)}>
+                      <span className="group-initial" aria-hidden="true">{Array.from(group.name.trim())[0]}</span>
+                      <span>{group.name}<small id={`group-role-${group.id}`}>
+                        {group.owner_id === user.id ? "Owner" : "Member"}
+                      </small></span>
+                      <span aria-hidden="true">{selected?.id === group.id ? "✓" : "→"}</span>
+                    </button>
+                  </li>
+                ))}
               </ul>
             </section>
+            {!selected && groups.length > 0 && (
+              <section className="group-panel group-welcome">
+                <h2>Choose a group</h2>
+                <p>Open a card to compare homes, invite housemates or vote.</p>
+              </section>
+            )}
             {selected && (
-              <section className="group-panel">
+              <section className="group-panel" key={selected.id}>
                 <h2 className="group-name">{selected.name}</h2>
-                <p>Only signed-in members of this group can read its comparisons.</p>
+                <p className="group-access">Private · Comparisons are visible to group members only.</p>
                 <nav className="group-shortcuts" aria-label="Private group sections">
                   <a href="#shared-comparisons">Comparisons</a>
+                  <a href="#add-comparison">+ Compare</a>
+                  {selected.owner_id === user.id && <a href="#group-invite">Invite</a>}
                   <a href="#group-members">Members</a>
                   <a href="#household-decisions-title">Decisions</a>
                   <a href="#group-votes-title">Votes</a>
@@ -460,9 +515,14 @@ export function GroupsClient({ invite }: { invite?: string }) {
                   ))}
                 </ul>
                 {selected.owner_id === user.id && (
-                  <div className="group-invite">
+                  <div className="group-invite" id="group-invite">
+                    <h3>Invite a housemate</h3>
+                    <p>Single use · Expires in seven days. Share only with the intended person.</p>
+                    {inviteLink && <>
+                      <ShareLink key={inviteLink} url={inviteLink} disabled={busy} />
+                      <button type="button" disabled={busy} onClick={revokeInvite}>Revoke invite</button>
+                    </>}
                     <button type="button" disabled={busy} onClick={createInvite}>Create invite link</button>
-                    {inviteLink && <><input aria-label="Invite link" readOnly value={inviteLink} onFocus={(event) => event.target.select()} /><button type="button" onClick={copyInvite}>Copy invite link</button><button type="button" disabled={busy} onClick={revokeInvite}>Revoke invite</button></>}
                   </div>
                 )}
                 <section id="group-members" className="group-members" aria-label="Group members">
@@ -491,36 +551,65 @@ export function GroupsClient({ invite }: { invite?: string }) {
                     }}>Leave group</button>
                   )}
                 </div>
-                {localDrafts.length > 0 && <div className="group-form">
-                  <h3>Share an account comparison</h3>
-                  <p>Group members will see its place details, photos and notes. Your saved decision stays private.</p>
-                  <label>Choose a comparison
-                    <select value={draftToShare} onChange={event => { setDraftToShare(event.target.value); setPair([0, 1]); }}>
-                      <option value="">Select a saved comparison</option>
-                      {localDrafts.map((draft) => <option value={draft.id} key={draft.id}>{draft.title}</option>)}
-                    </select>
-                  </label>
-                  {draft && draft.options.length > 2 && <>
-                    <p>Each shared comparison includes two homes. Choose which pair to share.</p>
-                    {pair.map((value, slot) => <label key={slot}>House {slot + 1}
-                      <select value={value} onChange={event => setPair(pair.map((n, i) => i === slot ? Number(event.target.value) : n))}>
-                        {draft.options.map((option, i) => <option key={i} value={i} disabled={i === pair[1-slot]}>{option.name}</option>)}
-                      </select>
-                    </label>)}
-                  </>}
-                  <button className="button" type="button" disabled={!draftToShare || busy} onClick={shareDraft}>Share with this group</button>
-                </div>}
-                <form className="group-form" onSubmit={createComparison}>
+                <section className="group-form group-builder" id="add-comparison" aria-label="Add a comparison">
                   <h3>Add a comparison</h3>
-                  <label>Question<input value={title} onChange={(event) => setTitle(event.target.value)} minLength={4} maxLength={160} required placeholder="Which place would you choose?" /></label>
-                  <div className="group-option-fields">
-                    <label>Option A<input value={optionA} onChange={(event) => setOptionA(event.target.value)} required maxLength={100} placeholder="First place" /></label>
-                    <label>Weekly rent A (£)<input type="number" min="0" step="1" value={rentA} onChange={(event) => setRentA(event.target.value)} /></label>
-                    <label>Option B<input value={optionB} onChange={(event) => setOptionB(event.target.value)} required maxLength={100} placeholder="Second place" /></label>
-                    <label>Weekly rent B (£)<input type="number" min="0" step="1" value={rentB} onChange={(event) => setRentB(event.target.value)} /></label>
-                  </div>
-                  <button className="button" disabled={busy} type="submit">Add comparison</button>
-                </form>
+                  {localDrafts.length > 0 && (
+                    <div className="builder-modes">
+                      <button type="button" disabled={busy} aria-pressed={!useSaved} onClick={() => setSavedMode(false)}>New homes</button>
+                      <button type="button" disabled={busy} aria-pressed={useSaved} onClick={() => setSavedMode(true)}>Saved homes</button>
+                    </div>
+                  )}
+                  {useSaved ? <>
+                    <label>Choose a comparison
+                      <select disabled={busy} value={draftToShare} onChange={event => {
+                        setDraftToShare(event.target.value);
+                        setPair([]);
+                      }}>
+                        <option value="">Select a saved comparison</option>
+                        {localDrafts.map(item => <option value={item.id} key={item.id}>{item.title}</option>)}
+                      </select>
+                    </label>
+                    {draft && <>
+                      <strong aria-live="polite">Choose two homes · {pair.length}/2</strong>
+                      <div className="group-option-fields">
+                        {draft.options.map((home, i) => {
+                          const slot = pair.indexOf(i);
+                          return <button key={i} type="button" className="builder-home"
+                            aria-pressed={slot >= 0} disabled={busy || (slot < 0 && pair.length === 2)}
+                            onClick={() => setPair(slot < 0 ? [...pair, i] : pair.filter(value => value !== i))}>
+                            <span>{slot < 0 ? "+" : slot === 0 ? "A" : "B"}</span>
+                            <strong>{home.name}</strong>
+                            <small>{home.weeklyRent == null ? "Rent unknown" : "£" + home.weeklyRent + "/wk"}</small>
+                          </button>;
+                        })}
+                      </div>
+                      <p>Members of <strong>{selected.name}</strong> will see the selected homes’ details, photos, notes and journey information. Your saved decision stays private.</p>
+                      <button className="button" type="button" disabled={!validPair || busy} onClick={shareDraft}>Share with this group</button>
+                    </>}
+                  </> : <form onSubmit={createComparison}>
+                    {!enterHomes ? <>
+                      <label>Question<input value={title} onChange={event => setTitle(event.target.value)}
+                        minLength={4} maxLength={160} required placeholder="Which place would you choose?" /></label>
+                      <button key="next" className="button" disabled={busy || title.trim().length < 4} type="submit">Next · Add two homes →</button>
+                    </> : <>
+                      <button type="button" className="builder-back" disabled={busy} onClick={() => setEnterHomes(false)}>← Edit question</button>
+                      <strong>{title}</strong>
+                      <div className="group-option-fields">
+                        <label>Option A<input value={optionA} onChange={event => setOptionA(event.target.value)} required maxLength={100} placeholder="First place" /></label>
+                        <label>Option B<input value={optionB} onChange={event => setOptionB(event.target.value)} required maxLength={100} placeholder="Second place" /></label>
+                      </div>
+                      <details>
+                        <summary>{rentA || rentB ? "Edit weekly rents" : "Add weekly rents (optional)"}</summary>
+                        <div className="group-option-fields">
+                          <label>Weekly rent A (£)<input type="number" min="0" step="1" value={rentA} onChange={event => setRentA(event.target.value)} /></label>
+                          <label>Weekly rent B (£)<input type="number" min="0" step="1" value={rentB} onChange={event => setRentB(event.target.value)} /></label>
+                        </div>
+                      </details>
+                      <p>Visible to members of <strong>{selected.name}</strong>.</p>
+                      <button key="add" className="button" disabled={busy || !optionA.trim() || !optionB.trim()} type="submit">Add comparison</button>
+                    </>}
+                  </form>}
+                </section>
                 <ContributionPlanner key={user.id + selected.id + ":" + members.length} size={members.length || 2}
                   homes={comparisons.length === 0 ? [{ name: "Custom weekly costs" }] : comparisons.flatMap(c => [c.option_a, c.option_b].map(o => ({
                     name: c.title + " · " + o.displayName, rent: o.rent, bills: o.bills === "included" ? 0 : undefined

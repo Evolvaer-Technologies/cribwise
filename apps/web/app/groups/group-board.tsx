@@ -1,5 +1,7 @@
 "use client";
 
+import { ShareLink } from "./share-link";
+
 import { VoteMeter } from "./vote-meter";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
@@ -13,10 +15,10 @@ import { examples, money, people, total, useFlatDemo } from "../flat-demo";
 
 const colours = ["blue", "pink", "dark", "green"];
 const activity = [
-  [0, "Maya voted for The Mill", "2h ago"],
-  [2, "Priya commented on Oak House, “Walking distance to the library!”", "5h ago"],
-  [1, "Jonas added Victoria Court", "Yesterday"],
-  [3, "Sam was invited to the group", "2 days ago"],
+  [0, "vote", "Maya voted for The Mill", "2h ago"],
+  [2, "comment", "Priya commented on Oak House, “Walking distance to the library!”", "5h ago"],
+  [1, "home", "Jonas added Victoria Court", "Yesterday"],
+  [3, "invite", "Sam was invited to the group", "2 days ago"],
 ] as const;
 
 const exampleChat = [
@@ -124,6 +126,7 @@ function Chat({ expanded, setExpanded }: {
 
 export function GroupBoard() {
   const { hideBudget, budgets, houses, choice, setChoice, votes, counts } = useFlatDemo();
+  const [votesOnly, setVotesOnly] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   useEffect(() => {
     if (window.matchMedia?.("(min-width:961px)").matches && location.hash !== "#members") {
@@ -137,6 +140,7 @@ export function GroupBoard() {
     window.addEventListener("hashchange", openLinkedChat);
     return () => window.removeEventListener("hashchange", openLinkedChat);
   }, []);
+  const [exampleUrl, setExampleUrl] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
   const invite = useRef<HTMLDialogElement>(null);
   const voted = votes.filter(vote => vote !== null).length;
@@ -231,13 +235,29 @@ export function GroupBoard() {
         <ExplanationPanel area="groups" basis="Flat 4B uses example votes and homes." />
         <ContributionPlanner size={people.length} homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
         <section id="activity" className="flat-latest">
-          <h2>Group activity</h2>
-          <div>
-            <ul aria-live="polite">
-              {choice !== null && <li><span className="green" aria-hidden="true">S</span><div>Sam voted for {houses[choice].name}<small>This session</small></div></li>}
-              {activity.map(([id, text, time]) => <li key={id}><span className={colours[id]} aria-hidden="true">{people[id][0]}</span><div>{text}<small>{time}</small></div></li>)}
-            </ul>
+          <div className="flat-heading">
+            <div>
+              <p className="cw-kicker">Example timeline</p>
+              <h2>Group activity</h2>
+            </div>
+            <button type="button" aria-pressed={votesOnly} onClick={() => setVotesOnly(!votesOnly)}>
+              Votes only
+            </button>
           </div>
+          <ul aria-live="polite">
+            {choice !== null && (
+              <li className="session-vote">
+                <span className="green" aria-hidden="true">S</span>
+                <div>Sam voted for <strong>{houses[choice].name}</strong><small>This session</small></div>
+              </li>
+            )}
+            {activity.map(([id, kind, text, time]) => votesOnly && kind !== "vote" ? null : (
+              <li key={id}>
+                <span className={colours[id]} aria-hidden="true">{people[id][0]}</span>
+                <div>{text}<small>{time}</small></div>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
       <div className="flat-sidebar">
@@ -249,18 +269,21 @@ export function GroupBoard() {
           <div role="status">{copyStatus}</div>
           <ul>{people.map((person, i) => {
             const vote = votes[i];
-            return <li key={person}>
+            return <li key={person} data-pending={vote === null}>
               <span aria-hidden="true" className={colours[i]}>{person[0]}</span>
               <h3>{person}</h3>
               <p>{i === 0 && hideBudget ? "Budget private" : `Budget £${budgets[i]}/wk`}</p>
               <div>
-                <small>{vote === null ? "Status" : "Voting for"}</small>
+                {vote !== null && <small>Voting for</small>}
                 <strong className={vote === null ? "pending" : ""}>{vote === null ? "Not voted yet" : houses[vote].name}</strong>
               </div>
             </li>;
           })}</ul>
           <div className="flat-actions">
-            <button className="cw-pill white" onClick={() => invite.current?.showModal()}>Invite a friend</button>
+            <button className="cw-pill white" onClick={() => {
+              setExampleUrl(new URL("/groups", window.location.origin).href);
+              invite.current?.showModal();
+            }}>Invite a friend</button>
             <button onClick={copyDemo}>Copy link</button>
           </div>
           <p>Sample budgets. Your votes and chat stay in this tab until you reload.</p>
@@ -268,13 +291,18 @@ export function GroupBoard() {
         <Chat expanded={chatOpen} setExpanded={setChatOpen} />
       </div>
     </div>
-    <dialog ref={invite} className="white" aria-labelledby="invite-heading">
-      <h2 id="invite-heading">Invite a friend</h2>
-      <p>Flat 4B is an example group. Use Copy link to share the example. For a private invitation, open a group you own and create a single-use link.</p>
-      <div className="flat-actions">
-        <Link className="cw-pill blue" href="/groups?private=1">Private groups</Link>
-        <button onClick={() => invite.current?.close()}>Close</button>
+    <dialog ref={invite} className="flat-invite" aria-labelledby="invite-heading"
+      onClose={() => setExampleUrl("")}>
+      <div className="flat-heading">
+        <h2 id="invite-heading">Invite a friend</h2>
+        <button type="button" aria-label="Close" onClick={() => invite.current?.close()}>×</button>
       </div>
+      <h3>Share the example</h3>
+      <p>Friends can explore Flat 4B. Your votes and messages stay in this tab.</p>
+      {exampleUrl && <ShareLink url={exampleUrl} example />}
+      <h3>Invite a housemate</h3>
+      <p>Open a group you own to create a private, single-use link.</p>
+      <Link className="cw-pill" href="/groups?private=1">Private groups →</Link>
     </dialog>
   </>;
 }

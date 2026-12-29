@@ -1,5 +1,7 @@
 "use client";
 
+import { ViewingChecklist } from "./viewing-checklist";
+import { PreferenceMeter } from "./preference-meter";
 import { VoteMeter } from "./vote-meter";
 import { calculateHouseholdContributions } from "@evolvaer/contracts";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -332,7 +334,6 @@ export function HouseholdDecisionPanel({
   const [viewingComparisonId, setViewingComparisonId] = useState("");
   const [viewingStart, setViewingStart] = useState("");
   const [viewingNotes, setViewingNotes] = useState("");
-  const [reminderMinutes, setReminderMinutes] = useState("60");
   const [viewingObservationDrafts, setViewingObservationDrafts] = useState<Record<string, string>>({});
   const [viewingObservationVisibility, setViewingObservationVisibility] =
     useState<Record<string, "private" | "group_shared">>({});
@@ -834,9 +835,9 @@ export function HouseholdDecisionPanel({
     else setRevision(value => value + 1);
   }
 
-  async function saveViewingReminder(viewing: ViewingRow) {
+  async function saveViewingReminder(viewing: ViewingRow, minutes: number) {
     if (!supabase) return;
-    const minutes = Number(reminderMinutes);
+    if (!Number.isFinite(Date.parse(viewing.starts_at))) return setMessage("Scheduled time unavailable.");
     if (![15, 30, 60, 1440].includes(minutes)) return setMessage("Choose a supported reminder time.");
     const reminderAt = new Date(new Date(viewing.starts_at).getTime() - minutes * 60_000);
     setBusy(true);
@@ -894,6 +895,7 @@ export function HouseholdDecisionPanel({
     if (error) setMessage(`Could not save your viewing observation: ${error.message}`);
     else {
       setViewingObservationDrafts(current => ({ ...current, [viewingId]: "" }));
+      setViewingObservationVisibility(current => ({ ...current, [viewingId]: "private" }));
       setRevision(value => value + 1);
     }
   }
@@ -1106,7 +1108,16 @@ export function HouseholdDecisionPanel({
   return (
     <section className="group-panel household-decision" aria-labelledby="household-decisions-title">
       <h2 id="household-decisions-title">Household decisions</h2>
-      <p>Each person keeps their own requirements. Shared results only use preferences that members chose to share.</p>
+      <p>Only preferences shared with this household count towards a match.</p>
+      <nav className="decision-links" aria-label="Household decision tools">
+        <a href="#group-preferences">Preferences</a>
+        <a href="#collective-suitability-title">Matches</a>
+        <a href="#shared-requirements-title">Requirements</a>
+        <a href="#group-votes-title">Votes</a>
+        <a href="#decision-history-title">Decisions</a>
+        <a href="#viewings-title">Viewings</a>
+        <a href="#allocations-title">Cost splits</a>
+      </nav>
       {message && <p className="group-message" role="status">{message}</p>}
       <section className="group-form" aria-labelledby="household-profile-title">
         <h3 id="household-profile-title">Household profile</h3>
@@ -1139,7 +1150,7 @@ export function HouseholdDecisionPanel({
       />}
 
       <details>
-        <summary>Your preferences for this group</summary>
+        <summary id="group-preferences">Your preferences for this group</summary>
         <p>Only share preferences you choose. Your individual settings are not copied or changed.</p>
         {ownValidation.errors.length > 0 && <p role="alert">{ownValidation.errors.join(" ")}</p>}
         {personalProfiles.length > 0 && <div className="group-form">
@@ -1342,15 +1353,13 @@ export function HouseholdDecisionPanel({
         {evaluations.map(({ comparison, option, side, result, nonDominated }) => (
           <article className="household-candidate" key={`${comparison.id}-${side}`}>
             <h4>{comparison.title}: option {side} · {option.displayName}</h4>
-            <p>
-              Collective suitability: {result.collectiveSuitability === null
-                ? "not enough shared preferences to score" : `${result.collectiveSuitability}/100`}
-              {" · "}{result.scoredMembers} of {result.memberCount} members scored
-            </p>
-            <p>Model: {result.evaluationModel}; average {result.meanSuitability ?? "unknown"}/100; minimum {result.minimumSuitability ?? "unknown"}/100.</p>
-            <p>Feasibility: {result.mandatoryStatus.replaceAll("_", " ")}. Evidence coverage: {
-              result.evidenceCoverage.percent === null ? "unknown" : `${result.evidenceCoverage.percent}%`
-            }.</p>
+            <div className="preference-summary">
+              <PreferenceMeter label="Preference match" value={result.collectiveSuitability} unit="/100" />
+              <PreferenceMeter label="Evidence coverage" value={result.evidenceCoverage.percent} unit="%" />
+              <span>{result.scoredMembers} of {result.memberCount} members scored · {result.evaluationModel} model</span>
+              {result.collectiveSuitability === null && <span>Not enough shared preferences to score.</span>}
+            </div>
+            <strong>Feasibility · {result.mandatoryStatus.replaceAll("_", " ")}</strong>
             <p>Aggregate contribution check using weekly advertised rent only: {
               !householdBudgetTotals?.weekly.complete || householdBudgetTotals.weekly.minorUnits === null ||
                 option.rent === undefined
@@ -1362,12 +1371,18 @@ export function HouseholdDecisionPanel({
             {result.limitations.map((limitation, index) => <p key={`${result.candidateId}-limitation-${index}`}>{limitation}</p>)}
             {nonDominated && <p>This option is non-dominated across the members with comparable preference scores. It is not a group decision.</p>}
             <p>Affordability against True Cost: unknown; no authorised True Cost result is attached to this comparison.</p>
-            <ul>{result.memberResults.map(item => <li key={item.memberId}>
-              {memberLabel(item.memberId)}: {item.decision.suitabilityScore === null
-                ? "no score (no usable explicit preferences)" : `${item.decision.suitabilityScore}/100`}
-              {item.decision.constraints.length > 0 && ` · requirements: ${item.decision.constraints
-                .map(constraint => `${constraint.field} ${constraint.status}`).join(", ")}`}
-            </li>)}</ul>
+            <details>
+              <summary>Member scores and requirements</summary>
+              <p>Average · {result.meanSuitability === null ? "Unavailable" : result.meanSuitability + "/100"}
+                {" · "}Minimum · {result.minimumSuitability === null ? "Unavailable" : result.minimumSuitability + "/100"}</p>
+              <ul>{result.memberResults.map(item => <li key={item.memberId}>
+                <PreferenceMeter label={memberLabel(item.memberId)} value={item.decision.suitabilityScore} unit="/100" />
+              </li>)}</ul>
+            </details>
+            {result.memberResults.map(item => item.decision.constraints.length > 0 && (
+              <p key={item.memberId}>{memberLabel(item.memberId)} · requirements: {item.decision.constraints
+                .map(constraint => `${constraint.field} ${constraint.status}`).join(", ")}</p>
+            ))}
             {result.sharedRequirementResults.map(item => <p key={item.id}>
               Agreed requirement for {item.field}: {item.status}
               {item.satisfied === null ? " · property information is unknown or not agreed" :
@@ -1452,9 +1467,9 @@ export function HouseholdDecisionPanel({
                 majority.result === "tie" ? "Tied" : "Option " + majority.result + " leads"}</strong>
               <span>{countA + countB} of {memberIds.length} voted</span>
               <VoteMeter count={countA} members={memberIds.length}
-                label={`Option A · ${countA} ${countA === 1 ? "vote" : "votes"}`} />
+                label={`A · ${comparison.option_a.displayName} · ${countA} ${countA === 1 ? "vote" : "votes"}`} />
               <VoteMeter count={countB} members={memberIds.length}
-                label={`Option B · ${countB} ${countB === 1 ? "vote" : "votes"}`} />
+                label={`B · ${comparison.option_b.displayName} · ${countB} ${countB === 1 ? "vote" : "votes"}`} />
             </div>
             <details>
               <summary>How votes are counted</summary>
@@ -1466,23 +1481,27 @@ export function HouseholdDecisionPanel({
               ? `Option ${modelLead.side} scores higher under ${evaluationModel} suitability (${modelLead.result.collectiveSuitability}/100).`
               : "no clear score lead from the current preference model."}
               {" "}This is not a vote or an accepted decision.</p>
-            <label>Your vote<select aria-label={`Your vote for ${comparison.title}`}
+            <div className="decision-controls">
+            <label>Your vote<select disabled={busy} aria-label={`Your vote for ${comparison.title}`}
               value={ownVote?.selected_option ?? ""}
               onChange={event => {
                 if (event.target.value === "A" || event.target.value === "B")
                   void saveComparisonVote(comparison.id, event.target.value);
               }}>
-              <option value="">No vote</option><option value="A">Option A</option><option value="B">Option B</option>
+              <option value="" disabled>No vote</option>
+              <option value="A">A · {comparison.option_a.displayName}</option>
+              <option value="B">B · {comparison.option_b.displayName}</option>
             </select></label>
-            <label>Your shortlist<select aria-label={`Your shortlist for ${comparison.title}`}
+            <label>Your shortlist<select disabled={busy} aria-label={`Your shortlist for ${comparison.title}`}
               value={ownShortlist?.selected_option ?? ""}
               onChange={event => {
                 if (event.target.value === "" || event.target.value === "A" || event.target.value === "B")
                   void saveShortlist(comparison.id, event.target.value);
               }}>
-              <option value="">Not shortlisted</option><option value="A">Shortlist option A</option>
-              <option value="B">Shortlist option B</option>
+              <option value="">Not shortlisted</option><option value="A">A · {comparison.option_a.displayName}</option>
+              <option value="B">B · {comparison.option_b.displayName}</option>
             </select></label>
+            </div>
             <p>{shortlists.filter(item => item.comparison_id === comparison.id && item.selected_option === "A").length} members shortlisted A · {
               shortlists.filter(item => item.comparison_id === comparison.id && item.selected_option === "B").length} shortlisted B</p>
             {consensusOption && <p>
@@ -1594,9 +1613,9 @@ export function HouseholdDecisionPanel({
         {decisionSnapshots.length === 0 && <p>No unanimous decision snapshots have been recorded.</p>}
       </section>
 
-      <section aria-labelledby="viewings-title">
+      <section className="viewing-schedule" aria-labelledby="viewings-title">
         <h3 id="viewings-title">Viewing schedule</h3>
-        <p>Propose a time, record availability and optional observations. Reminders are in-app only; no email or push notification is sent.</p>
+        <p>Times use your local time zone. Reminders appear in the app only.</p>
         {comparisons.length > 0 ? <form className="group-form" onSubmit={createViewing}>
           <label>Comparison<select value={viewingComparisonId}
             onChange={event => setViewingComparisonId(event.target.value)} required>
@@ -1607,7 +1626,7 @@ export function HouseholdDecisionPanel({
           </select></label>
           <label>Proposed date and time<input type="datetime-local" value={viewingStart}
             onChange={event => setViewingStart(event.target.value)} required /></label>
-          <label>Notes (optional)<textarea rows={2} maxLength={1000} value={viewingNotes}
+          <label>Group notes (optional)<textarea rows={2} maxLength={1000} value={viewingNotes}
             onChange={event => setViewingNotes(event.target.value)} /></label>
           <button type="submit" disabled={busy}>Propose viewing</button>
         </form> : <p>Add a group comparison before proposing a viewing.</p>}
@@ -1616,14 +1635,32 @@ export function HouseholdDecisionPanel({
           const ownResponse = responses.find(item => item.user_id === userId);
           const comparison = comparisons.find(item => item.id === viewing.comparison_id);
           const date = new Date(viewing.starts_at);
-          const label = Number.isFinite(date.getTime()) ? date.toLocaleString() : "Scheduled time unavailable";
-          return <article className="household-candidate" key={viewing.id}>
-            <h4>{comparison?.title ?? "Group viewing"} · {label}</h4>
+          const validDate = Number.isFinite(date.getTime());
+          return <article className="household-candidate viewing-card" key={viewing.id}>
+            <header>
+              {validDate && <span className="viewing-day" aria-hidden="true">
+                {date.toLocaleDateString("en-GB", { month: "short" })}
+                <strong>{date.getDate()}</strong>
+              </span>}
+              <div>
+                <h4>{comparison?.title ?? "Group viewing"}</h4>
+                {validDate ? <time dateTime={viewing.starts_at}>
+                  {date.toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" })}
+                </time> : "Scheduled time unavailable"}
+              </div>
+            </header>
             {viewing.notes && <p>{viewing.notes}</p>}
-            <p>{responses.filter(item => item.response === "attending").length} attending · {
-              responses.filter(item => item.response === "maybe").length} maybe · {
-              responses.filter(item => item.response === "unable").length} unable</p>
-            <p>Your availability: {ownResponse?.response.replace("_", " ") ?? "not responded"}</p>
+            <div className="viewing-responses" role="group" aria-label="Your availability">
+              {(["attending", "maybe", "unable"] as const).map((response, index) => (
+                <button key={response} type="button" disabled={busy}
+                  aria-pressed={ownResponse?.response === response}
+                  onClick={() => void respondToViewing(viewing.id, response)}>
+                  <strong>{responses.filter(item => item.response === response).length}</strong>
+                  {["Attending", "Maybe", "Unable"][index]}
+                </button>
+              ))}
+            </div>
+            <p aria-live="polite">Your availability · {ownResponse?.response ?? "Not responded"}</p>
               {(() => {
                 const reminder = viewingReminders.find(item => item.viewing_id === viewing.id);
                 return <div>
@@ -1637,13 +1674,15 @@ export function HouseholdDecisionPanel({
                         onClick={() => void acknowledgeViewingReminder(reminder.id)}>Dismiss reminder</button>
                     </p>}
                   </>}
+                  {validDate && <details>
+                  <summary>{reminder ? "Manage reminder" : "Set a reminder"}</summary>
                   <form className="group-form" onSubmit={event => {
                   event.preventDefault();
-                  void saveViewingReminder(viewing);
+                  void saveViewingReminder(viewing, Number(new FormData(event.currentTarget).get("minutes")));
                 }}>
                   <label>Remind me
-                    <select value={String(reminder?.remind_before_minutes ?? reminderMinutes)}
-                      onChange={event => setReminderMinutes(event.target.value)}>
+                    <select name="minutes" key={reminder?.remind_before_minutes ?? "new"}
+                      defaultValue={String(reminder?.remind_before_minutes ?? 60)}>
                       <option value="15">15 minutes before</option><option value="30">30 minutes before</option>
                       <option value="60">1 hour before</option><option value="1440">1 day before</option>
                     </select>
@@ -1652,13 +1691,10 @@ export function HouseholdDecisionPanel({
                   {reminder && <button type="button" disabled={busy}
                     onClick={() => void removeViewingReminder(reminder.id)}>Remove my reminder</button>}
                 </form>
+                </details>}
                 </div>;
               })()}
-              <div className="flat-actions">
-              <button type="button" disabled={busy} onClick={() => void respondToViewing(viewing.id, "attending")}>I can attend</button>
-              <button type="button" disabled={busy} onClick={() => void respondToViewing(viewing.id, "maybe")}>Maybe</button>
-              <button type="button" disabled={busy} onClick={() => void respondToViewing(viewing.id, "unable")}>I cannot attend</button>
-            </div>
+            <ViewingChecklist />
             <h4>Viewing observations</h4>
             {viewingObservations.filter(item => item.viewing_id === viewing.id).map(observation => (
               <div key={observation.id}>
@@ -1669,6 +1705,8 @@ export function HouseholdDecisionPanel({
                   onClick={() => void removeViewingObservation(observation.id)}>Delete my observation</button>}
               </div>
             ))}
+            <details>
+            <summary>Add an observation</summary>
             <form className="group-form" onSubmit={event => void addViewingObservation(
               event, viewing.id, viewingObservationSides[viewing.id] ?? "A",
             )}>
@@ -1697,6 +1735,7 @@ export function HouseholdDecisionPanel({
               </label>
               <button type="submit" disabled={busy}>Save viewing observation</button>
             </form>
+            </details>
           </article>;
         })}
       </section>
