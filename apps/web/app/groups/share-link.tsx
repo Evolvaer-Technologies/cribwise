@@ -7,6 +7,16 @@ export function ShareLink({ url, example = false, disabled = false }: {
 }) {
   const field = useRef<HTMLInputElement>(null);
   const [feedback, setFeedback] = useState("");
+  async function shareExample() {
+    setFeedback("");
+    try {
+      await navigator.share({ title: "Kribwise · Flat 4B example", url });
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setFeedback("Sharing unavailable. Copy the example link instead.");
+    }
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
@@ -25,6 +35,9 @@ export function ShareLink({ url, example = false, disabled = false }: {
       <button type="button" disabled={disabled} onClick={copy}>
         {example ? "Copy example link" : "Copy invite link"}
       </button>
+      {example && typeof navigator !== "undefined" && typeof navigator.share === "function" && (
+        <button type="button" className="share-example" onClick={shareExample}>Share example…</button>
+      )}
       <small role="status">{feedback}</small>
     </div>
   );

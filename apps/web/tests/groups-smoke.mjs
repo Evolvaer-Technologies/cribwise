@@ -27,14 +27,67 @@ try {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
 
+  const votes = [{ comparison_id: "comparison", user_id: memberId, selected_option: "A" }];
+  const attendance = [{ viewing_id: "next", user_id: memberId, response: "maybe" }];
+  const voteWrites = [];
+  const comments = ["First idea", "Second idea", "Third idea", "Can we visit?"].map((body, i) => ({
+    id: String(i), created_by: memberId, comparison_id: "comparison", body,
+    created_at: "2026-01-01T12:00:00Z",
+  }));
+  let failPost = true;
+  const discussionDeletes = [];
+  let failVoteRefresh = false;
   await page.route("**/*", route => {
     const req = route.request();
     const url = new URL(req.url());
     if (url.origin === origin) return route.continue();
     if (url.origin !== "http://127.0.0.1:34822") return route.abort();
     const path = url.pathname;
+    if (failVoteRefresh && path.endsWith("/cribwise_group_votes") && req.method() === "GET") {
+      failVoteRefresh = false;
+      return route.fulfill({ status: 403, json: { message: "Synthetic read failure" } });
+    }
+    if (path.endsWith("/cribwise_group_votes") && req.method() === "POST") {
+      const vote = req.postDataJSON();
+      voteWrites.push(vote);
+      votes[1] = vote;
+      return route.fulfill({ status: 201, body: "" });
+    }
+    if (path.endsWith("/cribwise_group_discussions")) {
+      if (req.method() === "POST") {
+        if (failPost) {
+          failPost = false;
+          return route.fulfill({ status: 403, json: { message: "Synthetic post failure" } });
+        }
+        comments.push({ ...req.postDataJSON(), id: "mine", created_at: "2026-01-01T13:00:00Z" });
+        return route.fulfill({ status: 201, body: "" });
+      }
+      if (req.method() === "DELETE") {
+        discussionDeletes.push(Object.fromEntries(url.searchParams));
+        comments.pop();
+        return route.fulfill({ status: 204 });
+      }
+      return route.fulfill({ json: comments });
+    }
+    if (path.endsWith("/cribwise_group_viewing_responses") && req.method() === "POST") {
+      attendance[1] = req.postDataJSON();
+      return route.fulfill({ status: 201, body: "" });
+    }
     const fixtures = {
-      cribwise_groups: [{ id: "group", owner_id: user.id, name: "Test household" }],
+      cribwise_group_requirements: [{ id: "pets", created_by: memberId,
+        requirement: { field: "pets_allowed", operator: "equals", value: true } }],
+      cribwise_group_requirement_votes: [
+        { requirement_id: "pets", user_id: memberId, agreed: true },
+        { requirement_id: "pets", user_id: "former", agreed: false },
+      ],
+      cribwise_group_viewings: [
+        { id: "past", comparison_id: "comparison", created_by: user.id, starts_at: "2020-01-01T10:00:00Z", notes: "" },
+        { id: "next", comparison_id: "comparison", created_by: user.id, starts_at: "2040-02-01T10:00:00Z", notes: "Meet at the entrance" },
+      ],
+      cribwise_group_viewing_responses: attendance,
+      cribwise_group_votes: votes,
+      cribwise_groups: [{ id: "group", owner_id: user.id, name: "Test household" },
+        { id: "second", owner_id: memberId, name: "Second household" }],
       cribwise_group_members: [{ user_id: user.id, role: "owner" }, { user_id: memberId, role: "member" }],
       cribwise_group_comparisons: [{ id: "comparison", title: "Two homes", creator_id: user.id,
         option_a: { displayName: "Garden house", rent: 125 }, option_b: { displayName: "Oak flat", rent: 130 } }],
@@ -46,14 +99,142 @@ try {
       refresh_token: "synthetic", expires_at: Math.floor(Date.now()/1000)+3600, token_type: "bearer" }));
   }, user);
   await page.goto(origin + "/groups?private=1#private-budget");
+  const search = page.getByRole("searchbox", { name: "Find a group" });
+  await search.fill("second");
+  assert.equal(await page.getByRole("button", { name: "Test household" }).count(), 0);
+  await search.clear();
+  const create = page.getByRole("button", { name: "New private group" });
+  await create.click();
+  await page.getByLabel("Group name").fill("Flat 12");
+  assert.equal(await page.getByRole("button", { name: "Create group" }).isEnabled(), true);
+  await create.click();
   await page.getByRole("button", { name: "Test household" }).click();
   const weekly = page.getByLabel(/Private maximum weekly/);
   await weekly.fill("128.03");
+  await page.getByText("Move-in and tenancy", { exact: true }).click();
+  await page.getByLabel(/Private upfront/).fill("0");
+  await page.getByText("Destinations · Only you").click();
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     for (const name of ["Homes","Members","Priorities","Votes","Viewings","Budget"]) {
       await page.getByRole("tab", { name, exact:true }).click();
       await page.getByRole("tabpanel", { name, exact:true }).waitFor();
+      if (name === "Budget") {
+        await page.locator(".limit-preview").getByText("£0.00").waitFor();
+        await page.locator(".limit-preview").getByText("£128.03").waitFor();
+        await page.locator(".report-ring").getByText("0/2", { exact: true }).waitFor();
+        await page.getByLabel("Total weekly expense (£)").fill("240");
+        await page.getByRole("radio", { name: /Weighted/ }).check();
+        await page.getByLabel("You weight").fill("2");
+        await page.getByLabel("Household member 2 weight").fill("1");
+        await page.locator(".allocation-preview").getByText("£160.00").waitFor();
+        await page.getByRole("radio", { name: /Equal Split evenly/ }).check();
+        await page.locator(".allocation-preview").getByText("£120.00").first().waitFor();
+      }
+      if (name === "Priorities") {
+        const card = page.locator(".requirement-card");
+        await card.getByText("Waiting for replies").waitFor();
+        assert.deepEqual(await card.locator(".agreement-key span").allTextContents(), ["1 agree", "0 disagree", "1 pending"]);
+        await page.getByText("New proposal", { exact: true }).click();
+        const preferences = page.locator("details").filter({ has: page.getByText("Your preferences for this group", { exact: true }) }).last();
+        if (!await preferences.evaluate(element => element.open)) await preferences.locator("summary").first().click();
+        const scale = preferences.locator(".priority-scale");
+        if (!await scale.isVisible()) await preferences.getByText("Nice to have", { exact: true }).click();
+        await scale.getByRole("button", { name: "Importance 5 of 5" }).click();
+        await scale.getByText("Top priority · 5/5").waitFor();
+      }
+      if (name === "Homes") {
+        await page.getByText("A costs £5 less in rent per week").waitFor();
+        assert.equal(await page.getByText("Bills unknown").count(), 2);
+        await page.getByRole("button", { name: "Which suits our budget?" }).click();
+        await page.getByRole("button", { name: /Next · Add two/ }).click();
+        await page.getByRole("button", { name: /Edit question/ }).click();
+        await page.getByLabel("Question", { exact: true }).clear();
+      }
+      if (name === "Votes") {
+        const ballot = page.getByRole("group", { name: "Your vote for Two homes" });
+        const record = page.getByRole("button", { name: "Record agreed decision snapshot" });
+        if (width === 320) {
+          await page.getByText("Option A leads", { exact: true }).waitFor();
+          assert.equal(await record.count(), 0);
+          assert.deepEqual(await page.locator(".ballot-counts span").allTextContents(), ["A · 1", "B · 0", "1 pending"]);
+          await ballot.getByText("£125/wk").waitFor();
+          failVoteRefresh = true;
+          await ballot.getByRole("button", { name: "Vote for B · Oak flat" }).click();
+          const retry = page.getByRole("button", { name: "Retry loading votes" });
+          await retry.waitFor();
+          assert.equal(await ballot.count(), 0);
+          assert.equal(await record.count(), 0);
+          await retry.click();
+          await page.getByText("Tied", { exact: true }).waitFor();
+          assert.deepEqual(await page.locator(".ballot-counts span").allTextContents(), ["A · 1", "B · 1", "0 pending"]);
+          assert.equal(await record.count(), 0);
+          await ballot.getByRole("button", { name: "Vote for A · Garden house" }).click();
+          await page.getByText("Unanimous · Option A").waitFor();
+          assert.deepEqual(voteWrites, ["B", "A"].map(selected_option => ({
+            comparison_id: "comparison", group_id: "group", user_id: user.id, selected_option,
+          })));
+        }
+        await record.waitFor();
+        await page.getByText("Everyone chose Garden house").waitFor();
+        if (width === 320) {
+          const chat = page.getByRole("region", { name: "Discussion for Two homes" });
+          const field = chat.getByLabel("Add to this discussion");
+          const send = chat.getByRole("button", { name: "Post message" });
+          const remove = chat.getByRole("button", { name: "Remove message" });
+          assert.equal(await remove.count(), 0);
+          await chat.getByRole("button", { name: "Show 1 earlier" }).click();
+          await chat.getByText("First idea").waitFor();
+          const sendBox = await send.boundingBox();
+          const kribyBox = await page.locator(".kriby-launch").boundingBox();
+          assert.ok(sendBox.x + sendBox.width < kribyBox.x);
+          await field.fill("   ");
+          assert.equal(await send.isDisabled(), true);
+          await field.clear();
+          await chat.getByText("Are bills included?").click();
+          assert.equal(await field.inputValue(), "Are bills included?");
+          await field.fill("Are bills included?\nThanks!");
+          await send.click();
+          await chat.getByRole("alert").waitFor();
+          assert.equal(await field.inputValue(), "Are bills included?\nThanks!");
+          await send.click();
+          await remove.waitFor();
+          assert.equal(await field.inputValue(), "");
+          assert.equal(comments.at(-1).created_by, user.id);
+          assert.equal(comments.at(-1).comparison_id, "comparison");
+          assert.equal(comments.at(-1).group_id, "group");
+          await remove.click();
+          await chat.getByText("Cancel").click();
+          assert.equal(discussionDeletes.length, 0);
+          await remove.click();
+          await chat.getByRole("button", { name: "Yes, remove" }).click();
+          await chat.getByText("Are bills included? Thanks!").waitFor({ state: "detached" });
+          assert.deepEqual(discussionDeletes, [{ id: "eq.mine", created_by: "eq." + user.id,
+            comparison_id: "eq.comparison", group_id: "eq.group" }]);
+        }
+        assert.equal(await ballot.getByRole("button", { name: "Vote for A · Garden house" }).getAttribute("aria-pressed"), "true");
+      }
+      if (name === "Viewings") {
+        const schedule = page.getByRole("region", { name: "Viewing schedule" });
+        const first = schedule.getByRole("article").first();
+        await first.getByText("Upcoming").waitFor();
+        if (width === 320) {
+          await first.getByText("1 of 2 replied").waitFor();
+          await first.getByRole("button", { name: /Attending/ }).click();
+          await first.getByText("2 of 2 replied").waitFor();
+          assert.deepEqual(attendance[1], { viewing_id: "next", group_id: "group", user_id: user.id, response: "attending" });
+          await first.getByText(/Viewing checklist/).click();
+          await first.getByLabel(/Confirm rent/).check();
+          await first.getByRole("button", { name: "Remaining · 5" }).click();
+          assert.equal(await first.getByRole("checkbox").count(), 5);
+          await first.getByRole("button", { name: "Remaining · 5" }).click();
+          assert.equal(await first.getByLabel(/Confirm rent/).isChecked(), true);
+          await schedule.getByRole("button", { name: "+ Propose a viewing" }).click();
+          await schedule.getByLabel("Proposed date and time").waitFor();
+        }
+        await first.getByText("Viewing checklist · 1/6").waitFor();
+        await schedule.getByRole("article").last().getByText("Viewing checklist · 0/6").waitFor();
+      }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(overflow <= 1, name + " overflow at " + width + ": " + overflow);
     }
@@ -62,6 +243,12 @@ try {
   }
   await page.goBack();
   await page.getByRole("tabpanel", { name:"Viewings" }).waitFor();
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(origin + "/groups?private=1");
+  await page.getByRole("button", { name: "Second household" }).click();
+  const active = page.getByRole("region", { name: "Second household" });
+  await active.waitFor();
+  assert.ok(await active.evaluate(node => node === document.activeElement && node.getBoundingClientRect().top < innerHeight));
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

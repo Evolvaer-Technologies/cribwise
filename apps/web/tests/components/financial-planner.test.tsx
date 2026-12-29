@@ -54,12 +54,42 @@ it("keeps upfront cash separate from a monthly shortfall", async () => {
   enter(/Rent due/, "450.01");
   enter(/Refundable deposit/, "500.02");
   expect(screen.queryByText(/Cash needed/)).toBeNull();
+  expect(screen.getByText("Still needed · Other upfront costs")).toBeTruthy();
   enter(/Other upfront/, "0");
+  expect(screen.getByText("Excluding deposit").nextElementSibling?.textContent).toBe("£450.01");
   expect(screen.getByText("Cash needed by move-in · £950.03")).toBeTruthy();
   expect(screen.getByText("Monthly shortfall after savings")).toBeTruthy();
   expect(screen.getByText("£20.00")).toBeTruthy();
   expect(screen.getByText(/104.00%/)).toBeTruthy();
   enter(/Refundable deposit/, "-1");
   expect(screen.getByText(/Check upfront amounts/)).toBeTruthy();
+  expect(screen.queryByText("Excluding deposit")).toBeNull();
+  enter(/Refundable deposit/, "0");
+  enter(/Rent due/, "0");
+  expect(screen.getByText("Cash needed by move-in · £0.00")).toBeTruthy();
   expect(screen.getByText("£20.00")).toBeTruthy();
+});
+
+it("shows only affordable savings and keeps missing amounts unknown", async () => {
+  vi.stubEnv("NEXT_PUBLIC_TRUE_COST_ENABLED", "true");
+  render(<ContributionPlanner homes={homes} />);
+  await userEvent.click(screen.getByText(/Explore housing/));
+  await screen.findByLabelText(/Monthly take-home/);
+  const enter = (label: RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  enter(/Other monthly/, "0");
+  enter(/Monthly take-home/, "800.05");
+  enter(/Monthly savings/, "200");
+  expect(screen.queryByText("Savings goal fits")).toBeNull();
+  expect(screen.getByText("Incomplete")).toBeTruthy();
+  enter(/Monthly commitments/, "100");
+  expect(screen.getByText("£180.05 of £200.00")).toBeTruthy();
+  enter(/Adjust savings goal/, "150");
+  expect(screen.getByText("Savings goal fits")).toBeTruthy();
+  expect(screen.getByText("£30.05")).toBeTruthy();
+  enter(/Adjust take-home pay/, "100");
+  expect(screen.getByText("£0.00 of £150.00")).toBeTruthy();
+  enter(/Monthly savings/, "");
+  expect(screen.queryByLabelText("Adjust savings goal")).toBeNull();
+  expect(screen.getByText("Incomplete")).toBeTruthy();
 });

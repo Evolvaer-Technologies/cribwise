@@ -284,5 +284,9 @@ test("hidden housemate limits do not affect the shared comparison", () => {
   expect(panel.textContent).not.toContain("£81");
   expect(panel.textContent).toContain("£125/wk");
   expect(panel.textContent).toContain("of 3 shared budgets fit");
+  const choices = within(panel).getByRole("group", { name: "Compare shared budgets" });
+  for (const button of within(choices).getAllByRole("button")) {
+    expect(button.textContent).toContain("of 3");
+  }
   expect(within(panel).getAllByRole("listitem")[0].querySelector("div")).toBeNull();
 });

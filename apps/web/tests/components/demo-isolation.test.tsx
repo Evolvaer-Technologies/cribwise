@@ -2,7 +2,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { SessionProvider, useAccount } from "@/app/account-session";
-import { useFlatDemo } from "@/app/flat-demo";
+import { FlatDemoProvider, useFlatDemo } from "@/app/flat-demo";
 import { useLibrary } from "@/app/library";
 import { SaveComparison } from "@/app/c/[publicId]/save-comparison";
 import { HouseFeed } from "@/app/houses/house-feed";
@@ -156,4 +156,14 @@ test("posts, demo group chat and voting reset when the account changes", async (
   expect(screen.queryByText("Temporary chat")).toBeNull();
   expect(screen.getByText("3 of 4 voted")).toBeTruthy();
   expect(mock.write).not.toHaveBeenCalled();
+});
+
+test("a private housemate limit reveals neither the amount nor the affordability gap", () => {
+  render(<SessionProvider><FlatDemoProvider hideBudget sharedBudget={81}>
+    <GroupBoard />
+  </FlatDemoProvider></SessionProvider>);
+  const member = screen.getByText("Budget private").closest("li")!;
+  expect(member.textContent).toContain("The Mill");
+  expect(member.textContent).not.toContain("£81");
+  expect(member.querySelector(".member-gap")).toBeNull();
 });

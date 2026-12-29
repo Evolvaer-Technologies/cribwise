@@ -1355,7 +1355,9 @@ test("mobile Homes filters samples and keeps the tray clear of Kriby", async ({ 
   await expect(grid.getByText("The Mill", { exact: true })).toBeVisible();
   const mill = grid.getByRole("article").filter({ hasText: "The Mill" });
   await expect(mill.locator(".sample-photos img")).toHaveCount(3);
+  await expect(mill.locator(".listing-total")).toContainText("Rent + bills");
   await expect(mill.locator(".feed-title")).toContainText("£146/wk");
+  await expect(mill.locator(".listing-links").getByRole("link")).toHaveCount(2);
   const split = mill.getByRole("group", { name: "Weekly rent and bills" });
   await expect(split).toContainText("£128 rent");
   await expect(split).toContainText("£18 bills");
@@ -1370,10 +1372,16 @@ test("mobile Homes filters samples and keeps the tray clear of Kriby", async ({ 
   }
   const tray = page.locator(".feed-selection");
   await expect(tray.getByRole("link", { name: "Compare (2)" })).toHaveAttribute("href", /sample=1/);
+  await expect(tray.locator("img")).toHaveCount(2);
+  await expect(tray.getByRole("status")).toHaveText("£4/wk gap");
   const trayBox = await tray.boundingBox();
   const kriby = await page.locator(".kriby-launch").boundingBox();
   expect(trayBox!.y + trayBox!.height).toBeLessThanOrEqual(kriby!.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await tray.getByRole("button", { name: "Remove The Mill from comparison" }).click();
+  await expect(tray.getByRole("status")).toHaveText("Pick another home");
+  await expect(tray.getByRole("link")).toHaveCount(0);
+  await expect(tray.locator("li")).toContainText("Oak House");
   await grid.getByRole("link", { name: "View photos and details for Oak House" }).click();
   await expect(page.getByRole("heading", { name: "Oak House" })).toBeVisible();
 });
@@ -1540,10 +1548,16 @@ test("mobile example group reflects a tie and links votes to housemates", async 
   expect(kriby!.y + kriby!.height).toBeLessThan(nav!.y);
   const summary = page.locator(".flat-tally");
   await expect(summary).toContainText("The Mill leads");
+  const mill = page.locator("#group-home-1");
+  await expect(mill.locator(".flat-price")).toContainText("£146/wk");
+  await expect(mill.locator(".flat-price")).toContainText("£6,424");
+  await expect(mill.locator(".shortlist-voters b")).toHaveCount(2);
   await page.getByRole("button", { name: "Vote for Oak House as Sam" }).click();
   await expect(summary).toContainText("Tied for first");
   await expect(page.locator(".flat-shortlist .vote-lead")).toHaveText(["Joint lead", "Joint lead"]);
   const oakCard = page.locator(".flat-shortlist li").filter({ hasText: "Oak House" });
+  await expect(oakCard.locator(".shortlist-voters small")).toHaveText("Priya, Sam");
+  await expect(oakCard.locator(".shortlist-voters b")).toHaveCount(2);
   await expect(oakCard.locator(".vote-track > span")).toHaveAttribute("style", /width: 50%/);
   await expect(summary).toContainText("2 votes each");
   await page.getByRole("link", { name: "See housemate votes" }).click();
@@ -1862,7 +1876,9 @@ test("private move-in breakdown on mobile", async ({ page }) => {
   await page.getByText("Plan move-in costs").click();
   await page.getByLabel("Rent due by move-in").fill("100");
   await page.getByLabel("Refundable deposit due").fill("200");
-  await page.getByLabel("Other upfront bills").fill("0");
+  await expect(page.getByRole("button", { name: "£0 due for deposit" })).toHaveCount(0);
+  await page.getByRole("button", { name: "£0 due for other costs" }).click();
+  await expect(page.getByLabel("Other upfront bills")).toHaveValue("0");
   await expect(page.getByText("Cash needed by move-in · £300.00")).toBeVisible();
   const panel = page.locator(".kw-contributions").filter({ hasText: "Plan move-in costs" });
   expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
@@ -1877,6 +1893,13 @@ test("mobile housemate limits follow the spending selection and period", async (
   await expect(panel).toContainText("£142/wk");
   await page.getByRole("button", { name: "Monthly", exact: true }).click();
   await expect(panel).toContainText("£615.33/mo");
+  const options = panel.getByRole("group", { name: "Compare shared budgets" });
+  const victoria = options.getByRole("button", { name: /Victoria Court/ });
+  await expect(victoria).toContainText("2 of 4");
+  await victoria.click();
+  await expect(victoria).toHaveAttribute("aria-pressed", "true");
+  await expect(panel).toContainText("2 of 4 shared budgets fit");
+  await expect(page.getByLabel("Home for spending breakdown")).toHaveValue("2");
   expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
 });
 
@@ -1887,17 +1910,22 @@ test("mobile example timeline filters votes and follows Sam’s current choice",
   const sam = page.locator("#members li").filter({ hasText: "Sam" });
   const filter = feed.getByRole("button", { name: "Votes only" });
   await expect(sam).toContainText("Not voted yet");
+  await expect(sam.locator(".member-gap")).toHaveCount(0);
   await filter.click();
   await expect(feed.getByRole("listitem")).toHaveCount(1);
   await page.getByRole("button", { name: "Vote for Oak House as Sam" }).click();
   await expect(feed).toContainText("Sam voted for Oak House");
+  await expect(sam.locator(".member-gap")).toHaveText("£17 over");
+  await expect(sam.getByRole("link")).toHaveAttribute("href", "#group-home-0");
   await page.getByRole("button", { name: "Vote for The Mill as Sam" }).click();
   await expect(feed.getByRole("listitem")).toHaveCount(2);
   await expect(feed).toContainText("Sam voted for The Mill");
+  await expect(sam.locator(".member-gap")).toHaveText("£21 over");
   await expect(sam).toContainText("The Mill");
   await page.getByRole("button", { name: "Remove Sam’s vote for The Mill" }).click();
   await expect(feed.getByRole("listitem")).toHaveCount(1);
   await expect(sam).toContainText("Not voted yet");
+  await expect(sam.locator(".member-gap")).toHaveCount(0);
   await filter.click();
   await expect(feed.getByRole("listitem")).toHaveCount(4);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -2072,4 +2100,225 @@ test("Kriby suggestions build a mobile search without typing", async ({ page }) 
   await expect(page.getByRole("searchbox")).toHaveValue("Fallowfield");
   await expect(page.locator(".feed-grid")).toContainText("Oak House");
   await expect(page.locator(".feed-grid")).not.toContainText("The Mill");
+});
+
+test("mobile affordability sliders update savings and clear private inputs", async ({ page }) => {
+  test.skip(process.env.KW_FINANCE_SMOKE !== "1", "Requires the True Cost fixture");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/houses?sample=1");
+  const planner = page.locator(".finance-planner");
+  const toggle = planner.locator(":scope > summary");
+  await toggle.click();
+  await planner.getByLabel("Housing price basis").selectOption("person");
+  await planner.getByLabel("Other monthly").fill("0");
+  await planner.getByLabel("Monthly take-home").fill("1200");
+  await planner.getByLabel("Monthly commitments").fill("400");
+  await planner.getByLabel("Monthly savings").fill("300");
+  await expect(planner).toContainText("£184.67 of £300.00");
+  const slider = planner.getByRole("slider", { name: "Adjust savings goal" });
+  await slider.press("Home");
+  await expect(planner.getByLabel("Monthly savings")).toHaveValue("0");
+  await slider.press("ArrowRight");
+  await expect(planner).toContainText("Savings goal fits");
+  expect(await planner.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  await toggle.click();
+  await expect(planner.locator("input")).toHaveCount(0);
+});
+
+test("mobile spending categories isolate living costs from the housing limit", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget#spending");
+  const chart = page.locator("#spending");
+  await page.getByRole("slider", { name: "Your housing limit" }).press("Home");
+  await chart.getByLabel("Home for spending breakdown").selectOption("0");
+  await expect(chart.locator(".spend-limit")).toContainText("£62 over");
+  const food = chart.getByRole("button", { name: /Food/ });
+  await food.click();
+  await expect(food).toHaveAttribute("aria-pressed", "true");
+  await expect(chart.locator(".spend-ring")).toContainText("£35");
+  await page.getByRole("button", { name: "Monthly", exact: true }).click();
+  await expect(chart.locator(".spend-ring")).toContainText("£151.67");
+  await expect(chart.locator(".spend-limit")).toContainText("£268.66 over");
+  await chart.getByRole("button", { name: /Show total/ }).click();
+  await expect(chart.locator(".spend-ring")).toContainText("£897");
+  expect(await chart.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+});
+
+test("mobile savings gauge follows exact inputs, sliders and the selected home", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget#spending");
+  const panel = page.locator(".income-plan");
+  await panel.locator("summary").click();
+  await expect(panel.getByRole("slider")).toHaveCount(0);
+  await panel.getByLabel("Take-home pay (£)").fill("216");
+  await panel.getByLabel("Savings goal (£)").fill("10");
+  await expect(panel.locator(".goal-gauge")).toHaveText("50%");
+  await panel.getByRole("button", { name: /Victoria Court/ }).click();
+  await expect(panel.locator(".goal-gauge")).toHaveText("100%");
+  await panel.getByRole("slider", { name: "Adjust take-home pay per week" }).press("Home");
+  await expect(panel.locator(".goal-gauge")).toHaveText("0%");
+  await panel.getByRole("slider", { name: "Adjust savings goal per week" }).press("ArrowRight");
+  await expect(panel.getByLabel("Savings goal (£)")).toHaveValue("10.01");
+  await panel.getByLabel("Savings goal (£)").fill("invalid");
+  await expect(panel.locator(".goal-gauge")).toHaveCount(0);
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await panel.getByRole("button", { name: "Clear income and savings" }).click();
+  await expect(panel.getByRole("slider")).toHaveCount(0);
+});
+
+test("mobile budget banner follows the weekly stepper and links to results", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget");
+  const jump = page.locator(".budget-jump");
+  const slider = page.getByRole("slider", { name: "Your housing limit" });
+  const plus = page.getByRole("button", { name: "Increase weekly limit by £1" });
+  const minus = page.getByRole("button", { name: "Decrease weekly limit by £1" });
+  await slider.press("Home");
+  await expect(minus).toBeDisabled();
+  await expect(jump).toContainText("0 of 3 fit");
+  await slider.press("End");
+  await expect(plus).toBeDisabled();
+  await page.getByRole("button", { name: "Monthly", exact: true }).click();
+  await minus.click();
+  await expect(slider).toHaveValue("499");
+  await expect(page.locator(".budget-amount")).toContainText("£2,162.33");
+  await plus.click();
+  await expect(jump).toContainText("3 of 3 fit");
+  const save = await page.getByRole("button", { name: "Keep budget" }).boundingBox();
+  const launcher = await page.locator(".kriby-launch").boundingBox();
+  expect(save!.x + save!.width).toBeLessThanOrEqual(launcher!.x);
+  await jump.click();
+  await expect(page.locator("#budget-results")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("mobile budget cards expand weekly and monthly costs and follow limit changes", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget#budget-results");
+  const card = page.locator(".budget-fit li").filter({ hasText: "The Mill" });
+  const summary = card.locator("summary");
+  await summary.press("Enter");
+  const table = card.getByRole("table", { name: "The Mill cost breakdown" });
+  await expect(table.getByRole("row", { name: /Total/ })).toContainText("£146£632.67");
+  await expect(table.getByRole("row", { name: /Bills/ })).toContainText("£18£78");
+  await page.getByRole("slider", { name: "Your housing limit" }).press("End");
+  await expect(table.getByRole("row", { name: /Your limit/ })).toContainText("£500£2,166.67");
+  await page.getByRole("button", { name: "Lowest cost first" }).click();
+  await expect(table).toBeVisible();
+  expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  await summary.click();
+  await expect(table).toBeHidden();
+});
+
+test("mobile budget shortcuts reveal tools and keep private entries while switching", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget");
+  const nav = page.getByRole("navigation", { name: "Budget tools" });
+  const jump = (name: string) => nav.getByRole("link", { name, exact: true }).click();
+  await jump("Split");
+  const rent = page.locator("#split").getByLabel("Weekly rent (£)", { exact: true });
+  await rent.fill("167.42");
+  await jump("Savings");
+  const income = page.getByLabel("Take-home pay (£)");
+  await income.fill("321");
+  await jump("Spending");
+  await expect(nav).toBeInViewport();
+  await jump("Split");
+  await expect(rent).toHaveValue("167.42");
+  await jump("Savings");
+  await expect(income).toHaveValue("321");
+  await expect.poll(async () => (await page.locator("#savings summary").boundingBox())!.y).toBeGreaterThan(65);
+  await jump("Limit");
+  await expect(page.getByRole("slider", { name: "Your housing limit" })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("budget deep links open the requested planner on arrival", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  for (const id of ["split", "savings"]) {
+    await page.goto("/budget#" + id);
+    await expect(page.locator("#" + id + "[open] > summary")).toBeInViewport();
+    await expect(page.getByRole("navigation", { name: "Budget tools" })).toBeInViewport();
+    await page.goto("about:blank");
+  }
+});
+
+test("mobile group dashboard follows the selected vote and keeps navigation accessible", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/groups");
+  const nav = page.getByRole("navigation", { name: "Group sections" });
+  await page.getByRole("link", { name: /See leading home The Mill/ }).click();
+  await expect(page.locator("#group-home-1")).toBeInViewport();
+  await page.getByRole("button", { name: "Vote for Oak House as Sam" }).click();
+  await nav.getByRole("link", { name: "Shortlist" }).click();
+  await page.getByRole("link", { name: /Sam’s pick Oak House/ }).click();
+  await expect(page.locator("#group-home-0")).toBeInViewport();
+  await nav.getByRole("link", { name: "Activity" }).click();
+  await expect(page.locator("#activity")).toContainText("Sam voted for Oak House");
+  await expect(nav).toBeInViewport();
+  await nav.getByRole("link", { name: "Members" }).click();
+  await expect(page.locator("#members")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("mobile group activity filters example events and links to the right homes", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/groups#activity");
+  const feed = page.locator("#activity");
+  for (const [label, text, href] of [
+    ["Comments", "Walking distance to the library!", "#group-home-0"],
+    ["Homes", "Jonas added Victoria Court", "#group-home-2"],
+    ["Invites", "Sam was invited to the group", "#members"],
+  ]) {
+    await feed.getByRole("button", { name: label + " only" }).click();
+    await expect(feed.getByRole("listitem")).toHaveCount(1);
+    await expect(feed.getByRole("link")).toContainText(text);
+    await expect(feed.getByRole("link")).toHaveAttribute("href", href);
+  }
+  await page.getByRole("button", { name: "Vote for Oak House as Sam" }).click();
+  await expect(feed.locator(".session-vote")).toHaveCount(0);
+  await feed.getByRole("button", { name: "All activity" }).click();
+  await expect(feed.getByRole("listitem")).toHaveCount(5);
+  await feed.getByRole("link", { name: /Sam voted for Oak House/ }).click();
+  await expect(page.locator("#group-home-0")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("mobile chat can return to the latest message without losing a draft", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/groups#chat");
+  const chat = page.getByRole("region", { name: "Housemate chat" });
+  const log = chat.getByRole("log");
+  const input = chat.getByLabel("Housemate message", { exact: true });
+  await expect(log.getByText("Oak House has a garden")).toBeInViewport();
+  for (let i = 1; i <= 8; i++) {
+    await input.fill("Viewing question " + i);
+    await input.press("Enter");
+  }
+  await input.fill("Unsent");
+  await log.evaluate(node => { node.scrollTop = 0; });
+  await chat.getByRole("button", { name: "Latest ↓" }).click();
+  await expect(log.getByText("Viewing question 8")).toBeInViewport();
+  await expect(input).toHaveValue("Unsent");
+  await expect(input).toBeInViewport();
+});
+
+test("mobile invitation shares only the public example and keeps private invitations separate", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: async (data: ShareData) => {
+      document.body.dataset.shared = JSON.stringify(data);
+      throw new Error("Unavailable");
+    } });
+  });
+  await page.goto("/groups?source=example#members");
+  await page.getByRole("button", { name: "Invite a friend" }).click();
+  const dialog = page.getByRole("dialog", { name: "Invite a friend" });
+  await dialog.getByRole("button", { name: "Share example…" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-shared", JSON.stringify({
+    title: "Kribwise · Flat 4B example", url: new URL("/groups", page.url()).href,
+  }));
+  await expect(dialog.getByRole("status")).toContainText("Sharing unavailable");
+  await expect(dialog.getByRole("link", { name: /Private groups/ })).toHaveAttribute("href", "/groups?private=1");
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
 });

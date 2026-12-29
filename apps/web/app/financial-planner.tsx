@@ -88,36 +88,75 @@ function Calculator({ homes }: { homes: Home[] }) {
   function update(field: Field | "basis", value: string) {
     set(rows.map((r, i) => (i === index ? { ...r, [field]: value } : r)));
   }
+  function slider(field: Field) {
+    const controls = {
+      income: ["Adjust take-home pay", 6000],
+      commitments: ["Adjust commitments", 3000],
+      goal: ["Adjust savings goal", 2000],
+    } as const;
+    if (field !== "income" && field !== "commitments" && field !== "goal") return null;
+    const [label, max] = controls[field];
+    const value = row[field];
+    if (!/^\d{1,9}(\.\d{1,2})?$/.test(value) || Number(value) > max) return null;
+    return <input type="range" aria-label={label} min="0" max={max} step="any"
+      value={value} aria-valuetext={format(Math.round(Number(value) * 100))}
+      onChange={event => update(field, String(Math.round(event.target.valueAsNumber)))} />;
+  }
+  const zeroLabels: Partial<Record<Field, string>> = {
+    advance: "£0 due for rent",
+    deposit: "£0 due for deposit",
+    upfront: "£0 due for other costs",
+  };
   function inputs(keys: Field[]) {
     return <div className="finance-fields">{keys.map(field => (
-      <label key={field}>
-        {fields[field]} (£)
-        <input autoComplete="off" inputMode="decimal" value={row[field]}
-          onChange={e => update(field, e.target.value)} />
-      </label>
+      <div key={field}>
+        <label>
+          {fields[field]} (£)
+          <input autoComplete="off" inputMode="decimal" value={row[field]}
+            onChange={e => update(field, e.target.value)} />
+        </label>
+        {zeroLabels[field] && row[field] === "" && (
+          <button className="move-zero" type="button" aria-label={zeroLabels[field]}
+            onClick={event => {
+              event.currentTarget.parentElement?.querySelector("input")?.focus();
+              update(field, "0");
+            }}>£0 due</button>
+        )}
+        {slider(field)}
+      </div>
     ))}</div>;
   }
   function moveIn() {
     try {
       const parts = [
         { label: "Rent", value: parse(row.advance) },
-        { label: "Deposit", value: parse(row.deposit) },
-        { label: "Other", value: parse(row.upfront) },
+        { label: "Refundable deposit", value: parse(row.deposit) },
+        { label: "Other upfront costs", value: parse(row.upfront) },
       ];
       const total = sumMoney("GBP", parts.map(part => part.value ?? null));
-      if (!total) return "Enter all three amounts to see your upfront total.";
+      if (!total) {
+        const missing = parts.filter(part => !part.value);
+        return <div className="move-progress">
+          <progress aria-label="Amounts entered" max={parts.length} value={parts.length - missing.length} />
+          {missing.length === 1 ? `Still needed · ${missing[0].label}` : `${missing.length} amounts left to enter`}
+        </div>;
+      }
+      const deposit = parts[1].value!.minorUnits;
       return (
-        <>
+        <div className="move-breakdown">
           <strong>Cash needed by move-in · {format(total.minorUnits)}</strong>
-          <div className="split-meter" aria-hidden="true">
+          {total.minorUnits > 0 && <div className="split-meter" aria-hidden="true">
             {parts.map(({ label, value }) => (
-              <span key={label} style={{ width: (100 * value!.minorUnits / Math.max(1, total.minorUnits)) + "%" }} />
+              <span key={label} style={{ width: (100 * value!.minorUnits / total.minorUnits) + "%" }} />
             ))}
-          </div>
-          <div className="split-key">
-            {parts.map(({ label, value }) => <span key={label}>{label} {format(value!.minorUnits)}</span>)}
-          </div>
-        </>
+          </div>}
+          <dl>
+            {parts.map(({ label, value }) => (
+              <div key={label}><dt>{label}</dt><dd>{format(value!.minorUnits)}</dd></div>
+            ))}
+            <div><dt>Excluding deposit</dt><dd>{format(total.minorUnits - deposit)}</dd></div>
+          </dl>
+        </div>
       );
     } catch {
       return "Check upfront amounts. Use zero or positive numbers with up to two decimal places.";
@@ -136,14 +175,19 @@ function Calculator({ homes }: { homes: Home[] }) {
         }),
       );
       const fact = comparison.facts[0];
+      const goal = parse(row.goal);
       const a = personalAffordability({
         currency: "GBP",
         housing: fact.total?.monthly,
         contribution: parse(row.share),
         takeHome: parse(row.income),
         commitments: parse(row.commitments),
-        savingsGoal: parse(row.goal),
+        savingsGoal: goal,
       });
+      const target = goal?.minorUnits;
+      const covered = target && a.remaining
+        ? Math.min(target, Math.max(0, target + a.remaining.minorUnits))
+        : null;
       return (
         <>
           <p>
@@ -160,14 +204,28 @@ function Calculator({ homes }: { homes: Home[] }) {
             <span>{a.remaining && a.remaining.minorUnits < 0 ? "Monthly shortfall after savings" : "Monthly remaining after savings"}</span>
             <strong>{a.remaining ? format(Math.abs(a.remaining.minorUnits)) : "Incomplete"}</strong>
           </div>
-          {a.housingBasisPoints !== null ? (
-            <div>
-              Housing share of take-home pay · {(a.housingBasisPoints / 100).toFixed(2)}%
-              <div className="split-meter" aria-hidden="true">
-                <span style={{ width: Math.min(100, a.housingBasisPoints / 100) + "%" }} />
+          <div className="finance-charts">
+            {a.housingBasisPoints !== null ? (
+              <div>
+                <span className="finance-ring" aria-hidden="true" style={{
+                  background: `conic-gradient(#304ffe ${Math.min(100, a.housingBasisPoints / 100)}%, var(--kw-line) 0)`,
+                }}>⌂</span>
+                <div>Housing share of take-home pay
+                  <strong>{(a.housingBasisPoints / 100).toFixed(2)}%</strong>
+                </div>
               </div>
-            </div>
-          ) : <p>Housing share of take-home pay · Unavailable</p>}
+            ) : <p>Housing share of take-home pay · Unavailable</p>}
+            {target !== undefined && target > 0 && covered !== null && (
+              <div>
+                <span className="finance-ring" aria-hidden="true" style={{
+                  background: `conic-gradient(#219c70 ${100 * covered / target}%, var(--kw-line) 0)`,
+                }}>£</span>
+                <div>{covered === target ? "Savings goal fits" : "Available for savings"}
+                  <strong>{format(covered)} of {format(target)}</strong>
+                </div>
+              </div>
+            )}
+          </div>
           {comparison.differences.map((d) =>
             d.monthlyMinor === null || d.annualMinor === null ? null : (
               <p key={d.id}>
@@ -217,8 +275,14 @@ function Calculator({ homes }: { homes: Home[] }) {
       </fieldset>
       <div role="status" className="finance-results kw-stack">{result()}</div>
       <details className="finance-move">
-        <summary>Plan move-in costs</summary>
-        <p>Enter only your portion due by move-in. Count each payment once. This won’t change your monthly budget.</p>
+        <summary>
+          <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="10" fill="#ffda51"/>
+            <path d="M6 13 16 6l10 7v12H6zM13 25v-8h6v8" stroke="#12121b" strokeWidth="2" strokeLinejoin="round"/>
+          </svg>
+          Plan move-in costs
+        </summary>
+        <p>Enter your share once. Use 0 if nothing is due. Your monthly budget stays separate.</p>
         {inputs(["advance", "deposit", "upfront"])}
         <div aria-live="polite">{moveIn()}</div>
       </details>
@@ -229,8 +293,12 @@ export function FinancialPlanner({ homes }: { homes: Home[] }) {
   const [open, toggle] = useState(false);
   if (!homes.length || process.env.NEXT_PUBLIC_TRUE_COST_ENABLED !== "true") return null;
   return (
-    <details className="kw-panel kw-contributions" onToggle={(e) => toggle(e.currentTarget.open)}>
-      <summary>Explore housing costs and affordability</summary>
+    <details className="kw-panel kw-contributions finance-planner" onToggle={(e) => toggle(e.currentTarget.open)}>
+      <summary><svg aria-hidden="true" viewBox="0 0 40 40" width="40" height="40">
+        <rect width="40" height="40" rx="13" fill="#304ffe"/>
+        <path stroke="white" strokeWidth="5" d="M11 29v-8m9 8V15"/>
+        <path stroke="#ffda51" strokeWidth="5" d="M29 29V9"/>
+      </svg>Explore housing costs and affordability</summary>
       {open && <Calculator key={JSON.stringify(homes)} homes={homes} />}
     </details>
   );

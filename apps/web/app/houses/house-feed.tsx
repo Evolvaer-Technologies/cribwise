@@ -251,6 +251,8 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
   if (order === "Lowest total") matches.sort((a,b) => total(a) - total(b));
   if (order === "Shortest commute") matches.sort((a,b) => parseInt(a.commute) - parseInt(b.commute));
   const selected = catalog.filter(h => tray.includes(h.id));
+  const weeklyTotals = selected.map(home => Math.round(weeklyCost(home) * 100));
+  const weeklyGap = selected.length > 1 ? (Math.max(...weeklyTotals) - Math.min(...weeklyTotals)) / 100 : 0;
   const compareHref = "/compare?homes=" + tray.join(",") + (feed.mode === "sample" ? "&sample=1" : "");
   function removeField(key: keyof typeof initial) {
     setQuery(current => ({ ...current, [key]: "" }));
@@ -399,20 +401,19 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
                 <span>{sample ? "Example" : h.source}</span>
                 {discovery && (sample || approved) && <Link className="photo-passport" href={homePath(h)}
                   prefetch={false} aria-label={`View photos and details for ${h.name}`} />}
-                <button disabled={!ready} aria-label={`Save ${h.name}`} aria-pressed={favourite} onClick={() => toggle(h.id,"house")}>
+                <button disabled={!ready} title={favourite ? "Remove from saved homes" : "Save home"} aria-label={`Save ${h.name}`} aria-pressed={favourite} onClick={() => toggle(h.id,"house")}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="2" fill={favourite ? "currentColor" : "none"}><path d="M12 21 3.5 12.3C-2 6.5 6.3-.5 12 6c5.7-6.5 14 .5 8.5 6.3Z" /></svg>
                 </button>
               </div>
               <div className="feed-details">
                 <div className="feed-title">
                   <h3>{discovery ? <Link prefetch={false} href={homePath(h)}>{h.name}</Link> : h.name}</h3>
-                  <span><strong className="display">{money(cost)}</strong>/wk</span>
+                  <span className="listing-total"><small>Rent + bills</small><strong className="display">{money(cost)}</strong>/wk</span>
                 </div>
                 <p className="feed-area"><FactIcon name="pin" />{h.area}</p>
                 <div className="feed-facts">
                   <span><FactIcon name="bed" />{!discovery && h.beds === 1 ? "Studio" : h.beds+" bed"}</span>
-                  <span><FactIcon name="calendar" />{h.move}</span>
-                  <span>{h.weeks} weeks</span>
+                  <span><FactIcon name="calendar" />{h.move} · {h.weeks} weeks</span>
                   {h.garden && <span><FactIcon name="leaf" />Garden</span>}
                   {h.commute && <span><FactIcon name="clock" />{h.commute}</span>}
                 </div>
@@ -426,10 +427,15 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
                     {fits(h) ? "Within budget" : money(cost - budget) + " over"}
                   </span>}
                 </p>
-                {discovery && <Link className="feed-passport" prefetch={false} href={homePath(h)}>Property Passport →</Link>}
-                <div className="house-actions">
-                  <button className="cw-pill blue" disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,"tray")}>{added ? "✓ Added" : "Add to compare"}</button>
+                <div className="listing-links">
+                  {discovery && <Link className="feed-passport" prefetch={false} href={homePath(h)}>Property Passport →</Link>}
                   <a href={h.listingUrl ?? sources[h.source]} target="_blank" rel="noopener noreferrer">{h.source} ↗</a>
+                </div>
+                <div className="house-actions">
+                  <button className="cw-pill blue" disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,"tray")}>
+                    {!added && <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 3v12M3 9h12" /></svg>}
+                    {added ? "✓ Added" : "Add to compare"}
+                  </button>
                 </div>
                 {process.env.NEXT_PUBLIC_LIVING_ENABLED === "true" && feed.mode === "published" && profile?.userId &&
                   <MoveIn id={h.id} name={h.name} />}
@@ -458,9 +464,24 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
         {limit < matches.length && <button className="cw-pill dark load-houses" onClick={() => setLimit(limit+6)}>Load more houses</button>}
         <FinancialPlanner homes={matches.slice(0, limit).map(h => ({name:h.name, rent:h.rent, bills:h.bills, perPerson:!discovery}))} />
         <Link className="feed-examples" href="/examples">Browse example comparisons →</Link>
-        {selected.length > 0 && <div className="feed-selection">
-          <details><summary>{selected.length} selected</summary><p>{selected.map(h => h.name).join(" · ")}</p></details>
-          {selected.length > 1 ? <Link className="cw-pill yellow" href={compareHref}>Compare ({selected.length})</Link> : <span>Pick another house</span>}
+        {selected.length > 0 && <div className="feed-selection" role="region" aria-label="Selected homes">
+          <ul>
+            {selected.map(home => {
+              const photo = entries.get(home.id)?.photos?.[0];
+              const src = sample ? listingPhoto(home.image) : discovery ? (photo?.credit ? null : photo?.src) : home.imageUrl;
+              return <li key={home.id}>
+                {src ? <Image src={src} alt="" width={40} height={40} unoptimized={!sample} referrerPolicy="no-referrer" />
+                  : <span aria-hidden="true">{home.name.slice(0, 1)}</span>}
+                <div><strong title={home.name}>{home.name}</strong>{money(weeklyCost(home))}/wk</div>
+                <button disabled={!ready} aria-label={`Remove ${home.name} from comparison`}
+                  onClick={() => void toggle(home.id, "tray")}>×</button>
+              </li>;
+            })}
+          </ul>
+          <span role="status" title="Highest minus lowest weekly rent and bills">
+            {selected.length === 1 ? "Pick another home" : weeklyGap ? money(weeklyGap) + "/wk gap" : "Same weekly cost"}
+          </span>
+          {selected.length > 1 && <Link className="cw-pill yellow" href={compareHref}>Compare ({selected.length})</Link>}
           <button disabled={!ready} onClick={() => sample ? demo.clearTray() : library.clearTray().catch(() => setMessage("Couldn’t clear the selection."))}>Clear</button>
         </div>}
       </div>

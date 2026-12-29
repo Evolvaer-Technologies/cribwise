@@ -2,6 +2,7 @@
 
 import { ShareLink } from "./share-link";
 
+import { weeklyTotal } from "@evolvaer/client/pricing";
 import { VoteMeter } from "./vote-meter";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
@@ -14,11 +15,21 @@ import { useEffect, useRef, useState } from "react";
 import { examples, money, people, total, useFlatDemo } from "../flat-demo";
 
 const colours = ["blue", "pink", "dark", "green"];
+const sections = [
+  ["shortlist", "Shortlist", "M4 10 12 3l8 7v11h-6v-7h-4v7H4Z"],
+  ["members", "Members", "M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 21a7 7 0 0 1 14 0M17 5a4 4 0 0 1 0 7m1 3q4 1 4 6"],
+  ["chat", "Chat", "M3 4h18v13H9l-6 4ZM8 9h8m-8 4h5"],
+  ["activity", "Activity", "M2 12h5l3-8 4 16 3-8h5"],
+] as const;
+const activityFilters = [
+  ["all", "All"], ["vote", "Votes"], ["home", "Homes"], ["comment", "Comments"], ["invite", "Invites"],
+] as const;
+type ActivityFilter = typeof activityFilters[number][0];
 const activity = [
-  [0, "vote", "Maya voted for The Mill", "2h ago"],
-  [2, "comment", "Priya commented on Oak House, “Walking distance to the library!”", "5h ago"],
-  [1, "home", "Jonas added Victoria Court", "Yesterday"],
-  [3, "invite", "Sam was invited to the group", "2 days ago"],
+  { member: 0, kind: "vote", action: "voted for", home: examples[1], time: "2h ago" },
+  { member: 2, kind: "comment", action: "commented on", home: examples[0], time: "5h ago" },
+  { member: 1, kind: "home", action: "added", home: examples[2], time: "Yesterday" },
+  { member: 3, kind: "invite", action: "was invited to the group", home: null, time: "2 days ago" },
 ] as const;
 
 const exampleChat = [
@@ -33,12 +44,25 @@ function Chat({ expanded, setExpanded }: {
 }) {
   const { messages, setMessages } = useFlatDemo();
   const [draft, setDraft] = useState("");
+  const [showLatest, setShowLatest] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const log = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  function jumpToLatest() {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [messages, expanded]);
+    setShowLatest(false);
+  }
+  useEffect(jumpToLatest, [messages, expanded]);
+  useEffect(() => {
+    const panel = log.current;
+    if (!expanded || !panel || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (!showLatest) panel.scrollTop = panel.scrollHeight;
+      else if (panel.scrollHeight <= panel.clientHeight) setShowLatest(false);
+    });
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [expanded, showLatest]);
 
   return (
     <section id="chat" className="flat-chat" aria-label="Housemate chat" data-expanded={expanded}
@@ -49,22 +73,25 @@ function Chat({ expanded, setExpanded }: {
         }
       }}>
       <button ref={toggle} className="chat-toggle" aria-expanded={expanded}
+        aria-label={expanded ? "Minimise chat" : "Housemate chat"}
         aria-controls="chat-content" onClick={() => setExpanded(!expanded)}>
         <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
           <path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-6 4V5a2 2 0 0 1 1-2Z"/>
           <path d="M7 9h10M7 13h6"/>
         </svg>
-        {expanded ? "Minimise chat" : "Housemate chat"}
+        Housemate chat
+        {expanded && <strong>Example</strong>}
         <span aria-hidden="true">{expanded ? "−" : "+"}</span>
       </button>
       <div id="chat-content">
-        <header>
-          <h2>Housemate chat</h2>
-          <strong>Example</strong>
-        </header>
-        <p id="chat-hint">Only you see these messages. They clear on reload.</p>
-        <div role="log" aria-label="Example conversation" tabIndex={0} ref={log}>
+        <p id="chat-hint">Only you can see this. Clears on reload.</p>
+        <div className="conversation-window">
+        <div role="log" aria-label="Example conversation" tabIndex={0} ref={log}
+          onScroll={event => {
+            const panel = event.currentTarget;
+            setShowLatest(panel.scrollHeight - panel.clientHeight - panel.scrollTop > 48);
+          }}>
           {[...exampleChat, ...messages.map(text => ({ sender: 3, text }))].map(({ sender, text }, i) => (
             <div className="flat-message" key={i} data-mine={sender === 3}>
               {sender !== 3 && <span className={colours[sender]} aria-hidden="true">{people[sender][0]}</span>}
@@ -74,6 +101,11 @@ function Chat({ expanded, setExpanded }: {
               </div>
             </div>
           ))}
+        </div>
+        {showLatest && <button className="chat-latest" type="button" onClick={() => {
+          jumpToLatest();
+          log.current?.focus({ preventScroll: true });
+        }}>Latest ↓</button>}
         </div>
         {!draft && (
           <div className="flat-suggestions" role="group" aria-label="Suggested replies">
@@ -98,7 +130,7 @@ function Chat({ expanded, setExpanded }: {
             name="message"
             aria-label="Housemate message"
             aria-describedby="chat-hint"
-            placeholder="Write a message…"
+            placeholder="Message as Sam…"
             maxLength={500}
             rows={1}
             required
@@ -126,7 +158,12 @@ function Chat({ expanded, setExpanded }: {
 
 export function GroupBoard() {
   const { hideBudget, budgets, houses, choice, setChoice, votes, counts } = useFlatDemo();
-  const [votesOnly, setVotesOnly] = useState(false);
+  const [filter, setFilter] = useState<ActivityFilter>("all");
+  const timeline = choice === null ? activity : [
+    { member: 3, kind: "vote", action: "voted for", home: houses[choice], time: "This session" },
+    ...activity,
+  ];
+  const visibleActivity = timeline.filter(event => filter === "all" || event.kind === filter);
   const [chatOpen, setChatOpen] = useState(false);
   useEffect(() => {
     if (window.matchMedia?.("(min-width:961px)").matches && location.hash !== "#members") {
@@ -148,6 +185,7 @@ export function GroupBoard() {
   const topVotes = Math.max(...counts);
   const leaders = houses.filter((_, i) => counts[i] === topVotes);
   const cheapest = Math.min(...houses.map(total));
+  const highlight = choice ?? houses.indexOf(leaders[0]);
 
   async function copyDemo() {
     const url = new URL("/groups", window.location.origin).href;
@@ -167,10 +205,15 @@ export function GroupBoard() {
       </div>
     </GroupHero>
     <nav className="cw-wrap flat-jumps" aria-label="Group sections">
-      <a href="#shortlist">Shortlist</a>
-      <a href="#members">Members</a>
-      <a href="#chat" onClick={() => setChatOpen(true)}>Chat</a>
-      <a href="#activity">Activity</a>
+      {sections.map(([id, label, path]) => (
+        <a key={id} href={"#" + id} onClick={() => setChatOpen(id === "chat")}>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+            stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <path d={path} />
+          </svg>
+          {label}
+        </a>
+      ))}
     </nav>
     <div className="cw-wrap flat-board">
       <div>
@@ -195,34 +238,52 @@ export function GroupBoard() {
               </div>
               <a href="#members" aria-label="See housemate votes">
                 {people.map((person, i) => (
-                  <span key={person} className={colours[i]} aria-hidden="true" data-initial={person[0]} />
+                  <span key={person} className={colours[i]} aria-hidden="true" data-voted={votes[i] !== null} data-initial={person[0]} />
                 ))}
               </a>
             </div>
+            <a className="group-pick" href={"#group-home-" + highlight}>
+              <span>{choice === null ? "See leading home" : "Sam’s pick"}</span>
+              <strong>{houses[highlight].name} ↓</strong>
+            </a>
             <ul>{shortlist.map(i => {
               const house = houses[i];
               const photo = examples.indexOf(house);
-              return <li key={i} data-selected={choice === i}>
+              const supporters = people.flatMap((name, member) =>
+                votes[member] === i ? [{ name, member }] : [],
+              );
+              return <li id={"group-home-" + i} tabIndex={-1} key={i} data-selected={choice === i}>
                 <Link href="/compare" aria-label={`Compare ${house.name}${photo < 0 ? " · Added to this session" : ""}${total(house) === cheapest ? " · Lowest total" : ""}`}>
                   <div className="flat-picture">
                     {photo >= 0 ? <Image src={`/houses/${photo}.png`} alt="" width={720} height={420}
-                      sizes="(max-width: 600px) 32vw, 200px" /> : <span>Added this session</span>}
-                    {total(house) === cheapest && <b>Lowest total</b>}
+                      sizes="(max-width: 650px) 88vw, 260px" /> : <span>Added this session</span>}
+                    {total(house) === cheapest && <b>Lowest contract total</b>}
                   </div>
                 </Link>
                 <div className="flat-details">
-                  <h3><Link href="/compare">{house.name}</Link></h3>
+                  <div className="shortlist-name">
+                    <h3><Link href="/compare">{house.name}</Link></h3>
+                    {counts[i] === topVotes && topVotes > 0 && (
+                      <span className="vote-lead">{leaders.length > 1 ? "Joint lead" : "Leading"}</span>
+                    )}
+                  </div>
                   <p>{house.area}{house.commute && ` · ${house.commute}`}</p>
-                  {counts[i] === topVotes && topVotes > 0 && (
-                    <span className="vote-lead">{leaders.length > 1 ? "Joint lead" : "Leading"}</span>
-                  )}
-                  <div className="flat-price"><strong className="display">{money(total(house))}</strong> per person · {house.weeks} weeks</div>
+                  <div className="flat-price">
+                    <div><strong className="display">{money(weeklyTotal(house))}/wk</strong>Rent + bills</div>
+                    <div><strong className="display">{money(total(house))}</strong>{house.weeks} weeks</div>
+                  </div>
+                  <small>Per person</small>
                 </div>
                 <div className="flat-vote">
                   <div className="flat-support">
                     <VoteMeter count={counts[i]} members={people.length}
                       label={counts[i] + (counts[i] === 1 ? " vote" : " votes")} />
-                    {counts[i] > 0 && <small>{people.filter((_, member) => votes[member] === i).join(", ")}</small>}
+                    {supporters.length > 0 && <div className="shortlist-voters">
+                      <span aria-hidden="true">{supporters.map(({ name, member }) =>
+                        <b key={member} className={colours[member]}>{name[0]}</b>
+                      )}</span>
+                      <small>{supporters.map(({ name }) => name).join(", ")}</small>
+                    </div>}
                   </div>
                   <button className="cw-pill" aria-label={choice === i ? `Remove Sam’s vote for ${house.name}` : `Vote for ${house.name} as Sam`} aria-pressed={choice === i}
                     onClick={() => setChoice(choice === i ? null : i)}>{choice === i ? "Voted ✓" : "Vote"}</button>
@@ -240,23 +301,33 @@ export function GroupBoard() {
               <p className="cw-kicker">Example timeline</p>
               <h2>Group activity</h2>
             </div>
-            <button type="button" aria-pressed={votesOnly} onClick={() => setVotesOnly(!votesOnly)}>
-              Votes only
-            </button>
+            <span className="activity-count">{visibleActivity.length} of {timeline.length}</span>
           </div>
-          <ul aria-live="polite">
-            {choice !== null && (
-              <li className="session-vote">
-                <span className="green" aria-hidden="true">S</span>
-                <div>Sam voted for <strong>{houses[choice].name}</strong><small>This session</small></div>
-              </li>
-            )}
-            {activity.map(([id, kind, text, time]) => votesOnly && kind !== "vote" ? null : (
-              <li key={id}>
-                <span className={colours[id]} aria-hidden="true">{people[id][0]}</span>
-                <div>{text}<small>{time}</small></div>
-              </li>
+          <div className="activity-filters" role="group" aria-label="Filter group activity">
+            {activityFilters.map(([kind, label]) => (
+              <button type="button" key={kind} aria-pressed={filter === kind}
+                aria-label={kind === "all" ? "All activity" : label + " only"}
+                onClick={() => setFilter(filter === kind ? "all" : kind)}>
+                {label}
+              </button>
             ))}
+          </div>
+          <ul aria-live="polite" aria-label="Example updates">
+            {visibleActivity.map(({ member, kind, home, action, time }) => {
+              const photo = home ? examples.indexOf(home) : -1;
+              const index = home ? houses.indexOf(home) : -1;
+              return <li key={kind + member} className={kind === "vote" && member === 3 ? "session-vote" : undefined}>
+                <span className={colours[member]} aria-hidden="true">{people[member][0]}</span>
+                <a href={home ? (index < 0 ? "#shortlist" : "#group-home-" + index) : "#members"}>
+                  <span>
+                    <strong>{people[member]}</strong> {action}{home && <> <strong>{home.name}</strong></>}
+                    {kind === "comment" && <q>Walking distance to the library!</q>}
+                    <small>{time} <span aria-hidden="true">↗</span></small>
+                  </span>
+                  {photo >= 0 && <Image src={`/houses/${photo}.png`} alt="" width={64} height={56} />}
+                </a>
+              </li>;
+            })}
           </ul>
         </section>
       </div>
@@ -266,17 +337,36 @@ export function GroupBoard() {
             <h2 id="member-heading">Housemates</h2>
             <a href="#shortlist">View votes ↑</a>
           </div>
+          <p>Example votes · Weekly rent and bills</p>
           <div role="status">{copyStatus}</div>
           <ul>{people.map((person, i) => {
             const vote = votes[i];
+            const home = vote === null ? null : houses[vote];
+            const photo = home ? examples.indexOf(home) : -1;
+            const limit = i === 0 && hideBudget ? null : budgets[i];
+            const weekly = home ? weeklyTotal(home) : null;
+            const gap = limit === null || weekly === null ? null
+              : Math.round(limit * 100) - Math.round(weekly * 100);
             return <li key={person} data-pending={vote === null}>
               <span aria-hidden="true" className={colours[i]}>{person[0]}</span>
               <h3>{person}</h3>
-              <p>{i === 0 && hideBudget ? "Budget private" : `Budget £${budgets[i]}/wk`}</p>
-              <div>
-                {vote !== null && <small>Voting for</small>}
-                <strong className={vote === null ? "pending" : ""}>{vote === null ? "Not voted yet" : houses[vote].name}</strong>
-              </div>
+              <p>{limit === null ? "Budget private" : `Budget ${money(limit)}/wk`}</p>
+              {gap !== null && <small className="member-gap" data-over={gap < 0}>
+                {gap === 0 ? "On budget" : money(Math.abs(gap) / 100) + (gap < 0 ? " over" : " left")}
+              </small>}
+              {home && weekly !== null ? (
+                <a className="member-choice" href={"#group-home-" + vote}>
+                  {photo >= 0 && <Image src={`/houses/${photo}.png`} alt="" width={48} height={40} />}
+                  <span><small>Voted for</small><strong>{home.name}</strong></span>
+                  <b>{money(weekly)}/wk</b>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <a className="member-choice" href="#shortlist">
+                  <strong>Not voted yet</strong>
+                  <b>See homes ↑</b>
+                </a>
+              )}
             </li>;
           })}</ul>
           <div className="flat-actions">
@@ -286,7 +376,7 @@ export function GroupBoard() {
             }}>Invite a friend</button>
             <button onClick={copyDemo}>Copy link</button>
           </div>
-          <p>Sample budgets. Your votes and chat stay in this tab until you reload.</p>
+          <p>Sample budgets. Votes and chat reset on reload.</p>
         </section>
         <Chat expanded={chatOpen} setExpanded={setChatOpen} />
       </div>
@@ -297,12 +387,20 @@ export function GroupBoard() {
         <h2 id="invite-heading">Invite a friend</h2>
         <button type="button" aria-label="Close" onClick={() => invite.current?.close()}>×</button>
       </div>
-      <h3>Share the example</h3>
-      <p>Friends can explore Flat 4B. Your votes and messages stay in this tab.</p>
+      <div className="invite-preview">
+        <Image src="/landing/moving-day.webp" alt="" width={480} height={240} sizes="380px" />
+        <span>Example group</span>
+        <h3>Flat 4B</h3>
+      </div>
+      <p>Share the example. Your votes and messages stay in this tab.</p>
       {exampleUrl && <ShareLink url={exampleUrl} example />}
-      <h3>Invite a housemate</h3>
-      <p>Open a group you own to create a private, single-use link.</p>
-      <Link className="cw-pill" href="/groups?private=1">Private groups →</Link>
+      <Link className="invite-private" href="/groups?private=1">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v4"/>
+        </svg>
+        <span><strong>Private groups</strong>Create a single-use invite in a group you own.</span>
+        <span aria-hidden="true">→</span>
+      </Link>
     </dialog>
   </>;
 }

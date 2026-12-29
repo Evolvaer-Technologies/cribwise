@@ -189,18 +189,25 @@ it("clears private inputs when closing and changing homes and never saves income
 });
 it("clears private drafts and owner controls when switching group cards", async () => {
   render(<GroupsClient />);
-  const owner = await screen.findByRole("button", { name: "Synthetic household" });
+  await screen.findByRole("button", { name: "Synthetic household" });
+  const search = screen.getByRole("searchbox", { name: "Find a group" });
+  set(search, "SECOND");
+  expect(screen.queryByRole("button", { name: "Synthetic household" })).toBeNull();
+  set(search, "absent");
+  await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+  expect(screen.queryByRole("button", { name: "Create group" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "New private group" }));
   const create = screen.getByRole("button", { name: "Create group" }) as HTMLButtonElement;
   set(screen.getByLabelText("Group name"), " a ");
   expect(create.disabled).toBe(true);
   set(screen.getByLabelText("Group name"), "Our home");
   expect(create.disabled).toBe(false);
-  await userEvent.click(owner);
+  await userEvent.click(screen.getByRole("button", { name: "Synthetic household" }));
   await userEvent.click(screen.getByRole("tab", { name: "Members" }));
   expect(screen.getByRole("button", { name: "Create invite link" })).toBeTruthy();
   await userEvent.click(screen.getByRole("tab", { name: "Homes" }));
   set(screen.getByLabelText("Question"), "First household draft");
-  await userEvent.click(owner);
+  await userEvent.click(screen.getByRole("button", { name: "Synthetic household" }));
   expect(screen.getByDisplayValue("First household draft")).toBeTruthy();
   const second = screen.getByRole("button", { name: "Second household" });
   await userEvent.click(second);
@@ -217,9 +224,8 @@ it("reads the selected private group snapshot without writing shares and resets 
   await userEvent.click(screen.getByRole("tab", { name: "Votes" }));
   await screen.findByRole("heading", { name: "Household decisions" });
   const vote = within(await screen.findByLabelText("Your vote for Shortlist"));
-  expect(vote.getByRole("option", { name: "A · A" })).toBeTruthy();
+  expect(vote.getByRole("button", { name: "Vote for A · A" }).getAttribute("aria-pressed")).toBe("false");
   expect(screen.getByText(/Simple majority baseline: no votes yet/)).toBeTruthy();
-  expect(screen.getByText(/This is not a vote or an accepted decision/)).toBeTruthy();
   expect(auth.rpcs).toContainEqual({
     name: "get_cribwise_group_budget_totals",
     args: { p_group_id: "g" },
@@ -260,12 +266,18 @@ it("keeps the manual comparison private until submission and distinguishes blank
   render(<GroupsClient />);
   await userEvent.click(await screen.findByRole("button", { name: "Synthetic household" }));
   const panel = within(screen.getByRole("region", { name: "Add a comparison" }));
+  await userEvent.click(panel.getByRole("button", { name: "Which home should we view?" }));
+  expect(panel.getByDisplayValue("Which home should we view?")).toBeTruthy();
   set(panel.getByLabelText("Question"), "Where next?");
   await userEvent.click(panel.getByText(/Next · Add two/));
   set(panel.getByLabelText("Option A"), "First");
   set(panel.getByLabelText("Option B"), "Second");
   await userEvent.click(panel.getByText(/Add weekly rents/));
   set(panel.getByLabelText("Weekly rent B (£)"), "0");
+  expect(panel.queryByText(/less in rent/)).toBeNull();
+  set(panel.getByLabelText("Weekly rent A (£)"), "120");
+  expect(panel.getByText("B costs £120 less in rent per week")).toBeTruthy();
+  set(panel.getByLabelText("Weekly rent A (£)"), "");
   await userEvent.click(panel.getByText(/Edit question/));
   await userEvent.click(panel.getByText(/Next · Add two/));
   expect(auth.inserts).toHaveLength(0);
@@ -362,7 +374,8 @@ it("previews exact shares privately and prevents approval of outdated splits", a
   set(total, "10.01");
   expect(panel.getByText("£5.01")).toBeTruthy();
   expect(panel.getByText("£5.00")).toBeTruthy();
-  set(panel.getByLabelText("Allocation method"), "room");
+  expect(panel.getAllByText("50.0% of weekly cost")).toHaveLength(2);
+  await userEvent.click(panel.getByRole("radio", { name: /By room/ }));
   set(panel.getByLabelText("You share (£)"), "6");
   set(panel.getByLabelText("Household member 2 share (£)"), "4");
   expect(propose.disabled).toBe(true);
@@ -403,6 +416,23 @@ it("uses the recorded home and clears feedback sharing after deletion", async ()
   await history.findByText("Add feedback · Private");
   expect((history.getByLabelText(/Share this feedback/) as HTMLInputElement).checked).toBe(false);
   expect(history.getByRole("button", { name: "Skip rating" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("only submits an importance change on save and retains failed edits", async () => {
+  const { SavedImportance } = await import("@/app/groups/importance-scale");
+  const save = vi.fn(async (_value: number) => false);
+  render(<SavedImportance weight={3} busy={false} onSave={save} />);
+  const edit = () => userEvent.click(screen.getByText("Edit importance · 3/5"));
+  await edit();
+  await userEvent.click(screen.getByText("5"));
+  await userEvent.click(screen.getByText("Cancel"));
+  await edit();
+  expect(screen.getByText("3").getAttribute("aria-pressed")).toBe("true");
+  await userEvent.click(screen.getByText("4"));
+  expect(save).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByText("Save importance"));
+  expect(save).toHaveBeenCalledWith(4);
+  expect(screen.getByText("High · 4/5")).toBeTruthy();
 });
 
 it("keeps personal requirements independent from private weighted priorities", async () => {
@@ -449,14 +479,25 @@ it("separates budget consent from private draft amounts and shows contributor co
   await userEvent.click(screen.getByText("Your private budget and destinations"));
   const limit = screen.getByLabelText(/Private maximum weekly/) as HTMLInputElement;
   set(limit, "128.03");
+  const preview = within(screen.getByLabelText("Your limit preview"));
+  expect(preview.getByText("£128.03")).toBeTruthy();
+  expect(preview.getAllByText("Not set")).toHaveLength(3);
+  await userEvent.click(screen.getByText("Move-in and tenancy"));
+  const upfront = screen.getByLabelText(/Private upfront/);
+  set(upfront, "0.001");
+  expect(preview.getByText("Check amount")).toBeTruthy();
+  set(upfront, "0");
+  expect(preview.getByText("£0.00")).toBeTruthy();
+  await userEvent.click(screen.getByText("Destinations · Only you"));
   set(screen.getByLabelText(/Private destinations/), "Station");
+  expect(auth.inserts).toHaveLength(0);
   await userEvent.click(screen.getByLabelText(/Include my saved limits/));
   expect(auth.inserts[0]).toMatchObject({ share_budget_for_affordability: true, share_preferences: false });
   expect(auth.inserts[0]).not.toHaveProperty("weekly_limit_minor");
   expect(auth.inserts[0]).not.toHaveProperty("destinations");
   expect(limit.value).toBe("128.03");
   await userEvent.click(screen.getByText("Save private inputs"));
-  expect(auth.inserts[1]).toMatchObject({ weekly_limit_minor: 12803, monthly_limit_minor: null,
+  expect(auth.inserts[1]).toMatchObject({ weekly_limit_minor: 12803, monthly_limit_minor: null, upfront_limit_minor: 0,
     destinations: [{ label: "Station" }] });
 });
 
@@ -476,4 +517,17 @@ it("opens linked private sections and keeps unsaved inputs across keyboard tab c
   await userEvent.click(budget);
   expect(screen.getByDisplayValue("138.26")).toBeTruthy();
   expect(auth.inserts).toHaveLength(0);
+});
+
+it("balances two rent shares without changing equal bills", async () => {
+  render(<ContributionPlanner homes={[{ name: "Test", rent: 100, bills: 10, perPerson: true }]} />);
+  await userEvent.click(screen.getByText("Plan household contributions"));
+  set(await screen.findByLabelText("Share rent by"), "percentage");
+  await userEvent.click(screen.getByRole("button", { name: "60 / 40" }));
+  expect(screen.getByText("You · £130.00 per week")).toBeTruthy();
+  set(screen.getByRole("slider"), "33.33");
+  expect(screen.getByText("You · £76.66 per week")).toBeTruthy();
+  expect(screen.getByText("Person 2 · £143.34 per week")).toBeTruthy();
+  set(screen.getByLabelText("People"), "3");
+  expect(screen.queryByRole("slider")).toBeNull();
 });
