@@ -157,6 +157,8 @@ try {
         if (width === 320) {
           await page.getByText("Option A leads", { exact: true }).waitFor();
           assert.equal(await record.count(), 0);
+          assert.deepEqual(await page.locator(".ballot-counts span").allTextContents(), ["A · 1", "B · 0", "1 pending"]);
+          await ballot.getByText("£125/wk").waitFor();
           failVoteRefresh = true;
           await ballot.getByRole("button", { name: "Vote for B · Oak flat" }).click();
           const retry = page.getByRole("button", { name: "Retry loading votes" });
@@ -165,6 +167,7 @@ try {
           assert.equal(await record.count(), 0);
           await retry.click();
           await page.getByText("Tied", { exact: true }).waitFor();
+          assert.deepEqual(await page.locator(".ballot-counts span").allTextContents(), ["A · 1", "B · 1", "0 pending"]);
           assert.equal(await record.count(), 0);
           await ballot.getByRole("button", { name: "Vote for A · Garden house" }).click();
           await page.getByText("Unanimous · Option A").waitFor();
@@ -173,6 +176,7 @@ try {
           })));
         }
         await record.waitFor();
+        await page.getByText("Everyone chose Garden house").waitFor();
         if (width === 320) {
           const chat = page.getByRole("region", { name: "Discussion for Two homes" });
           const field = chat.getByLabel("Add to this discussion");

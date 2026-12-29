@@ -1117,20 +1117,27 @@
   background:light-dark(#edf0ff,#232847); font-size:.85rem;
 }
 .vote-outcome strong { font:600 1rem Poppins,sans-serif }
-.vote-outcome progress { width:100%; height:.55rem; accent-color:#304ffe; border-radius:1rem; overflow:hidden }
-.vote-outcome progress::-webkit-progress-bar { background:var(--line) }
-.vote-outcome progress::-webkit-progress-value { background:var(--accent) }
+.ballot-split,.ballot-counts { display:flex; width:100% }
+.ballot-split { height:.75rem; border-radius:1rem; overflow:hidden; background:var(--line) }
+.ballot-counts { gap:.7rem; flex-wrap:wrap; font-weight:600 }
+.ballot-counts span::before {
+  content:""; display:inline-block; margin-right:.3rem; width:.65rem; height:.65rem;
+  border-radius:50%; background:var(--line);
+}
+.ballot-split span:first-child,.ballot-counts span:first-child::before { background:#304ffe }
+.ballot-split span:last-child,.ballot-counts span:nth-child(2)::before { background:#ffda51 }
+.ballot-facts { display:grid; gap:.25rem; font-size:.85rem; color:var(--muted) }
+.ballot-facts strong { color:var(--copy); font:600 1.1rem Poppins,sans-serif }
 .vote-outcome small { color:var(--muted); font-size:.8rem }
 .vote-outcome[data-agreed=true], .agreed-choice {
   color:light-dark(#09634b,#94edd0); background:light-dark(#e4f8ef,#173b32);
 }
-.vote-outcome[data-agreed=true] progress::-webkit-progress-value { background:#219c70 }
 .vote-cards {
   display:grid; gap:.65rem;
   grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));
 }
 .household-decision .vote-cards button {
-  display:grid; grid-template-rows:1fr auto auto; min-width:0;
+  display:grid; grid-template-rows:1fr auto auto auto; min-width:0;
   gap:.75rem; padding:.85rem; text-align:left; color:var(--copy);
   background:var(--card); border-radius:1rem; font-size:.9rem;
 }
@@ -1138,7 +1145,7 @@
 .vote-option { display:flex; align-items:center; gap:.65rem; font-weight:700; overflow-wrap:anywhere }
 .vote-option b { display:grid; place-items:center; flex:none; width:2rem; height:2rem; background:#304ffe; color:white; border-radius:.65rem }
 .vote-cards button:last-child .vote-option b { background:#ffda51; color:#12121b }
-.vote-cards button:last-child .vote-track span { background:light-dark(#219c70,#6ee7b7) }
+.vote-cards button:last-child .vote-track span { background:#ffda51 }
 .vote-action { text-align:center; background:light-dark(#edf0ff,#232847); color:var(--accent); padding:.55rem; border-radius:2rem; font-weight:600 }
 .vote-cards [aria-pressed=true] .vote-action { background:#304ffe; color:white }
 .agreed-choice { display:grid; gap:.6rem; padding:.85rem; border-radius:1rem }

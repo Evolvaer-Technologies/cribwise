@@ -1625,11 +1625,11 @@ export function HouseholdDecisionPanel({
             vote.comparison_id === comparison.id && vote.user_id === userId);
           const ownShortlist = shortlists.find(item =>
             item.comparison_id === comparison.id && item.user_id === userId);
-          const countA = comparisonVotes.filter(vote =>
-            vote.comparison_id === comparison.id && vote.selected_option === "A").length;
-          const countB = comparisonVotes.filter(vote =>
-            vote.comparison_id === comparison.id && vote.selected_option === "B").length;
-          const majority = majorityVoteBaseline(comparisonVotes.map(vote => ({
+          const currentVotes = comparisonVotes.filter(vote =>
+            vote.comparison_id === comparison.id && memberIds.includes(vote.user_id));
+          const countA = currentVotes.filter(vote => vote.selected_option === "A").length;
+          const countB = currentVotes.filter(vote => vote.selected_option === "B").length;
+          const majority = majorityVoteBaseline(currentVotes.map(vote => ({
             comparisonId: vote.comparison_id,
             selectedOption: vote.selected_option,
           })), comparison.id);
@@ -1638,12 +1638,7 @@ export function HouseholdDecisionPanel({
               comparisonVotes.some(vote => vote.comparison_id === comparison.id &&
                 vote.user_id === memberId && vote.selected_option === option)));
           const modelEvaluations = evaluations.filter(item => item.comparison.id === comparison.id);
-          const ranked = [...modelEvaluations].sort((a, b) =>
-            (b.result.collectiveSuitability ?? -1) - (a.result.collectiveSuitability ?? -1));
-          const modelLead = ranked.length === 2 &&
-            ranked[0].result.collectiveSuitability !== null &&
-            ranked[0].result.collectiveSuitability !== ranked[1].result.collectiveSuitability
-            ? ranked[0] : null;
+          const agreedHome = consensusOption === "A" ? comparison.option_a : comparison.option_b;
           const existingSnapshots = decisionSnapshots.filter(snapshot => snapshot.comparison_id === comparison.id);
           const comparisonComments = discussions.filter(comment => comment.comparison_id === comparison.id);
           return <article className="household-candidate" key={comparison.id}>
@@ -1653,7 +1648,14 @@ export function HouseholdDecisionPanel({
                 majority.result === "no_votes" ? "No votes yet" :
                 majority.result === "tie" ? "Tied" : "Option " + majority.result + " leads"}</strong>
               <span>{countA + countB} of {memberIds.length} voted</span>
-              <progress aria-label="Vote participation" max={memberIds.length} value={countA + countB} />
+              <div className="ballot-split" aria-hidden="true">
+                <span style={{ width: countA / memberIds.length * 100 + "%" }} />
+                <span style={{ width: countB / memberIds.length * 100 + "%" }} />
+              </div>
+              <div className="ballot-counts">
+                <span>A · {countA}</span><span>B · {countB}</span>
+                <span>{memberIds.length - countA - countB} pending</span>
+              </div>
               {!consensusOption && <small>{countA + countB === memberIds.length
                 ? "Everyone voted. The group is split."
                 : "All members must choose the same home to agree."}</small>}
@@ -1663,26 +1665,44 @@ export function HouseholdDecisionPanel({
                 const option = side === "A" ? comparison.option_a : comparison.option_b;
                 const count = side === "A" ? countA : countB;
                 const picked = ownVote?.selected_option === side;
+                const score = modelEvaluations.find(item => item.side === side)?.result.collectiveSuitability;
+                const shortlisted = shortlists.filter(item => item.comparison_id === comparison.id &&
+                  item.selected_option === side && memberIds.includes(item.user_id)).length;
                 return <button type="button" key={side} aria-pressed={picked} disabled={busy}
+                  aria-describedby={`facts-${comparison.id}-${side}`}
                   aria-label={`Vote for ${side} · ${option.displayName}`}
                   onClick={() => { if (!picked) void saveComparisonVote(comparison.id, side); }}>
                   <span className="vote-option"><b>{side}</b>{option.displayName}</span>
+                  <span className="ballot-facts" id={`facts-${comparison.id}-${side}`}>
+                    <strong>{typeof option.rent === "number" && Number.isFinite(option.rent)
+                      ? `£${option.rent}/wk` : "Rent unknown"}</strong>
+                    <span>Preference match · {score == null ? "Unavailable" : score + "/100"}</span>
+                    <span>Shortlisted by {shortlisted}</span>
+                  </span>
                   <VoteMeter count={count} members={memberIds.length}
                     label={count + (count === 1 ? " vote" : " votes")} />
                   <span className="vote-action">{picked ? "✓ Your vote" : "Vote for " + side}</span>
                 </button>;
               })}
             </div>
+            {consensusOption && <div className="agreed-choice">
+              <strong>Everyone chose {agreedHome.displayName}</strong>
+              {existingSnapshots.some(snapshot => snapshot.accepted_option === consensusOption)
+                ? <span>Already saved in decision history.</span>
+                : <>
+                  <span>Save this agreement to the group’s decision history.</span>
+                  <button type="button" disabled={busy}
+                    onClick={() => void saveDecisionSnapshot(comparison, consensusOption)}>
+                    Record agreed decision snapshot
+                  </button>
+                </>}
+            </div>}
             <details>
               <summary>How votes are counted</summary>
               <p>Simple majority baseline: {majority.result === "no_votes" ? "no votes yet" :
                 majority.result === "tie" ? "tie" : `Option ${majority.result}`} (A {majority.optionA} · B {majority.optionB}).</p>
-              <p>Bars show support across all members. A lead alone doesn’t confirm a group decision.</p>
+              <p>Only unanimous votes confirm a choice. Shortlists and preference scores ({evaluationModel} model) do not count as votes.</p>
             </details>
-            <p>Preference model: {modelLead
-              ? `Option ${modelLead.side} scores higher under ${evaluationModel} suitability (${modelLead.result.collectiveSuitability}/100).`
-              : "no clear score lead from the current preference model."}
-              {" "}This is not a vote or an accepted decision.</p>
             <div className="decision-controls">
             <label>Your shortlist<select disabled={busy} aria-label={`Your shortlist for ${comparison.title}`}
               value={ownShortlist?.selected_option ?? ""}
@@ -1694,17 +1714,6 @@ export function HouseholdDecisionPanel({
               <option value="B">B · {comparison.option_b.displayName}</option>
             </select></label>
             </div>
-            <p>{shortlists.filter(item => item.comparison_id === comparison.id && item.selected_option === "A").length} members shortlisted A · {
-              shortlists.filter(item => item.comparison_id === comparison.id && item.selected_option === "B").length} shortlisted B</p>
-            {consensusOption && <p className="agreed-choice">
-              Every current member explicitly voted for option {consensusOption}.
-              {existingSnapshots.some(snapshot => snapshot.accepted_option === consensusOption)
-                ? " A snapshot of this unanimous decision is already recorded."
-                : <> <button type="button" disabled={busy}
-                  onClick={() => void saveDecisionSnapshot(comparison, consensusOption)}>
-                  Record agreed decision snapshot
-                </button></>}
-            </p>}
             <ComparisonDiscussion title={comparison.title} comments={comparisonComments}
               userId={userId} busy={busy} draft={discussionDrafts[comparison.id] ?? ""}
               edit={value => setDiscussionDrafts(current => ({ ...current, [comparison.id]: value }))}

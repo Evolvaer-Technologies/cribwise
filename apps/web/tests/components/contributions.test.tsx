@@ -226,7 +226,6 @@ it("reads the selected private group snapshot without writing shares and resets 
   const vote = within(await screen.findByLabelText("Your vote for Shortlist"));
   expect(vote.getByRole("button", { name: "Vote for A · A" }).getAttribute("aria-pressed")).toBe("false");
   expect(screen.getByText(/Simple majority baseline: no votes yet/)).toBeTruthy();
-  expect(screen.getByText(/This is not a vote or an accepted decision/)).toBeTruthy();
   expect(auth.rpcs).toContainEqual({
     name: "get_cribwise_group_budget_totals",
     args: { p_group_id: "g" },
