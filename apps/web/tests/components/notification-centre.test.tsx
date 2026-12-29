@@ -81,3 +81,25 @@ it("marks every unread notification read and reloads the inbox", async () => {
     expect(screen.getByText("All notifications marked as read.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Mark all read" }) as HTMLButtonElement).disabled).toBe(true);
 });
+
+it("filters the timeline without marking other categories or changing delivery preferences", async () => {
+    rpc.mockImplementation(async (name: string, args?: { p_id?: string }) => {
+        if (name === "mark_cribwise_monitor_alert_read" && args?.p_id) readIds.add(args.p_id);
+        return response(name);
+    });
+    render(<NotificationCentre />);
+    fireEvent.click(await screen.findByText("2 unread"));
+    const filter = screen.getByLabelText("Filter by category");
+    fireEvent.change(filter, { target: { value: "listing" } });
+    expect(screen.queryByText("Evidence updated")).toBeNull();
+    fireEvent.click(screen.getByText("Mark matching read"));
+    await screen.findByText("No updates match these filters.");
+    expect([...readIds]).toEqual([alerts[0].id]);
+    fireEvent.change(filter, { target: { value: "all" } });
+    expect(screen.getByText("Evidence updated")).toBeTruthy();
+    expect(screen.getByText("1 unread")).toBeTruthy();
+    expect(screen.queryByText("Rent changed")).toBeNull();
+    fireEvent.click(screen.getByText("All"));
+    expect(screen.getByText("Rent changed")).toBeTruthy();
+    expect(rpc.mock.calls.some(([name]) => name === "set_cribwise_notification_preferences")).toBe(false);
+});

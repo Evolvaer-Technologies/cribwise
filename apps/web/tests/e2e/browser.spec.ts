@@ -142,11 +142,16 @@ test("guest can create a temporary housing profile and use it in comparisons", a
   await page.getByRole("button", { name: "+ Add profile" }).click();
   await page.getByLabel("Profile name").fill("Family shortlist");
   await page.getByRole("combobox", { name: /Household type/ }).selectOption("family");
+  const editor = page.locator(".housing-profile-editor");
+  await editor.locator("summary").filter({ hasText: "Must-haves" }).click();
   await page.getByRole("button", { name: "Add requirement" }).click();
+  await editor.locator("summary").filter({ hasText: /^Preferences/ }).click();
+  await editor.getByRole("radio", { name: "5" }).check();
   await page.getByRole("button", { name: "Add preference" }).click();
   await page.getByRole("button", { name: "Save profile" }).click();
   const profileCard = page.locator(".housing-profile-card").filter({ hasText: "Family shortlist" });
   await expect(profileCard).toContainText("family");
+  await expect(profileCard.getByRole("img", { name: "Importance 5 of 5" })).toBeVisible();
   await profileCard.getByRole("button", { name: "Use profile" }).click();
   await page.goto("/compare");
   await expect(page.getByRole("heading", { name: "Family shortlist" })).toBeVisible();
@@ -156,12 +161,16 @@ test("guest can create a temporary housing profile and use it in comparisons", a
   await expect(page.getByText(/Evidence coverage:/).first()).toBeVisible();
   await page.goto("/profile");
   await profileCard.getByRole("button", { name: "Edit" }).click();
-  const preferenceBuilder = page.locator(".housing-preference-builder");
+  await editor.locator("summary").filter({ hasText: /^Preferences/ }).click();
+  const preferenceBuilder = editor.locator("details[open] .housing-preference-builder");
   await preferenceBuilder.getByLabel("Preference").selectOption("annual_travel_minutes");
   await preferenceBuilder.getByLabel("Desired value").fill("10000");
   await preferenceBuilder.getByLabel("Direction").selectOption("prefer_less");
   await preferenceBuilder.getByRole("button", { name: "Add preference" }).click();
+  const limits = editor.getByText("Financial limits", { exact: true });
+  await limits.click();
   await page.getByLabel("Maximum monthly expenditure (£)").fill("1800");
+  await limits.click();
   await page.getByLabel("Preferred areas (comma-separated, optional)").fill("Manchester");
   await page.getByRole("button", { name: "Save profile" }).click();
   await page.goto("/compare");
@@ -1711,5 +1720,32 @@ test("profile cards sync budget edits and preserve the saved amount on cancel", 
   await expect(card).toContainText("£169");
   await page.getByRole("link", { name: "Housing profiles ↓" }).click();
   await expect(page.locator("#housing-profiles-title")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("mobile housing editor keeps optional priorities compact", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "+ Add profile" }).click();
+  const editor = page.locator(".housing-profile-editor");
+  await expect(editor.locator("details[open]")).toHaveCount(0);
+  const priorities = editor.locator("summary").filter({ hasText: /^Preferences/ });
+  await priorities.click();
+  const weight = editor.getByRole("radio", { name: "4" });
+  await weight.check();
+  await priorities.click();
+  await priorities.click();
+  await expect(weight).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+});
+
+test("disabled My Home keeps the branded shell without household controls", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/my-home");
+  await expect(page.locator(".home-dashboard .living-banner h1")).toHaveText("My Home");
+  await expect(page.getByRole("heading", { name: "My Home is unavailable" })).toBeVisible();
+  await expect(page.getByText("Join a household")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

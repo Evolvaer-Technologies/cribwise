@@ -32,10 +32,14 @@ export function MyHome() {
     window.addEventListener("focus", refresh);
     return () => { current = false; window.removeEventListener("focus", refresh); };
   }, [profile?.userId, revision]);
-  if (!profile?.userId) return <p><Link href="/login">Sign in</Link> to manage a private home.</p>;
+  if (!profile) return <p role="status">Loading homes…</p>;
+  if (!profile.userId) return <section className="living-panel living-welcome">
+      <h2>Your household in one place</h2>
+      <p>Track expenses, tenancy dates and repairs.</p>
+      <Link className="cw-pill blue" href="/login">Sign in</Link>
+  </section>;
   const home = homes.find(h => h.id === selected) ?? homes[0];
   return <>
-    <h1>My Home</h1>
     <div className="living-actions">
       {home && <label>Household <select value={home.id} onChange={e => setSelected(e.target.value)}>
         {homes.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
@@ -45,6 +49,8 @@ export function MyHome() {
     </div>
     <p role="status">{notice}</p>
     {home && <Household key={home.id + (home.closedAt ?? "")} home={home} reload={reload} revision={revision} />}
+    {!home && !notice && <h2>Set up your household</h2>}
+    <div className="living-setup">
     <details className="living-panel" key={"create-" + homes.length}>
       <summary>Add a private home</summary>
       <TenancyForm saved={reload} />
@@ -66,6 +72,7 @@ export function MyHome() {
         <button>Join home</button>
       </form>
     </details>
+    </div>
   </>;
 }
 
@@ -87,15 +94,6 @@ function Household({ home, reload, revision }: { home: PrivateResidence; reload:
   }
   return <>
     {home.closedAt && <p>Closed on {home.closedAt.slice(0,10)} · Private archive</p>}
-    <button onClick={async () => {
-      const result = await supabase?.rpc("export_cribwise_residence", { p_home: home.id });
-      if (!result?.data || result.error) return setNotice("Export unavailable.");
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([JSON.stringify(result.data,null,2)], { type: "application/json" }));
-      link.download = "my-home.json";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    }}>Download my home records (JSON)</button>
     <p role="status">{notice}</p>
     <Expenses key={home.id} home={home} revision={revision} />
     <details className="living-panel">
@@ -111,6 +109,15 @@ function Household({ home, reload, revision }: { home: PrivateResidence; reload:
         {token && <p><code>{token}</code></p>}
       </>}
     </details>
+    <button onClick={async () => {
+      const result = await supabase?.rpc("export_cribwise_residence", { p_home: home.id });
+      if (!result?.data || result.error) return setNotice("Export unavailable.");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(result.data,null,2)], { type: "application/json" }));
+      link.download = "my-home.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }}>Download my home records (JSON)</button>
     {owner && <>
       <details className="living-panel">
         <summary>Private tenancy · {home.tenancy?.start} – {home.tenancy?.end ?? "open-ended"}</summary>

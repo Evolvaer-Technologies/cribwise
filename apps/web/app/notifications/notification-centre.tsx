@@ -76,6 +76,8 @@ export function NotificationCentre() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [category, setCategory] = useState("all");
+  const [loaded, setLoaded] = useState(false);
   const [view, setView] = useState<View>("all");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -108,6 +110,7 @@ export function NotificationCentre() {
       setNotice("Some notification data could not be displayed safely. Please refresh.");
       return;
     }
+    setLoaded(true);
     setAlerts(parsedAlerts.data);
     setPreferences(parsedPreferences.data);
     setSubscriptions([
@@ -164,7 +167,7 @@ export function NotificationCentre() {
 
   async function markAllRead() {
     if (!supabase || busy) return;
-    const unread = alerts.filter((alert) => !alert.read_at);
+    const unread = visibleAlerts.filter((alert) => !alert.read_at);
     if (!unread.length) return;
     setBusy(true);
     setNotice("");
@@ -178,7 +181,7 @@ export function NotificationCentre() {
       }
     }
     setBusy(false);
-    setNotice("All notifications marked as read.");
+    setNotice(category === "all" ? "All notifications marked as read." : "Matching notifications marked as read.");
     await load();
   }
 
@@ -216,191 +219,161 @@ export function NotificationCentre() {
     await load();
   }
 
-  if (!profile?.userId) {
-    return <main className="notification-signed-out">
-      <section className="notification-signin-hero">
-        <div>
-          <p className="notification-kicker">Your account</p>
-          <h1>Stay current on the homes that matter.</h1>
-          <p>Sign in to follow properties, comparisons and housing profiles, then manage every update in one private inbox.</p>
-        </div>
-        <Link className="button notification-signin-button" href="/login">Log in</Link>
-      </section>
-      <section className="notification-signin-grid" aria-label="Notification benefits">
-        <article>
-          <span>01</span>
-          <h2>Follow your shortlist</h2>
-          <p>Keep housing changes, evidence updates and cost changes together.</p>
-        </article>
-        <article>
-          <span>02</span>
-          <h2>Choose what matters</h2>
-          <p>Set categories, quiet hours and delivery preferences for your account.</p>
-        </article>
-        <article>
-          <span>03</span>
-          <h2>Control monitoring</h2>
-          <p>Pause or remove any property, comparison or profile follow at any time.</p>
-        </article>
-      </section>
-    </main>;
-  }
+  if (!profile) return <p role="status">Loading…</p>;
+  if (!profile.userId) return <section className="inbox-login">
+    <h2>Stay up to date</h2>
+    <p>Sign in for saved home alerts, cost changes and reminders.</p>
+    <Link className="cw-pill blue" href="/login">Log in</Link>
+  </section>;
 
-  const visibleAlerts = alerts.filter((alert) => view === "all" || !alert.read_at);
-  const unreadCount = alerts.filter((item) => !item.read_at).length;
-  return <div className="notification-page">
-    <aside className="notification-rail" aria-label="Account sections">
-      <p className="notification-rail-label">Account</p>
-      <nav>
-        <Link href="/profile">Profile</Link>
-        <Link href="/my-comparisons">Comparisons</Link>
-        <Link href="/notifications" aria-current="page">Notifications <span>{unreadCount}</span></Link>
-        <Link href="/saved">Saved homes</Link>
-      </nav>
-    </aside>
-    <header className="notification-heading">
-      <div>
-        <p className="notification-kicker">Personal housing updates</p>
-        <h1>Notifications</h1>
-        <p>Alerts remain private to your account. Links only open supported Kribwise sections.</p>
-      </div>
-      <div className="notification-heading-actions">
-        <span className="notification-unread" aria-label={`${alerts.filter((item) => !item.read_at).length} unread`}>
-          {alerts.filter((item) => !item.read_at).length} unread
-        </span>
-        <button type="button" className="notification-mark-all" disabled={busy || !alerts.some((item) => !item.read_at)}
-          onClick={() => void markAllRead()}>
-          {busy ? "Updating…" : "Mark all read"}
-        </button>
-      </div>
-    </header>
-    {notice && <p className="notification-notice" role="status">{notice}</p>}
-
-    <section className="notification-section notification-feed" aria-labelledby="notification-list-title">
-      <div className="notification-section-heading">
-        <h2 id="notification-list-title">Your updates</h2>
-        <label>Show
-          <select value={view} onChange={(event) => setView(event.target.value as View)}>
-            <option value="all">All notifications</option>
-            <option value="unread">Unread only</option>
-          </select>
-        </label>
-      </div>
-      {visibleAlerts.length ? <ul className="notification-list">
-        {visibleAlerts.map((alert) => <li key={alert.id} data-unread={!alert.read_at}>
-          <div className="notification-card-heading">
-            <span className="notification-category">{alert.category.replaceAll("_", " ")}</span>
-            <time dateTime={alert.created_at}>{new Date(alert.created_at).toLocaleString()}</time>
-          </div>
-          <h3>{alert.title}</h3>
-          <p>{alert.summary}</p>
-          <div className="notification-actions">
-            <Link href={alert.deep_link}>Open update</Link>
-            {!alert.read_at && <button type="button" disabled={busy} onClick={() => void markRead(alert)}>
-              Mark as read
-            </button>}
-          </div>
-        </li>)}
-      </ul> : <p className="notification-empty">
-        {view === "unread" ? "You’re all caught up." : "No notifications yet. Follow a property, comparison or housing profile to get relevant updates."}
-      </p>}
-    </section>
-
-    <section className="notification-section notification-settings" aria-labelledby="notification-preferences-title">
-      <h2 id="notification-preferences-title">Delivery and alert preferences</h2>
-      <p>In-app updates are available here. Email is optional and off until you enable it.</p>
-      <form className="notification-preferences" onSubmit={(event) => void savePreferences(event)}>
-        <fieldset>
-          <legend>Alert categories</legend>
-          <div className="notification-category-grid">
-            {categories.map(([value, label]) => <label key={value}>
-              <input type="checkbox" checked={preferences.categories.includes(value)}
-                onChange={(event) => setPreferences((current) => ({
-                  ...current,
-                  categories: event.target.checked
-                    ? [...current.categories, value]
-                    : current.categories.filter((item) => item !== value),
-                }))} />
-              {label}
-            </label>)}
-          </div>
-          <small>Unselected categories are hidden here and excluded from email delivery. Existing monitoring remains active.</small>
-        </fieldset>
-        <div className="notification-setting-grid">
-          <label className="notification-check">
-            <input type="checkbox" checked={preferences.emailEnabled}
-              onChange={(event) => setPreferences((current) => ({ ...current, emailEnabled: event.target.checked }))} />
-            Send email notifications
-          </label>
-          <label className="notification-check">
-            <input type="checkbox" checked={preferences.pushEnabled}
-              onChange={(event) => setPreferences((current) => ({ ...current, pushEnabled: event.target.checked }))} />
-            Allow push when a supported mobile device is registered
-          </label>
-          <label>Email frequency
-            <select value={preferences.emailFrequency}
-              onChange={(event) => setPreferences((current) => ({
-                ...current,
-                emailFrequency: event.target.value as Preferences["emailFrequency"],
-              }))}>
-              <option value="immediate">Immediate, with a five-minute cooldown</option>
-              <option value="daily">Daily digest</option>
-              <option value="weekly">Weekly digest</option>
-            </select>
-          </label>
-          <label>Quiet hours start
-            <input type="time" value={timeInput(preferences.quietStart)}
-              onChange={(event) => setPreferences((current) => ({ ...current, quietStart: event.target.value || null }))} />
-          </label>
-          <label>Quiet hours end
-            <input type="time" value={timeInput(preferences.quietEnd)}
-              onChange={(event) => setPreferences((current) => ({ ...current, quietEnd: event.target.value || null }))} />
-          </label>
-          <label>Timezone
-            <input maxLength={80} value={preferences.timezone}
-              onChange={(event) => setPreferences((current) => ({ ...current, timezone: event.target.value }))} />
-          </label>
-          <label>Digest delivery time
-            <input type="time" value={timeInput(preferences.digestTime)}
-              onChange={(event) => setPreferences((current) => ({ ...current, digestTime: event.target.value || "09:00" }))} />
-          </label>
-          <label>Minimum cost change to notify (%)
-            <input type="number" min={1} max={100} step={1}
-              value={preferences.financialThresholdPercent}
-              onChange={(event) => setPreferences((current) => ({
-                ...current, financialThresholdPercent: Number(event.target.value),
-              }))} />
-          </label>
-        </div>
-        <p className="notification-push-note">
-          Push delivery is not active yet because no mobile client/provider is connected. This preference will not trigger push delivery by itself.
-        </p>
-        <button className="button" type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Save preferences"}
-        </button>
-      </form>
-    </section>
-
-    <section className="notification-section notification-monitoring" aria-labelledby="monitoring-title">
-      <h2 id="monitoring-title">Monitoring</h2>
-      <p>Pause or remove the properties, comparisons and profiles you follow.</p>
-      {subscriptions.length ? <ul className="notification-subscriptions">
-        {subscriptions.map((subscription) => <li key={subscription.id}>
-          <div>
-            <strong>{subscription.profileSubscription ? "Housing profile" : subscription.target_type ?? "Saved search"}</strong>
-            <span>{subscription.status} · expires {new Date(subscription.expires_at).toLocaleDateString()}</span>
-          </div>
-          <div className="notification-actions">
-            {subscription.status !== "expired" && <button type="button" disabled={busy}
-              onClick={() => void updateSubscription(subscription)}>
-              {subscription.status === "active" ? "Pause" : "Resume"}
-            </button>}
-            <button type="button" disabled={busy} onClick={() => void deleteSubscription(subscription)}>
-              Remove
-            </button>
-          </div>
-        </li>)}
-      </ul> : <p className="notification-empty">You’re not following any monitored items.</p>}
-    </section>
+  if (!loaded) return <div>
+    <p role="status">{notice || "Loading notifications…"}</p>
+    {notice && <button className="cw-pill blue" onClick={() => { setNotice(""); void load(); }}>Retry</button>}
   </div>;
+
+  const matching = alerts.filter(alert => category === "all" || alert.category === category);
+  const visibleAlerts = matching.filter(alert => view === "all" || !alert.read_at);
+  const unreadCount = matching.filter(alert => !alert.read_at).length;
+
+  return <>
+    <div className="inbox-tools">
+      <div role="group" aria-label="Read status">
+        <button aria-pressed={view === "all"} onClick={() => setView("all")}>All</button>
+        <button aria-pressed={view === "unread"} onClick={() => setView("unread")}>{unreadCount} unread</button>
+      </div>
+      <select aria-label="Filter by category" value={category} onChange={event => setCategory(event.target.value)}>
+        <option value="all">All categories</option>
+        {categories.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+    </div>
+    {notice && <p className="notification-notice" role="status">{notice}</p>}
+    <div className="inbox-layout">
+      <section className="notification-feed" aria-labelledby="notification-list-title">
+        <div className="notification-section-heading">
+          <h2 id="notification-list-title">Your updates</h2>
+          <button disabled={busy || !unreadCount} onClick={() => void markAllRead()}>
+            {busy ? "Updating…" : category === "all" ? "Mark all read" : "Mark matching read"}
+          </button>
+        </div>
+        {alerts.length === 100 && <p>Showing the latest 100 updates.</p>}
+        {visibleAlerts.length ? <ul className="notification-list">
+          {visibleAlerts.map((alert) => <li key={alert.id} data-unread={!alert.read_at}>
+            <div className="notification-card-heading">
+              <span className="notification-category">{categories.find(([key]) => key === alert.category)?.[1]}</span>
+              {!alert.read_at && <strong>Unread</strong>}
+              <time dateTime={alert.created_at}>{new Date(alert.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</time>
+            </div>
+            <h3>{alert.title}</h3>
+            <p>{alert.summary}</p>
+            <div className="notification-actions">
+              <Link href={alert.deep_link}>Open update</Link>
+              {!alert.read_at && <button type="button" disabled={busy} onClick={() => void markRead(alert)}>
+                Mark as read
+              </button>}
+            </div>
+          </li>)}
+        </ul> : <p className="notification-empty">
+          {category !== "all" ? "No updates match these filters." : view === "unread" ? "You’re all caught up." : "No notifications yet."}
+        </p>}
+      </section>
+      <div className="inbox-options">
+        <details className="notification-section">
+          <summary>Delivery and alert preferences</summary>
+          <p>In-app updates are available here. Email is optional and off until you enable it.</p>
+          <form className="notification-preferences" onSubmit={(event) => void savePreferences(event)}>
+            <fieldset>
+              <legend>Alert categories</legend>
+              <div className="notification-category-grid">
+                {categories.map(([value, label]) => <label key={value}>
+                  <input type="checkbox" checked={preferences.categories.includes(value)}
+                    onChange={(event) => setPreferences((current) => ({
+                      ...current,
+                      categories: event.target.checked
+                        ? [...current.categories, value]
+                        : current.categories.filter((item) => item !== value),
+                    }))} />
+                  {label}
+                </label>)}
+              </div>
+              <small>Unselected categories are hidden here and excluded from email delivery. Existing monitoring remains active.</small>
+            </fieldset>
+            <div className="notification-setting-grid">
+              <label className="notification-check">
+                <input type="checkbox" checked={preferences.emailEnabled}
+                  onChange={(event) => setPreferences((current) => ({ ...current, emailEnabled: event.target.checked }))} />
+                Send email notifications
+              </label>
+              <label className="notification-check">
+                <input type="checkbox" checked={preferences.pushEnabled}
+                  onChange={(event) => setPreferences((current) => ({ ...current, pushEnabled: event.target.checked }))} />
+                Allow push when a supported mobile device is registered
+              </label>
+              <label>Email frequency
+                <select value={preferences.emailFrequency}
+                  onChange={(event) => setPreferences((current) => ({
+                    ...current,
+                    emailFrequency: event.target.value as Preferences["emailFrequency"],
+                  }))}>
+                  <option value="immediate">Immediate, with a five-minute cooldown</option>
+                  <option value="daily">Daily digest</option>
+                  <option value="weekly">Weekly digest</option>
+                </select>
+              </label>
+              <label>Quiet hours start
+                <input type="time" value={timeInput(preferences.quietStart)}
+                  onChange={(event) => setPreferences((current) => ({ ...current, quietStart: event.target.value || null }))} />
+              </label>
+              <label>Quiet hours end
+                <input type="time" value={timeInput(preferences.quietEnd)}
+                  onChange={(event) => setPreferences((current) => ({ ...current, quietEnd: event.target.value || null }))} />
+              </label>
+              <label>Timezone
+                <input maxLength={80} value={preferences.timezone}
+                  onChange={(event) => setPreferences((current) => ({ ...current, timezone: event.target.value }))} />
+              </label>
+              <label>Digest delivery time
+                <input type="time" value={timeInput(preferences.digestTime)}
+                  onChange={(event) => setPreferences((current) => ({ ...current, digestTime: event.target.value || "09:00" }))} />
+              </label>
+              <label>Minimum cost change to notify (%)
+                <input type="number" min={1} max={100} step={1}
+                  value={preferences.financialThresholdPercent}
+                  onChange={(event) => setPreferences((current) => ({
+                    ...current, financialThresholdPercent: Number(event.target.value),
+                  }))} />
+              </label>
+            </div>
+            <p className="notification-push-note">
+              Push delivery is currently unavailable.
+            </p>
+            <button className="button" type="submit" disabled={busy}>
+              {busy ? "Saving…" : "Save preferences"}
+            </button>
+          </form>
+        </details>
+
+        <details className="notification-section">
+          <summary>Monitoring ({subscriptions.length})</summary>
+          <p>Pause or remove the properties, comparisons and profiles you follow.</p>
+          {subscriptions.length ? <ul className="notification-subscriptions">
+            {subscriptions.map((subscription) => <li key={subscription.id}>
+              <div>
+                <strong>{subscription.profileSubscription ? "Housing profile" : subscription.target_type ?? "Saved search"}</strong>
+                <span>{subscription.status} · expires {new Date(subscription.expires_at).toLocaleDateString()}</span>
+              </div>
+              <div className="notification-actions">
+                {subscription.status !== "expired" && <button type="button" disabled={busy}
+                  onClick={() => void updateSubscription(subscription)}>
+                  {subscription.status === "active" ? "Pause" : "Resume"}
+                </button>}
+                <button type="button" disabled={busy} onClick={() => void deleteSubscription(subscription)}>
+                  Remove
+                </button>
+              </div>
+            </li>)}
+          </ul> : <p className="notification-empty">You’re not following any monitored items.</p>}
+        </details>
+      </div>
+    </div>
+  </>;
 }

@@ -54,6 +54,8 @@ it("keeps proposed amounts outside member totals and withholds owner controls", 
   render(<MyHome />);
   await screen.findByText("Agree to share");
   expect(screen.getAllByText("£0.00")).toHaveLength(3);
+  expect(screen.queryByRole("link", { name: /Supplies/ })).toBeNull();
+  expect(screen.queryByRole("img", { name: /recorded of/ })).toBeNull();
   expect(screen.queryByText("Add expense")).toBeNull();
   expect(screen.queryByText("Vault contents")).toBeNull();
   expect(screen.queryByText("Record contribution")).toBeNull();
@@ -70,4 +72,28 @@ it("rejects fractional pennies and incompatible periods and units", () => {
     source:"meter",recordedAt:"2028-02-01T12:00:00+00:00" };
   expect(livingObservation.safeParse(water).success).toBe(true);
   expect(livingObservation.safeParse({ ...water,unit:"kWh" }).success).toBe(false);
+});
+
+it("shows only outstanding personal shares and owner dates for the selected month", async () => {
+  const expense = { id, series:id, category:"utility", label:"Water", amountMinor:2000,
+    due:"2027-02-12", until:"2027-02-12", frequency:"once", observation:null,
+    shares:[{ id, memberId, name:"Sam", amountMinor:2000, accepted:true,
+      contributions:[{ id, amountMinor:500, recordedAt:"2027-02-01T12:00:00Z" }] }] };
+  rpc.mockImplementation(async (name, args) => {
+    if (name === "list_cribwise_residences") return { data: [
+      { ...home, tenancy: { ...home.tenancy, renewal:"2027-02-10" } },
+    ] };
+    return { data: name === "list_cribwise_home_expenses" && args.p_month === "2027-02-01" ? [expense] : [] };
+  });
+  render(<MyHome />);
+  const month = await screen.findByLabelText("Expense month");
+  fireEvent.change(month, { target: { value: "2027-02" } });
+  const chart = await screen.findByRole("img", { name: "£5.00 recorded of £20.00" });
+  expect(chart.textContent).toBe("25%");
+  expect(screen.getByRole("link", { name: /Water/ }).getAttribute("href")).toBe("#expense-" + id);
+  expect(screen.getByText("Renewal")).toBeTruthy();
+  fireEvent.change(month, { target: { value: "2027-03" } });
+  await screen.findByText("No expenses this month.");
+  expect(screen.queryByText("Renewal")).toBeNull();
+  expect(screen.queryByText("25%")).toBeNull();
 });

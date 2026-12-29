@@ -36,6 +36,14 @@ try {
     if (url.origin === origin) return route.continue();
     if (url.origin !== "http://127.0.0.1:34822") return route.abort();
     const path = url.pathname;
+    if (path.endsWith("/list_cribwise_monitor_alerts")) return route.fulfill({ json: [{
+      id:home.id, title:"Tenancy ends", category:"financial", summary:"My Home · 2027-06-30",
+      deep_link:"/my-home", created_at:"2027-06-01T09:00:00Z", occurred_at:"2027-06-01T09:00:00Z", read_at:null,
+    }] });
+    if (path.endsWith("/get_cribwise_notification_preferences")) return route.fulfill({ json: {
+      categories:["financial"], emailEnabled:false, pushEnabled:false, emailFrequency:"weekly",
+      quietStart:null, quietEnd:null, timezone:"UTC", digestTime:"09:00:00", financialThresholdPercent:10,
+    } });
     if (path.endsWith("/add_cribwise_home_expense")) expense = req.postDataJSON();
     if (path.endsWith("/save_cribwise_home_entry")) entry = req.postDataJSON();
     if (path.endsWith("/save_cribwise_home_forecast")) forecast = req.postDataJSON();
@@ -83,8 +91,28 @@ try {
   await page.setViewportSize({ width:1280, height:850 });
   await page.getByText("Private document vault", { exact:true }).click();
   await page.getByText("No private documents uploaded.").waitFor();
+  await page.goto(origin + "/notifications");
+  await page.getByRole("button", { name:"1 unread" }).click();
+  await page.getByLabel("Filter by category").selectOption("financial");
+  const update = page.getByRole("link", { name:"Open update" });
+  assert.equal(await update.getAttribute("href"), "/my-home");
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height:800 });
+    await page.emulateMedia({ colorScheme:width === 320 ? "dark" : "light" });
+    if (width === 320) {
+      const read = await page.getByRole("button",{ name:"Mark as read", exact:true }).boundingBox();
+      const kriby = await page.locator(".kriby-launch").boundingBox();
+      assert.ok(read.y + read.height < kriby.y);
+    }
+    const preferences = page.getByText("Delivery and alert preferences", { exact:true });
+    await preferences.click();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await preferences.click();
+  }
+  await update.click();
+  await page.waitForURL(origin + "/my-home");
   assert.deepEqual(errors,[]);
-  console.log("My Home passed mobile keyboard, exact pence, desktop and private vault checks.");
+  console.log("My Home passed mobile keyboard, exact pence, desktop, private vault and notification checks.");
 } finally {
   await browser?.close();
   if (server.exitCode === null) {

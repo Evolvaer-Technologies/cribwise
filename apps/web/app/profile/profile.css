@@ -139,3 +139,66 @@
   body:has(.profile-page) .cw-header { min-height:66px; gap:.25rem; padding-inline:3% }
   body:has(.profile-page) .cw-brand img { width:32px; height:32px }
 }
+
+.housing-profiles .cw-kicker { margin-bottom:.5rem; color:var(--accent) }
+.housing-stats {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:.45rem;
+  margin:.85rem 0 .4rem;
+}
+.housing-stats span {
+  padding:.75rem .35rem;
+  border-radius:.85rem;
+  background:var(--subtle);
+  text-align:center;
+  font-size:.82rem;
+}
+.housing-stats b { display:block; font:700 1.45rem Poppins,sans-serif; color:var(--accent) }
+.housing-stats span:nth-child(2) { background:light-dark(#fff4ca,#413722) }
+.housing-stats span:nth-child(2) b { color:light-dark(#785900,#ffda51) }
+.housing-stats span:last-child { background:light-dark(#dcf8ed,#143c33) }
+.housing-stats span:last-child b { color:light-dark(#115d45,#acffdb) }
+.housing-profiles summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.5rem;
+  min-height:44px;
+  color:var(--accent);
+  font-weight:600;
+  cursor:pointer;
+  list-style:none;
+}
+.housing-profiles summary::-webkit-details-marker { display:none }
+.housing-profiles summary::after { content:"+"; font-size:1.25rem }
+.housing-profiles details[open] > summary::after { content:"−" }
+.housing-more[open] { width:100% }
+.housing-more button { margin-right:1rem }
+.housing-panel { min-width:0; border:1px solid var(--border); padding:.2rem .8rem; border-radius:.85rem }
+.housing-panel[open] { padding-bottom:.9rem; border-color:var(--accent) }
+.housing-profile-editor h3 { scroll-margin-top:2rem }
+.housing-preference-builder { margin-top:.7rem }
+.housing-preference-builder .housing-weight { grid-column:1/-1; margin:0 }
+.housing-weight > div { display:flex; gap:.3rem }
+.housing-weight label { position:relative; flex:1 }
+.housing-weight input { position:absolute; inset:0; width:100%; height:100%; opacity:0 }
+.housing-weight span {
+  display:grid;
+  place-items:center;
+  min-height:44px;
+  border-radius:.65rem;
+  background:var(--subtle);
+}
+.housing-weight input:checked + span { background:var(--blue); color:white }
+.housing-weight input:focus-visible + span { outline:3px solid var(--accent); outline-offset:2px }
+.housing-weight small { display:block; margin-top:.4rem; color:var(--muted) }
+.housing-meter { display:flex; gap:.25rem; align-items:center; font-weight:600; margin-top:.25rem }
+.housing-meter i { height:.5rem; width:1.35rem; border-radius:1rem; background:var(--border) }
+.housing-meter i[data-filled=true] { background:var(--accent) }
+@media(max-width:480px) {
+  .housing-stats { grid-template-columns:1fr }
+  .housing-stats span { display:flex; gap:.8rem; align-items:center; padding:.35rem .85rem }
+  .housing-profile-editor { padding:.65rem; grid-template-columns:minmax(0,1fr) }
+  .housing-profiles { padding:.85rem }
+}

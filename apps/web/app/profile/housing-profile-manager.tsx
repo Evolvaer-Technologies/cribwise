@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   householdTypes,
   emptyFinancialPreferences,
@@ -520,6 +520,10 @@ export function HousingProfileManager() {
   }
 
   const formOpen = creating || editing !== null;
+  const editorTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (formOpen) editorTitle.current?.focus();
+  }, [formOpen, editing]);
   const chosenField = preferenceFields[constraintField];
   const chosenWeightField = preferenceFields[weightField];
   const suggestions = activeProfile?.feedbackProcessingAllowed
@@ -531,18 +535,26 @@ export function HousingProfileManager() {
   return <><section className="housing-profiles" aria-labelledby="housing-profiles-title">
     <div className="housing-profiles-heading">
       <div>
-        <p className="cw-kicker">Private to your account</p>
+        <p className="cw-kicker">{accountProfile?.userId ? "Private to your account" : "This visit only"}</p>
         <h2 id="housing-profiles-title">Housing profiles</h2>
-        <p>Keep separate, optional preferences for different household plans. They are never shared with a group.</p>
+        <p>Private plans for different households. Never shared with groups.</p>
       </div>
       <button className="cw-pill blue" disabled={loading || busy} onClick={beginCreate}>+ Add profile</button>
     </div>
     {loading && <p role="status">Loading housing profiles…</p>}
-    {(storedError || error) && <p role="alert">{error || storedError}</p>}
+    {!formOpen && (storedError || error) && <p role="alert">{error || storedError}</p>}
     {notice && <p role="status">{notice}</p>}
     {activeProfile && <section className="housing-preference-dashboard" aria-labelledby="preference-dashboard-title">
-      <h3 id="preference-dashboard-title">Preference dashboard · version {activeProfile.version}</h3>
-      <p>Hard requirements exclude only homes with known violations; missing facts stay unknown. Weighted preferences influence match summaries but never become mandatory. Destination schedules seed the private commute planner. Financial limits compare only when True Cost inputs are complete.</p>
+      <h3 id="preference-dashboard-title">{activeProfile.name} · version {activeProfile.version}</h3>
+      <div className="housing-stats">
+        <span><b>{activeProfile.hardConstraints.length}</b>Must-haves</span>
+        <span><b>{activeProfile.weightedPreferences.length}</b>Preferences</span>
+        <span><b>{activeProfile.destinationPreferences.length}</b>Destinations</span>
+      </div>
+      <details>
+        <summary>How matching works</summary>
+        <p>Only confirmed conflicts rule homes out. Missing facts stay unknown. Preferences affect match scores. Schedules feed the private commute planner. Financial limits need complete True Cost inputs.</p>
+      </details>
       <div className="housing-profile-actions">
         <button type="button" disabled={busy} onClick={() => void changeActiveProfile({
           recommendationsEnabled: !activeProfile.recommendationsEnabled,
@@ -553,7 +565,7 @@ export function HousingProfileManager() {
       </div>
       <p>{activeProfile.feedbackProcessingAllowed
         ? "Opt-in is on. Only shortlist additions and explicit feedback are used; repeated patterns are suggestions requiring your confirmation."
-        : "Activity processing is off. No recommendation interactions are used to suggest preferences."}</p>
+        : "Activity suggestions are off."}</p>
       {activeProfile.feedbackProcessingAllowed && !accountProfile?.userId &&
         <p>Guest activity is not saved or used for suggestions. Sign in to enable private, versioned feedback.</p>}
       {suggestions.length > 0 && <div>
@@ -584,24 +596,36 @@ export function HousingProfileManager() {
             Must: {preferenceFields[item.field].label} {item.operator.replaceAll("_", " ")} {String(item.value)}
           </li>)}
           {profile.weightedPreferences.map(item => <li key={item.id}>
-            Prefer: {preferenceFields[item.field].label} · weight {item.weight} · {item.source}
+            {preferenceFields[item.field].label} · {item.source}
+            <span className="housing-meter" aria-label={`Importance ${item.weight} of 5`} role="img">
+              {[1, 2, 3, 4, 5].map(n => <i key={n} data-filled={n <= item.weight} />)}
+              {item.weight}/5
+            </span>
           </li>)}
         </ul>
         <div className="housing-profile-actions">
           <button type="button" onClick={() => beginEdit(profile)}>Edit</button>
-          <button type="button" disabled={busy} onClick={() => void exportProfile(profile)}>Download data</button>
-          <button type="button" disabled={busy} onClick={() => void resetPreferences(profile)}>Reset preferences</button>
-          {!profile.isDefault && <button type="button" disabled={busy} onClick={() => void makeDefault(profile)}>Make default</button>}
-          {pendingDelete === profile.id
-            ? <><span>Delete this profile?</span>
-              <button type="button" disabled={busy} onClick={() => void removeProfile(profile)}>Confirm delete</button>
-              <button type="button" onClick={() => setPendingDelete("")}>Keep profile</button></>
-            : <button type="button" disabled={busy} onClick={() => setPendingDelete(profile.id)}>Delete</button>}
+          <details className="housing-more">
+            <summary>Manage</summary>
+            <button type="button" disabled={busy} onClick={() => void exportProfile(profile)}>Download data</button>
+            <button type="button" disabled={busy} onClick={() => void resetPreferences(profile)}>Reset preferences</button>
+            {!profile.isDefault && <button type="button" disabled={busy} onClick={() => void makeDefault(profile)}>Make default</button>}
+            {pendingDelete === profile.id
+              ? <><span>Delete this profile?</span>
+                <button type="button" disabled={busy} onClick={() => void removeProfile(profile)}>Confirm delete</button>
+                <button type="button" onClick={() => setPendingDelete("")}>Keep profile</button></>
+              : <button type="button" disabled={busy} onClick={() => setPendingDelete(profile.id)}>Delete</button>}
+          </details>
         </div>
       </article>)}
     </div>
-    {formOpen && <form className="housing-profile-editor" onSubmit={save} aria-busy={busy}>
-      <h3>{editing ? "Edit housing profile" : "Create housing profile"}</h3>
+    {formOpen && <form key={editing?.id ?? "new"} className="housing-profile-editor" onSubmit={save} aria-busy={busy}
+      onInvalidCapture={event => {
+        if (!(event.target instanceof Element)) return;
+        const panel = event.target.closest("details");
+        if (panel) panel.open = true;
+      }}>
+      <h3 ref={editorTitle} tabIndex={-1}>{editing ? "Edit housing profile" : "Create housing profile"}</h3>
       <label>Profile name
         <input name="name" required maxLength={80} defaultValue={draft.name} />
       </label>
@@ -618,9 +642,9 @@ export function HousingProfileManager() {
         <input name="preferredAreas" maxLength={420} defaultValue={draft.preferredAreas.join(", ")} />
       </label>
 
-      <fieldset>
-        <legend>Regular destinations and schedules · private</legend>
-        <p>Find a canonical area using Location Intelligence. Your destination and routine stay private and are not shared with groups or sent to listing providers.</p>
+      <details className="housing-panel">
+        <summary>Destinations {draft.destinationPreferences.length || ""}</summary>
+        <p>Your routine stays private from groups and listing providers.</p>
         <div className="housing-preference-builder">
           <label>Search a destination area
             <input value={locationQuery} maxLength={200} onChange={event => setLocationQuery(event.target.value)} placeholder="Town, neighbourhood or address" />
@@ -660,11 +684,11 @@ export function HousingProfileManager() {
             onClick={() => setDraft({ ...draft, destinationPreferences: draft.destinationPreferences.filter(item => item.id !== destination.id) })}>Remove</button>
         </li>)}</ul>
         <p>Journey times and costs are not inferred from straight-line distance. The Compare commute planner uses these schedules with per-home route details you provide.</p>
-      </fieldset>
+      </details>
 
-      <fieldset>
-        <legend>Financial preferences · private</legend>
-        <p>Amounts are personal planning limits. They are never shared with group members. Monthly comparisons use the existing True Cost calculation when its inputs are available; missing costs remain unknown.</p>
+      <details className="housing-panel">
+        <summary>Financial limits</summary>
+        <p>Private to you. Monthly comparisons need complete True Cost data.</p>
         <label>Maximum monthly expenditure (£)
           <input name="maximumMonthlyExpenditure" inputMode="decimal" defaultValue={moneyInput(draft.financialPreferences.maximumMonthlyExpenditureMinor)} placeholder="Optional" />
         </label>
@@ -677,10 +701,10 @@ export function HousingProfileManager() {
         <label>Monthly buffer to keep aside (£)
           <input name="monthlyBuffer" inputMode="decimal" defaultValue={moneyInput(draft.financialPreferences.monthlyBufferMinor)} placeholder="Optional" />
         </label>
-      </fieldset>
+      </details>
 
-      <fieldset>
-        <legend>Hard constraints · mandatory</legend>
+      <details className="housing-panel">
+        <summary>Must-haves {draft.hardConstraints.length || ""}</summary>
         <p>A missing property fact stays unknown; it is not treated as a match.</p>
         <div className="housing-preference-builder">
           <label>Requirement
@@ -717,10 +741,10 @@ export function HousingProfileManager() {
           <button type="button" aria-label={`Remove ${preferenceFields[item.field].label} requirement`}
             onClick={() => setDraft({ ...draft, hardConstraints: draft.hardConstraints.filter(row => row.id !== item.id) })}>Remove</button>
         </li>)}</ul>
-      </fieldset>
+      </details>
 
-      <fieldset>
-        <legend>Weighted preferences · optional</legend>
+      <details className="housing-panel">
+        <summary>Preferences {draft.weightedPreferences.length || ""}</summary>
         <div className="housing-preference-builder">
           <label>Preference
             <select value={weightField} onChange={event => {
@@ -751,11 +775,17 @@ export function HousingProfileManager() {
               </>}
             </select>
           </label>
-          <label>Importance (1–5)
-            <select value={weight} onChange={event => setWeight(event.target.value)}>
-              {[1, 2, 3, 4, 5].map(value => <option key={value}>{value}</option>)}
-            </select>
-          </label>
+          <fieldset className="housing-weight">
+            <legend>Importance</legend>
+            <div>{[1, 2, 3, 4, 5].map(value => (
+              <label key={value}>
+                <input type="radio" name="importance" value={value} checked={weight === String(value)}
+                  onChange={event => setWeight(event.target.value)} />
+                <span>{value}</span>
+              </label>
+            ))}</div>
+            <small>1 · Nice to have → 5 · Very important</small>
+          </fieldset>
           {chosenWeightField.kind === "number" && <div className="housing-range-fields">
             <label>Acceptable minimum<input aria-label="Acceptable minimum" type="number" min={0} value={rangeMin} onChange={event => setRangeMin(event.target.value)} /></label>
             <label>Acceptable maximum<input aria-label="Acceptable maximum" type="number" min={0} value={rangeMax} onChange={event => setRangeMax(event.target.value)} /></label>
@@ -773,15 +803,15 @@ export function HousingProfileManager() {
           <button type="button" aria-label={`Remove ${preferenceFields[item.field].label} preference`}
             onClick={() => setDraft({ ...draft, weightedPreferences: draft.weightedPreferences.filter(row => row.id !== item.id) })}>Remove</button>
         </li>)}</ul>
-      </fieldset>
+      </details>
 
       <label className="housing-onboarding-complete">
         <input type="checkbox" checked={draft.onboardingCompleted}
           onChange={event => setDraft({ ...draft, onboardingCompleted: event.target.checked })} />
         Mark optional preference setup complete
       </label>
-      <fieldset>
-        <legend>Recommendation and privacy controls</legend>
+      <details className="housing-panel">
+        <summary>Recommendations & privacy</summary>
         <label><input type="checkbox" checked={draft.recommendationsEnabled}
           onChange={event => setDraft({ ...draft, recommendationsEnabled: event.target.checked })} />
           Use this profile to evaluate recommendations
@@ -791,7 +821,8 @@ export function HousingProfileManager() {
           Allow my shortlist actions and explicit feedback to inform private preference suggestions
         </label>
         <p>Off by default. Ordinary clicks are weak signals and will not change your preferences. Turning permission off stops new events and suggestions; use Reset preferences to clear saved activity.</p>
-      </fieldset>
+      </details>
+      {(storedError || error) && <p role="alert">{error || storedError}</p>}
       <div className="housing-profile-actions">
         <button className="cw-pill blue" disabled={busy}>Save profile</button>
         <button type="button" disabled={busy} onClick={() => void skipOnboarding()}>Skip setup for now</button>

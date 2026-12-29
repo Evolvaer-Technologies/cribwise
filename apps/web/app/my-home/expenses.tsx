@@ -7,6 +7,31 @@ const money = (pence: number) => "£" + (pence / 100).toFixed(2);
 type Share = LivingExpense["shares"][number];
 const recorded = (s: Share) => s.contributions.reduce((n, entry) => n + entry.amountMinor, 0);
 
+function MonthDates({ home, items, month }: { home: PrivateResidence; items: LivingExpense[]; month: string }) {
+  const dates = items.filter(item => item.shares.some(share =>
+    share.memberId === home.memberId && share.accepted && recorded(share) < share.amountMinor
+  )).map(item => ({ date: item.due, label: item.label, target: "expense-" + item.id }));
+  if (home.role === "owner" && home.tenancy) {
+    const { start, renewal, end } = home.tenancy;
+    for (const [label, date] of [["Tenancy starts", start], ["Renewal", renewal], ["Tenancy ends", end]] as const) {
+      if (date?.startsWith(month + "-")) dates.push({ date, label, target: "" });
+    }
+  }
+  dates.sort((a, b) => a.date.localeCompare(b.date));
+  return <section className="living-panel living-dates" aria-label="Dates this month">
+    <h3>Dates this month</h3>
+    {dates.length === 0 ? <p>No outstanding shares or tenancy dates.</p> :
+      <ul>{dates.map(({ date, label, target }) => (
+        <li key={target || label}>
+          <time dateTime={date}>{new Date(date + "T12:00:00Z").toLocaleDateString("en-GB", {
+            day: "numeric", month: "short", timeZone: "UTC",
+          })}</time>
+          {target ? <a href={"#" + target}>{label} →</a> : label}
+        </li>
+      ))}</ul>}
+  </section>;
+}
+
 export function Expenses({ home, revision }: { home: PrivateResidence; revision: number }) {
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const [items, setItems] = useState<LivingExpense[]>();
@@ -47,14 +72,23 @@ export function Expenses({ home, revision }: { home: PrivateResidence; revision:
   const due = mine.reduce((n,s) => n + s.amountMinor, 0);
   const paid = mine.reduce((n,s) => n + recorded(s), 0);
   return <section>
+    <div className="living-month"><h2>My expenses</h2>
     <label>Expense month <input type="month" value={month} onChange={e => {
       setItems(undefined); setMonth(e.target.value); setNotice("");
-    }} /></label>
-    {items && <div className="living-panel living-summary">
+    }} /></label></div>
+    {items && <div className="living-overview">
+      <div className="living-panel living-summary">
+      {due > 0 && <div className="living-progress" role="img"
+        aria-label={money(paid) + " recorded of " + money(due)}
+        style={{ background: `conic-gradient(var(--yellow) ${Math.min(100, paid / due * 100)}%, #ffffff40 0)` }}>
+        <b>{Math.round(paid / due * 100)}%</b>
+      </div>}
       <span>My agreed shares<strong>{money(due)}</strong></span>
       <span>Recorded<strong>{money(paid)}</strong></span>
       <span>Remaining<strong>{money(due - paid)}</strong></span>
       <span>Awaiting agreement<strong>{shares.filter(s => !s.accepted).length}</strong></span>
+      </div>
+      {!home.closedAt && <MonthDates home={home} items={items} month={month} />}
     </div>}
     <p>Records only. Kribwise does not hold or move money. In-app reminders use the Cost changes setting.</p>
     <ContextualHelp label="How are my totals calculated?">
@@ -100,7 +134,7 @@ export function Expenses({ home, revision }: { home: PrivateResidence; revision:
       </details>}
       <p role="status">{notice}</p>
       {items?.length === 0 && <p>No expenses this month.</p>}
-      {items?.map(item => <article key={item.id}>
+      {items?.map(item => <article key={item.id} id={"expense-" + item.id} tabIndex={-1}>
         <h3>{item.label} · {money(item.amountMinor)}</h3>
         <p>{item.category} · Due {item.due} · {item.frequency}{item.frequency !== "once" && " through " + item.until}</p>
         {item.shares.map(s => <div key={s.id}>
