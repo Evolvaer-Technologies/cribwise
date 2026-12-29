@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FlatDemoProvider } from "@/app/flat-demo";
 import { afterEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -273,4 +274,15 @@ test("shortlist loads external previews only on request and handles a broken ima
   expect(images[0].getAttribute("referrerpolicy")).toBe("no-referrer");
   fireEvent.error(images[0]);
   expect(await screen.findByText("Photo unavailable")).toBeTruthy();
+});
+
+test("hidden housemate limits do not affect the shared comparison", () => {
+  render(<FlatDemoProvider hideBudget sharedBudget={81}><BudgetBoard /></FlatDemoProvider>,
+    { wrapper: SessionProvider });
+  const panel = screen.getByRole("region", { name: "Example housemate limits" });
+  expect(panel.textContent).toContain("Private");
+  expect(panel.textContent).not.toContain("£81");
+  expect(panel.textContent).toContain("£125/wk");
+  expect(panel.textContent).toContain("of 3 shared budgets fit");
+  expect(within(panel).getAllByRole("listitem")[0].querySelector("div")).toBeNull();
 });

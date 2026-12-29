@@ -1,5 +1,6 @@
 "use client";
 
+import { VoteMeter } from "./vote-meter";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
 import { ContributionPlanner } from "../contribution-planner";
@@ -208,11 +209,15 @@ export function GroupBoard() {
                 <div className="flat-details">
                   <h3><Link href="/compare">{house.name}</Link></h3>
                   <p>{house.area}{house.commute && ` · ${house.commute}`}</p>
+                  {counts[i] === topVotes && topVotes > 0 && (
+                    <span className="vote-lead">{leaders.length > 1 ? "Joint lead" : "Leading"}</span>
+                  )}
                   <div className="flat-price"><strong className="display">{money(total(house))}</strong> per person · {house.weeks} weeks</div>
                 </div>
                 <div className="flat-vote">
                   <div className="flat-support">
-                    <b>{counts[i]} {counts[i] === 1 ? "vote" : "votes"}</b>
+                    <VoteMeter count={counts[i]} members={people.length}
+                      label={counts[i] + (counts[i] === 1 ? " vote" : " votes")} />
                     {counts[i] > 0 && <small>{people.filter((_, member) => votes[member] === i).join(", ")}</small>}
                   </div>
                   <button className="cw-pill" aria-label={choice === i ? `Remove Sam’s vote for ${house.name}` : `Vote for ${house.name} as Sam`} aria-pressed={choice === i}

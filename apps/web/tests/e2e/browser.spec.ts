@@ -1542,6 +1542,9 @@ test("mobile example group reflects a tie and links votes to housemates", async 
   await expect(summary).toContainText("The Mill leads");
   await page.getByRole("button", { name: "Vote for Oak House as Sam" }).click();
   await expect(summary).toContainText("Tied for first");
+  await expect(page.locator(".flat-shortlist .vote-lead")).toHaveText(["Joint lead", "Joint lead"]);
+  const oakCard = page.locator(".flat-shortlist li").filter({ hasText: "Oak House" });
+  await expect(oakCard.locator(".vote-track > span")).toHaveAttribute("style", /width: 50%/);
   await expect(summary).toContainText("2 votes each");
   await page.getByRole("link", { name: "See housemate votes" }).click();
   await expect(page).toHaveURL(/#members$/);
@@ -1677,6 +1680,16 @@ test("mobile budget switches periods without changing the limit and opens the ch
   await expect(slider).toHaveValue("80");
   await expect(page.locator(".budget-amount")).toContainText("£346.67");
   await expect(page.locator(".budget-summary")).toContainText("£238.33");
+  const sort = page.getByRole("button", { name: "Lowest cost first" });
+  await sort.click();
+  await expect(sort).toHaveAttribute("aria-pressed", "true");
+  const bars = page.locator(".fit-track");
+  await expect(bars).toHaveCount(3);
+  const widths = await bars.evaluateAll(nodes => nodes.map(node =>
+    Array.from(node.querySelectorAll("span")).reduce((sum, part) => sum + part.getBoundingClientRect().width, 0)
+  ));
+  expect(widths).toEqual([...widths].sort((a, b) => a - b));
+  await expect(bars.first().locator("i")).not.toHaveCSS("left", "0px");
   // £615.33 monthly cost minus the displayed £346.67 limit.
   await expect(page.locator(".budget-fit li").filter({ hasText: "Oak House" })).toContainText("£268.66 over");
   await slider.press("End");
@@ -1852,5 +1865,17 @@ test("private move-in breakdown on mobile", async ({ page }) => {
   await page.getByLabel("Other upfront bills").fill("0");
   await expect(page.getByText("Cash needed by move-in · £300.00")).toBeVisible();
   const panel = page.locator(".kw-contributions").filter({ hasText: "Plan move-in costs" });
+  expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+});
+
+test("mobile housemate limits follow the spending selection and period", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget");
+  const panel = page.getByRole("region", { name: "Example housemate limits" });
+  await panel.getByRole("combobox").selectOption("0");
+  await expect(page.getByLabel("Home for spending breakdown")).toHaveValue("0");
+  await expect(panel).toContainText("£142/wk");
+  await page.getByRole("button", { name: "Monthly", exact: true }).click();
+  await expect(panel).toContainText("£615.33/mo");
   expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
 });

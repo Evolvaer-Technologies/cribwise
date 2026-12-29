@@ -1,0 +1,48 @@
+.vote-meter {
+  display: grid;
+  gap: .35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.vote-track {
+  height: .5rem;
+  background: light-dark(#e3e7f5, #444964);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.vote-track > span {
+  display: block;
+  height: 100%;
+  background: light-dark(#304ffe, #95a4ff);
+  border-radius: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vote-track > span { transition: width .2s ease-out }
+}
+.flat-support { width: 100%; min-width: 0; overflow-wrap: anywhere }
+.flat-support small { margin-top: .4rem }
+.vote-lead {
+  display: inline-block;
+  margin-block: .35rem;
+  padding: .18rem .55rem;
+  background: light-dark(#d8f7eb, #183b37);
+  color: light-dark(#09634b, #94edd0);
+  font: 600 .76rem/1.4 Inter, sans-serif;
+  border-radius: 1rem;
+}
+.comparison-support {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .8rem;
+  padding: 1rem;
+  margin-block: .75rem;
+  border-radius: 1rem;
+  background: light-dark(#f2f4ff, #202440);
+  color: light-dark(#12121b, #f5f6ff);
+  font-size: .9rem;
+}
+.comparison-support > strong, .comparison-support > span { grid-column: 1 / -1 }
+.comparison-support > span { margin-top: -.6rem }
+.comparison-support .vote-meter:last-child .vote-track > span {
+  background: light-dark(#219c70, #6ee7b7);
+}

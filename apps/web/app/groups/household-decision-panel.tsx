@@ -1,5 +1,6 @@
 "use client";
 
+import { VoteMeter } from "./vote-meter";
 import { calculateHouseholdContributions } from "@evolvaer/contracts";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
@@ -1445,9 +1446,22 @@ export function HouseholdDecisionPanel({
           const comparisonComments = discussions.filter(comment => comment.comparison_id === comparison.id);
           return <article className="household-candidate" key={comparison.id}>
             <h4>{comparison.title}</h4>
-            <p>Option A: {countA} votes · Option B: {countB} votes. Votes record each member’s choice; they do not decide for anyone.</p>
-            <p>Simple majority baseline: {majority.result === "no_votes" ? "no votes yet" :
-              majority.result === "tie" ? "tie" : `Option ${majority.result}`} (A ${majority.optionA} · B ${majority.optionB}).</p>
+            <div className="comparison-support" role="status">
+              <strong>{consensusOption ? "Unanimous · Option " + consensusOption :
+                majority.result === "no_votes" ? "No votes yet" :
+                majority.result === "tie" ? "Tied" : "Option " + majority.result + " leads"}</strong>
+              <span>{countA + countB} of {memberIds.length} voted</span>
+              <VoteMeter count={countA} members={memberIds.length}
+                label={`Option A · ${countA} ${countA === 1 ? "vote" : "votes"}`} />
+              <VoteMeter count={countB} members={memberIds.length}
+                label={`Option B · ${countB} ${countB === 1 ? "vote" : "votes"}`} />
+            </div>
+            <details>
+              <summary>How votes are counted</summary>
+              <p>Simple majority baseline: {majority.result === "no_votes" ? "no votes yet" :
+                majority.result === "tie" ? "tie" : `Option ${majority.result}`} (A {majority.optionA} · B {majority.optionB}).</p>
+              <p>Bars show support across all members. A lead alone doesn’t confirm a group decision.</p>
+            </details>
             <p>Preference model: {modelLead
               ? `Option ${modelLead.side} scores higher under ${evaluationModel} suitability (${modelLead.result.collectiveSuitability}/100).`
               : "no clear score lead from the current preference model."}

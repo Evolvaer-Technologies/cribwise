@@ -204,13 +204,23 @@ export function BudgetBoard() {
   const [index, setIndex] = useState(1);
   const limit = pence(budget);
   const fits = houses.filter(h => weeklyCost(h) <= limit).length;
-  const lowest = Math.min(...budgets.slice(hidden ? 1 : 0));
-  const lowestMembers = people.filter((_, i) => (!hidden || i !== 0) && budgets[i] === lowest);
+  const shared = budgets.slice(hidden ? 1 : 0).map(pence);
+  const lowest = Math.min(...shared);
+  const selected = houses[index] ?? houses[0];
+  const selectedCost = weeklyCost(selected);
+  const sharedScale = Math.max(1, selectedCost, ...shared);
+  const covered = shared.filter(value => value >= selectedCost).length;
+  const sharedGap = (value: number) =>
+    money(Math.abs(periodCost(value, monthly) - periodCost(selectedCost, monthly)) / 100);
   const cheapest = Math.min(...houses.map(weeklyCost));
   const lowestHome = houses.find(h => weeklyCost(h) === cheapest);
   const displayGap = (cost: number) =>
     money(Math.abs(periodCost(limit, monthly) - periodCost(cost, monthly)) / 100);
+  const [lowestFirst, setLowestFirst] = useState(false);
   const order = [1, 0, ...houses.slice(2).map((_, i) => i + 2)];
+  if (lowestFirst) order.sort((a, b) => weeklyCost(houses[a]) - weeklyCost(houses[b]));
+  const scale = Math.max(1, limit, ...houses.map(weeklyCost));
+  const width = (value: number) => (100 * value / scale) + "%";
 
   return <div className="cw-wrap budget-workspace">
     <section className="budget-intro">
@@ -275,6 +285,14 @@ export function BudgetBoard() {
       </section>
       <section className="budget-fit">
         <h2 aria-live="polite">{fits} of {houses.length} homes within budget</h2>
+        <div className="fit-tools">
+          <div className="fit-key">
+            <span>Rent</span><span>Bills</span><span>Your limit</span>
+          </div>
+          <button type="button" aria-pressed={lowestFirst} onClick={() => setLowestFirst(!lowestFirst)}>
+            <span aria-hidden="true">{lowestFirst ? "✓" : "↓"}</span> Lowest cost first
+          </button>
+        </div>
         <ul>{order.map(i => {
           const house = houses[i];
           const cost = weeklyCost(house);
@@ -291,6 +309,11 @@ export function BudgetBoard() {
               <strong className="display">{amount(cost, monthly)}<small>/{monthly ? "mo" : "wk"}</small></strong>
               <b data-over={gap < 0}>{gap === 0 ? "On budget" : `${displayGap(cost)} ${gap < 0 ? "over" : "left"}`}</b>
             </div>
+            <div className="fit-track" aria-hidden="true">
+              <span style={{ width: width(pence(house.rent)) }} />
+              <span style={{ width: width(pence(house.bills)) }} />
+              <i style={{ left: width(limit) }} />
+            </div>
           </li>;
         })}</ul>
         <Link href="/compare">Compare homes →</Link>
@@ -300,15 +323,37 @@ export function BudgetBoard() {
     <ContributionPlanner weeklyLimit={budget} homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
     <div className="budget-grid budget-details">
       <SpendingChart key={activeProfile?.id ?? "guest"} houses={houses} index={index} select={setIndex} monthly={monthly} />
-      <section className="budget-limits">
-        <h2>Example housemate weekly limits</h2>
-        <ul>{people.map((name,i) => <li key={name}>
-          <span aria-hidden="true">{name[0]}</span>{name}
-          <div><span style={{width:hidden && i === 0 ? 0 : `${100 * budgets[i] / maximum}%`}} /></div>
-          <strong className="display">{hidden && i === 0 ? "Private" : money(budgets[i]) + "/wk"}</strong>
-        </li>)}</ul>
-        <p>These example limits are separate from your selected housing profile. {lowestMembers.join(" and ")} {lowestMembers.length === 1 ? "has" : "share"} the lowest shared limit at {money(lowest)}/wk.
-          {" "}{cheapest > pence(lowest) ? `The cheapest house is ${money((cheapest - pence(lowest)) / 100)} over that.` : "At least one house fits all shared budgets."}</p>
+      <section className="budget-limits" aria-label="Example housemate limits">
+        <h2>Can we all afford it?</h2>
+        <p>Example housemates · Separate from your personal budget</p>
+        <select aria-label="Home for housemate limits" value={houses.indexOf(selected)}
+          onChange={event => setIndex(Number(event.target.value))}>
+          {houses.map((home, i) => <option key={i} value={i}>{home.name}</option>)}
+        </select>
+        <div className="shared-summary" aria-live="polite">
+          <span>Lowest shared limit per person</span>
+          <strong className="display">{amount(lowest, monthly)}/{monthly ? "mo" : "wk"}</strong>
+          <span>{covered} of {shared.length} shared budgets fit</span>
+          <b>{selectedCost === lowest ? "On the limit" :
+            sharedGap(lowest) + (selectedCost > lowest ? " over" : " left")}</b>
+        </div>
+        <p className="shared-marker">Rent + bills · {amount(selectedCost, monthly)}/{monthly ? "mo" : "wk"}</p>
+        <ul>{people.map((name, i) => {
+          const value = hidden && i === 0 ? null : pence(budgets[i]);
+          return <li key={name}>
+            <span aria-hidden="true">{name[0]}</span>
+            <strong>{name}</strong>
+            {value === null ? <small>Private</small> : <>
+              <b>{amount(value, monthly)}</b>
+              <div aria-hidden="true">
+                <span style={{ width: 100 * value / sharedScale + "%" }} />
+                <i style={{ left: 100 * selectedCost / sharedScale + "%" }} />
+              </div>
+              <small data-over={value < selectedCost}>{value === selectedCost ? "On budget" :
+                sharedGap(value) + (value < selectedCost ? " over" : " left")}</small>
+            </>}
+          </li>;
+        })}</ul>
         <Link href="/groups">Vote with your group →</Link>
       </section>
     </div>
