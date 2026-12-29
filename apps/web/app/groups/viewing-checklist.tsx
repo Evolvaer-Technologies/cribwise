@@ -11,17 +11,22 @@ const checks = [
 
 export function ViewingChecklist() {
   const [done, setDone] = useState<string[]>([]);
+  const [remaining, setRemaining] = useState(false);
   return (
     <details className="viewing-checklist">
       <summary>Viewing checklist · {done.length}/{checks.length}</summary>
       <progress aria-label="Viewing checks completed" max={checks.length} value={done.length} />
       <p>Private to this tab. Switching groups or reloading clears your checks.</p>
-      {checks.map(check => (
+      <button type="button" aria-pressed={remaining} onClick={() => setRemaining(!remaining)}>
+        Remaining · {checks.length - done.length}
+      </button>
+      {done.length === checks.length && <p role="status">All checks complete</p>}
+      {checks.filter(check => !remaining || !done.includes(check)).map(check => (
         <label className="group-check" key={check}>
           <input type="checkbox" checked={done.includes(check)}
             onChange={event => setDone(event.target.checked
               ? [...done, check] : done.filter(item => item !== check))} />
-          {check}
+          <span>{check}</span>
         </label>
       ))}
     </details>

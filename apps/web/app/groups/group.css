@@ -648,7 +648,7 @@
 }
 .viewing-day strong { font:700 1.45rem/1.15 Poppins,sans-serif }
 .viewing-card time,.viewing-card p { color:var(--muted); font-size:.875rem }
-.viewing-responses { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr)); gap:.5rem }
+.viewing-responses { display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:.35rem }
 .household-decision .viewing-responses button {
   display:grid;
   gap:.2rem;
@@ -1080,3 +1080,29 @@
   .comparison-chat form small { flex-basis:100% }
   .comparison-chat form button { scroll-margin-bottom:10rem }
 }
+
+.viewing-new { display:flex; align-items:center; min-height:44px; font-weight:600; color:var(--accent) }
+.viewing-card header { padding:.7rem; border-radius:1rem; background:light-dark(#edf0ff,#232847) }
+.viewing-card header div { min-width:0 }
+.viewing-card header small { font-size:.78rem; font-weight:600; color:var(--accent) }
+.viewing-card .viewing-day {
+  background:var(--card); color:var(--copy); border-radius:.75rem; padding:0;
+  box-shadow:0 2px 6px #12121b12; overflow:hidden; font-size:.8rem;
+}
+.viewing-card .viewing-day strong { background:#304ffe; color:white; width:100%; text-align:center; padding:.4rem }
+.attendance-summary { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; justify-content:space-between }
+.attendance-summary span,.viewing-card .viewing-response-label { color:var(--muted); font-size:.8rem }
+.viewing-responses strong { display:flex; gap:.3rem; justify-content:center; align-items:center }
+.viewing-responses strong span { font-size:.96rem }
+.household-decision .viewing-responses button { border-radius:.85rem; font-size:.78rem; min-width:0 }
+.household-decision .viewing-responses button:first-child[aria-pressed=true] { background:#137151 }
+.household-decision .viewing-responses button:last-child[aria-pressed=true] { background:light-dark(#99344e,#832744) }
+.viewing-card .viewing-checklist .group-check { padding:.6rem .3rem; border-bottom:1px solid var(--line) }
+.viewing-checklist input:checked + span { color:var(--muted); text-decoration:line-through }
+.viewing-checklist button[aria-pressed=true] { background:#304ffe; color:white }
+.viewing-checklist progress { display:block; height:.6rem; border-radius:1rem; overflow:hidden }
+.viewing-checklist progress::-webkit-progress-bar { background:var(--line) }
+.viewing-checklist progress::-webkit-progress-value { background:#219c70 }
+.viewing-proposal { scroll-margin-top:1rem }
+.viewing-proposal summary { color:var(--accent) }
+.viewing-proposal .group-form button { background:#304ffe; color:white; border-radius:2rem }

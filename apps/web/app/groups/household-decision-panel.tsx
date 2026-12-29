@@ -420,6 +420,8 @@ export function HouseholdDecisionPanel({
     visibility: OutcomeFeedback["visibility"];
   }>>({});
   const membersKey = memberIds.join("|");
+  const proposal = useRef<HTMLDetailsElement>(null);
+  const now = Date.now();
   const memberLabel = (memberId: string) => memberId === userId
     ? "You"
     : `Household member ${memberIds.indexOf(memberId) + 1}`;
@@ -1774,22 +1776,24 @@ export function HouseholdDecisionPanel({
       <section className="viewing-schedule" aria-labelledby="viewings-title">
         <h3 id="viewings-title">Viewing schedule</h3>
         <p>Times use your local time zone. Reminders appear in the app only.</p>
-        {comparisons.length > 0 ? <form className="group-form" onSubmit={createViewing}>
-          <label>Comparison<select value={viewingComparisonId}
-            onChange={event => setViewingComparisonId(event.target.value)} required>
-            <option value="">Choose a comparison</option>
-            {comparisons.map(comparison => <option key={comparison.id} value={comparison.id}>
-              {comparison.title}
-            </option>)}
-          </select></label>
-          <label>Proposed date and time<input type="datetime-local" value={viewingStart}
-            onChange={event => setViewingStart(event.target.value)} required /></label>
-          <label>Group notes (optional)<textarea rows={2} maxLength={1000} value={viewingNotes}
-            onChange={event => setViewingNotes(event.target.value)} /></label>
-          <button type="submit" disabled={busy}>Propose viewing</button>
-        </form> : <p>Add a group comparison before proposing a viewing.</p>}
-        {viewings.map(viewing => {
-          const responses = viewingResponses.filter(item => item.viewing_id === viewing.id);
+        {viewings.length > 0 && comparisons.length > 0 && (
+          <button className="viewing-new" type="button" onClick={() => {
+            if (!proposal.current) return;
+            proposal.current.open = true;
+            proposal.current.querySelector("select")?.focus({ preventScroll: true });
+            proposal.current.scrollIntoView({ block: "start" });
+          }}>+ Propose a viewing</button>
+        )}
+        {[...viewings].sort((a, b) => {
+          const first = Date.parse(a.starts_at);
+          const second = Date.parse(b.starts_at);
+          if (!Number.isFinite(first)) return Number.isFinite(second) ? 1 : 0;
+          if (!Number.isFinite(second)) return -1;
+          if (first < now && second < now) return second - first;
+          return Number(first < now) - Number(second < now) || first - second;
+        }).map(viewing => {
+          const responses = viewingResponses.filter(item =>
+            item.viewing_id === viewing.id && memberIds.includes(item.user_id));
           const ownResponse = responses.find(item => item.user_id === userId);
           const comparison = comparisons.find(item => item.id === viewing.comparison_id);
           const date = new Date(viewing.starts_at);
@@ -1801,6 +1805,7 @@ export function HouseholdDecisionPanel({
                 <strong>{date.getDate()}</strong>
               </span>}
               <div>
+                {validDate && <small>{date.getTime() < now ? "Past viewing" : "Upcoming"}</small>}
                 <h4>{comparison?.title ?? "Group viewing"}</h4>
                 {validDate ? <time dateTime={viewing.starts_at}>
                   {date.toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" })}
@@ -1808,17 +1813,22 @@ export function HouseholdDecisionPanel({
               </div>
             </header>
             {viewing.notes && <p>{viewing.notes}</p>}
+            <div className="attendance-summary">
+              <strong>Can you make it?</strong>
+              <span>{responses.length} of {memberIds.length} replied</span>
+            </div>
             <div className="viewing-responses" role="group" aria-label="Your availability">
               {(["attending", "maybe", "unable"] as const).map((response, index) => (
                 <button key={response} type="button" disabled={busy}
                   aria-pressed={ownResponse?.response === response}
                   onClick={() => void respondToViewing(viewing.id, response)}>
-                  <strong>{responses.filter(item => item.response === response).length}</strong>
+                  <strong><span aria-hidden="true">{["✓", "?", "×"][index]}</span>
+                    {responses.filter(item => item.response === response).length}</strong>
                   {["Attending", "Maybe", "Unable"][index]}
                 </button>
               ))}
             </div>
-            <p aria-live="polite">Your availability · {ownResponse?.response ?? "Not responded"}</p>
+            <p className="viewing-response-label" aria-live="polite">Your availability · {ownResponse?.response ?? "Not responded"}</p>
               {(() => {
                 const reminder = viewingReminders.find(item => item.viewing_id === viewing.id);
                 return <div>
@@ -1896,6 +1906,22 @@ export function HouseholdDecisionPanel({
             </details>
           </article>;
         })}
+        {comparisons.length > 0 ? <details className="viewing-proposal" ref={proposal} open={!viewings.length}>
+          <summary>Propose a viewing</summary>
+          <form className="group-form" onSubmit={createViewing}>
+          <label>Comparison<select value={viewingComparisonId}
+            onChange={event => setViewingComparisonId(event.target.value)} required>
+            <option value="">Choose a comparison</option>
+            {comparisons.map(comparison => <option key={comparison.id} value={comparison.id}>
+              {comparison.title}
+            </option>)}
+          </select></label>
+          <label>Proposed date and time<input type="datetime-local" value={viewingStart}
+            onChange={event => setViewingStart(event.target.value)} required /></label>
+          <label>Group notes (optional)<textarea rows={2} maxLength={1000} value={viewingNotes}
+            onChange={event => setViewingNotes(event.target.value)} /></label>
+          <button type="submit" disabled={busy}>Propose viewing</button>
+        </form></details> : <p>Add a group comparison before proposing a viewing.</p>}
       </section>
 
       </div>

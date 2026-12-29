@@ -28,6 +28,7 @@ try {
   page.on("pageerror", e => errors.push(e.message));
 
   const votes = [{ comparison_id: "comparison", user_id: memberId, selected_option: "A" }];
+  const attendance = [{ viewing_id: "next", user_id: memberId, response: "maybe" }];
   const voteWrites = [];
   const comments = ["First idea", "Second idea", "Third idea", "Can we visit?"].map((body, i) => ({
     id: String(i), created_by: memberId, comparison_id: "comparison", body,
@@ -68,7 +69,16 @@ try {
       }
       return route.fulfill({ json: comments });
     }
+    if (path.endsWith("/cribwise_group_viewing_responses") && req.method() === "POST") {
+      attendance[1] = req.postDataJSON();
+      return route.fulfill({ status: 201, body: "" });
+    }
     const fixtures = {
+      cribwise_group_viewings: [
+        { id: "past", comparison_id: "comparison", created_by: user.id, starts_at: "2020-01-01T10:00:00Z", notes: "" },
+        { id: "next", comparison_id: "comparison", created_by: user.id, starts_at: "2040-02-01T10:00:00Z", notes: "Meet at the entrance" },
+      ],
+      cribwise_group_viewing_responses: attendance,
       cribwise_group_votes: votes,
       cribwise_groups: [{ id: "group", owner_id: user.id, name: "Test household" },
         { id: "second", owner_id: memberId, name: "Second household" }],
@@ -166,6 +176,27 @@ try {
             comparison_id: "eq.comparison", group_id: "eq.group" }]);
         }
         assert.equal(await ballot.getByRole("button", { name: "Vote for A · Garden house" }).getAttribute("aria-pressed"), "true");
+      }
+      if (name === "Viewings") {
+        const schedule = page.getByRole("region", { name: "Viewing schedule" });
+        const first = schedule.getByRole("article").first();
+        await first.getByText("Upcoming").waitFor();
+        if (width === 320) {
+          await first.getByText("1 of 2 replied").waitFor();
+          await first.getByRole("button", { name: /Attending/ }).click();
+          await first.getByText("2 of 2 replied").waitFor();
+          assert.deepEqual(attendance[1], { viewing_id: "next", group_id: "group", user_id: user.id, response: "attending" });
+          await first.getByText(/Viewing checklist/).click();
+          await first.getByLabel(/Confirm rent/).check();
+          await first.getByRole("button", { name: "Remaining · 5" }).click();
+          assert.equal(await first.getByRole("checkbox").count(), 5);
+          await first.getByRole("button", { name: "Remaining · 5" }).click();
+          assert.equal(await first.getByLabel(/Confirm rent/).isChecked(), true);
+          await schedule.getByRole("button", { name: "+ Propose a viewing" }).click();
+          await schedule.getByLabel("Proposed date and time").waitFor();
+        }
+        await first.getByText("Viewing checklist · 1/6").waitFor();
+        await schedule.getByRole("article").last().getByText("Viewing checklist · 0/6").waitFor();
       }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(overflow <= 1, name + " overflow at " + width + ": " + overflow);
