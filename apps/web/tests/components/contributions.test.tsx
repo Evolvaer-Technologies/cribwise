@@ -108,6 +108,10 @@ it("separates room prices and personal extras from the housing budget", async ()
   set(bills[0], "20");
   set(bills[1], "80");
   expect(screen.getByText("You · £129.00 per week")).toBeTruthy();
+  const card = within(screen.getByRole("group", { name: "You weekly breakdown" }));
+  expect(card.getByText("Rent £120.00")).toBeTruthy();
+  expect(card.getByText("Bills £4.00")).toBeTruthy();
+  expect(card.getByText("Extras £5.00")).toBeTruthy();
 });
 it("clears private inputs when closing and changing homes and never saves income", async () => {
   const storage = vi.spyOn(Storage.prototype, "setItem");
@@ -173,4 +177,12 @@ it("preserves the actual starting headcount for a larger shared household", asyn
   await open();
   expect((screen.getByLabelText("People") as HTMLSelectElement).value).toBe("21");
   expect(screen.getByText(/Household total · £2,100.00/)).toBeTruthy();
+});
+
+it("shows an empty bar for an explicitly free week", async () => {
+  render(<ContributionPlanner homes={[{ name: "Free", rent: 0, bills: 0, perPerson: true }]} />);
+  await open();
+  const card = screen.getByRole("group", { name: "You weekly breakdown" });
+  expect(within(card).getByText("Bills £0.00")).toBeTruthy();
+  expect(card.querySelector<HTMLElement>(".split-meter span")?.style.width).toBe("0%");
 });

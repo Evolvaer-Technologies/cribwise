@@ -487,6 +487,9 @@ for (const [path, weekly] of [["/compare", "284"], ["/budget", "284"], ["/groups
     const planner = page.locator(".kw-contributions");
     await planner.locator(":scope > summary").click();
     await expect(planner.getByRole("status")).toContainText("Household total · £" + weekly + ".00");
+    const breakdown = planner.getByRole("group", { name: "You weekly breakdown" });
+    await expect(breakdown).toBeVisible();
+    expect(await breakdown.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
     if (path === "/compare") {
       await expect(planner.getByLabel("Share rent by")).toBeHidden();
       await planner.getByText(/Customise shares/).click();
@@ -1836,4 +1839,18 @@ test("pricing keeps free features accessible without a catalogue", async ({ page
     await expect(page.getByText("Continue to secure checkout")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+});
+
+test("private move-in breakdown on mobile", async ({ page }) => {
+  test.skip(process.env.KW_FINANCE_SMOKE !== "1", "Requires the True Cost fixture");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget");
+  await page.getByText("Explore housing costs and affordability").click();
+  await page.getByText("Plan move-in costs").click();
+  await page.getByLabel("Rent due by move-in").fill("100");
+  await page.getByLabel("Refundable deposit due").fill("200");
+  await page.getByLabel("Other upfront bills").fill("0");
+  await expect(page.getByText("Cash needed by move-in · £300.00")).toBeVisible();
+  const panel = page.locator(".kw-contributions").filter({ hasText: "Plan move-in costs" });
+  expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
 });

@@ -21,6 +21,7 @@ const env = {
     label: "Synthetic archive", address: "32 Fixture Road", postcode: "ZZ1 1ZZ",
   }]),
 };
+if (process.env.KW_FINANCE_SMOKE === "1") env.NEXT_PUBLIC_TRUE_COST_ENABLED = "true";
 if (process.argv.includes("--api-smoke")) Object.assign(env, {
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:" + Number(process.env.KW_FIXTURE_PORT),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-only",

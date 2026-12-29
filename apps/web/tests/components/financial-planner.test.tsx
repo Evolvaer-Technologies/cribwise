@@ -39,3 +39,27 @@ it("compares annualised charges and clears private amounts on close", async () =
   await user.click(toggle);
   expect(((await screen.findByLabelText(/Monthly take-home/)) as HTMLInputElement).value).toBe("");
 });
+
+it("keeps upfront cash separate from a monthly shortfall", async () => {
+  vi.stubEnv("NEXT_PUBLIC_TRUE_COST_ENABLED", "true");
+  render(<ContributionPlanner homes={homes} />);
+  await userEvent.click(screen.getByText(/Explore housing/));
+  await userEvent.click(await screen.findByText("Plan move-in costs"));
+  const enter = (label: RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  enter(/Other monthly/, "0");
+  enter(/Monthly take-home/, "500");
+  enter(/Monthly commitments/, "0");
+  enter(/Monthly savings/, "0");
+  enter(/Rent due/, "450.01");
+  enter(/Refundable deposit/, "500.02");
+  expect(screen.queryByText(/Cash needed/)).toBeNull();
+  enter(/Other upfront/, "0");
+  expect(screen.getByText("Cash needed by move-in · £950.03")).toBeTruthy();
+  expect(screen.getByText("Monthly shortfall after savings")).toBeTruthy();
+  expect(screen.getByText("£20.00")).toBeTruthy();
+  expect(screen.getByText(/104.00%/)).toBeTruthy();
+  enter(/Refundable deposit/, "-1");
+  expect(screen.getByText(/Check upfront amounts/)).toBeTruthy();
+  expect(screen.getByText("£20.00")).toBeTruthy();
+});

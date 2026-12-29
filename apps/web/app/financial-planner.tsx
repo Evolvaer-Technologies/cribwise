@@ -2,12 +2,14 @@
 import { useState } from "react";
 import {
   financialInsights,
+  sumMoney,
   personalAffordability,
   moneyFromDecimal,
   type FinancialOption,
   type Money,
 } from "@evolvaer/contracts";
 import "./contribution-planner.css";
+import "./financial-planner.css";
 
 type Home = { name: string; rent?: number | null; bills?: number; perPerson?: boolean };
 const fields = {
@@ -18,6 +20,9 @@ const fields = {
   income: "Monthly take-home income",
   commitments: "Monthly commitments",
   goal: "Monthly savings goal",
+  advance: "Rent due by move-in",
+  deposit: "Refundable deposit due",
+  upfront: "Other upfront bills and one-off costs",
 };
 type Field = keyof typeof fields;
 const format = (minor: number) =>
@@ -70,6 +75,9 @@ function initial(h: Home) {
     income: "",
     commitments: "",
     goal: "",
+    advance: "",
+    deposit: "",
+    upfront: "",
     basis: h.perPerson ? "person" : "",
   };
 }
@@ -79,6 +87,41 @@ function Calculator({ homes }: { homes: Home[] }) {
   const row = rows[index];
   function update(field: Field | "basis", value: string) {
     set(rows.map((r, i) => (i === index ? { ...r, [field]: value } : r)));
+  }
+  function inputs(keys: Field[]) {
+    return <div className="finance-fields">{keys.map(field => (
+      <label key={field}>
+        {fields[field]} (£)
+        <input autoComplete="off" inputMode="decimal" value={row[field]}
+          onChange={e => update(field, e.target.value)} />
+      </label>
+    ))}</div>;
+  }
+  function moveIn() {
+    try {
+      const parts = [
+        { label: "Rent", value: parse(row.advance) },
+        { label: "Deposit", value: parse(row.deposit) },
+        { label: "Other", value: parse(row.upfront) },
+      ];
+      const total = sumMoney("GBP", parts.map(part => part.value ?? null));
+      if (!total) return "Enter all three amounts to see your upfront total.";
+      return (
+        <>
+          <strong>Cash needed by move-in · {format(total.minorUnits)}</strong>
+          <div className="split-meter" aria-hidden="true">
+            {parts.map(({ label, value }) => (
+              <span key={label} style={{ width: (100 * value!.minorUnits / Math.max(1, total.minorUnits)) + "%" }} />
+            ))}
+          </div>
+          <div className="split-key">
+            {parts.map(({ label, value }) => <span key={label}>{label} {format(value!.minorUnits)}</span>)}
+          </div>
+        </>
+      );
+    } catch {
+      return "Check upfront amounts. Use zero or positive numbers with up to two decimal places.";
+    }
   }
   function result() {
     if (!row.basis) return "Confirm the price basis to see costs.";
@@ -113,14 +156,18 @@ function Calculator({ homes }: { homes: Home[] }) {
               "Housing estimate incomplete. Check rent, bills and other housing costs."
             )}
           </p>
-          <p>
-            Remaining after savings · {a.remaining ? format(a.remaining.minorUnits) : "Incomplete"}
-            <br />
-            Housing share of take-home pay ·{" "}
-            {a.housingBasisPoints === null
-              ? "Unavailable"
-              : (a.housingBasisPoints / 100).toFixed(2) + "%"}
-          </p>
+          <div className="finance-balance" data-shortfall={a.remaining && a.remaining.minorUnits < 0}>
+            <span>{a.remaining && a.remaining.minorUnits < 0 ? "Monthly shortfall after savings" : "Monthly remaining after savings"}</span>
+            <strong>{a.remaining ? format(Math.abs(a.remaining.minorUnits)) : "Incomplete"}</strong>
+          </div>
+          {a.housingBasisPoints !== null ? (
+            <div>
+              Housing share of take-home pay · {(a.housingBasisPoints / 100).toFixed(2)}%
+              <div className="split-meter" aria-hidden="true">
+                <span style={{ width: Math.min(100, a.housingBasisPoints / 100) + "%" }} />
+              </div>
+            </div>
+          ) : <p>Housing share of take-home pay · Unavailable</p>}
           {comparison.differences.map((d) =>
             d.monthlyMinor === null || d.annualMinor === null ? null : (
               <p key={d.id}>
@@ -137,10 +184,8 @@ function Calculator({ homes }: { homes: Home[] }) {
   }
   return (
     <div className="kw-stack">
-      <p>
-        Private to this tab. Closing this panel clears your entries. Use the same basis for all housing
-        costs. Enter 0 only for confirmed zero amounts.
-      </p>
+      <p>Private to this tab. Closing clears your entries. Use 0 only for confirmed zero amounts.</p>
+      <div className="finance-fields">
       <label>
         Housing estimate for
         <select value={index} onChange={(e) => select(Number(e.target.value))}>
@@ -159,22 +204,24 @@ function Calculator({ homes }: { homes: Home[] }) {
           <option value="property">Whole home</option>
         </select>
       </label>
-      <p>
-        Enter your share if you split the whole cost. Otherwise the full amount is charged to you.
-        Complete another home on the same basis to compare estimates.
-      </p>
-      {(Object.keys(fields) as Field[]).map((field) => (
-        <label key={field}>
-          {fields[field]} (£)
-          <input
-            autoComplete="off"
-            inputMode="decimal"
-            value={row[field]}
-            onChange={(e) => update(field, e.target.value)}
-          />
-        </label>
-      ))}
-      <div role="status">{result()}</div>
+      </div>
+      <fieldset>
+        <legend>Housing costs</legend>
+        <p>Use the same price basis across homes to compare them.</p>
+        {inputs(["rent", "bills", "other"])}
+      </fieldset>
+      <fieldset>
+        <legend>Your monthly budget</legend>
+        <p>Leave your share blank to use the full housing estimate.</p>
+        {inputs(["share", "income", "commitments", "goal"])}
+      </fieldset>
+      <div role="status" className="finance-results kw-stack">{result()}</div>
+      <details className="finance-move">
+        <summary>Plan move-in costs</summary>
+        <p>Enter only your portion due by move-in. Count each payment once. This won’t change your monthly budget.</p>
+        {inputs(["advance", "deposit", "upfront"])}
+        <div aria-live="polite">{moveIn()}</div>
+      </details>
     </div>
   );
 }

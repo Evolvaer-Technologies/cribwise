@@ -115,7 +115,7 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
         weeklyLimit === undefined
           ? null
           : moneyFromDecimal(String(weeklyLimit), "GBP", 2).minorUnits - mine;
-      return { result, gap };
+      return { result, gap, personal };
     } catch {
       return {
         error:
@@ -123,7 +123,8 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
       };
     }
   }
-  const { result, error, gap } = estimate();
+  const { result, error, gap, personal } = estimate();
+  const scale = result ? Math.max(1, ...result.contributions.map(c => c.amount.minorUnits)) : 1;
   const who = (i: number) => (i === 0 ? "You" : "Person " + (i + 1));
   const valueLabel = (row: Entry) =>
     method === "percentage"
@@ -279,12 +280,34 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
       <div role="status" className="kw-stack">
         {result ? (
           <>
-            <strong>Household total · {pounds(result.total)} per week</strong>
-            {result.contributions.map((c, i) => (
-              <div key={c.memberId}>
-                {who(i)} · {pounds(c.amount)} per week
-              </div>
-            ))}
+            <strong className="split-total">Household total · {pounds(result.total)} per week</strong>
+            <div className="split-cards">
+              {result.contributions.map((c, i) => {
+                const share = (expense: number) =>
+                  result.lines.find(line => line.expenseId === identifier(expense))
+                    ?.shares.find(item => item.memberId === c.memberId)?.amount ?? moneyFromMinor("GBP", BigInt(0));
+                const parts = [
+                  { label: "Rent", amount: share(101) },
+                  { label: "Bills", amount: share(102) },
+                  ...(personal[i].minorUnits ? [{ label: "Extras", amount: personal[i] }] : []),
+                ];
+                return (
+                  <div className="split-card" key={c.memberId} role="group" aria-label={who(i) + " weekly breakdown"}>
+                    <strong>{who(i)} · {pounds(c.amount)} per week</strong>
+                    <div className="split-meter" aria-hidden="true">
+                      {parts.map(({ label, amount }) => (
+                        <span key={label} style={{ width: (100 * amount.minorUnits / scale) + "%" }} />
+                      ))}
+                    </div>
+                    <div className="split-key">
+                      {parts.map(({ label, amount }) => (
+                        <span key={label}>{label} {pounds(amount)}</span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
             {gap != null && (
               <p>
                 Your housing share is{" "}
