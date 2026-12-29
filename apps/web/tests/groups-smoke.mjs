@@ -116,6 +116,16 @@ try {
     for (const name of ["Homes","Members","Priorities","Votes","Viewings","Budget"]) {
       await page.getByRole("tab", { name, exact:true }).click();
       await page.getByRole("tabpanel", { name, exact:true }).waitFor();
+      if (name === "Budget") {
+        await page.locator(".report-ring").getByText("0/2", { exact: true }).waitFor();
+        await page.getByLabel("Total weekly expense (£)").fill("240");
+        await page.getByRole("radio", { name: /Weighted/ }).check();
+        await page.getByLabel("You weight").fill("2");
+        await page.getByLabel("Household member 2 weight").fill("1");
+        await page.locator(".allocation-preview").getByText("£160.00").waitFor();
+        await page.getByRole("radio", { name: /Equal Split evenly/ }).check();
+        await page.locator(".allocation-preview").getByText("£120.00").first().waitFor();
+      }
       if (name === "Priorities") {
         const card = page.locator(".requirement-card");
         await card.getByText("Waiting for replies").waitFor();

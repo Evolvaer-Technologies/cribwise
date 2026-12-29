@@ -375,7 +375,8 @@ it("previews exact shares privately and prevents approval of outdated splits", a
   set(total, "10.01");
   expect(panel.getByText("£5.01")).toBeTruthy();
   expect(panel.getByText("£5.00")).toBeTruthy();
-  set(panel.getByLabelText("Allocation method"), "room");
+  expect(panel.getAllByText("50.0% of weekly cost")).toHaveLength(2);
+  await userEvent.click(panel.getByRole("radio", { name: /By room/ }));
   set(panel.getByLabelText("You share (£)"), "6");
   set(panel.getByLabelText("Household member 2 share (£)"), "4");
   expect(propose.disabled).toBe(true);

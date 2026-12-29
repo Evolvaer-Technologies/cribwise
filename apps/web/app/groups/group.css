@@ -841,14 +841,66 @@
 .private-budget :is(input:not([type=checkbox]),textarea) { width:100%; min-width:0 }
 .household-totals strong { font:600 1.25rem/1.3 Poppins,sans-serif; font-variant-numeric:tabular-nums }
 .household-totals progress { width:100%; accent-color:#304ffe }
-.household-reports>div {
+.household-decision .household-reports {
   display:flex;
-  height:.8rem;
-  border-radius:1rem;
-  background:var(--line);
-  overflow:hidden;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:1rem;
 }
-.household-reports ul { display:flex; flex-wrap:wrap; gap:.65rem 1rem }
+.household-reports p { flex-basis:100%; margin:0 }
+.report-ring {
+  display:grid;
+  width:7rem;
+  aspect-ratio:1;
+  border-radius:50%;
+  padding:.75rem;
+}
+.report-ring span {
+  display:grid;
+  align-content:center;
+  text-align:center;
+  border-radius:50%;
+  background:var(--card);
+  font-size:.8rem;
+}
+.report-ring strong { font:600 1.3rem Poppins,sans-serif }
+.household-reports ul { display:grid; gap:.55rem; padding:0; list-style:none }
+.allocation-panel .split-options {
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  gap:.5rem;
+  min-width:0;
+  padding:0;
+  border:0;
+}
+.split-options legend { padding-bottom:.6rem; font-weight:600 }
+.household-decision .split-options label {
+  display:grid;
+  grid-template-columns:auto 1fr;
+  align-content:start;
+  align-items:center;
+  gap:.35rem;
+  cursor:pointer;
+  padding:.75rem;
+  border:1px solid var(--line);
+  border-radius:1rem;
+  background:var(--card);
+}
+.groups-page .group-form .split-options input[type=radio] {
+  width:1rem;
+  height:1rem;
+  min-height:0;
+  padding:0;
+  margin:0;
+  accent-color:#304ffe;
+}
+.split-options small { grid-column:1/-1; color:var(--muted) }
+.household-decision .split-options label:has(:checked) {
+  border-color:var(--accent);
+  background:light-dark(#eef1ff,#23294b);
+}
+.split-options label:focus-within { outline:2px solid var(--accent); outline-offset:2px }
 .household-reports li::before {
   content:"";
   display:inline-block;
@@ -858,8 +910,8 @@
   border-radius:50%;
   background:var(--line);
 }
-.household-reports span:first-child,.household-reports li:first-child::before { background:#219c70 }
-.household-reports span:nth-child(2),.household-reports li:nth-child(2)::before { background:#ff79a8 }
+.household-reports li:first-child::before { background:#219c70 }
+.household-reports li:nth-child(2)::before { background:#ff79a8 }
 
 .private-tabs {
   display:grid;

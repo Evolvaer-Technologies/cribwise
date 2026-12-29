@@ -1141,6 +1141,7 @@ export function HouseholdDecisionPanel({
       return <li key={share.memberId}>
         <span>{current ? memberLabel(share.memberId) : "Former member"}</span>
         <strong>£{(share.amountMinor / 100).toFixed(2)}</strong>
+        {plan.totalMinor > 0 && <small>{(100 * share.amountMinor / plan.totalMinor).toFixed(1)}% of weekly cost</small>}
         <div aria-hidden="true">
           <span style={{ width: (100 * share.amountMinor / Math.max(1, plan.totalMinor)) + "%" }} />
         </div>
@@ -1442,9 +1443,10 @@ export function HouseholdDecisionPanel({
         <h4>Shared affordability indicators</h4>
         <div className="household-reports">
           <p>Self-reported by current members</p>
-          {reports.length > 0 && <div aria-hidden="true">
-            <span style={{ width: 100 * within / reports.length + "%" }} />
-            <span style={{ width: 100 * over / reports.length + "%" }} />
+          {reports.length > 0 && <div className="report-ring" style={{
+            background: `conic-gradient(#219c70 0 ${100 * within / reports.length}%, #ff79a8 0 ${100 * (within + over) / reports.length}%, var(--line) 0)`,
+          }}>
+            <span><strong>{within + over}/{reports.length}</strong> reported</span>
           </div>}
           <ul>
             <li>Within budget · {within}</li>
@@ -1952,13 +1954,23 @@ export function HouseholdDecisionPanel({
             <input inputMode="decimal" value={allocationTotal}
               onChange={event => setAllocationTotal(event.target.value)} required />
           </label>
-          <label>Allocation method<select value={allocationMode}
-            onChange={event => { setAllocationMode(event.target.value as AllocationMode); setRequestedShares({}); }}>
-            <option value="equal">Equal shares</option><option value="custom">Custom shares</option>
-            <option value="proportional">Proportional shares</option>
-            <option value="hybrid">Fixed contributions plus equal remainder</option>
-            <option value="room">Room-based shares</option>
-          </select></label>
+          <fieldset className="split-options">
+            <legend>How should we split it?</legend>
+            {([
+              ["equal", "Equal", "Split evenly"],
+              ["custom", "Custom", "Set each amount"],
+              ["proportional", "Weighted", "Use ratios like 2 to 1"],
+              ["hybrid", "Fixed + equal", "Split the rest evenly"],
+              ["room", "By room", "Set rent per room"],
+            ] as const).map(([mode, label, hint]) => (
+              <label key={mode}>
+                <input type="radio" name="allocation-method" value={mode} checked={allocationMode === mode}
+                  onChange={() => { setAllocationMode(mode); setRequestedShares({}); }} />
+                <strong>{label}</strong>
+                <small>{hint}</small>
+              </label>
+            ))}
+          </fieldset>
           {allocationMode !== "equal" && memberIds.map(memberId => <label key={memberId}>
             {memberLabel(memberId)} {allocationMode === "proportional"
               ? "weight" : allocationMode === "hybrid" ? "fixed contribution (£)" : "share (£)"}
