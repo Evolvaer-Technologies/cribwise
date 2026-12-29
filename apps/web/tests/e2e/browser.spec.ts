@@ -1932,3 +1932,144 @@ test("mobile invitation copies only the example URL and supports manual copying"
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).not.toBeVisible();
 });
+
+test("mobile Homes removes individual filters without clearing unfinished edits", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/houses?sample=1");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const rent = page.getByLabel("Max rent (£/wk)");
+  await rent.fill("130");
+  await page.locator("#extra-filters").getByRole("button", { name: "Bills included" }).click();
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  const chips = page.getByRole("group", { name: "Applied filters" });
+  await expect(chips.getByRole("button")).toHaveCount(2);
+  await chips.getByRole("button", { name: "Remove Bills included" }).click();
+  const grid = page.locator(".feed-grid");
+  await expect(grid.getByText("The Mill", { exact:true })).toBeVisible();
+  await expect(grid.getByText("Oak House", { exact:true })).toHaveCount(0);
+  await rent.fill("150");
+  await chips.getByRole("button", { name: /Remove Up to/ }).click();
+  await expect(rent).toHaveValue("150");
+  await expect(grid.getByText("Oak House", { exact:true })).toBeVisible();
+  await expect(chips).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("passport switches gallery photos and separates the full rental term from the deposit", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/houses/demo-mill");
+  const gallery = page.getByRole("region", { name: "Property gallery" });
+  await gallery.getByRole("button", { name: /^Show photo 2/ }).click();
+  await expect(gallery.getByAltText("Illustrative kitchen")).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Reported listing details" })).toHaveAttribute("max", "6");
+  await page.setViewportSize({ width: 320, height: 740 });
+  const period = page.getByRole("group", { name: "Cost period" });
+  await period.getByRole("button", { name: "Full term" }).click();
+  const breakdown = page.getByRole("group", { name: "Contract cost breakdown" });
+  await expect(breakdown).toContainText("Over 44 weeks");
+  await expect(breakdown).toContainText("£6,424");
+  await expect(breakdown).toContainText("£5,632");
+  await expect(breakdown).toContainText("£792");
+  await expect(page.locator(".pp-deposit")).toContainText("Deposit");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await period.getByRole("button", { name: "Weekly" }).click();
+  await expect(page.getByRole("group", { name: "Weekly cost breakdown" })).toContainText("£146");
+});
+
+test("mobile passport distinguishes example travel from neighbourhood evidence", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/houses/demo-mill");
+  await page.getByText("Transport", { exact: true }).click();
+  await expect(page.getByText("Example · 24 min bus")).toBeVisible();
+  await expect(page.getByText(/Unverified estimate/)).toBeVisible();
+  await page.getByText("Community & neighbourhood", { exact: true }).click();
+  await expect(page.locator(".pp-local")).toContainText("Salford Quays");
+  await expect(page.locator(".pp-local")).toContainText("Neighbourhood details unavailable");
+  await expect(page.locator(".pp-grade-strip span")).toHaveCount(7);
+  await expect(page.locator('.pp-grade-strip [data-active="true"]')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("passport controls stay reachable above anchored sections on mobile and desktop", async ({ page }) => {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.goto("/houses/demo-oak");
+    const bar = page.locator(".pp-toolbar");
+    for (const [name, id] of [["Offers", "pp-offers"], ["Living costs", "pp-costs"], ["Details & evidence", "pp-details"]]) {
+      await bar.getByRole("link", { name }).click();
+      await expect(page.locator("#" + id)).toBeInViewport();
+      const box = (await bar.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeLessThan(20);
+      expect((await page.locator("#" + id).boundingBox())!.y).toBeGreaterThanOrEqual(box.y + box.height - 1);
+    }
+    await bar.getByRole("button", { name: "Save home" }).click();
+    await expect(bar.getByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true");
+    await bar.getByRole("button", { name: "Add to compare" }).click();
+    await expect(bar.getByRole("button", { name: "Added to compare" })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test("recent homes scroll on mobile and share the comparison tray independently of history", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/houses?sample=1");
+  for (const name of ["Oak House", "The Mill"]) {
+    await page.locator(".feed-grid").getByRole("link", { name, exact: true }).click();
+    await page.getByRole("link", { name: "Back to Homes" }).click();
+  }
+  const recent = page.getByRole("navigation", { name: "Recently viewed homes" });
+  await expect(recent.getByRole("link").first()).toHaveAccessibleName("Revisit The Mill");
+  await recent.getByRole("button", { name: "Add The Mill to compare" }).click();
+  await recent.getByRole("button", { name: "Next homes" }).click();
+  await expect.poll(() => recent.locator("ul").evaluate(row => row.scrollLeft)).toBeGreaterThan(0);
+  await recent.getByRole("button", { name: "Add Oak House to compare" }).click();
+  const tray = page.locator(".feed-selection");
+  await expect(tray.getByRole("link", { name: "Compare (2)" })).toBeVisible();
+  await recent.getByRole("button", { name: "Clear history" }).click();
+  await expect(recent).toHaveCount(0);
+  await expect(tray.getByRole("link", { name: "Compare (2)" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("Explore areas keeps mobile rent filters and distinguishes examples", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/houses?sample=1");
+  const areas = page.getByRole("navigation", { name: "Explore areas" });
+  await areas.getByRole("button", { name: /^All .* areas/ }).click();
+  await expect(areas.locator("li").nth(6)).toBeVisible();
+  await areas.getByRole("button", { name: "Show fewer" }).click();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await page.getByLabel("Max rent (£/wk)").fill("130");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(areas.getByText(/Fallowfield/)).toHaveCount(0);
+  await areas.getByRole("button", { name: /Salford Quays 1 example/ }).click();
+  await expect(page.locator(".feed-grid")).toContainText("The Mill");
+  await page.getByRole("button", { name: "Remove area Salford Quays" }).click();
+  await expect(page.getByLabel("Max rent (£/wk)")).toHaveValue("130");
+  await expect(page.locator(".feed-grid")).not.toContainText("Oak House");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("Kriby suggestions build a mobile search without typing", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/houses?sample=1");
+  await page.getByText("Search with Kriby").click();
+  const form = page.locator(".guided-search");
+  const prompt = form.locator("textarea");
+  await prompt.fill("quiet garden");
+  await form.getByRole("button", { name: /Find homes/ }).click();
+  await expect(form.getByRole("status")).toContainText("Try");
+  await prompt.clear();
+  await form.getByRole("button", { name: /In Fallowfield/ }).click();
+  const beds = form.getByRole("button", { name: /beds/ });
+  await beds.click();
+  await beds.click();
+  await form.getByRole("button", { name: /Up to/ }).click();
+  await expect(prompt).toHaveValue("In Fallowfield, Up to £150/week");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await form.getByRole("button", { name: /Find homes/ }).click();
+  await expect(page.getByRole("searchbox")).toHaveValue("Fallowfield");
+  await expect(page.locator(".feed-grid")).toContainText("Oak House");
+  await expect(page.locator(".feed-grid")).not.toContainText("The Mill");
+});

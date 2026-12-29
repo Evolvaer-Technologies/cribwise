@@ -7,7 +7,7 @@ import { CouncilTax, CouncilLinks, taxRecord } from "./council-tax";
 import { EnergyCertificate, energyRecord } from "./energy";
 import { PriceDisplay } from "../intelligence/finance";
 import { HomeGallery } from "./home-gallery";
-import { Overview, LivingCosts, ListingActions } from "./overview";
+import { Overview, LivingCosts, PassportToolbar } from "./overview";
 import { useEffect, useState, type ReactNode } from "react";
 import { certificateStatus, displayMoney, PropertyPassportSchema, type PassportFact, type PropertyPassport } from "@evolvaer/contracts";
 import type { DirectoryEntry } from "../../lib/server/homes";
@@ -19,6 +19,7 @@ import { supabase } from "../../lib/supabase-browser";
 import { communityRepository } from "../../lib/community";
 
 const sectionIcons = {
+  Transport: "M5 17h14V6c0-4-14-4-14 0v11Zm0-6h14M8 14h1m6 0h1M8 17l-3 4m11-4 3 4",
   Energy: "M14 2 4 14h7l-1 8 10-12h-7z",
   "Council tax": "M2 9 12 3l10 6H2Zm3 3v6m7-6v6m7-6v6M2 21h20",
   Utilities: "M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13ZM9 15q0 2 2 3",
@@ -58,7 +59,8 @@ export function Facts({ items, evidence = false }: { items: PassportFact[]; evid
   return items.length ? (
     <ul className="pp-facts">
       {items.map((f) => (
-        <li key={f.id + ":" + f.revision}>
+        <li key={f.id + ":" + f.revision} data-flagged={f.freshness === "stale" ||
+          f.verification === "disputed" || f.verification === "superseded"}>
           {typeof f.value === "string" && f.value.startsWith("KWU1:") ? (
             <ServiceDetail fact={f} />
           ) : taxRecord(f) ? (
@@ -162,8 +164,8 @@ export function Characteristics({
     </Panel>
   );
 }
-export function Panel({ title, children, preview, warning, icon }: {
-  title: string; children: ReactNode; preview?: string; warning?: boolean; icon?: string;
+export function Panel({ title, children, preview, warning, icon, visual }: {
+  title: string; children: ReactNode; preview?: string; warning?: boolean; icon?: string; visual?: ReactNode;
 }) {
   return (
     <details className="kw-panel pp-panel">
@@ -176,6 +178,7 @@ export function Panel({ title, children, preview, warning, icon }: {
         )}
         <span>{title}</span>
         {preview && <span className="pp-preview" data-warning={warning}>{preview}</span>}
+        {visual}
       </summary>
       {children}
     </details>
@@ -207,8 +210,42 @@ function sectionPreview(items: PassportFact[], empty: string) {
   return { preview: "Reported · " + labels.join(", ") };
 }
 
-export function PassportSections({ facts, loading = false, failed = false }: {
-  facts: PassportFact[]; loading?: boolean; failed?: boolean;
+function EnergyScale({ items }: { items: PassportFact[] }) {
+  const ratings = items.filter(item => item.attribute === "epc" && item.status === "known");
+  const rating = ratings.length === 1 ? ratings[0] : null;
+  const record = rating && energyRecord(rating);
+  const grade = record?.latest.grade;
+  const current = rating?.freshness === "current" && rating.verification === "independently_verified" &&
+    record && certificateStatus(record.latest, new Date().toISOString().slice(0, 10)) === "Within stated validity period";
+  return (
+    <span className="pp-grade-strip" aria-hidden="true">
+      {Array.from("ABCDEFG", letter => (
+        <span key={letter} data-active={!!current && grade === letter}>{letter}</span>
+      ))}
+    </span>
+  );
+}
+
+function JourneyCard({ home }: { home?: Listing }) {
+  const commute = home?.commute?.trim();
+  return (
+    <Panel title="Transport" icon={sectionIcons.Transport}
+      preview={commute ? (home?.origin === "demo" ? "Example · " : "Listing estimate · ") + commute : "Journey time unavailable"}>
+      {commute && <div className="pp-journey">
+        <strong>{home?.area || "Home"}</strong>
+        <span aria-hidden="true" />
+        <strong>{commute}</strong>
+      </div>}
+      <p className="kw-caption">{commute
+        ? "Unverified estimate. The destination and travel time of day are unconfirmed."
+        : "No journey estimate is available for this home."}</p>
+      <p className="pp-tip">Check both directions at your usual travel times, including the last service home.</p>
+    </Panel>
+  );
+}
+
+export function PassportSections({ facts, area, loading = false, failed = false }: {
+  facts: PassportFact[]; area?: string; loading?: boolean; failed?: boolean;
 }) {
   return sections.map(({ title, keys, hint, empty }) => {
     const items = facts.filter(f => keys.includes(f.attribute) || (title === "Community" && f.source === "community"));
@@ -216,7 +253,13 @@ export function PassportSections({ facts, loading = false, failed = false }: {
       : failed ? { preview: "Records unavailable" } : sectionPreview(items, empty);
     const applicable = !items.length || items.some(f => f.status !== "not_applicable");
     const missing = !items.some(f => f.status === "known");
-    return <Panel key={title} icon={sectionIcons[title as keyof typeof sectionIcons]} title={title === "Community" ? "Community & neighbourhood" : title} {...preview}>
+    const local = items.filter(item => ["community", "neighbourhood"].includes(item.attribute) && item.status === "known");
+    return <Panel key={title} visual={title === "Energy" && !loading && !failed && applicable
+      ? <EnergyScale items={items} /> : undefined} icon={sectionIcons[title as keyof typeof sectionIcons]} title={title === "Community" ? "Community & neighbourhood" : title} {...preview}>
+      {title === "Community" && !loading && !failed && <div className="pp-local">
+        <strong>{area || "Local area"}</strong>
+        <span>{local.length ? `${local.length} local record${local.length === 1 ? "" : "s"}` : "Neighbourhood details unavailable"}</span>
+      </div>}
       {title === "Community" && <p className="kw-caption">Renter reports may be unverified. Check the source and date of each claim.</p>}
       {items.length > 0 && <Facts items={items} />}
       {!loading && applicable && missing && <p className="pp-tip">{hint}</p>}
@@ -284,20 +327,20 @@ function OfferDetails({ offer }: { offer: Offer }) {
   };
   const expired = offer.expiresAt && Date.parse(offer.expiresAt) <= Date.now();
   return (
-    <article className="pp-offer">
+    <article className="pp-offer" data-expired={!!expired}>
       <h3>
-        {expired ? "Historical" : label(offer.source)} · {label(offer.offerType)}
+        {expired && "Historical · "}{label(offer.source)} · {label(offer.offerType)}
       </h3>
       <p>
         {amount ? amount + " per " + offer.period : label(offer.priceStatus)} · {basis[offer.basis]}
       </p>
       <p>Bills · {label(offer.bills)}</p>
       <p className="kw-caption">
-        {offer.verification} ·{" "}
+        {label(offer.verification)} · {offer.freshness === "unknown" ? "Freshness unknown" : label(offer.freshness)} ·{" "}
         {expired
           ? "Expired"
           : offer.expiresAt
-            ? "Valid until " + offer.expiresAt.slice(0, 10)
+            ? "Listed expiry " + offer.expiresAt.slice(0, 10)
             : "Expiry unknown"}
       </p>
     </article>
@@ -337,51 +380,59 @@ function OfferPages({ data }: { data: PropertyPassport }) {
     </>
   );
 }
-export function RentalOffers({ home, data }: { home?: Listing; data?: PropertyPassport | null }) {
-  const availability = data?.facts.filter((f) => f.attribute === "availability") ?? [];
+export function RentalOffers({ home, data, loading = false }: {
+  home?: Listing; data?: PropertyPassport | null; loading?: boolean;
+}) {
+  const availability = data?.facts.filter(f => f.attribute === "availability") ?? [];
+  const example = home?.origin === "demo";
+  const deposit = home?.deposit;
   return (
-    <section className="kw-panel kw-stack">
+    <section className="kw-panel kw-stack pp-rentals" aria-labelledby="pp-offers">
       <h2 id="pp-offers" tabIndex={-1}>Rental offers</h2>
       {home && (
-        <article className="pp-offer">
-          <h3>{home.origin === "demo" ? "Example rent" : "Advertised by " + home.source}</h3>
-          <p>
-            <PriceDisplay amount={home.rent} period="week" /> · Basis unconfirmed
-          </p>
-          <p>
-            {home.bills === 0 ? (
-              "Bills included"
-            ) : (
-              <>
-                Additional bills · <PriceDisplay amount={home.bills} period="week" />
-              </>
-            )}
-          </p>
+        <article className="pp-offer pp-listing-offer">
+          <h3>{example ? "Example rent" : "Advertised by " + home.source}</h3>
+          <strong><PriceDisplay amount={home.rent} period="week" /></strong>
+          <p>Basis unconfirmed</p>
+          <p>{home.bills === 0 ? "Bills included" : <>
+            Additional bills · <PriceDisplay amount={home.bills} period="week" />
+          </>}</p>
         </article>
       )}
       {data && data.offers.length > 0 && <OfferPages data={data} />}
-      {!home && !data?.offers.length && <p>No current rental offer is recorded.</p>}
-      <h3>Availability</h3>
-      {availability.length ? <Facts items={availability} /> : <p>Availability unconfirmed</p>}
-      <p className="kw-caption">
-        Confirm the price, who it covers and the move-in date before committing.
-      </p>
-      <Panel title="Tenancy">
-        <dl className="pp-rows">
+      {!home && !data?.offers.length && <p>{loading ? "Checking rental offers…" :
+        data === null ? "Rental records unavailable." : "No current rental offer is recorded."}</p>}
+      <div className="pp-availability">
+        <h3>Availability</h3>
+        {availability.length ? <Facts items={availability} /> :
+          <p className="pp-availability-label">{example ? "Example only · Not for rent" :
+            loading ? "Checking availability…" : "Availability unconfirmed"}</p>}
+        {home?.origin === "published_listing" && home.listingUrl && (
+          <a className="kw-action" href={home.listingUrl} target="_blank" rel="noopener noreferrer">
+            Check listing on {home.source} ↗
+          </a>
+        )}
+      </div>
+      <dl className="pp-offer-deposit" data-known={deposit != null}>
+        <dt>Deposit</dt>
+        <dd>{deposit != null ? <PriceDisplay amount={deposit} /> : "Unavailable"}</dd>
+      </dl>
+      <Panel title="Tenancy" preview={home?.move ? "Move-in · " + home.move : "Move-in date unknown"}>
+        <dl className="pp-tenancy">
           <div>
             <dt>Advertised move-in</dt>
-            <dd>{home?.move ?? "Unavailable"}</dd>
+            <dd>{home?.move || "Unavailable"}</dd>
           </div>
           <div>
             <dt>Contract length</dt>
-            <dd>{home ? home.weeks + " weeks" : "Unavailable"}</dd>
+            <dd>{home && home.weeks > 0 ? home.weeks + " weeks" : "Unavailable"}</dd>
           </div>
           <div>
-            <dt>Deposit</dt>
-            <dd>{home?.deposit != null ? <PriceDisplay amount={home.deposit} /> : "Unavailable"}</dd>
+            <dt>End date</dt>
+            <dd>Unconfirmed</dd>
           </div>
         </dl>
-        <p>Payment schedule and additional terms unavailable.</p>
+        <p className="pp-tip">Confirm the exact dates, payment schedule and who the rent covers before committing.</p>
       </Panel>
     </section>
   );
@@ -467,10 +518,10 @@ export function PassportView({
                 ? "Check availability with the advertiser."
                 : "A property record does not confirm availability."}
           </p>
-          {home && <ListingActions home={home} />}
         </header>
         <HomeGallery demo={demo} photos={entry?.photos} />
       </div>
+      <PassportToolbar home={home} />
       {id && !data && (
         <InterfaceState
           state={data === null ? "unavailable" : "loading"}
@@ -484,7 +535,8 @@ export function PassportView({
         <section className="kw-stack">
           <h2 id="pp-details" tabIndex={-1}>Property Passport</h2>
           <Characteristics data={data} home={home} entry={entry} />
-          <PassportSections facts={facts} loading={!!id && data === undefined} failed={data === null} />
+          <JourneyCard home={home} />
+          <PassportSections area={home?.area ?? entry?.label} facts={facts} loading={!!id && data === undefined} failed={data === null} />
           {data?.insights.length ? (
             <Panel title="Derived insights">
               {data.insights.map((insight) => (
@@ -507,7 +559,8 @@ export function PassportView({
             {!address && <p>Street address unavailable</p>}
           </Panel>
           {(["history", "evidence"] as const).map((section) => (
-            <Panel key={section} title={section === "history" ? "History" : "Supporting evidence"}>
+            <Panel key={section} title={section === "history" ? "History" : "Supporting evidence"}
+              preview={section === "evidence" && data ? "Sources, dates and verification" : undefined}>
               {data ? (
                 <Records id={data.identity.id} section={section} />
               ) : (
@@ -517,14 +570,9 @@ export function PassportView({
           ))}
         </section>
         <aside className="kw-stack">
-          <RentalOffers home={home} data={data} />
+          <RentalOffers home={home} data={data} loading={!!id && data === undefined} />
           <LivingCosts home={home} data={data} />
           <ExplanationPanel area="homes" propertyId={id} basis={demo ? "Illustrative home details." : "The rental offers and property records on this page."} />
-          {home?.listingUrl && (
-            <a className="kw-action" href={home.listingUrl} target="_blank" rel="noopener noreferrer">
-              Check listing on {home.source} ↗
-            </a>
-          )}
         </aside>
       </div>
     </>

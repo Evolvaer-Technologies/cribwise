@@ -38,3 +38,16 @@ it("keeps verification limits visible before opening the section", () => {
   expect(preview.closest("summary")).toBeTruthy();
   expect(preview.getAttribute("data-warning")).toBe("true");
 });
+
+it("only highlights a current independently verified grade with stated validity", () => {
+  const current = { ...fact, status: "known", verification: "independently_verified",
+    value: encodeEpc([{ number: "0000-0000-0000-0000-0003", lodged: "2025-01-01",
+      expires: "2035-01-01", grade: "B" }]) } as PassportFact;
+  const view = render(<PassportSections facts={[current]} />);
+  const highlighted = () => view.container.querySelector('.pp-grade-strip [data-active="true"]');
+  expect(highlighted()?.textContent).toBe("B");
+  view.rerender(<PassportSections facts={[{ ...current, verification: "disputed" }]} />);
+  expect(highlighted()).toBeNull();
+  view.rerender(<PassportSections facts={[]} />);
+  expect(highlighted()).toBeNull();
+});

@@ -36,7 +36,7 @@ it("applies only the validated discovery filters to the existing search", async 
     screen.getByLabelText("Describe the home you’re looking for"),
     "2 bedrooms near Bristol under £200 per week",
   );
-  await user.click(screen.getByRole("button", { name: "Interpret search" }));
+  await user.click(screen.getByRole("button", { name: "Find homes →" }));
 
   expect(onSearch).toHaveBeenCalledWith({
     location: "Bristol",

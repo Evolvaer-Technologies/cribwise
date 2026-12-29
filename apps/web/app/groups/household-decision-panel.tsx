@@ -1,10 +1,10 @@
 "use client";
 
+import type { GroupTab } from "./group-tabs";
 import { ViewingChecklist } from "./viewing-checklist";
 import { PreferenceMeter } from "./preference-meter";
 import { VoteMeter } from "./vote-meter";
-import { calculateHouseholdContributions } from "@evolvaer/contracts";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   allocationApprovalsComplete,
   calculateHouseholdAllocation,
@@ -158,6 +158,11 @@ function rows<T extends Record<string, unknown>>(value: unknown, keys: (keyof T)
   ) as T[];
 }
 
+function displayTarget(field: PreferenceField, value: unknown) {
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  return [value, preferenceFields[field].unit].filter(part => part !== "").join(" ");
+}
+
 function poundsToMinor(value: string): number | null {
   if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(value)) return null;
   const [whole, fraction = ""] = value.split(".");
@@ -236,10 +241,10 @@ function parseHouseholdBudgetTotals(value: unknown): HouseholdBudgetTotals | nul
   };
 }
 
-function snapshotSummary(value: unknown): { title: string; selectedProperty: string; version: string } {
+function snapshotSummary(value: unknown, side: DecisionSnapshotRow["accepted_option"]): { title: string; selectedProperty: string; version: string } {
   if (!isRecord(value)) return { title: "Previous comparison", selectedProperty: "", version: "unknown" };
   const comparison = isRecord(value.comparison) ? value.comparison : {};
-  const selectedOption = value.acceptedOption === "A" ? comparison.optionA : comparison.optionB;
+  const selectedOption = side === "A" ? comparison.optionA : comparison.optionB;
   return {
     title: typeof comparison.title === "string" ? comparison.title : "Previous comparison",
     selectedProperty: isRecord(selectedOption) && typeof selectedOption.displayName === "string"
@@ -273,12 +278,14 @@ function parseAllocation(value: unknown): AllocationPlan | null {
 }
 
 export function HouseholdDecisionPanel({
+  tab,
   groupId,
   groupOwnerId,
   memberIds,
   comparisons,
   userId,
 }: {
+  tab?: GroupTab;
   groupId: string;
   groupOwnerId: string;
   memberIds: string[];
@@ -291,6 +298,7 @@ export function HouseholdDecisionPanel({
   const [householdBudgetTotals, setHouseholdBudgetTotals] = useState<HouseholdBudgetTotals | null>(null);
   const [personalProfiles, setPersonalProfiles] = useState<PersonalProfile[]>([]);
   const [selectedHousingProfile, setSelectedHousingProfile] = useState("");
+  const budgetEdited = useRef(false);
   const [privateInputs, setPrivateInputs] = useState<PrivateInputs | null>(null);
   const [requirementRows, setRequirementRows] = useState<RequirementRow[]>([]);
   const [requirementVotes, setRequirementVotes] = useState<RequirementVote[]>([]);
@@ -311,6 +319,7 @@ export function HouseholdDecisionPanel({
   const [field, setField] = useState<PreferenceField>("weekly_rent");
   const [operator, setOperator] = useState<ConstraintOperator>("at_most");
   const [value, setValue] = useState("");
+  const [priorityField, setPriorityField] = useState<PreferenceField>("weekly_rent");
   const [weightedValue, setWeightedValue] = useState("");
   const [weight, setWeight] = useState("3");
   const [direction, setDirection] = useState<WeightedPreference["direction"]>("match");
@@ -447,6 +456,7 @@ export function HouseholdDecisionPanel({
       setSharePreferences(own?.share_preferences ?? false);
       setShareBudget(own?.share_budget_for_affordability ?? false);
       setAffordabilityStatus(own?.affordability_status ?? "unknown");
+      if (budgetEdited.current) return;
       const privateData = parsePrivateInputs(privateResult.data);
       setPrivateLimit(privateData?.weekly_limit_minor === null || !privateData
         ? "" : (privateData.weekly_limit_minor / 100).toFixed(2));
@@ -466,6 +476,10 @@ export function HouseholdDecisionPanel({
     return () => { cancelled = true; };
   }, [groupId, userId, revision, membersKey]);
 
+  const reports = memberIds.map(id => preferenceRows.find(row =>
+    row.user_id === id && row.share_preferences)?.affordability_status);
+  const within = reports.filter(status => status === "within").length;
+  const over = reports.filter(status => status === "over").length;
   const ownPreferences = preferenceRows.find(item => item.user_id === userId);
   const ownValidation = validateHousingPreferences(
     ownPreferences?.hard_constraints ?? [],
@@ -586,8 +600,7 @@ export function HouseholdDecisionPanel({
       operator,
       value: fieldValue(field, value),
     } satisfies HardConstraint;
-    await savePreferences([...ownValidation.hardConstraints, next], ownValidation.weightedPreferences);
-    setValue("");
+    if (await savePreferences([...ownValidation.hardConstraints, next], ownValidation.weightedPreferences)) setValue("");
   }
 
   async function addWeightedPreference(event: FormEvent<HTMLFormElement>) {
@@ -595,14 +608,13 @@ export function HouseholdDecisionPanel({
     const parsedWeight = Number(weight);
     const next = {
       id: crypto.randomUUID(),
-      field,
-      desiredValue: fieldValue(field, weightedValue),
+      field: priorityField,
+      desiredValue: fieldValue(priorityField, weightedValue),
       weight: parsedWeight,
-      direction: preferenceFields[field].kind === "number" ? direction : "match",
+      direction: preferenceFields[priorityField].kind === "number" ? direction : "match",
       source: "explicit",
     } satisfies WeightedPreference;
-    await savePreferences(ownValidation.hardConstraints, [...ownValidation.weightedPreferences, next]);
-    setWeightedValue("");
+    if (await savePreferences(ownValidation.hardConstraints, [...ownValidation.weightedPreferences, next])) setWeightedValue("");
   }
 
   async function savePrivateInputs(event: FormEvent<HTMLFormElement>) {
@@ -637,6 +649,7 @@ export function HouseholdDecisionPanel({
     setBusy(false);
     if (error) setMessage(`Could not save private inputs: ${error.message}`);
     else {
+      budgetEdited.current = false;
       setMessage("Your budget and destinations are saved privately for this group.");
       setRevision(value => value + 1);
     }
@@ -650,6 +663,7 @@ export function HouseholdDecisionPanel({
     setBusy(false);
     if (error) setMessage(`Could not delete private inputs: ${error.message}`);
     else {
+      budgetEdited.current = false;
       setPrivateLimit("");
       setPrivateMonthlyLimit("");
       setPrivateUpfrontLimit("");
@@ -910,16 +924,10 @@ export function HouseholdDecisionPanel({
     else setRevision(value => value + 1);
   }
 
-  async function saveOutcomeFeedback(event: FormEvent<HTMLFormElement>, snapshot: DecisionSnapshotRow) {
+  async function saveOutcomeFeedback(event: FormEvent<HTMLFormElement>, snapshot: DecisionSnapshotRow,
+    current: typeof feedbackDrafts[string]) {
     event.preventDefault();
-    if (!supabase) return;
-    const current = feedbackDrafts[snapshot.id] ?? {
-      affordability: "unknown" as const,
-      commute_experience: "unknown" as const,
-      satisfaction: "",
-      context: "",
-      visibility: "private" as const,
-    };
+    if (!supabase || busy) return;
     const context = current.context.trim();
     const satisfaction = current.satisfaction ? Number(current.satisfaction) : null;
     if (current.affordability === "unknown" && current.commute_experience === "unknown" &&
@@ -948,14 +956,22 @@ export function HouseholdDecisionPanel({
     }
   }
 
-  async function removeOutcomeFeedback(feedbackId: string) {
+  async function removeOutcomeFeedback(feedback: OutcomeFeedback) {
     if (!supabase) return;
     setBusy(true);
     const { error } = await supabase.from("cribwise_group_outcome_feedback")
-      .delete().eq("id", feedbackId).eq("user_id", userId);
+      .delete().eq("id", feedback.id).eq("user_id", userId);
     setBusy(false);
     if (error) setMessage(`Could not delete outcome feedback: ${error.message}`);
-    else setRevision(value => value + 1);
+    else {
+      setFeedbackDrafts(current => {
+        const next = { ...current };
+        delete next[feedback.snapshot_id];
+        return next;
+      });
+      setOutcomeFeedback(current => current.filter(item => item.id !== feedback.id));
+      setRevision(value => value + 1);
+    }
   }
 
   async function saveDecisionSnapshot(comparison: Comparison, option: "A" | "B") {
@@ -1018,11 +1034,10 @@ export function HouseholdDecisionPanel({
     }
   }
 
-  async function createAllocation(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!supabase) return;
+  function previewAllocation(): AllocationPlan | string {
+    if (!allocationTotal) return "Enter a weekly total to preview the split.";
     const totalMinor = poundsToMinor(allocationTotal);
-    if (totalMinor === null) return setMessage("Enter a total using up to two decimal places.");
+    if (totalMinor === null) return "Enter a total using up to two decimal places.";
     const sharesMinor: Record<string, number> = {};
     for (const memberId of memberIds) {
       if (allocationMode === "equal") continue;
@@ -1031,51 +1046,41 @@ export function HouseholdDecisionPanel({
         ? (/^\d{1,9}$/.test(raw) ? Number(raw) : null)
         : poundsToMinor(raw);
       if (amount === null || !Number.isSafeInteger(amount))
-        return setMessage(allocationMode === "proportional"
+        return allocationMode === "proportional"
           ? "Enter a whole-number weight for every member."
-          : "Enter a valid whole-penny share for every member.");
+          : "Enter a share for every member, including any £0 shares.";
       sharesMinor[memberId] = amount;
     }
-    let allocation: ReturnType<typeof calculateHouseholdAllocation>;
     try {
-      allocation = calculateHouseholdAllocation(memberIds, totalMinor, allocationMode, sharesMinor);
+      return { mode: allocationMode, ...calculateHouseholdAllocation(memberIds, totalMinor, allocationMode, sharesMinor) };
     } catch (error) {
-      return setMessage(error instanceof Error ? error.message : "The allocation could not be calculated.");
+      return error instanceof Error ? error.message : "The allocation could not be calculated.";
     }
-    const total = { currency: "GBP", minorUnits: totalMinor };
-    const contributions = calculateHouseholdContributions({
-      members: memberIds,
-      period: "week",
-      total,
-      expenses: [{
-        id: crypto.randomUUID(),
-        category: "rent",
-        amount: total,
-        ...(allocationMode !== "equal" && allocationMode !== "room" ? {
-          rule: {
-            kind: "fixed" as const,
-            shares: allocation.shares.map(share => ({
-              memberId: share.memberId,
-              amount: { currency: "GBP", minorUnits: share.amountMinor },
-            })),
-          },
-        } : {}),
-        ...(allocationMode === "room" ? {
-          roomRents: allocation.shares.map(share => ({
-            memberId: share.memberId,
-            amount: { currency: "GBP", minorUnits: share.amountMinor },
-          })),
-        } : {}),
-      }],
-    });
-    const plan: AllocationPlan = {
-      mode: allocationMode,
-      totalMinor,
-      shares: contributions.contributions.map(item => ({
-        memberId: item.memberId,
-        amountMinor: item.amount.minorUnits,
-      })),
-    };
+  }
+
+  const preview = previewAllocation();
+
+  function shareCards(plan: AllocationPlan, votes?: AllocationVote[]) {
+    return <ul className="allocation-cards">{plan.shares.map(share => {
+      const current = memberIds.includes(share.memberId);
+      const response = votes?.find(vote => vote.user_id === share.memberId);
+      return <li key={share.memberId}>
+        <span>{current ? memberLabel(share.memberId) : "Former member"}</span>
+        <strong>£{(share.amountMinor / 100).toFixed(2)}</strong>
+        <div aria-hidden="true">
+          <span style={{ width: (100 * share.amountMinor / Math.max(1, plan.totalMinor)) + "%" }} />
+        </div>
+        {votes && current && <small data-agreed={response?.agreed}>
+          {!response ? "Awaiting response" : response.agreed ? "Approved" : "Not approved"}
+        </small>}
+      </li>;
+    })}</ul>;
+  }
+
+  async function createAllocation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || busy || typeof preview === "string") return;
+    const plan = preview;
     setBusy(true);
     const { error } = await supabase.from("cribwise_group_allocations").insert({
       group_id: groupId,
@@ -1086,6 +1091,7 @@ export function HouseholdDecisionPanel({
     if (error) setMessage(`Could not propose the allocation: ${error.message}`);
     else {
       setAllocationTotal("");
+      setRequestedShares({});
       setMessage("Allocation proposed. It is not final until every current member approves.");
       setRevision(value => value + 1);
     }
@@ -1106,19 +1112,9 @@ export function HouseholdDecisionPanel({
   }
 
   return (
-    <section className="group-panel household-decision" aria-labelledby="household-decisions-title">
-      <h2 id="household-decisions-title">Household decisions</h2>
-      <p>Only preferences shared with this household count towards a match.</p>
-      <nav className="decision-links" aria-label="Household decision tools">
-        <a href="#group-preferences">Preferences</a>
-        <a href="#collective-suitability-title">Matches</a>
-        <a href="#shared-requirements-title">Requirements</a>
-        <a href="#group-votes-title">Votes</a>
-        <a href="#decision-history-title">Decisions</a>
-        <a href="#viewings-title">Viewings</a>
-        <a href="#allocations-title">Cost splits</a>
-      </nav>
+    <div className="household-decision">
       {message && <p className="group-message" role="status">{message}</p>}
+      <div hidden={!!tab && tab !== "Members"}>
       <section className="group-form" aria-labelledby="household-profile-title">
         <h3 id="household-profile-title">Household profile</h3>
         {userId === groupOwnerId ? <form onSubmit={saveHouseholdType}>
@@ -1143,12 +1139,16 @@ export function HouseholdDecisionPanel({
           ? `Living arrangement: ${groupProfile.household_type}`
           : "No household type has been set."}</p>}
       </section>
+      </div>
+      <div hidden={!!tab && tab !== "Homes"}>
       {comparisons.length > 0 && <ContextualAssistant
         key={`${groupId}:${comparisons[0].id}`}
         context={{ groupId, comparisonId: comparisons[0].id, topic: "weekly" }}
         heading="Ask about this household comparison"
       />}
 
+      </div>
+      <div hidden={!!tab && tab !== "Priorities"}>
       <details>
         <summary id="group-preferences">Your preferences for this group</summary>
         <p>Only share preferences you choose. Your individual settings are not copied or changed.</p>
@@ -1190,21 +1190,19 @@ export function HouseholdDecisionPanel({
             <option value="over">Above my private budget</option>
           </select>
         </label>
-        <label className="group-check">
-          <input type="checkbox" checked={shareBudget} disabled={busy}
-            onChange={async event => {
-              const share = event.target.checked;
-              if (await savePreferences(
-                ownValidation.hardConstraints, ownValidation.weightedPreferences,
-                sharePreferences, affordabilityStatus, share,
-              )) setShareBudget(share);
-            }} />
-          Share only aggregate budget totals with this group
-        </label>
-        <p>Budget-sharing consent is separate from sharing preferences. Other members can see group totals and completeness, never your individual amount.</p>
+        <p className="priority-visibility">{sharePreferences ? "Shared with this group" : "Private to you"}</p>
+        <div className="priority-tools">
+          <details>
+            <summary>Must have</summary>
+            <p>Set a requirement a home needs to meet.</p>
         <form className="group-form" onSubmit={addConstraint}>
-          <h3>Add a personal hard requirement</h3>
-          <label>Attribute<select value={field} onChange={event => setField(event.target.value as PreferenceField)}>
+
+          <label>Attribute<select value={field} onChange={event => {
+            const next = event.target.value as PreferenceField;
+            setField(next);
+            setOperator(preferenceFields[next].kind === "number" ? "at_most" : "equals");
+            setValue("");
+          }}>
             {fields.map(item => <option key={item} value={item}>{preferenceFields[item].label}</option>)}
           </select></label>
           <label>Rule<select value={operator} onChange={event => setOperator(event.target.value as ConstraintOperator)}>
@@ -1222,28 +1220,38 @@ export function HouseholdDecisionPanel({
           </label>
           <button type="submit" disabled={busy}>Add requirement</button>
         </form>
-        <h3>Your saved preferences</h3>
-        {ownValidation.hardConstraints.map(constraint => <p key={constraint.id}>
-          {preferenceFields[constraint.field].label} {constraint.operator.replaceAll("_", " ")} {String(constraint.value)}
-          {" "}<button type="button" disabled={busy} onClick={() => void savePreferences(
-            ownValidation.hardConstraints.filter(item => item.id !== constraint.id),
-            ownValidation.weightedPreferences,
-          )}>Remove</button>
-        </p>)}
+          </details>
+          <details>
+            <summary>Nice to have</summary>
+            <p>Choose a preference and how strongly it matters.</p>
         <form className="group-form" onSubmit={addWeightedPreference}>
-          <h3>Add a preference</h3>
-          <label>Desired value{preferenceFields[field].unit ? ` (${preferenceFields[field].unit})` : ""}
-            {preferenceFields[field].kind === "boolean" ? (
+          <label>Preference attribute
+            <select value={priorityField} onChange={event => {
+              setPriorityField(event.target.value as PreferenceField);
+              setWeightedValue("");
+              setDirection("match");
+            }}>
+              {fields.map(item => <option key={item} value={item}>{preferenceFields[item].label}</option>)}
+            </select>
+          </label>
+          <label>Desired value{preferenceFields[priorityField].unit ? ` (${preferenceFields[priorityField].unit})` : ""}
+            {preferenceFields[priorityField].kind === "boolean" ? (
               <select value={weightedValue} onChange={event => setWeightedValue(event.target.value)} required>
                 <option value="">Choose…</option><option value="true">Yes</option><option value="false">No</option>
               </select>
-            ) : <input type={preferenceFields[field].kind === "number" ? "number" : "text"}
-              min={preferenceFields[field].kind === "number" ? "0" : undefined}
+            ) : <input type={preferenceFields[priorityField].kind === "number" ? "number" : "text"}
+              min={preferenceFields[priorityField].kind === "number" ? "0" : undefined}
               value={weightedValue} onChange={event => setWeightedValue(event.target.value)} required />}
           </label>
-          <label>Importance (1–5)<input type="number" min="1" max="5" step="1"
-            value={weight} onChange={event => setWeight(event.target.value)} required /></label>
-          {preferenceFields[field].kind === "number" && <label>Direction
+          <fieldset className="priority-scale">
+            <legend>Importance · {weight}/5</legend>
+            {["1", "2", "3", "4", "5"].map(level => (
+              <button key={level} type="button" aria-pressed={weight === level}
+                aria-label={`Importance ${level} of 5`} onClick={() => setWeight(level)}>{level}</button>
+            ))}
+            <small>1 · Nice to have</small><small>5 · Top priority</small>
+          </fieldset>
+          {preferenceFields[priorityField].kind === "number" && <label>Direction
             <select value={direction} onChange={event => setDirection(event.target.value as WeightedPreference["direction"])}>
               <option value="match">Prefer near this value</option>
               <option value="prefer_more">Prefer more</option>
@@ -1252,14 +1260,30 @@ export function HouseholdDecisionPanel({
           </label>}
           <button type="submit" disabled={busy}>Add preference</button>
         </form>
-        {ownValidation.weightedPreferences.map(preference => <p key={preference.id}>
-          {preferenceFields[preference.field].label}: {preference.direction} {String(preference.desiredValue)}
-          {" · "}importance {preference.weight}/5{" "}
+          </details>
+        </div>
+        <h3>Your saved preferences</h3>
+        {ownValidation.hardConstraints.map(constraint => <div className="priority-card" key={constraint.id}>
+          <strong>{preferenceFields[constraint.field].label}</strong>
+          <span>Required · {constraint.operator.replaceAll("_", " ")} {displayTarget(constraint.field, constraint.value)}</span>
+          {" "}<button type="button" disabled={busy} onClick={() => void savePreferences(
+            ownValidation.hardConstraints.filter(item => item.id !== constraint.id),
+            ownValidation.weightedPreferences,
+          )}>Remove</button>
+        </div>)}
+        {ownValidation.weightedPreferences.map(preference => <div className="priority-card" key={preference.id}>
+          <strong>{preferenceFields[preference.field].label}</strong>
+          <span>{preference.direction.replaceAll("_", " ")} · {displayTarget(preference.field, preference.desiredValue)}</span>
+          <label>Importance {preference.weight}/5
+            <meter min={0} max={5} value={preference.weight} />
+          </label>
           <button type="button" disabled={busy} onClick={() => void savePreferences(
             ownValidation.hardConstraints,
             ownValidation.weightedPreferences.filter(item => item.id !== preference.id),
           )}>Remove</button>
-        </p>)}
+        </div>)}
+        {!ownValidation.hardConstraints.length && !ownValidation.weightedPreferences.length &&
+          <p>No saved priorities yet.</p>}
         <button type="button" disabled={busy || (!ownValidation.hardConstraints.length &&
           !ownValidation.weightedPreferences.length && !sharePreferences && !shareBudget)}
           onClick={() => void savePreferences([], [], false, "unknown", false)}>
@@ -1267,10 +1291,30 @@ export function HouseholdDecisionPanel({
         </button>
       </details>
 
-      <details>
-        <summary>Your private budget and destinations</summary>
-        <p>Your amounts and destinations remain private. If you separately opt in above, only aggregate budget totals are shared.</p>
-        <form className="group-form" onSubmit={savePrivateInputs}>
+      </div>
+      <div hidden={!!tab && tab !== "Budget"}>
+      <details className="private-budget">
+        <summary id="private-budget">Your private budget and destinations</summary>
+        <div className="budget-consent">
+          <strong>{shareBudget ? "Included in group totals" : "Budget sharing off"}</strong>
+          <p>Small groups may be able to work out your amount from the totals. Destinations stay private.</p>
+        <label className="group-check">
+          <input type="checkbox" checked={shareBudget} disabled={busy}
+            onChange={async event => {
+              const share = event.target.checked;
+              if (await savePreferences(
+                ownValidation.hardConstraints, ownValidation.weightedPreferences,
+                sharePreferences, affordabilityStatus, share,
+              )) setShareBudget(share);
+            }} />
+          Include my saved limits in group totals
+        </label>
+        </div>
+        <p>Enter only the limits you know. Leave unknown amounts blank.</p>
+        <form className="group-form" autoComplete="off" onChange={() => { budgetEdited.current = true; }}
+          onSubmit={savePrivateInputs}>
+          <fieldset disabled={busy}>
+          <legend>Regular contributions</legend>
           <label>Private maximum weekly contribution (£)
             <input inputMode="decimal" value={privateLimit} onChange={event => setPrivateLimit(event.target.value)} placeholder="Optional" />
           </label>
@@ -1278,6 +1322,9 @@ export function HouseholdDecisionPanel({
             <input inputMode="decimal" value={privateMonthlyLimit}
               onChange={event => setPrivateMonthlyLimit(event.target.value)} placeholder="Optional" />
           </label>
+          </fieldset>
+          <fieldset disabled={busy}>
+          <legend>Move-in and tenancy</legend>
           <label>Private upfront affordability (£)
             <input inputMode="decimal" value={privateUpfrontLimit}
               onChange={event => setPrivateUpfrontLimit(event.target.value)} placeholder="Optional" />
@@ -1291,44 +1338,55 @@ export function HouseholdDecisionPanel({
               onChange={event => setPrivateTenancyWeeks(event.target.value)}
               placeholder="Required with tenancy affordability" />
           </label>
+          </fieldset>
           <label>Private destinations (one per line)
-            <textarea value={privateDestinations} onChange={event => setPrivateDestinations(event.target.value)}
+            <textarea disabled={busy} value={privateDestinations} onChange={event => setPrivateDestinations(event.target.value)}
               rows={3} maxLength={1000} placeholder="Optional" />
           </label>
-          <button type="submit" disabled={busy}>Save private inputs</button>
+          <button className="button" type="submit" disabled={busy}>Save private inputs</button>
           <button type="button" disabled={busy || !privateInputs} onClick={() => void clearPrivateInputs()}>
             Delete private inputs
           </button>
         </form>
       </details>
 
-      <section aria-labelledby="collective-suitability-title">
-        <h3 id="collective-suitability-title">Collective suitability and conflicts</h3>
-        <h4>Consented household budget totals</h4>
+      <section aria-labelledby="household-totals-title">
+        <h3 id="household-totals-title">Consented household budget totals</h3>
         {householdBudgetTotals ? <>
-          <p>Totals include only members who opted in. Completeness indicates whether every current member contributed a value.</p>
-          <ul>
-            <li>Weekly: {formatAggregateBudget(householdBudgetTotals.weekly)} · {householdBudgetTotals.weekly.complete ? "complete" : "partial"}</li>
-            <li>Monthly: {formatAggregateBudget(householdBudgetTotals.monthly)} · {householdBudgetTotals.monthly.complete ? "complete" : "partial"}</li>
-            <li>Upfront: {formatAggregateBudget(householdBudgetTotals.upfront)} · {householdBudgetTotals.upfront.complete ? "complete" : "partial"}</li>
-            <li>Tenancy: {formatAggregateBudget(householdBudgetTotals.tenancy)}
-              {householdBudgetTotals.tenancy.weeks === null ? "" : ` over ${householdBudgetTotals.tenancy.weeks} weeks`}
-              {" · "}{householdBudgetTotals.tenancy.complete ? "complete" : "partial"}</li>
+          <p>Bars show how many members included a limit for each period.</p>
+          <ul className="household-totals">
+            {(["weekly", "monthly", "upfront", "tenancy"] as const).map(period => {
+              const total = householdBudgetTotals[period];
+              const weeks = householdBudgetTotals.tenancy.weeks;
+              const label = { weekly: "Weekly", monthly: "Monthly", upfront: "Upfront", tenancy: "Tenancy" }[period];
+              return <li key={period}>
+                <span>{label}{period === "tenancy" && weeks !== null && ` · ${weeks} weeks`}</span>
+                <strong>{formatAggregateBudget(total)}</strong>
+                <progress aria-label={label + " contributors"} value={total.contributors} max={householdBudgetTotals.memberCount} />
+                <small>{total.contributors} of {householdBudgetTotals.memberCount} · {total.complete ? "Complete" : "Partial"}</small>
+              </li>;
+            })}
           </ul>
-          <p>True Cost affordability is not calculated from rent alone. This group comparison has no authorised True Cost result to compare against yet.</p>
+          <p>These are contribution limits. Full housing costs are unavailable for this comparison.</p>
         </> : <p>No consented household budget totals are available.</p>}
         <h4>Shared affordability indicators</h4>
-        <p>These are self-reported statuses only; individual budget amounts remain private.</p>
-        <ul>
-          <li>{preferenceRows.filter(row => row.share_preferences && row.affordability_status === "within").length}
-            {" "}member(s) reported affordability within their private budget.</li>
-          <li>{preferenceRows.filter(row => row.share_preferences && row.affordability_status === "over").length}
-            {" "}member(s) reported affordability above their private budget.</li>
-          <li>{Math.max(0, memberIds.length - preferenceRows.filter(row =>
-            row.share_preferences && row.affordability_status !== null &&
-            row.affordability_status !== "unknown").length)}
-            {" "}member(s) have no shared affordability status.</li>
-        </ul>
+        <div className="household-reports">
+          <p>Self-reported by current members</p>
+          {reports.length > 0 && <div aria-hidden="true">
+            <span style={{ width: 100 * within / reports.length + "%" }} />
+            <span style={{ width: 100 * over / reports.length + "%" }} />
+          </div>}
+          <ul>
+            <li>Within budget · {within}</li>
+            <li>Over budget · {over}</li>
+            <li>Not shared · {reports.length - within - over}</li>
+          </ul>
+        </div>
+      </section>
+      </div>
+      <div hidden={!!tab && tab !== "Priorities"}>
+      <section aria-labelledby="collective-suitability-title">
+        <h3 id="collective-suitability-title">Collective suitability and conflicts</h3>
         <label>Collective evaluation model
           <select value={evaluationModel}
             onChange={event => setEvaluationModel(event.target.value as HouseholdEvaluationModel)}>
@@ -1339,7 +1397,7 @@ export function HouseholdDecisionPanel({
         </label>
         <p>Shared preferences and mandatory requirements are compared without changing any member’s settings or relaxing constraints.</p>
         {conflicts.length === 0 ? <p>No conflicts found among preferences members chose to share.</p> : (
-          <ul>{conflicts.map((conflict, index) => <li key={`${conflict.category}-${conflict.field}-${index}`}>
+          <ul className="priority-conflicts">{conflicts.map((conflict, index) => <li data-category={conflict.category} key={`${conflict.category}-${conflict.field}-${index}`}>
             <strong>{conflict.category === "mandatory" ? "Requirement conflict: " : "Preference conflict: "}</strong>
             {conflict.description} {conflict.compromise}
           </li>)}</ul>
@@ -1397,7 +1455,12 @@ export function HouseholdDecisionPanel({
         <p>Proposals do not apply until everyone agrees. Individual requirements are never changed.</p>
         <form className="group-form" onSubmit={proposeRequirement}>
           <label>Attribute<select value={requirementField}
-            onChange={event => setRequirementField(event.target.value as PreferenceField)}>
+            onChange={event => {
+              const next = event.target.value as PreferenceField;
+              setRequirementField(next);
+              setRequirementOperator(preferenceFields[next].kind === "number" ? "at_most" : "equals");
+              setRequirementValue("");
+            }}>
             {fields.map(item => <option key={item} value={item}>{preferenceFields[item].label}</option>)}
           </select></label>
           <label>Rule<select value={requirementOperator}
@@ -1405,7 +1468,7 @@ export function HouseholdDecisionPanel({
             {operators.filter(item => preferenceFields[requirementField].kind === "number" || item === "equals")
               .map(item => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}
           </select></label>
-          <label>Value
+          <label>Value{preferenceFields[requirementField].unit && ` (${preferenceFields[requirementField].unit})`}
             {preferenceFields[requirementField].kind === "boolean" ? (
               <select value={requirementValue} onChange={event => setRequirementValue(event.target.value)} required>
                 <option value="">Choose…</option><option value="true">Yes</option><option value="false">No</option>
@@ -1418,19 +1481,26 @@ export function HouseholdDecisionPanel({
         </form>
         {sharedRequirements.map(requirement => {
           const ownVote = requirement.approvals.find(vote => vote.memberId === userId);
-          const agreedCount = requirement.approvals.filter(vote => vote.agreed).length;
+          const agreedCount = memberIds.filter(id => requirement.approvals.some(vote => vote.memberId === id && vote.agreed)).length;
           return <article className="household-candidate" key={requirement.id}>
-            <p>{requirement.constraint.field} {requirement.constraint.operator.replaceAll("_", " ")} {String(requirement.constraint.value)}
-            {" · "}{requirement.createdBy === userId ? "proposed by you" : "proposed by a household member"}
+            <strong>{preferenceFields[requirement.constraint.field].label} {requirement.constraint.operator.replaceAll("_", " ")} {displayTarget(requirement.constraint.field, requirement.constraint.value)}</strong>
+            <p>
+            {requirement.createdBy === userId ? "Proposed by you" : "Proposed by a household member"}
               {" · "}{agreedCount}/{memberIds.length} agreed
             </p>
-            <button type="button" disabled={busy} onClick={() => void saveRequirementVote(requirement.id, true)}>Agree</button>
-            <button type="button" disabled={busy} onClick={() => void saveRequirementVote(requirement.id, false)}>Do not agree</button>
+            {memberIds.length > 0 && <progress aria-label="Requirement approvals" max={memberIds.length} value={agreedCount} />}
+            <div className="allocation-actions">
+            <button type="button" aria-pressed={ownVote?.agreed === true} disabled={busy} onClick={() => void saveRequirementVote(requirement.id, true)}>Agree</button>
+            <button type="button" aria-pressed={ownVote?.agreed === false} disabled={busy} onClick={() => void saveRequirementVote(requirement.id, false)}>Do not agree</button>
+            </div>
             {ownVote && <span> Your response: {ownVote.agreed ? "agree" : "do not agree"}.</span>}
           </article>;
         })}
       </section>
 
+      </div>
+      <div hidden={!!tab && tab !== "Votes"}>
+      <h2 id="household-decisions-title">Household decisions</h2>
       <section aria-labelledby="group-votes-title">
         <h3 id="group-votes-title">Explicit comparison votes</h3>
         {comparisons.map(comparison => {
@@ -1533,12 +1603,12 @@ export function HouseholdDecisionPanel({
         })}
       </section>
 
-      <section aria-labelledby="decision-history-title">
+      <section className="decision-history" aria-labelledby="decision-history-title">
         <h3 id="decision-history-title">Decision snapshots and outcomes</h3>
-        <p>Snapshots are historical and immutable. They record only shared preferences and group-visible comparison data. Outcome feedback is private unless you choose to share it.</p>
+        <p>Saved agreements keep their original results. Only shared preferences and group-visible details are recorded.</p>
         {decisionSnapshots.map(snapshot => {
-          const comparison = comparisons.find(item => item.id === snapshot.comparison_id);
-          const historical = snapshotSummary(snapshot.decision_data);
+          const historical = snapshotSummary(snapshot.decision_data, snapshot.accepted_option);
+          const recorded = new Date(snapshot.created_at);
           const currentFeedback = outcomeFeedback.find(item =>
             item.snapshot_id === snapshot.id && item.user_id === userId);
           const sharedFeedback = outcomeFeedback.filter(item =>
@@ -1551,20 +1621,29 @@ export function HouseholdDecisionPanel({
             context: currentFeedback?.context ?? "",
             visibility: currentFeedback?.visibility ?? "private",
           };
-          return <article className="household-candidate" key={snapshot.id}>
-            <h4>{comparison?.title ?? historical.title} · agreed option {snapshot.accepted_option}
-              {historical.selectedProperty ? ` · ${historical.selectedProperty}` : ""}
-            </h4>
-            <p>Recorded {new Date(snapshot.created_at).toLocaleString()} · captured calculation version {historical.version}.
-              {" "}Historical results are not recalculated against current preferences or evidence.</p>
-            <p>{sharedFeedback.length} member(s) have shared optional outcome feedback.</p>
+          return <article className="household-candidate history-card" key={snapshot.id}>
+            <div className="history-heading">
+              <strong>Agreed · Option {snapshot.accepted_option}</strong>
+              {Number.isFinite(recorded.getTime()) ? (
+                <time dateTime={snapshot.created_at}>
+                  {recorded.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+                </time>
+              ) : <span>Date unavailable</span>}
+            </div>
+            <h4>{historical.selectedProperty || historical.title}</h4>
+            {historical.selectedProperty && <p>{historical.title}</p>}
+            <small>Calculation version · {historical.version}</small>
+            {sharedFeedback.length > 0 && <details>
+              <summary>Shared feedback ({sharedFeedback.length})</summary>
             {sharedFeedback.map(item => <p key={item.id}>
               Shared outcome: affordability {item.affordability.replaceAll("_", " ")}, commute {item.commute_experience.replaceAll("_", " ")},
               {item.satisfaction === null ? " no satisfaction rating" : ` satisfaction ${item.satisfaction}/5`}
               {item.context && ` · ${item.context}`}
             </p>)}
-            <form className="group-form" onSubmit={event => void saveOutcomeFeedback(event, snapshot)}>
-              <h4>Optional outcome feedback</h4>
+            </details>}
+            <details>
+              <summary>{currentFeedback ? "Edit my feedback" : "Add feedback"} · {currentFeedback?.visibility === "group_shared" ? "Shared" : "Private"}</summary>
+              <form className="group-form" onSubmit={event => void saveOutcomeFeedback(event, snapshot, draft)}>
               <label>How did affordability work out?
                 <select value={draft.affordability} onChange={event => setFeedbackDrafts(current => ({
                   ...current, [snapshot.id]: { ...draft, affordability: event.target.value as OutcomeFeedback["affordability"] },
@@ -1581,14 +1660,16 @@ export function HouseholdDecisionPanel({
                   <option value="as_expected">As expected</option><option value="worse">Worse than expected</option>
                 </select>
               </label>
-              <label>Household satisfaction (optional)
-                <select value={draft.satisfaction} onChange={event => setFeedbackDrafts(current => ({
-                  ...current, [snapshot.id]: { ...draft, satisfaction: event.target.value },
-                }))}>
-                  <option value="">Skip</option>
-                  {[1, 2, 3, 4, 5].map(score => <option key={score} value={score}>{score}/5</option>)}
-                </select>
-              </label>
+              <fieldset className="history-rating">
+                <legend>Household satisfaction (optional)</legend>
+                {["1", "2", "3", "4", "5", ""].map(score => (
+                  <button key={score} type="button" aria-pressed={draft.satisfaction === score}
+                    aria-label={score ? score + " out of 5" : "Skip rating"}
+                    onClick={() => setFeedbackDrafts(current => ({
+                      ...current, [snapshot.id]: { ...draft, satisfaction: score },
+                    }))}>{score || "Skip"}</button>
+                ))}
+              </fieldset>
               <label>Additional context (optional)
                 <textarea rows={2} maxLength={1200} value={draft.context}
                   onChange={event => setFeedbackDrafts(current => ({
@@ -1604,15 +1685,19 @@ export function HouseholdDecisionPanel({
                   }))} />
                 Share this feedback with the household
               </label>
-              <button type="submit" disabled={busy}>Save optional feedback</button>
+              <button type="submit" className="button" disabled={busy}>{draft.visibility === "private"
+                ? "Save privately" : "Save and share with household"}</button>
               {currentFeedback && <button type="button" disabled={busy}
-                onClick={() => void removeOutcomeFeedback(currentFeedback.id)}>Delete my feedback</button>}
-            </form>
+                onClick={() => void removeOutcomeFeedback(currentFeedback)}>Delete my feedback</button>}
+              </form>
+            </details>
           </article>;
         })}
         {decisionSnapshots.length === 0 && <p>No unanimous decision snapshots have been recorded.</p>}
       </section>
 
+      </div>
+      <div hidden={!!tab && tab !== "Viewings"}>
       <section className="viewing-schedule" aria-labelledby="viewings-title">
         <h3 id="viewings-title">Viewing schedule</h3>
         <p>Times use your local time zone. Reminders appear in the app only.</p>
@@ -1740,16 +1825,18 @@ export function HouseholdDecisionPanel({
         })}
       </section>
 
-      <section aria-labelledby="allocations-title">
+      </div>
+      <div hidden={!!tab && tab !== "Budget"}>
+      <section className="allocation-panel" aria-labelledby="allocations-title">
         <h3 id="allocations-title">Expense and room allocations</h3>
-        <p>Amounts use GBP minor units. A proposal is not final until every current member agrees.</p>
+        <p>Preview weekly shares privately. Everyone must approve a proposal. No money moves.</p>
         <form className="group-form" onSubmit={createAllocation}>
           <label>Total weekly expense (£)
             <input inputMode="decimal" value={allocationTotal}
               onChange={event => setAllocationTotal(event.target.value)} required />
           </label>
           <label>Allocation method<select value={allocationMode}
-            onChange={event => setAllocationMode(event.target.value as AllocationMode)}>
+            onChange={event => { setAllocationMode(event.target.value as AllocationMode); setRequestedShares({}); }}>
             <option value="equal">Equal shares</option><option value="custom">Custom shares</option>
             <option value="proportional">Proportional shares</option>
             <option value="hybrid">Fixed contributions plus equal remainder</option>
@@ -1764,28 +1851,42 @@ export function HouseholdDecisionPanel({
               value={requestedShares[memberId] ?? ""}
               onChange={event => setRequestedShares(current => ({ ...current, [memberId]: event.target.value }))} required />
           </label>)}
-          <button type="submit" disabled={busy}>Propose allocation</button>
+          <div aria-live="polite" className="allocation-preview">
+            {typeof preview === "string" ? <p>{preview}</p> : <>
+              <h4>Your preview · £{(preview.totalMinor / 100).toFixed(2)}/wk</h4>
+              {shareCards(preview)}
+            </>}
+          </div>
+          <button className="button" type="submit" disabled={busy || typeof preview === "string"}>Propose allocation</button>
         </form>
         {allocationPlans.map(({ id, plan }) => {
           const votes = allocationVotes.filter(vote => vote.allocation_id === id);
-          const finalized = allocationApprovalsComplete(memberIds, votes.map(vote => ({
+          const sameMembers = plan.shares.length === memberIds.length &&
+            memberIds.every(id => plan.shares.some(share => share.memberId === id));
+          const approved = memberIds.filter(id => votes.some(vote => vote.user_id === id && vote.agreed)).length;
+          const finalized = sameMembers && allocationApprovalsComplete(memberIds, votes.map(vote => ({
             memberId: vote.user_id,
             agreed: vote.agreed,
           })));
           const ownVote = votes.find(vote => vote.user_id === userId);
           return <article className="household-candidate" key={id}>
             <h4>{plan.mode.replaceAll("_", " ")} allocation · £{(plan.totalMinor / 100).toFixed(2)} per week</h4>
-            <ul>{plan.shares.map(share => <li key={share.memberId}>
-              {memberLabel(share.memberId)}: £{(share.amountMinor / 100).toFixed(2)}
-            </li>)}</ul>
-            <p>{finalized ? "Approved by every current member." :
-              `${votes.filter(vote => vote.agreed).length}/${memberIds.length} members approved; not final.`}</p>
-            <button type="button" disabled={busy} onClick={() => void saveAllocationVote(id, true)}>Approve</button>
-            <button type="button" disabled={busy} onClick={() => void saveAllocationVote(id, false)}>Do not approve</button>
-            {ownVote && <span> Your response: {ownVote.agreed ? "approve" : "do not approve"}.</span>}
+            {shareCards(plan, votes)}
+            {!sameMembers ? <p>Membership changed. Propose a new split for the current household.</p> : <>
+              <progress aria-label="Member approvals" value={approved} max={memberIds.length} />
+              <p>{finalized ? "Approved by every current member." :
+                `${approved} of ${memberIds.length} approved · Pending`}</p>
+              <div className="allocation-actions">
+                <button type="button" aria-pressed={ownVote?.agreed === true} disabled={busy}
+                  onClick={() => void saveAllocationVote(id, true)}>Approve</button>
+                <button type="button" aria-pressed={ownVote?.agreed === false} disabled={busy}
+                  onClick={() => void saveAllocationVote(id, false)}>Do not approve</button>
+              </div>
+            </>}
           </article>;
         })}
       </section>
-    </section>
+      </div>
+    </div>
   );
 }

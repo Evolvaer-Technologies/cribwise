@@ -3,13 +3,40 @@ import { weeklyTotal } from "@evolvaer/client/pricing";
 import { GrowthContext } from "../growth-context";
 import { measure } from "@/lib/growth";
 import { AdditionalCosts } from "./services";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { PropertyPassport } from "@evolvaer/contracts";
 import type { Listing } from "./catalog";
 import { useLibrary } from "../library";
 import { useFlatDemo, total } from "../flat-demo";
 import { ContextualHelp, PriceDisplay, ContractCost } from "../intelligence";
+
+export function PassportToolbar({ home }: { home?: Listing }) {
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = bar.current;
+    const passport = element?.closest<HTMLElement>(".pp");
+    if (!element || !passport || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      passport.style.setProperty("--pp-bar-height", element.offsetHeight + "px");
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      passport.style.removeProperty("--pp-bar-height");
+    };
+  }, []);
+  return (
+    <div className="pp-toolbar" ref={bar}>
+      {home && <ListingActions home={home} />}
+      <nav className="pp-jumps" aria-label="Passport sections">
+        <a href="#pp-offers">Offers</a>
+        <a href="#pp-costs">Living costs</a>
+        <a href="#pp-details">Details &amp; evidence</a>
+      </nav>
+    </div>
+  );
+}
 
 export function ListingActions({ home }: { home: Listing }) {
   const library = useLibrary(),
@@ -39,10 +66,16 @@ export function ListingActions({ home }: { home: Listing }) {
         return (
           <button
             key={kind}
+            className={kind === "tray" ? "pp-compare" : "pp-save"}
             aria-pressed={active}
             disabled={!sample && (!library.ready || library.busy)}
             onClick={() => toggle(kind)}
           >
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none"
+              stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d={active ? "M4 12l5 5L20 6" : kind === "house"
+                ? "M12 21 4 13C-3 6 6-1 12 6c6-7 15 0 8 7Z" : "M12 4v16M4 12h16"} />
+            </svg>
             {kind === "house"
               ? active
                 ? "Saved"
@@ -97,26 +130,24 @@ export function Overview({ home, data }: { home?: Listing; data?: PropertyPasspo
           <strong>{home ? <PriceDisplay amount={weeklyTotal(home)} period="week" /> : "Unavailable"}</strong>
         </div>
         <div>
-          <span>Listing bedrooms</span>
+          <span>Bedrooms</span>
           <strong>{home?.beds ?? "Unavailable"}</strong>
         </div>
         <div>
-          <span>Upfront deposit</span>
+          <span>Deposit</span>
           <strong>
             {home?.deposit != null ? <PriceDisplay amount={home.deposit} /> : "Unavailable"}
           </strong>
         </div>
       </div>
       {home && <p className="pp-basis">Price basis unconfirmed. Ask if rent is per person or per home.</p>}
-      <nav className="pp-jumps" aria-label="Passport sections">
-        <a href="#pp-offers">Offers</a>
-        <a href="#pp-costs">Living costs</a>
-        <a href="#pp-details">Details &amp; evidence</a>
-      </nav>
+
       <div className="kw-panel kw-stack">
         <strong>
           {topics.length - missing.length} of {topics.length} key details reported
         </strong>
+        <progress className="pp-completeness" aria-label="Reported listing details"
+          max={topics.length} value={topics.length - missing.length} />
         <ul className="pp-coverage" aria-label="Listing details">
           {topics.map(([title, known]) => (
             <li key={title} data-reported={known}>
@@ -138,26 +169,39 @@ export function Overview({ home, data }: { home?: Listing; data?: PropertyPasspo
   );
 }
 export function LivingCosts({ home, data }: { home?: Listing; data?: PropertyPassport | null }) {
+  const [contract, setContract] = useState(false);
+  const cost = home && (contract ? total(home) : weeklyTotal(home));
+  const rent = home && (contract ? total({ ...home, bills: 0 }) : home.rent);
+  const bills = home && (contract ? total({ ...home, rent: 0 }) : home.bills);
   return (
     <section className="kw-panel kw-stack">
       <h2 id="pp-costs" tabIndex={-1}>Estimated living costs</h2>
       {home ? (
         <>
-          <div className="pp-weekly" role="group" aria-label="Weekly cost breakdown">
-            <strong><PriceDisplay amount={weeklyTotal(home)} period="week" /></strong>
-            {weeklyTotal(home) > 0 && (
-              <div className="pp-split" aria-hidden="true">
-                <span style={{ flex: home.rent }} />
-                <span style={{ flex: home.bills }} />
+          <div className="pp-cost-period" role="group" aria-label="Cost period">
+            <button type="button" aria-pressed={!contract} onClick={() => setContract(false)}>Weekly</button>
+            <button type="button" aria-pressed={contract} onClick={() => setContract(true)}>Full term</button>
+          </div>
+          <div className="pp-weekly" role="group" aria-live="polite"
+            aria-label={contract ? "Contract cost breakdown" : "Weekly cost breakdown"}>
+            <div className="pp-cost-ring" style={{ background: cost && rent !== undefined
+              ? `conic-gradient(var(--rent) ${100 * rent / cost}%, var(--bills) 0)`
+              : "var(--kw-line)" }}>
+              <div>
+                <strong><PriceDisplay amount={cost} /></strong>
+                <small>{contract ? "Over " + home.weeks + " weeks" : "Per week"}</small>
               </div>
-            )}
+            </div>
             <div className="pp-legend">
-              <span>Rent <PriceDisplay amount={home.rent} /></span>
-              <span>Bills <PriceDisplay amount={home.bills} /></span>
+              <span>Rent <PriceDisplay amount={rent} /></span>
+              <span>Bills <PriceDisplay amount={bills} /></span>
             </div>
           </div>
-          <ContractCost amount={total(home)} duration={home.weeks + " weeks"} />
-          <p className="kw-caption">Excludes deposit and unlisted costs.</p>
+          {!contract && <ContractCost amount={total(home)} duration={home.weeks + " weeks"} />}
+          <div className="pp-deposit">
+            <strong>Deposit · {home.deposit == null ? "Unavailable" : <PriceDisplay amount={home.deposit} />}</strong>
+            <p className="kw-caption">Deposit and unlisted costs are excluded from the estimate.</p>
+          </div>
           <ContextualHelp label="What’s included?">
             The estimate uses the listed weekly rent and bills over the advertised term. It excludes the
             deposit and any unlisted costs such as council tax or travel. Confirm the payment schedule

@@ -26,6 +26,7 @@ import { ListingEntry } from "../listing-entry";
 import { catalog as samples, listingPhoto, sources, type Listing } from "./catalog";
 
 const factIcons = {
+  bills: "M5 3h14v18l-4-2-3 2-3-2-4 2V3Zm4 5h6m-6 4h6",
   bed: "M3 19V6m0 10h18v3M3 11h18v5M6 11V8h5v3",
   calendar: "M4 5h16v16H4zM4 10h16M8 3v4m8-4v4m-8 7h2m4 0h2",
   clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l4 2",
@@ -45,10 +46,10 @@ function SamplePhotos({ home }: { home: Listing }) {
   const cover = listingPhoto(home.image);
   return (
     <div className="sample-photos">
-      <Image src={cover} alt="" width={583} height={436} sizes="(max-width:600px) 62vw, 22vw" />
+      <Image src={cover} alt="" width={583} height={436} sizes="(max-width:600px) 66vw, (max-width:1000px) 33vw, 23vw" />
       {examplePhotos.filter(photo => photo.src !== cover).slice(0, 2).map(photo =>
         <Image key={photo.src} src={photo.src} alt={photo.alt} width={240} height={160}
-          sizes="(max-width:600px) 30vw, 10vw" />
+          sizes="(max-width:600px) 27vw, (max-width:1000px) 14vw, 10vw" />
       )}
     </div>
   );
@@ -86,6 +87,9 @@ const filters = {
   "Under 15 min commute": (h: Listing) => parseInt(h.commute) < 15,
   "51 weeks": (h: Listing) => h.weeks === 51,
 };
+const filterIcons = {
+  "Bills included": "bills", Garden: "leaf", "Under 15 min commute": "clock", "51 weeks": "calendar",
+} satisfies Record<keyof typeof filters, keyof typeof factIcons>;
 const initial = { where: "", move: "", beds: "", rent: "" };
 
 
@@ -96,6 +100,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
   const sample = feed.mode === "sample";
   const catalog = feed.mode === "sample" ? samples : feed.listings;
   const [fields, setFields] = useState({ ...initial, where });
+  const [selectedArea, setSelectedArea] = useState("");
   const [query, setQuery] = useState({ ...initial, where });
   const [showFilters, setShowFilters] = useState(false);
   const [source, setSource] = useState("");
@@ -189,6 +194,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
 
   function reset() {
     setFields(initial);
+    setSelectedArea("");
     setQuery(initial);
     setPreferred([]);
     setSource("");
@@ -201,14 +207,24 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
 
   const search = query.where.trim().toLowerCase();
   const entries = new Map(discovery?.map(record => [record.listingId,record]));
-  const matches = catalog.filter(h => {
-    return (!preferred.length || preferred.some(area => h.area.toLowerCase().includes(area.toLowerCase()))) &&
-      (discovery ? locationMatches(search,h,entries.get(h.id)) : !search || `${h.name} ${h.area}`.toLowerCase().includes(search)) &&
+  function chooseArea(where: string) {
+    setSelectedArea(where);
+    setPreferred([]);
+    setFields(current => ({ ...current, where }));
+    setQuery(current => ({ ...current, where }));
+    setLimit(6);
+    results.current?.focus();
+  }
+  const eligible = catalog.filter(h =>
       (!query.move || h.move === query.move) && h.beds >= Number(query.beds) &&
       (!query.rent || h.rent <= Number(query.rent)) && (!source || source === h.source) &&
       (!onlySaved || saved.includes(h.id)) && (!withinBudget || fits(h)) &&
-      Object.entries(filters).every(([label, test]) => !active.includes(label) || test(h));
-  });
+      Object.entries(filters).every(([label, test]) => !active.includes(label) || test(h))
+  );
+  const matches = eligible.filter(h => selectedArea
+    ? h.area.trim().toLowerCase() === search
+    : (!preferred.length || preferred.some(area => h.area.toLowerCase().includes(area.toLowerCase()))) &&
+      (discovery ? locationMatches(search,h,entries.get(h.id)) : !search || `${h.name} ${h.area}`.toLowerCase().includes(search)));
   if (order === "Best match") matches.sort((a, b) => {
     if (activeProfile?.recommendationsEnabled) {
       const facts = (home: Listing) => ({
@@ -236,7 +252,19 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
   if (order === "Shortest commute") matches.sort((a,b) => parseInt(a.commute) - parseInt(b.commute));
   const selected = catalog.filter(h => tray.includes(h.id));
   const compareHref = "/compare?homes=" + tray.join(",") + (feed.mode === "sample" ? "&sample=1" : "");
-  const filterCount = active.length + [source, query.move, query.beds, query.rent].filter(Boolean).length;
+  function removeField(key: keyof typeof initial) {
+    setQuery(current => ({ ...current, [key]: "" }));
+    setFields(current => current[key] === query[key] ? { ...current, [key]: "" } : current);
+  }
+  const applied = [
+    { label: selectedArea && "area " + selectedArea, clear: () => chooseArea("") },
+    { label: query.move, clear: () => removeField("move") },
+    { label: query.beds && query.beds + "+ bedrooms", clear: () => removeField("beds") },
+    { label: query.rent && "Up to £" + query.rent + "/wk", clear: () => removeField("rent") },
+    { label: source, clear: () => setSource("") },
+    ...active.map(label => ({ label, clear: () => setActive(current => current.filter(item => item !== label)) })),
+  ].filter(item => item.label);
+  const filterCount = applied.length;
   const filtered = withinBudget || preferred.length || source || active.length || onlySaved || Object.values(query).some(Boolean);
 
   return <>
@@ -246,8 +274,9 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
         <p className="cw-kicker">{sample ? "Example prices · Illustrative photos" : "Kribwise"}</p>
         <h1>{onlySaved ? "Saved homes" : "Homes to rent"}</h1>
       </div>
-      <form onSubmit={e => {
+      <form id="homes-search" onSubmit={e => {
         e.preventDefault();
+        if (fields.where !== selectedArea) setSelectedArea("");
         setQuery(fields);
         if (fields.where.trim()) setPreferred([]);
         setLimit(6);
@@ -267,7 +296,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
         <button className="cw-pill blue">Search</button>
       </form>
       <div className="house-tools">
-        <button className="feed-toggle" aria-controls="extra-filters" aria-expanded={showFilters}
+        <button className="feed-toggle" aria-controls="homes-search extra-filters" aria-expanded={showFilters}
           onClick={() => setShowFilters(!showFilters)}>
           <FactIcon name="filters" />{showFilters ? "Hide filters" : "Filters"}{filterCount > 0 && ` (${filterCount})`}
         </button>
@@ -281,11 +310,15 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
           {Object.keys(sources).map(name => <option key={name}>{name}</option>)}
         </select>
         <button onClick={() => providers.current?.showModal()}>View sites ↗</button>
-        {Object.keys(filters).map(label => <button key={label} aria-pressed={active.includes(label)}
-          onClick={() => {setLimit(6); setActive(active.includes(label) ? active.filter(item => item !== label) : [...active,label]);}}>{label}</button>)}
+        {(Object.keys(filters) as (keyof typeof filters)[]).map(label => <button key={label} aria-pressed={active.includes(label)}
+          onClick={() => {setLimit(6); setActive(active.includes(label) ? active.filter(item => item !== label) : [...active,label]);}}>
+          <FactIcon name={filterIcons[label]} />{label}
+        </button>)}
+        <button type="submit" form="homes-search" className="apply-home-filters">Apply filters →</button>
       </div>
-      {discovery && <Discovery catalog={catalog} records={discovery} term={search} showRecords={!onlySaved && !withinBudget && !active.length && !source && !query.move && !query.beds && !query.rent}
-        onArea={area => { reset(); setFields({...initial,where:area}); setQuery({...initial,where:area}); results.current?.focus(); }}
+      {discovery && <Discovery catalog={catalog} records={discovery}
+        compare={{ ready, tray, toggle: id => void toggle(id, "tray") }} term={search} showRecords={!onlySaved && !withinBudget && !active.length && !source && !query.move && !query.beds && !query.rent}
+        areaHomes={eligible} selectedArea={selectedArea} sample={sample} onArea={chooseArea}
         onSearch={filters => {
           const next = {
             ...initial,
@@ -297,6 +330,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
           };
           setPreferred([]);
           setFields(next);
+          setSelectedArea("");
           setQuery(next);
           setLimit(6);
           results.current?.focus();
@@ -323,6 +357,16 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
             {["Best match","Lowest rent","Lowest total","Shortest commute"].map(label => <option key={label}>{label}</option>)}
           </select></label>
         </div>
+        {applied.length > 0 && (
+          <div className="applied-home-filters" role="group" aria-label="Applied filters">
+            {applied.map(item => (
+              <button key={item.label} type="button" aria-label={"Remove " + item.label}
+                onClick={() => { item.clear(); setLimit(6); }}>
+                {item.label}<span aria-hidden="true">×</span>
+              </button>
+            ))}
+          </div>
+        )}
         {message && <p role="status">{message}</p>}
         {!matches.length && <div className="feed-empty">
           <svg className="empty-homes-art" aria-hidden="true" viewBox="0 0 144 96">

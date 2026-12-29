@@ -11,6 +11,10 @@ const auth = vi.hoisted(() => ({
   session: { user: { id: "member" }, access_token: "test-token" },
   tables: [] as string[],
   schedule: false,
+  totals: null as unknown,
+  snapshots: [] as unknown[],
+  feedback: [] as unknown[],
+  allocations: [] as unknown[],
   inserts: [] as Record<string, unknown>[],
   library: [] as unknown[],
   rpcs: [] as { name: string; args: Record<string, unknown> }[],
@@ -34,11 +38,15 @@ vi.mock("@/lib/supabase-browser", () => ({
     },
     rpc: (name: string, args: Record<string, unknown>) => {
       auth.rpcs.push({ name, args });
+      if (name === "get_cribwise_group_budget_totals") return Promise.resolve({ data: auth.totals, error: null });
       return Promise.resolve({ data: null, error: null });
     },
     from: (table: string) => {
       auth.tables.push(table);
       const data =
+        table === "cribwise_group_decision_snapshots" ? auth.snapshots :
+        table === "cribwise_group_outcome_feedback" ? auth.feedback :
+        table === "cribwise_group_allocations" ? auth.allocations :
         auth.schedule && table === "cribwise_group_viewings"
           ? ["first", "second"].map(id => ({ id, comparison_id: "c", created_by: "member",
               starts_at: "2035-01-10T12:00:00Z", notes: id }))
@@ -69,7 +77,12 @@ vi.mock("@/lib/supabase-browser", () => ({
                 },
               ];
       const query = {
+        delete() {
+          if (table === "cribwise_group_outcome_feedback") auth.feedback = [];
+          return this;
+        },
         async upsert(row: Record<string, unknown>) {
+          if (table === "cribwise_group_outcome_feedback") auth.feedback = [{ id: "feedback", ...row }];
           auth.inserts.push(row);
           return { error: null };
         },
@@ -101,7 +114,12 @@ vi.mock("@/lib/supabase-browser", () => ({
 }));
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", window.location.pathname);
   auth.schedule = false;
+  auth.totals = null;
+  auth.snapshots = [];
+  auth.feedback = [];
+  auth.allocations = [];
   auth.inserts.length = 0;
   auth.library.length = 0;
   vi.restoreAllMocks();
@@ -178,7 +196,9 @@ it("clears private drafts and owner controls when switching group cards", async 
   set(screen.getByLabelText("Group name"), "Our home");
   expect(create.disabled).toBe(false);
   await userEvent.click(owner);
-  expect(screen.getByRole("link", { name: "Invite" })).toBeTruthy();
+  await userEvent.click(screen.getByRole("tab", { name: "Members" }));
+  expect(screen.getByRole("button", { name: "Create invite link" })).toBeTruthy();
+  await userEvent.click(screen.getByRole("tab", { name: "Homes" }));
   set(screen.getByLabelText("Question"), "First household draft");
   await userEvent.click(owner);
   expect(screen.getByDisplayValue("First household draft")).toBeTruthy();
@@ -186,7 +206,7 @@ it("clears private drafts and owner controls when switching group cards", async 
   await userEvent.click(second);
   expect(second.getAttribute("aria-current")).toBe("true");
   expect(screen.queryByDisplayValue("First household draft")).toBeNull();
-  expect(screen.queryByRole("link", { name: "Invite" })).toBeNull();
+  await userEvent.click(screen.getByRole("tab", { name: "Members" }));
   expect(screen.queryByText("Create invite link")).toBeNull();
 });
 
@@ -194,10 +214,8 @@ it("reads the selected private group snapshot without writing shares and resets 
   render(<GroupsClient />);
   await userEvent.click(await screen.findByRole("button", { name: "Synthetic household" }));
   await screen.findByRole("heading", { name: "Group comparisons" });
+  await userEvent.click(screen.getByRole("tab", { name: "Votes" }));
   await screen.findByRole("heading", { name: "Household decisions" });
-  const tools = within(screen.getByRole("navigation", { name: "Household decision tools" }));
-  const preferences = tools.getByRole("link", { name: "Preferences" });
-  expect(document.querySelector(preferences.getAttribute("href")!)?.textContent).toBe("Your preferences for this group");
   const vote = within(await screen.findByLabelText("Your vote for Shortlist"));
   expect(vote.getByRole("option", { name: "A · A" })).toBeTruthy();
   expect(screen.getByText(/Simple majority baseline: no votes yet/)).toBeTruthy();
@@ -206,6 +224,7 @@ it("reads the selected private group snapshot without writing shares and resets 
     name: "get_cribwise_group_budget_totals",
     args: { p_group_id: "g" },
   });
+  await userEvent.click(screen.getByRole("tab", { name: "Budget" }));
   const reads = auth.tables.length;
   const method = await open();
   expect(screen.getByDisplayValue("200")).toBeTruthy();
@@ -299,6 +318,7 @@ it("isolates viewing reminders, checklist progress and sharing consent", async (
   auth.schedule = true;
   render(<GroupsClient />);
   await userEvent.click(await screen.findByRole("button", { name: "Synthetic household" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Viewings" }));
   const schedule = within(await screen.findByRole("region", { name: "Viewing schedule" }));
   const [first, second] = (await schedule.findAllByRole("article")).map(card => within(card));
   expect(first.getByRole("button", { name: /Maybe/ }).getAttribute("aria-pressed")).toBe("true");
@@ -322,4 +342,138 @@ it("isolates viewing reminders, checklist progress and sharing consent", async (
   await userEvent.click(first.getByText("Save viewing observation"));
   expect(auth.inserts[1]).toMatchObject({ visibility: "group_shared", viewing_id: "first" });
   expect(consent.checked).toBe(false);
+});
+
+it("previews exact shares privately and prevents approval of outdated splits", async () => {
+  const { HouseholdDecisionPanel } = await import("@/app/groups/household-decision-panel");
+  const a = "00000000-0000-4000-8000-000000000001";
+  const b = "00000000-0000-4000-8000-000000000002";
+  auth.allocations = [{ id: "old", plan: { mode: "equal", totalMinor: 100,
+    shares: [{ memberId: a, amountMinor: 100 }] } }];
+  render(<HouseholdDecisionPanel groupId="g" groupOwnerId={a} userId={a}
+    memberIds={[a, b]} comparisons={[]} />);
+  const panel = within(screen.getByRole("region", { name: "Expense and room allocations" }));
+  await panel.findByText(/Membership changed/);
+  expect(panel.queryByRole("button", { name: "Approve" })).toBeNull();
+  const propose = panel.getByText("Propose allocation") as HTMLButtonElement;
+  const total = panel.getByLabelText("Total weekly expense (£)");
+  set(total, "10.001");
+  expect(propose.disabled).toBe(true);
+  set(total, "10.01");
+  expect(panel.getByText("£5.01")).toBeTruthy();
+  expect(panel.getByText("£5.00")).toBeTruthy();
+  set(panel.getByLabelText("Allocation method"), "room");
+  set(panel.getByLabelText("You share (£)"), "6");
+  set(panel.getByLabelText("Household member 2 share (£)"), "4");
+  expect(propose.disabled).toBe(true);
+  set(panel.getByLabelText("Household member 2 share (£)"), "4.01");
+  expect(auth.inserts).toHaveLength(0);
+  await userEvent.click(propose);
+  expect(auth.inserts).toEqual([{ group_id: "g", created_by: a, plan: {
+    mode: "room", totalMinor: 1001,
+    shares: [{ memberId: a, amountMinor: 600 }, { memberId: b, amountMinor: 401 }],
+  } }]);
+});
+
+it("uses the recorded home and clears feedback sharing after deletion", async () => {
+  auth.snapshots = [{
+    id: "snapshot", comparison_id: "c", accepted_option: "B", created_at: "2026-05-20T11:00:00Z",
+    decision_data: { householdDecisionVersion: "v1", comparison: {
+      title: "Original title", optionB: { displayName: "Garden flat" },
+    } },
+  }];
+  render(<GroupsClient />);
+  await userEvent.click(await screen.findByRole("button", { name: "Synthetic household" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Votes" }));
+  const history = within(await screen.findByRole("region", { name: "Decision snapshots and outcomes" }));
+  expect(await history.findByText("Garden flat")).toBeTruthy();
+  expect(history.getByText("Original title")).toBeTruthy();
+  expect(history.getByText(/Calculation version · v1/)).toBeTruthy();
+  await userEvent.click(history.getByText("Add feedback · Private"));
+  await userEvent.click(history.getByRole("button", { name: "4 out of 5" }));
+  await userEvent.click(history.getByText("Save privately"));
+  expect(auth.inserts[0]).toMatchObject({ snapshot_id: "snapshot", satisfaction: 4, visibility: "private" });
+  await history.findByText("Edit my feedback · Private");
+  expect(history.queryByText(/Shared feedback/)).toBeNull();
+  await userEvent.click(history.getByLabelText(/Share this feedback/));
+  await userEvent.click(history.getByText("Save and share with household"));
+  expect(auth.inserts[1]).toMatchObject({ visibility: "group_shared" });
+  await history.findByText("Shared feedback (1)");
+  await userEvent.click(history.getByText("Delete my feedback"));
+  await history.findByText("Add feedback · Private");
+  expect((history.getByLabelText(/Share this feedback/) as HTMLInputElement).checked).toBe(false);
+  expect(history.getByRole("button", { name: "Skip rating" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("keeps personal requirements independent from private weighted priorities", async () => {
+  render(<GroupsClient />);
+  await userEvent.click(await screen.findByRole("button", { name: "Synthetic household" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Priorities" }));
+  const summary = await screen.findByText("Your preferences for this group");
+  await userEvent.click(summary);
+  const panel = within(summary.closest("details")!);
+  await userEvent.click(panel.getByText("Must have"));
+  await userEvent.click(panel.getByText("Nice to have"));
+  set(panel.getByLabelText("Attribute"), "pets_allowed");
+  set(panel.getByLabelText("Required value"), "true");
+  expect((panel.getByLabelText("Rule") as HTMLSelectElement).value).toBe("equals");
+  set(panel.getByLabelText("Preference attribute"), "bedrooms");
+  set(panel.getByLabelText(/Desired value/), "3");
+  await userEvent.click(panel.getByRole("button", { name: "Importance 5 of 5" }));
+  expect(auth.inserts).toHaveLength(0);
+  await userEvent.click(panel.getByRole("button", { name: "Add preference" }));
+  expect(auth.inserts[0]).toMatchObject({
+    share_preferences: false, share_budget_for_affordability: false,
+    hard_constraints: [], weighted_preferences: [{ field: "bedrooms", desiredValue: 3, weight: 5 }],
+  });
+  expect((panel.getByLabelText("Required value") as HTMLSelectElement).value).toBe("true");
+});
+
+it("separates budget consent from private draft amounts and shows contributor coverage", async () => {
+  const missing = { minorUnits: null, contributors: 0, complete: false };
+  auth.totals = {
+    memberCount: 2, weekly: { minorUnits: 12345, contributors: 1, complete: false },
+    monthly: missing, upfront: { minorUnits: 0, contributors: 2, complete: true },
+    tenancy: { ...missing, weeks: null },
+  };
+  render(<GroupsClient />);
+  await userEvent.click(await screen.findByRole("button", { name: "Synthetic household" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Budget" }));
+  const weekly = await screen.findByRole("progressbar", { name: "Weekly contributors" });
+  expect(weekly.getAttribute("value")).toBe("1");
+  expect(weekly.getAttribute("max")).toBe("2");
+  const totals = within(weekly.closest("ul")!);
+  expect(totals.getByText("£123.45")).toBeTruthy();
+  expect(totals.getByText("£0.00")).toBeTruthy();
+  expect(totals.getAllByText("unknown")).toHaveLength(2);
+  await userEvent.click(screen.getByText("Your private budget and destinations"));
+  const limit = screen.getByLabelText(/Private maximum weekly/) as HTMLInputElement;
+  set(limit, "128.03");
+  set(screen.getByLabelText(/Private destinations/), "Station");
+  await userEvent.click(screen.getByLabelText(/Include my saved limits/));
+  expect(auth.inserts[0]).toMatchObject({ share_budget_for_affordability: true, share_preferences: false });
+  expect(auth.inserts[0]).not.toHaveProperty("weekly_limit_minor");
+  expect(auth.inserts[0]).not.toHaveProperty("destinations");
+  expect(limit.value).toBe("128.03");
+  await userEvent.click(screen.getByText("Save private inputs"));
+  expect(auth.inserts[1]).toMatchObject({ weekly_limit_minor: 12803, monthly_limit_minor: null,
+    destinations: [{ label: "Station" }] });
+});
+
+it("opens linked private sections and keeps unsaved inputs across keyboard tab changes", async () => {
+  window.history.replaceState(null, "", "#private-budget");
+  render(<GroupsClient />);
+  await userEvent.click(await screen.findByRole("button", { name: "Synthetic household" }));
+  const budget = screen.getByRole("tab", { name: "Budget", selected: true });
+  expect(screen.getByText("Your private budget and destinations").closest("details")?.open).toBe(true);
+  set(screen.getByLabelText(/Private maximum weekly/), "138.26");
+  budget.focus();
+  await userEvent.keyboard("{ArrowRight}");
+  expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Votes", selected: true }));
+  expect(screen.queryByRole("region", { name: "Viewing schedule" })).toBeNull();
+  await userEvent.keyboard("{End}");
+  expect(screen.getByRole("region", { name: "Viewing schedule" })).toBeTruthy();
+  await userEvent.click(budget);
+  expect(screen.getByDisplayValue("138.26")).toBeTruthy();
+  expect(auth.inserts).toHaveLength(0);
 });

@@ -189,3 +189,20 @@ test("passport previews preserve warnings and keep unverified claims out of summ
     expect(summary.textContent).not.toContain("Unverified speed claim");
   }
 });
+
+test("rental actions distinguish examples, published listings and unavailable records", () => {
+  const listingUrl = "https://example.invalid/listing";
+  const home = { ...catalog[0], listingUrl, deposit: 0 };
+  const view = render(<RentalOffers home={home} />);
+  expect(screen.getByText("Example only · Not for rent")).toBeTruthy();
+  expect(screen.queryByRole("link")).toBeNull();
+  expect(screen.getByText("Deposit").nextElementSibling?.textContent).toBe("£0");
+  view.rerender(<RentalOffers home={{ ...home, origin: "published_listing" }} />);
+  expect(screen.getByRole("link", { name: /Check listing on/ }).getAttribute("href")).toBe(listingUrl);
+  expect(screen.getByText("Availability unconfirmed")).toBeTruthy();
+  view.rerender(<RentalOffers loading />);
+  expect(screen.getByText("Checking rental offers…")).toBeTruthy();
+  view.rerender(<RentalOffers data={null} />);
+  expect(screen.getByText("Rental records unavailable.")).toBeTruthy();
+  expect(screen.queryByText("No current rental offer is recorded.")).toBeNull();
+});

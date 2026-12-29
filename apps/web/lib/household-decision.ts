@@ -286,9 +286,10 @@ export function calculateHouseholdAllocation(
     finalMinorShares = allocations.map(item => item.amount);
   } else if (mode === "hybrid") {
     const amounts = memberIds.map(memberId => requestedShares[memberId]);
-    let remaining = totalMinor - amounts.reduce((sum, amount) => sum + amount, 0);
-    for (let i = 0; remaining > 0; i++, remaining--) amounts[i % amounts.length]++;
-    finalMinorShares = amounts;
+    const remaining = totalMinor - amounts.reduce((sum, amount) => sum + amount, 0);
+    const equal = Math.floor(remaining / amounts.length);
+    const extraPennies = remaining % amounts.length;
+    finalMinorShares = amounts.map((amount, i) => amount + equal + (i < extraPennies ? 1 : 0));
   } else if (mode === "custom" || mode === "room") {
     finalMinorShares = memberIds.map(memberId => requestedShares[memberId]);
   }

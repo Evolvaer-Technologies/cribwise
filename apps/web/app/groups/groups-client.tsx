@@ -1,5 +1,6 @@
 "use client";
 
+import { GroupTabs, useGroupTab } from "./group-tabs";
 import { ShareLink } from "./share-link";
 
 import { ExplanationPanel } from "../intelligence/explanation-panel";
@@ -151,6 +152,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
   const [user, setUser] = useState<User | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
   const [selected, setSelected] = useState<Group | null>(null);
+  const tabs = useGroupTab(selected?.id);
   const [comparisons, setComparisons] = useState<GroupComparison[]>([]);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [checking, setChecking] = useState(true);
@@ -486,14 +488,10 @@ export function GroupsClient({ invite }: { invite?: string }) {
               <section className="group-panel" key={selected.id}>
                 <h2 className="group-name">{selected.name}</h2>
                 <p className="group-access">Private · Comparisons are visible to group members only.</p>
-                <nav className="group-shortcuts" aria-label="Private group sections">
-                  <a href="#shared-comparisons">Comparisons</a>
-                  <a href="#add-comparison">+ Compare</a>
-                  {selected.owner_id === user.id && <a href="#group-invite">Invite</a>}
-                  <a href="#group-members">Members</a>
-                  <a href="#household-decisions-title">Decisions</a>
-                  <a href="#group-votes-title">Votes</a>
-                </nav>
+                <GroupTabs {...tabs} />
+                <div id="group-tab-content" role="tabpanel" aria-labelledby={"tab-" + tabs.active} tabIndex={0}>
+                <div hidden={tabs.active !== "Homes"}>
+                <a className="group-add-link" href="#add-comparison">+ Add comparison</a>
                 <h3 id="shared-comparisons">Group comparisons</h3>
                 {comparisons.length === 0 && <p>No comparisons in this group yet.</p>}
                 <ul className="group-comparisons">
@@ -514,6 +512,8 @@ export function GroupsClient({ invite }: { invite?: string }) {
                     </li>
                   ))}
                 </ul>
+                </div>
+                <div hidden={tabs.active !== "Members"}>
                 {selected.owner_id === user.id && (
                   <div className="group-invite" id="group-invite">
                     <h3>Invite a housemate</h3>
@@ -551,6 +551,8 @@ export function GroupsClient({ invite }: { invite?: string }) {
                     }}>Leave group</button>
                   )}
                 </div>
+                </div>
+                <div hidden={tabs.active !== "Homes"}>
                 <section className="group-form group-builder" id="add-comparison" aria-label="Add a comparison">
                   <h3>Add a comparison</h3>
                   {localDrafts.length > 0 && (
@@ -610,11 +612,15 @@ export function GroupsClient({ invite }: { invite?: string }) {
                     </>}
                   </form>}
                 </section>
+                </div>
+                <div hidden={tabs.active !== "Budget"}>
                 <ContributionPlanner key={user.id + selected.id + ":" + members.length} size={members.length || 2}
                   homes={comparisons.length === 0 ? [{ name: "Custom weekly costs" }] : comparisons.flatMap(c => [c.option_a, c.option_b].map(o => ({
                     name: c.title + " · " + o.displayName, rent: o.rent, bills: o.bills === "included" ? 0 : undefined
                   })))} />
+                </div>
                 <HouseholdDecisionPanel
+                  tab={tabs.active}
                   key={user.id + selected.id}
                   groupId={selected.id}
                   groupOwnerId={selected.owner_id}
@@ -622,6 +628,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
                   memberIds={members.map(member => member.user_id)}
                   comparisons={comparisons}
                 />
+                </div>
               </section>
             )}
           </div>

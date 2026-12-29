@@ -54,6 +54,16 @@ export function HomeGallery({ demo, photos }: { demo: boolean; photos?: Director
   function step(n: number) {
     setIndex((current) => (current + n + items.length) % items.length);
   }
+  const thumbnails = items.length > 1 && (
+    <div className="pp-thumbs">
+      {items.map((item, i) => (
+        <button key={item.src + i} type="button" aria-label={`Show photo ${i + 1} · ${item.alt} · ${item.credit}`}
+          aria-pressed={index === i} onClick={() => setIndex(i)}>
+          <Image src={item.src} alt="" unoptimized fill />
+        </button>
+      ))}
+    </div>
+  );
   const controls = items.length > 1 && (
     <div className="pp-photo-controls">
       <button aria-label="Previous photo" onClick={() => step(-1)}>
@@ -99,21 +109,13 @@ export function HomeGallery({ demo, photos }: { demo: boolean; photos?: Director
         viewer.current?.showModal();
       }}>View larger</button>
       {controls}
+      {thumbnails}
       <dialog ref={viewer} className="pp-viewer" aria-label="Enlarged property photos"
         onClose={() => setExpanded(false)}>
         <button type="button" className="pp-close" onClick={() => viewer.current?.close()}>Close</button>
         {expanded && <PhotoFrame key={index} photo={photo} />}
         {expanded && controls}
-        {expanded && items.length > 1 && (
-          <div className="pp-thumbs">
-            {items.map((item, i) => (
-              <button key={item.src + i} type="button" aria-label={`Show photo ${i + 1} · ${item.alt} · ${item.credit}`}
-                aria-pressed={index === i} onClick={() => setIndex(i)}>
-                <Image src={item.src} alt="" unoptimized fill />
-              </button>
-            ))}
-          </div>
-        )}
+        {expanded && thumbnails}
       </dialog>
     </section>
   );

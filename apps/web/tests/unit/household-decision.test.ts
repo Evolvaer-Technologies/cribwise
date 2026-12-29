@@ -194,3 +194,9 @@ describe("household decision engine", () => {
     ])).toBe(false);
   });
 });
+
+it("splits the maximum hybrid remainder in member order", () => {
+  const plan = calculateHouseholdAllocation([memberA, memberB, memberC], 1_000_000_000,
+    "hybrid", { [memberA]: 0, [memberB]: 0, [memberC]: 0 });
+  expect(plan.shares.map(share => share.amountMinor)).toEqual([333333334, 333333333, 333333333]);
+});
