@@ -1355,7 +1355,9 @@ test("mobile Homes filters samples and keeps the tray clear of Kriby", async ({ 
   await expect(grid.getByText("The Mill", { exact: true })).toBeVisible();
   const mill = grid.getByRole("article").filter({ hasText: "The Mill" });
   await expect(mill.locator(".sample-photos img")).toHaveCount(3);
+  await expect(mill.locator(".listing-total")).toContainText("Rent + bills");
   await expect(mill.locator(".feed-title")).toContainText("£146/wk");
+  await expect(mill.locator(".listing-links").getByRole("link")).toHaveCount(2);
   const split = mill.getByRole("group", { name: "Weekly rent and bills" });
   await expect(split).toContainText("£128 rent");
   await expect(split).toContainText("£18 bills");
@@ -1370,10 +1372,16 @@ test("mobile Homes filters samples and keeps the tray clear of Kriby", async ({ 
   }
   const tray = page.locator(".feed-selection");
   await expect(tray.getByRole("link", { name: "Compare (2)" })).toHaveAttribute("href", /sample=1/);
+  await expect(tray.locator("img")).toHaveCount(2);
+  await expect(tray.getByRole("status")).toHaveText("£4/wk gap");
   const trayBox = await tray.boundingBox();
   const kriby = await page.locator(".kriby-launch").boundingBox();
   expect(trayBox!.y + trayBox!.height).toBeLessThanOrEqual(kriby!.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await tray.getByRole("button", { name: "Remove The Mill from comparison" }).click();
+  await expect(tray.getByRole("status")).toHaveText("Pick another home");
+  await expect(tray.getByRole("link")).toHaveCount(0);
+  await expect(tray.locator("li")).toContainText("Oak House");
   await grid.getByRole("link", { name: "View photos and details for Oak House" }).click();
   await expect(page.getByRole("heading", { name: "Oak House" })).toBeVisible();
 });
