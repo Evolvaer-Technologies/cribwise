@@ -27,13 +27,27 @@ try {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
 
+  const votes = [{ comparison_id: "comparison", user_id: memberId, selected_option: "A" }];
+  const voteWrites = [];
+  let failVoteRefresh = false;
   await page.route("**/*", route => {
     const req = route.request();
     const url = new URL(req.url());
     if (url.origin === origin) return route.continue();
     if (url.origin !== "http://127.0.0.1:34822") return route.abort();
     const path = url.pathname;
+    if (failVoteRefresh && path.endsWith("/cribwise_group_votes") && req.method() === "GET") {
+      failVoteRefresh = false;
+      return route.fulfill({ status: 403, json: { message: "Synthetic read failure" } });
+    }
+    if (path.endsWith("/cribwise_group_votes") && req.method() === "POST") {
+      const vote = req.postDataJSON();
+      voteWrites.push(vote);
+      votes[1] = vote;
+      return route.fulfill({ status: 201, body: "" });
+    }
     const fixtures = {
+      cribwise_group_votes: votes,
       cribwise_groups: [{ id: "group", owner_id: user.id, name: "Test household" },
         { id: "second", owner_id: memberId, name: "Second household" }],
       cribwise_group_members: [{ user_id: user.id, role: "owner" }, { user_id: memberId, role: "member" }],
@@ -71,6 +85,30 @@ try {
         await page.getByRole("button", { name: /Next · Add two/ }).click();
         await page.getByRole("button", { name: /Edit question/ }).click();
         await page.getByLabel("Question", { exact: true }).clear();
+      }
+      if (name === "Votes") {
+        const ballot = page.getByRole("group", { name: "Your vote for Two homes" });
+        const record = page.getByRole("button", { name: "Record agreed decision snapshot" });
+        if (width === 320) {
+          await page.getByText("Option A leads", { exact: true }).waitFor();
+          assert.equal(await record.count(), 0);
+          failVoteRefresh = true;
+          await ballot.getByRole("button", { name: "Vote for B · Oak flat" }).click();
+          const retry = page.getByRole("button", { name: "Retry loading votes" });
+          await retry.waitFor();
+          assert.equal(await ballot.count(), 0);
+          assert.equal(await record.count(), 0);
+          await retry.click();
+          await page.getByText("Tied", { exact: true }).waitFor();
+          assert.equal(await record.count(), 0);
+          await ballot.getByRole("button", { name: "Vote for A · Garden house" }).click();
+          await page.getByText("Unanimous · Option A").waitFor();
+          assert.deepEqual(voteWrites, ["B", "A"].map(selected_option => ({
+            comparison_id: "comparison", group_id: "group", user_id: user.id, selected_option,
+          })));
+        }
+        await record.waitFor();
+        assert.equal(await ballot.getByRole("button", { name: "Vote for A · Garden house" }).getAttribute("aria-pressed"), "true");
       }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(overflow <= 1, name + " overflow at " + width + ": " + overflow);

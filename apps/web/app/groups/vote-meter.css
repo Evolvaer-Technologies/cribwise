@@ -30,19 +30,3 @@
   font: 600 .76rem/1.4 Inter, sans-serif;
   border-radius: 1rem;
 }
-.comparison-support {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: .8rem;
-  padding: 1rem;
-  margin-block: .75rem;
-  border-radius: 1rem;
-  background: light-dark(#f2f4ff, #202440);
-  color: light-dark(#12121b, #f5f6ff);
-  font-size: .9rem;
-}
-.comparison-support > strong, .comparison-support > span { grid-column: 1 / -1 }
-.comparison-support > span { margin-top: -.6rem }
-.comparison-support .vote-meter:last-child .vote-track > span {
-  background: light-dark(#219c70, #6ee7b7);
-}

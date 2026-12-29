@@ -302,6 +302,7 @@ export function HouseholdDecisionPanel({
   const [privateInputs, setPrivateInputs] = useState<PrivateInputs | null>(null);
   const [requirementRows, setRequirementRows] = useState<RequirementRow[]>([]);
   const [requirementVotes, setRequirementVotes] = useState<RequirementVote[]>([]);
+  const [voteState, setVoteState] = useState<"loading" | "ready" | "error">("loading");
   const [comparisonVotes, setComparisonVotes] = useState<ComparisonVote[]>([]);
   const [allocationRows, setAllocationRows] = useState<AllocationRow[]>([]);
   const [allocationVotes, setAllocationVotes] = useState<AllocationVote[]>([]);
@@ -420,6 +421,7 @@ export function HouseholdDecisionPanel({
         .find(result => result.error)?.error;
       if (cancelled) return;
       if (error) {
+        setVoteState("error");
         setMessage(`Could not load household decisions: ${error.message}`);
         return;
       }
@@ -434,6 +436,7 @@ export function HouseholdDecisionPanel({
       setPrivateInputs(parsePrivateInputs(privateResult.data));
       setRequirementRows(rows<RequirementRow>(requirements.data, ["id", "created_by", "requirement"]));
       setRequirementVotes(rows<RequirementVote>(requirementVoteRows.data, ["requirement_id", "user_id", "agreed"]));
+      setVoteState("ready");
       setComparisonVotes(rows<ComparisonVote>(comparisonVoteRows.data, ["comparison_id", "user_id", "selected_option"]));
       setAllocationRows(rows<AllocationRow>(allocations.data, ["id", "plan"]));
       setAllocationVotes(rows<AllocationVote>(allocationVoteRows.data, ["allocation_id", "user_id", "agreed"]));
@@ -1502,8 +1505,15 @@ export function HouseholdDecisionPanel({
       <div hidden={!!tab && tab !== "Votes"}>
       <h2 id="household-decisions-title">Household decisions</h2>
       <section aria-labelledby="group-votes-title">
-        <h3 id="group-votes-title">Explicit comparison votes</h3>
-        {comparisons.map(comparison => {
+        <h3 id="group-votes-title">Comparison votes</h3>
+        {voteState === "error" ? <button type="button" disabled={busy} onClick={() => {
+          setVoteState("loading");
+          setMessage("");
+          setRevision(value => value + 1);
+        }}>Retry loading votes</button> : voteState === "loading" ? <p role="status">Loading votes…</p>
+          : !memberIds.includes(userId) ? <p>Waiting for group membership details.</p>
+          : !comparisons.length ? <p>Add a comparison in Homes to start voting.</p>
+          : comparisons.map(comparison => {
           const ownVote = comparisonVotes.find(vote =>
             vote.comparison_id === comparison.id && vote.user_id === userId);
           const ownShortlist = shortlists.find(item =>
@@ -1531,15 +1541,30 @@ export function HouseholdDecisionPanel({
           const comparisonComments = discussions.filter(comment => comment.comparison_id === comparison.id);
           return <article className="household-candidate" key={comparison.id}>
             <h4>{comparison.title}</h4>
-            <div className="comparison-support" role="status">
+            <div className="vote-outcome" role="status" data-agreed={!!consensusOption}>
               <strong>{consensusOption ? "Unanimous · Option " + consensusOption :
                 majority.result === "no_votes" ? "No votes yet" :
                 majority.result === "tie" ? "Tied" : "Option " + majority.result + " leads"}</strong>
               <span>{countA + countB} of {memberIds.length} voted</span>
-              <VoteMeter count={countA} members={memberIds.length}
-                label={`A · ${comparison.option_a.displayName} · ${countA} ${countA === 1 ? "vote" : "votes"}`} />
-              <VoteMeter count={countB} members={memberIds.length}
-                label={`B · ${comparison.option_b.displayName} · ${countB} ${countB === 1 ? "vote" : "votes"}`} />
+              <progress aria-label="Vote participation" max={memberIds.length} value={countA + countB} />
+              {!consensusOption && <small>{countA + countB === memberIds.length
+                ? "Everyone voted. The group is split."
+                : "All members must choose the same home to agree."}</small>}
+            </div>
+            <div className="vote-cards" role="group" aria-label={`Your vote for ${comparison.title}`}>
+              {(["A", "B"] as const).map(side => {
+                const option = side === "A" ? comparison.option_a : comparison.option_b;
+                const count = side === "A" ? countA : countB;
+                const picked = ownVote?.selected_option === side;
+                return <button type="button" key={side} aria-pressed={picked} disabled={busy}
+                  aria-label={`Vote for ${side} · ${option.displayName}`}
+                  onClick={() => { if (!picked) void saveComparisonVote(comparison.id, side); }}>
+                  <span className="vote-option"><b>{side}</b>{option.displayName}</span>
+                  <VoteMeter count={count} members={memberIds.length}
+                    label={count + (count === 1 ? " vote" : " votes")} />
+                  <span className="vote-action">{picked ? "✓ Your vote" : "Vote for " + side}</span>
+                </button>;
+              })}
             </div>
             <details>
               <summary>How votes are counted</summary>
@@ -1552,16 +1577,6 @@ export function HouseholdDecisionPanel({
               : "no clear score lead from the current preference model."}
               {" "}This is not a vote or an accepted decision.</p>
             <div className="decision-controls">
-            <label>Your vote<select disabled={busy} aria-label={`Your vote for ${comparison.title}`}
-              value={ownVote?.selected_option ?? ""}
-              onChange={event => {
-                if (event.target.value === "A" || event.target.value === "B")
-                  void saveComparisonVote(comparison.id, event.target.value);
-              }}>
-              <option value="" disabled>No vote</option>
-              <option value="A">A · {comparison.option_a.displayName}</option>
-              <option value="B">B · {comparison.option_b.displayName}</option>
-            </select></label>
             <label>Your shortlist<select disabled={busy} aria-label={`Your shortlist for ${comparison.title}`}
               value={ownShortlist?.selected_option ?? ""}
               onChange={event => {
@@ -1574,7 +1589,7 @@ export function HouseholdDecisionPanel({
             </div>
             <p>{shortlists.filter(item => item.comparison_id === comparison.id && item.selected_option === "A").length} members shortlisted A · {
               shortlists.filter(item => item.comparison_id === comparison.id && item.selected_option === "B").length} shortlisted B</p>
-            {consensusOption && <p>
+            {consensusOption && <p className="agreed-choice">
               Every current member explicitly voted for option {consensusOption}.
               {existingSnapshots.some(snapshot => snapshot.accepted_option === consensusOption)
                 ? " A snapshot of this unanimous decision is already recorded."

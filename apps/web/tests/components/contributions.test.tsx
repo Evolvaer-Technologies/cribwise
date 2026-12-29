@@ -224,7 +224,7 @@ it("reads the selected private group snapshot without writing shares and resets 
   await userEvent.click(screen.getByRole("tab", { name: "Votes" }));
   await screen.findByRole("heading", { name: "Household decisions" });
   const vote = within(await screen.findByLabelText("Your vote for Shortlist"));
-  expect(vote.getByRole("option", { name: "A · A" })).toBeTruthy();
+  expect(vote.getByRole("button", { name: "Vote for A · A" }).getAttribute("aria-pressed")).toBe("false");
   expect(screen.getByText(/Simple majority baseline: no votes yet/)).toBeTruthy();
   expect(screen.getByText(/This is not a vote or an accepted decision/)).toBeTruthy();
   expect(auth.rpcs).toContainEqual({
