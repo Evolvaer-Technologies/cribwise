@@ -29,6 +29,12 @@ try {
 
   const votes = [{ comparison_id: "comparison", user_id: memberId, selected_option: "A" }];
   const voteWrites = [];
+  const comments = ["First idea", "Second idea", "Third idea", "Can we visit?"].map((body, i) => ({
+    id: String(i), created_by: memberId, comparison_id: "comparison", body,
+    created_at: "2026-01-01T12:00:00Z",
+  }));
+  let failPost = true;
+  const discussionDeletes = [];
   let failVoteRefresh = false;
   await page.route("**/*", route => {
     const req = route.request();
@@ -45,6 +51,22 @@ try {
       voteWrites.push(vote);
       votes[1] = vote;
       return route.fulfill({ status: 201, body: "" });
+    }
+    if (path.endsWith("/cribwise_group_discussions")) {
+      if (req.method() === "POST") {
+        if (failPost) {
+          failPost = false;
+          return route.fulfill({ status: 403, json: { message: "Synthetic post failure" } });
+        }
+        comments.push({ ...req.postDataJSON(), id: "mine", created_at: "2026-01-01T13:00:00Z" });
+        return route.fulfill({ status: 201, body: "" });
+      }
+      if (req.method() === "DELETE") {
+        discussionDeletes.push(Object.fromEntries(url.searchParams));
+        comments.pop();
+        return route.fulfill({ status: 204 });
+      }
+      return route.fulfill({ json: comments });
     }
     const fixtures = {
       cribwise_group_votes: votes,
@@ -108,6 +130,41 @@ try {
           })));
         }
         await record.waitFor();
+        if (width === 320) {
+          const chat = page.getByRole("region", { name: "Discussion for Two homes" });
+          const field = chat.getByLabel("Add to this discussion");
+          const send = chat.getByRole("button", { name: "Post message" });
+          const remove = chat.getByRole("button", { name: "Remove message" });
+          assert.equal(await remove.count(), 0);
+          await chat.getByRole("button", { name: "Show 1 earlier" }).click();
+          await chat.getByText("First idea").waitFor();
+          const sendBox = await send.boundingBox();
+          const kribyBox = await page.locator(".kriby-launch").boundingBox();
+          assert.ok(sendBox.x + sendBox.width < kribyBox.x);
+          await field.fill("   ");
+          assert.equal(await send.isDisabled(), true);
+          await field.clear();
+          await chat.getByText("Are bills included?").click();
+          assert.equal(await field.inputValue(), "Are bills included?");
+          await field.fill("Are bills included?\nThanks!");
+          await send.click();
+          await chat.getByRole("alert").waitFor();
+          assert.equal(await field.inputValue(), "Are bills included?\nThanks!");
+          await send.click();
+          await remove.waitFor();
+          assert.equal(await field.inputValue(), "");
+          assert.equal(comments.at(-1).created_by, user.id);
+          assert.equal(comments.at(-1).comparison_id, "comparison");
+          assert.equal(comments.at(-1).group_id, "group");
+          await remove.click();
+          await chat.getByText("Cancel").click();
+          assert.equal(discussionDeletes.length, 0);
+          await remove.click();
+          await chat.getByRole("button", { name: "Yes, remove" }).click();
+          await chat.getByText("Are bills included? Thanks!").waitFor({ state: "detached" });
+          assert.deepEqual(discussionDeletes, [{ id: "eq.mine", created_by: "eq." + user.id,
+            comparison_id: "eq.comparison", group_id: "eq.group" }]);
+        }
         assert.equal(await ballot.getByRole("button", { name: "Vote for A · Garden house" }).getAttribute("aria-pressed"), "true");
       }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

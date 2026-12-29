@@ -1048,3 +1048,35 @@
 .vote-cards [aria-pressed=true] .vote-action { background:#304ffe; color:white }
 .agreed-choice { display:grid; gap:.6rem; padding:.85rem; border-radius:1rem }
 .household-decision .agreed-choice button { background:#137151; color:white; border-radius:2rem }
+
+.comparison-chat {
+  display:grid; gap:.7rem; grid-template-columns:minmax(0,1fr);
+  padding-top:1rem; border-top:1px solid var(--line);
+}
+.comparison-chat h4 { display:flex; align-items:center; gap:.5rem }
+.comparison-chat [role=log] { display:grid; gap:.75rem; min-width:0 }
+.discussion-message { display:grid; justify-items:start; gap:.3rem; min-width:0; max-width:94% }
+.discussion-message small { display:flex; flex-wrap:wrap; gap:.25rem .5rem; font-weight:600 }
+.discussion-message time,.comparison-chat form small { color:var(--muted); font-weight:400 }
+.groups-page .discussion-message p {
+  margin:0; background:var(--paper); color:var(--copy); padding:.7rem .9rem;
+  border-radius:1rem 1rem 1rem .25rem; white-space:pre-wrap; overflow-wrap:anywhere; max-width:100%;
+}
+.discussion-message[data-own=true] { justify-self:end; justify-items:end }
+.discussion-message[data-own=true] small { justify-content:end }
+.groups-page .discussion-message[data-own=true] p { background:#304ffe; color:white; border-radius:1rem 1rem .25rem }
+.discussion-prompts,.discussion-confirm { display:flex; gap:.4rem; flex-wrap:wrap; align-items:center }
+.comparison-chat .discussion-prompts button { flex:auto; font-size:.83rem; border-radius:2rem; background:var(--paper) }
+.comparison-chat .discussion-message > button { font-size:.8rem; padding:.25rem; border:0; color:var(--muted) }
+.comparison-chat form { display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap }
+.comparison-chat textarea {
+  width:100%; resize:vertical; font:400 1rem/1.45 Inter,sans-serif; border-radius:1rem;
+  border:1px solid var(--line); padding:.8rem; background:var(--paper); color:var(--copy);
+}
+.comparison-chat form button { border-radius:2rem; padding-inline:1rem; background:#304ffe; color:white; font-weight:600 }
+.comparison-chat button:disabled { opacity:.6; cursor:default }
+
+@media(max-width:760px) {
+  .comparison-chat form small { flex-basis:100% }
+  .comparison-chat form button { scroll-margin-bottom:10rem }
+}

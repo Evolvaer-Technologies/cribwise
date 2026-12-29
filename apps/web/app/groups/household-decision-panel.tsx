@@ -96,6 +96,69 @@ type DiscussionRow = {
   body: string;
   created_at: string;
 };
+
+function ComparisonDiscussion({ title, comments, userId, busy, draft, edit, submit, remove, error }: {
+  title: string;
+  comments: DiscussionRow[];
+  userId: string;
+  busy: boolean;
+  draft: string;
+  edit: (value: string) => void;
+  submit: (event: FormEvent<HTMLFormElement>) => void;
+  remove: (id: string) => void;
+  error?: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  return <section className="comparison-chat" aria-label={`Discussion for ${title}`}>
+    <h4>Discussion <span className="group-count">{comments.length}</span></h4>
+    {comments.length > 3 && <button type="button" aria-expanded={expanded}
+      onClick={() => setExpanded(!expanded)}>
+      {expanded ? "Show latest three" : `Show ${comments.length - 3} earlier`}
+    </button>}
+    {!comments.length && <p>Start a conversation about these homes.</p>}
+    <div role="log" aria-label="Comparison messages">
+      {(expanded ? comments : comments.slice(-3)).map(comment => {
+        const mine = comment.created_by === userId;
+        const sent = new Date(comment.created_at);
+        return <div key={comment.id} className="discussion-message" data-own={mine}>
+          <small>{mine ? "You" : "Household member"}
+            {Number.isFinite(sent.getTime()) && <time dateTime={comment.created_at}>
+              {sent.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+            </time>}
+          </small>
+          <p>{comment.body}</p>
+          {mine && (confirm === comment.id ? <div className="discussion-confirm">
+            <span>Remove for everyone?</span>
+            <button type="button" disabled={busy} onClick={() => {
+              setConfirm(null);
+              remove(comment.id);
+            }}>Yes, remove</button>
+            <button type="button" onClick={() => setConfirm(null)}>Cancel</button>
+          </div> : <button type="button" disabled={busy}
+            onClick={() => setConfirm(comment.id)}>Remove message</button>)}
+        </div>;
+      })}
+    </div>
+    {!draft && <div className="discussion-prompts" role="group" aria-label="Suggested replies">
+      {["Are bills included?", "When can we view?"].map(text =>
+        <button key={text} type="button" disabled={busy} onClick={() => {
+          edit(text);
+          input.current?.focus();
+        }}>{text}</button>)}
+    </div>}
+    <form onSubmit={submit}>
+      <textarea ref={input} aria-label="Add to this discussion" placeholder="Write to the group…"
+        autoComplete="off" rows={2} maxLength={2000} value={draft} required readOnly={busy}
+        onChange={event => edit(event.target.value)} />
+      <small>{draft.length >= 1800 ? (2000 - draft.length) + " left" : "Group only"}</small>
+      <button type="submit" disabled={busy || !draft.trim()}>Post message</button>
+    </form>
+    {error && <p role="alert">{error}</p>}
+  </section>;
+}
+
 type ViewingRow = {
   id: string;
   comparison_id: string;
@@ -340,6 +403,7 @@ export function HouseholdDecisionPanel({
   const [allocationTotal, setAllocationTotal] = useState("");
   const [allocationMode, setAllocationMode] = useState<AllocationMode>("equal");
   const [requestedShares, setRequestedShares] = useState<Record<string, string>>({});
+  const [discussionError, setDiscussionError] = useState<{ id: string; text: string } | null>(null);
   const [discussionDrafts, setDiscussionDrafts] = useState<Record<string, string>>({});
   const [viewingComparisonId, setViewingComparisonId] = useState("");
   const [viewingStart, setViewingStart] = useState("");
@@ -786,6 +850,8 @@ export function HouseholdDecisionPanel({
   async function addDiscussion(event: FormEvent<HTMLFormElement>, comparisonId: string) {
     event.preventDefault();
     if (!supabase) return;
+    if (busy) return;
+    setDiscussionError(null);
     const body = discussionDrafts[comparisonId]?.trim() ?? "";
     if (!body || body.length > 2000)
       return setMessage("Enter a discussion message of 1–2,000 characters.");
@@ -797,20 +863,22 @@ export function HouseholdDecisionPanel({
       body,
     });
     setBusy(false);
-    if (error) setMessage(`Could not add your discussion message: ${error.message}`);
+    if (error) setDiscussionError({ id: comparisonId, text: "Couldn’t post. Your draft is here to retry." });
     else {
       setDiscussionDrafts(current => ({ ...current, [comparisonId]: "" }));
       setRevision(value => value + 1);
     }
   }
 
-  async function removeDiscussion(commentId: string) {
-    if (!supabase) return;
+  async function removeDiscussion(comparisonId: string, commentId: string) {
+    if (!supabase || busy) return;
+    setDiscussionError(null);
     setBusy(true);
     const { error } = await supabase.from("cribwise_group_discussions")
-      .delete().eq("id", commentId).eq("created_by", userId);
+      .delete().eq("id", commentId).eq("created_by", userId)
+      .eq("group_id", groupId).eq("comparison_id", comparisonId);
     setBusy(false);
-    if (error) setMessage(`Could not remove your discussion message: ${error.message}`);
+    if (error) setDiscussionError({ id: comparisonId, text: "Couldn’t remove this message. Try again." });
     else setRevision(value => value + 1);
   }
 
@@ -1598,22 +1666,12 @@ export function HouseholdDecisionPanel({
                   Record agreed decision snapshot
                 </button></>}
             </p>}
-            <h4>Discussion</h4>
-            {comparisonComments.map(comment => <div key={comment.id}>
-              <p><strong>{comment.created_by === userId ? "You" : "Household member"}:</strong> {comment.body}</p>
-              {comment.created_by === userId && <button type="button" disabled={busy}
-                onClick={() => void removeDiscussion(comment.id)}>Remove message</button>}
-            </div>)}
-            <form className="group-form" onSubmit={event => void addDiscussion(event, comparison.id)}>
-              <label>Add to this discussion
-                <textarea rows={3} maxLength={2000}
-                  value={discussionDrafts[comparison.id] ?? ""}
-                  onChange={event => setDiscussionDrafts(current => ({
-                    ...current, [comparison.id]: event.target.value,
-                  }))} required />
-              </label>
-              <button type="submit" disabled={busy}>Post message</button>
-            </form>
+            <ComparisonDiscussion title={comparison.title} comments={comparisonComments}
+              userId={userId} busy={busy} draft={discussionDrafts[comparison.id] ?? ""}
+              edit={value => setDiscussionDrafts(current => ({ ...current, [comparison.id]: value }))}
+              submit={event => void addDiscussion(event, comparison.id)}
+              remove={id => void removeDiscussion(comparison.id, id)}
+              error={discussionError?.id === comparison.id ? discussionError.text : undefined} />
           </article>;
         })}
       </section>
