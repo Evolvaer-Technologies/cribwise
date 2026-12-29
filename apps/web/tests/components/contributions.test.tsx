@@ -480,14 +480,25 @@ it("separates budget consent from private draft amounts and shows contributor co
   await userEvent.click(screen.getByText("Your private budget and destinations"));
   const limit = screen.getByLabelText(/Private maximum weekly/) as HTMLInputElement;
   set(limit, "128.03");
+  const preview = within(screen.getByLabelText("Your limit preview"));
+  expect(preview.getByText("£128.03")).toBeTruthy();
+  expect(preview.getAllByText("Not set")).toHaveLength(3);
+  await userEvent.click(screen.getByText("Move-in and tenancy"));
+  const upfront = screen.getByLabelText(/Private upfront/);
+  set(upfront, "0.001");
+  expect(preview.getByText("Check amount")).toBeTruthy();
+  set(upfront, "0");
+  expect(preview.getByText("£0.00")).toBeTruthy();
+  await userEvent.click(screen.getByText("Destinations · Only you"));
   set(screen.getByLabelText(/Private destinations/), "Station");
+  expect(auth.inserts).toHaveLength(0);
   await userEvent.click(screen.getByLabelText(/Include my saved limits/));
   expect(auth.inserts[0]).toMatchObject({ share_budget_for_affordability: true, share_preferences: false });
   expect(auth.inserts[0]).not.toHaveProperty("weekly_limit_minor");
   expect(auth.inserts[0]).not.toHaveProperty("destinations");
   expect(limit.value).toBe("128.03");
   await userEvent.click(screen.getByText("Save private inputs"));
-  expect(auth.inserts[1]).toMatchObject({ weekly_limit_minor: 12803, monthly_limit_minor: null,
+  expect(auth.inserts[1]).toMatchObject({ weekly_limit_minor: 12803, monthly_limit_minor: null, upfront_limit_minor: 0,
     destinations: [{ label: "Station" }] });
 });
 

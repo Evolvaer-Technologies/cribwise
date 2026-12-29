@@ -111,12 +111,17 @@ try {
   await page.getByRole("button", { name: "Test household" }).click();
   const weekly = page.getByLabel(/Private maximum weekly/);
   await weekly.fill("128.03");
+  await page.getByText("Move-in and tenancy", { exact: true }).click();
+  await page.getByLabel(/Private upfront/).fill("0");
+  await page.getByText("Destinations · Only you").click();
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     for (const name of ["Homes","Members","Priorities","Votes","Viewings","Budget"]) {
       await page.getByRole("tab", { name, exact:true }).click();
       await page.getByRole("tabpanel", { name, exact:true }).waitFor();
       if (name === "Budget") {
+        await page.locator(".limit-preview").getByText("£0.00").waitFor();
+        await page.locator(".limit-preview").getByText("£128.03").waitFor();
         await page.locator(".report-ring").getByText("0/2", { exact: true }).waitFor();
         await page.getByLabel("Total weekly expense (£)").fill("240");
         await page.getByRole("radio", { name: /Weighted/ }).check();

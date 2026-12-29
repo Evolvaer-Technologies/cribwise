@@ -1367,10 +1367,10 @@ export function HouseholdDecisionPanel({
       <details className="private-budget">
         <summary id="private-budget">Your private budget and destinations</summary>
         <div className="budget-consent">
-          <strong>{shareBudget ? "Included in group totals" : "Budget sharing off"}</strong>
-          <p>Small groups may be able to work out your amount from the totals. Destinations stay private.</p>
+          <strong data-sharing={shareBudget}>{shareBudget ? "Budget sharing on" : "Budget sharing off"}</strong>
+          <p id="budget-sharing-note">Changes to sharing apply immediately to saved limits. Small groups may work out your amount. Destinations stay private.</p>
         <label className="group-check">
-          <input type="checkbox" checked={shareBudget} disabled={busy}
+          <input type="checkbox" aria-describedby="budget-sharing-note" checked={shareBudget} disabled={busy}
             onChange={async event => {
               const share = event.target.checked;
               if (await savePreferences(
@@ -1381,7 +1381,19 @@ export function HouseholdDecisionPanel({
           Include my saved limits in group totals
         </label>
         </div>
-        <p>Enter only the limits you know. Leave unknown amounts blank.</p>
+        <dl className="limit-preview" aria-label="Your limit preview">
+          {[
+            ["Weekly", privateLimit], ["Monthly", privateMonthlyLimit],
+            ["Upfront", privateUpfrontLimit], ["Tenancy", privateTenancyLimit],
+          ].map(([period, raw]) => {
+            const amount = poundsToMinor(raw.trim());
+            return <div key={period} data-set={amount !== null && !!raw.trim()}>
+              <dt>{period}</dt>
+              <dd>{!raw.trim() ? "Not set" : amount === null ? "Check amount" : `£${(amount / 100).toFixed(2)}`}</dd>
+            </div>;
+          })}
+        </dl>
+        <p>Leave unknown limits blank. {shareBudget && "Saving updates group totals."}</p>
         <form className="group-form" autoComplete="off" onChange={() => { budgetEdited.current = true; }}
           onSubmit={savePrivateInputs}>
           <fieldset disabled={busy}>
@@ -1394,8 +1406,9 @@ export function HouseholdDecisionPanel({
               onChange={event => setPrivateMonthlyLimit(event.target.value)} placeholder="Optional" />
           </label>
           </fieldset>
-          <fieldset disabled={busy}>
-          <legend>Move-in and tenancy</legend>
+          <details onInvalidCapture={event => { event.currentTarget.open = true; }}>
+          <summary>Move-in and tenancy</summary>
+          <fieldset disabled={busy} aria-label="Move-in and tenancy limits">
           <label>Private upfront affordability (£)
             <input inputMode="decimal" value={privateUpfrontLimit}
               onChange={event => setPrivateUpfrontLimit(event.target.value)} placeholder="Optional" />
@@ -1410,10 +1423,14 @@ export function HouseholdDecisionPanel({
               placeholder="Required with tenancy affordability" />
           </label>
           </fieldset>
+          </details>
+          <details>
+          <summary>Destinations · Only you</summary>
           <label>Private destinations (one per line)
             <textarea disabled={busy} value={privateDestinations} onChange={event => setPrivateDestinations(event.target.value)}
               rows={3} maxLength={1000} placeholder="Optional" />
           </label>
+          </details>
           <button className="button" type="submit" disabled={busy}>Save private inputs</button>
           <button type="button" disabled={busy || !privateInputs} onClick={() => void clearPrivateInputs()}>
             Delete private inputs

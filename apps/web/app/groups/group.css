@@ -816,7 +816,7 @@
 
 .household-decision .private-budget { min-width:0; padding:.8rem; grid-template-columns:minmax(0,1fr) }
 .private-budget summary::after { content:"+"; margin-left:auto; padding-left:.5rem }
-.private-budget[open] summary::after { content:"−" }
+.private-budget[open]>summary::after,.private-budget details[open]>summary::after { content:"−" }
 .budget-consent,.household-reports,.household-totals li {
   display:grid;
   gap:.6rem;
@@ -826,6 +826,34 @@
   font-size:.9rem;
 }
 .budget-consent strong { color:var(--accent) }
+.budget-consent strong::before {
+  content:"";
+  display:inline-block;
+  width:.65rem;
+  height:.65rem;
+  margin-right:.5rem;
+  border-radius:50%;
+  background:var(--muted);
+}
+.budget-consent strong[data-sharing=true]::before { background:#219c70 }
+.private-budget .limit-preview {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));
+  gap:.5rem;
+}
+.limit-preview div {
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:1rem;
+  padding:.75rem;
+  color:var(--muted);
+  overflow-wrap:anywhere;
+}
+.limit-preview dt { font-size:.85rem }
+.limit-preview dd { margin:.25rem 0 0; font:600 1rem Poppins,sans-serif; font-variant-numeric:tabular-nums }
+.limit-preview [data-set=true] dd { color:var(--accent) }
+.private-budget .group-form > :is(fieldset,details) { grid-column:1/-1; min-width:0 }
+.private-budget .group-form details[open] > summary { margin-bottom:.75rem }
 .budget-consent .group-check { min-height:44px; font-weight:600 }
 .budget-consent input { flex:none; accent-color:#304ffe }
 .private-budget fieldset,.household-decision .household-totals {
