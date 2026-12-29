@@ -477,3 +477,16 @@ it("opens linked private sections and keeps unsaved inputs across keyboard tab c
   expect(screen.getByDisplayValue("138.26")).toBeTruthy();
   expect(auth.inserts).toHaveLength(0);
 });
+
+it("balances two rent shares without changing equal bills", async () => {
+  render(<ContributionPlanner homes={[{ name: "Test", rent: 100, bills: 10, perPerson: true }]} />);
+  await userEvent.click(screen.getByText("Plan household contributions"));
+  set(await screen.findByLabelText("Share rent by"), "percentage");
+  await userEvent.click(screen.getByRole("button", { name: "60 / 40" }));
+  expect(screen.getByText("You · £130.00 per week")).toBeTruthy();
+  set(screen.getByRole("slider"), "33.33");
+  expect(screen.getByText("You · £76.66 per week")).toBeTruthy();
+  expect(screen.getByText("Person 2 · £143.34 per week")).toBeTruthy();
+  set(screen.getByLabelText("People"), "3");
+  expect(screen.queryByRole("slider")).toBeNull();
+});

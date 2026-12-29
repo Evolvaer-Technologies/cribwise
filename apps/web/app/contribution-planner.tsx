@@ -14,7 +14,7 @@ import {
 import "./contribution-planner.css";
 
 type Home = { name: string; rent?: number | null; bills?: number; perPerson?: boolean };
-type Props = { homes: Home[]; weeklyLimit?: number; size?: number; guided?: boolean };
+type Props = { plannerId?: string; homes: Home[]; weeklyLimit?: number; size?: number; guided?: boolean };
 const identifier = (index: number) => "00000000-0000-4000-8000-" + String(index).padStart(12, "0");
 const pounds = (money: Money) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(money.minorUnits / 100);
@@ -134,6 +134,16 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
         : method === "room"
           ? "Weekly room rent (£)"
           : "Weekly rent contribution (£)";
+  const paired = method === "percentage" && rows.length === 2;
+  function splitRent(points: number) {
+    setRows(rows.map((row, i) => ({
+      ...row, value: String((i === 0 ? points : 10000 - points) / 100),
+    })));
+  }
+  const percentages = paired ? rows.map(row =>
+    /^\d{1,3}(?:\.\d{1,2})?$/.test(row.value) ? parse(row.value).minorUnits : NaN
+  ) : [];
+  const balanced = paired && percentages[0] + percentages[1] === 10000;
   const options = (
     <>
       <div className="kw-grid">
@@ -143,7 +153,8 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
             value={method}
             onChange={(e) => {
               setMethod(e.target.value as Method);
-              setRows(rows.map((row) => ({ ...row, value: "", fixed: false })));
+              const value = e.target.value === "percentage" && rows.length === 2 ? "50" : "";
+              setRows(rows.map((row) => ({ ...row, value, fixed: false })));
             }}
           >
             {Object.entries(methods).map(([key, text]) => (
@@ -166,6 +177,18 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
           </select>
         </label>
       </div>
+      {paired && <div className="rent-slider">
+        {balanced && <>
+          <div><b>You · {percentages[0] / 100}%</b><b>Person 2 · {percentages[1] / 100}%</b></div>
+          <input type="range" min="0" max="100" step="0.01" aria-label="Your percentage of rent"
+            aria-valuetext={percentages[0] / 100 + "%"} value={percentages[0] / 100}
+            onChange={event => splitRent(Math.round(event.target.valueAsNumber * 100))} />
+        </>}
+        <div>{[40, 50, 60].map(value => (
+          <button type="button" key={value} aria-pressed={balanced && percentages[0] === value * 100}
+            onClick={() => splitRent(value * 100)}>{value} / {100 - value}</button>
+        ))}</div>
+      </div>}
       {method === "income" && (
         <p>
           Use the same monthly income basis for everyone who opts in. Anyone else can agree a fixed rent
@@ -293,7 +316,10 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
                 ];
                 return (
                   <div className="split-card" key={c.memberId} role="group" aria-label={who(i) + " weekly breakdown"}>
-                    <strong>{who(i)} · {pounds(c.amount)} per week</strong>
+                    <div className="member-share">
+                      <span aria-hidden="true">{i + 1}</span>
+                      <strong>{who(i)} · {pounds(c.amount)} per week</strong>
+                    </div>
                     <div className="split-meter" aria-hidden="true">
                       {parts.map(({ label, amount }) => (
                         <span key={label} style={{ width: (100 * amount.minorUnits / scale) + "%" }} />
@@ -356,8 +382,17 @@ export function ContributionPlanner(props: Props) {
   return (
     <>
     <FinancialPlanner homes={props.homes} />
-    <details className="kw-panel kw-contributions" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Plan household contributions</summary>
+    <details id={props.plannerId} className="kw-panel kw-contributions household-plan" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="13" fill="#304ffe"/>
+          <circle cx="26" cy="15" r="5" fill="#ffda51"/>
+          <path d="M17 30a9 9 0 0 1 18 0Z" fill="#ffda51"/>
+          <circle cx="15" cy="14" r="6" fill="white"/>
+          <path d="M4 31a11 11 0 0 1 22 0Z" fill="white" stroke="#304ffe" strokeWidth="2"/>
+        </svg>
+        Plan household contributions
+      </summary>
       {open && <PrivatePlan key={JSON.stringify(props.homes)} {...props} />}
     </details>
     </>

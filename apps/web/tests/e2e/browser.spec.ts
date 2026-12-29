@@ -1870,7 +1870,9 @@ test("private move-in breakdown on mobile", async ({ page }) => {
   await page.getByText("Plan move-in costs").click();
   await page.getByLabel("Rent due by move-in").fill("100");
   await page.getByLabel("Refundable deposit due").fill("200");
-  await page.getByLabel("Other upfront bills").fill("0");
+  await expect(page.getByRole("button", { name: "£0 due for deposit" })).toHaveCount(0);
+  await page.getByRole("button", { name: "£0 due for other costs" }).click();
+  await expect(page.getByLabel("Other upfront bills")).toHaveValue("0");
   await expect(page.getByText("Cash needed by move-in · £300.00")).toBeVisible();
   const panel = page.locator(".kw-contributions").filter({ hasText: "Plan move-in costs" });
   expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
@@ -1885,6 +1887,13 @@ test("mobile housemate limits follow the spending selection and period", async (
   await expect(panel).toContainText("£142/wk");
   await page.getByRole("button", { name: "Monthly", exact: true }).click();
   await expect(panel).toContainText("£615.33/mo");
+  const options = panel.getByRole("group", { name: "Compare shared budgets" });
+  const victoria = options.getByRole("button", { name: /Victoria Court/ });
+  await expect(victoria).toContainText("2 of 4");
+  await victoria.click();
+  await expect(victoria).toHaveAttribute("aria-pressed", "true");
+  await expect(panel).toContainText("2 of 4 shared budgets fit");
+  await expect(page.getByLabel("Home for spending breakdown")).toHaveValue("2");
   expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
 });
 
@@ -2080,4 +2089,145 @@ test("Kriby suggestions build a mobile search without typing", async ({ page }) 
   await expect(page.getByRole("searchbox")).toHaveValue("Fallowfield");
   await expect(page.locator(".feed-grid")).toContainText("Oak House");
   await expect(page.locator(".feed-grid")).not.toContainText("The Mill");
+});
+
+test("mobile affordability sliders update savings and clear private inputs", async ({ page }) => {
+  test.skip(process.env.KW_FINANCE_SMOKE !== "1", "Requires the True Cost fixture");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/houses?sample=1");
+  const planner = page.locator(".finance-planner");
+  const toggle = planner.locator(":scope > summary");
+  await toggle.click();
+  await planner.getByLabel("Housing price basis").selectOption("person");
+  await planner.getByLabel("Other monthly").fill("0");
+  await planner.getByLabel("Monthly take-home").fill("1200");
+  await planner.getByLabel("Monthly commitments").fill("400");
+  await planner.getByLabel("Monthly savings").fill("300");
+  await expect(planner).toContainText("£184.67 of £300.00");
+  const slider = planner.getByRole("slider", { name: "Adjust savings goal" });
+  await slider.press("Home");
+  await expect(planner.getByLabel("Monthly savings")).toHaveValue("0");
+  await slider.press("ArrowRight");
+  await expect(planner).toContainText("Savings goal fits");
+  expect(await planner.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  await toggle.click();
+  await expect(planner.locator("input")).toHaveCount(0);
+});
+
+test("mobile spending categories isolate living costs from the housing limit", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget#spending");
+  const chart = page.locator("#spending");
+  await page.getByRole("slider", { name: "Your housing limit" }).press("Home");
+  await chart.getByLabel("Home for spending breakdown").selectOption("0");
+  await expect(chart.locator(".spend-limit")).toContainText("£62 over");
+  const food = chart.getByRole("button", { name: /Food/ });
+  await food.click();
+  await expect(food).toHaveAttribute("aria-pressed", "true");
+  await expect(chart.locator(".spend-ring")).toContainText("£35");
+  await page.getByRole("button", { name: "Monthly", exact: true }).click();
+  await expect(chart.locator(".spend-ring")).toContainText("£151.67");
+  await expect(chart.locator(".spend-limit")).toContainText("£268.66 over");
+  await chart.getByRole("button", { name: /Show total/ }).click();
+  await expect(chart.locator(".spend-ring")).toContainText("£897");
+  expect(await chart.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+});
+
+test("mobile savings gauge follows exact inputs, sliders and the selected home", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget#spending");
+  const panel = page.locator(".income-plan");
+  await panel.locator("summary").click();
+  await expect(panel.getByRole("slider")).toHaveCount(0);
+  await panel.getByLabel("Take-home pay (£)").fill("216");
+  await panel.getByLabel("Savings goal (£)").fill("10");
+  await expect(panel.locator(".goal-gauge")).toHaveText("50%");
+  await panel.getByRole("button", { name: /Victoria Court/ }).click();
+  await expect(panel.locator(".goal-gauge")).toHaveText("100%");
+  await panel.getByRole("slider", { name: "Adjust take-home pay per week" }).press("Home");
+  await expect(panel.locator(".goal-gauge")).toHaveText("0%");
+  await panel.getByRole("slider", { name: "Adjust savings goal per week" }).press("ArrowRight");
+  await expect(panel.getByLabel("Savings goal (£)")).toHaveValue("10.01");
+  await panel.getByLabel("Savings goal (£)").fill("invalid");
+  await expect(panel.locator(".goal-gauge")).toHaveCount(0);
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await panel.getByRole("button", { name: "Clear income and savings" }).click();
+  await expect(panel.getByRole("slider")).toHaveCount(0);
+});
+
+test("mobile budget banner follows the weekly stepper and links to results", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget");
+  const jump = page.locator(".budget-jump");
+  const slider = page.getByRole("slider", { name: "Your housing limit" });
+  const plus = page.getByRole("button", { name: "Increase weekly limit by £1" });
+  const minus = page.getByRole("button", { name: "Decrease weekly limit by £1" });
+  await slider.press("Home");
+  await expect(minus).toBeDisabled();
+  await expect(jump).toContainText("0 of 3 fit");
+  await slider.press("End");
+  await expect(plus).toBeDisabled();
+  await page.getByRole("button", { name: "Monthly", exact: true }).click();
+  await minus.click();
+  await expect(slider).toHaveValue("499");
+  await expect(page.locator(".budget-amount")).toContainText("£2,162.33");
+  await plus.click();
+  await expect(jump).toContainText("3 of 3 fit");
+  const save = await page.getByRole("button", { name: "Keep budget" }).boundingBox();
+  const launcher = await page.locator(".kriby-launch").boundingBox();
+  expect(save!.x + save!.width).toBeLessThanOrEqual(launcher!.x);
+  await jump.click();
+  await expect(page.locator("#budget-results")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("mobile budget cards expand weekly and monthly costs and follow limit changes", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget#budget-results");
+  const card = page.locator(".budget-fit li").filter({ hasText: "The Mill" });
+  const summary = card.locator("summary");
+  await summary.press("Enter");
+  const table = card.getByRole("table", { name: "The Mill cost breakdown" });
+  await expect(table.getByRole("row", { name: /Total/ })).toContainText("£146£632.67");
+  await expect(table.getByRole("row", { name: /Bills/ })).toContainText("£18£78");
+  await page.getByRole("slider", { name: "Your housing limit" }).press("End");
+  await expect(table.getByRole("row", { name: /Your limit/ })).toContainText("£500£2,166.67");
+  await page.getByRole("button", { name: "Lowest cost first" }).click();
+  await expect(table).toBeVisible();
+  expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  await summary.click();
+  await expect(table).toBeHidden();
+});
+
+test("mobile budget shortcuts reveal tools and keep private entries while switching", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/budget");
+  const nav = page.getByRole("navigation", { name: "Budget tools" });
+  const jump = (name: string) => nav.getByRole("link", { name, exact: true }).click();
+  await jump("Split");
+  const rent = page.locator("#split").getByLabel("Weekly rent (£)", { exact: true });
+  await rent.fill("167.42");
+  await jump("Savings");
+  const income = page.getByLabel("Take-home pay (£)");
+  await income.fill("321");
+  await jump("Spending");
+  await expect(nav).toBeInViewport();
+  await jump("Split");
+  await expect(rent).toHaveValue("167.42");
+  await jump("Savings");
+  await expect(income).toHaveValue("321");
+  await expect.poll(async () => (await page.locator("#savings summary").boundingBox())!.y).toBeGreaterThan(65);
+  await jump("Limit");
+  await expect(page.getByRole("slider", { name: "Your housing limit" })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("budget deep links open the requested planner on arrival", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  for (const id of ["split", "savings"]) {
+    await page.goto("/budget#" + id);
+    await expect(page.locator("#" + id + "[open] > summary")).toBeInViewport();
+    await expect(page.getByRole("navigation", { name: "Budget tools" })).toBeInViewport();
+    await page.goto("about:blank");
+  }
 });

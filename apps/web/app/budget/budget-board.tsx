@@ -9,7 +9,7 @@ import { ContributionPlanner } from "../contribution-planner";
 import Image from "next/image";
 import Link from "next/link";
 import { minimum, maximum } from "../onboarding/preferences";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { examples, money, people, useFlatDemo, type House } from "../flat-demo";
 import { useHousingProfiles } from "../housing-profiles";
 
@@ -40,7 +40,37 @@ type SpendingProps = {
   monthly: boolean;
 };
 
+function BudgetAmount({ label, value, setValue, frequency, optional = false }: {
+  label: string;
+  value: string;
+  setValue: (value: string) => void;
+  frequency: "week" | "month";
+  optional?: boolean;
+}) {
+  const minor = parsePence(value);
+  const base = (optional ? 500 : 1500) * (frequency === "week" ? 1 : 4);
+  const [typedMax, setTypedMax] = useState(0);
+  return <div>
+    <label>{label} (£)
+      <input inputMode="decimal" autoComplete="off" placeholder={optional ? "Optional" : undefined}
+        value={value} aria-invalid={!!value.trim() && minor === null}
+        onChange={event => {
+          const next = event.target.value;
+          setTypedMax(Math.ceil((parsePence(next) ?? 0) / 100));
+          setValue(next);
+        }} />
+    </label>
+    {minor !== null && <input type="range" min="0" max={Math.max(base, typedMax, Math.ceil(minor / 100))}
+      step="0.01" value={minor / 100} aria-label={`Adjust ${label.toLowerCase()} per ${frequency}`}
+      aria-valuetext={`${money(minor / 100)} per ${frequency}`}
+      onChange={event => setValue(event.target.value)} />}
+  </div>;
+}
+
 function IncomePlan({ houses, index, select, extras, monthly }: SpendingProps & { extras: number | null }) {
+  useEffect(() => {
+    if (window.location.hash === "#savings") revealPlanner("savings");
+  }, []);
   const [income, setIncome] = useState("");
   const [goal, setGoal] = useState("");
   const [frequency, setFrequency] = useState<"week" | "month">(monthly ? "month" : "week");
@@ -55,13 +85,15 @@ function IncomePlan({ houses, index, select, extras, monthly }: SpendingProps & 
     convert(pay) - periodCost(weeklyCost(house) + extras, monthly)
   );
   const balance = balances[index] ?? null;
+  const covered = balance !== null && savings !== null && savings > 0
+    ? Math.min(savings, Math.max(0, balance)) : null;
   const results = savings === null ? [] : balances.map(value => value - savings);
   const remaining = results[index] ?? null;
   const scale = Math.max(1, ...results.map(Math.abs));
   const format = (value: number) => money(Math.abs(value) / 100);
 
   return (
-    <details className="living-editor income-plan">
+    <details id="savings" className="living-editor income-plan">
       <summary>Income and savings</summary>
       <p>Use your take-home pay. These figures stay on this page and clear on reload.</p>
       <label className="income-period">
@@ -72,14 +104,8 @@ function IncomePlan({ houses, index, select, extras, monthly }: SpendingProps & 
         </select>
       </label>
       <div className="living-fields">
-        <label>Take-home pay (£)
-          <input inputMode="decimal" autoComplete="off" value={income}
-            onChange={event => setIncome(event.target.value)} aria-invalid={invalidPay} />
-        </label>
-        <label>Savings goal (£)
-          <input inputMode="decimal" autoComplete="off" placeholder="Optional" value={goal}
-            onChange={event => setGoal(event.target.value)} aria-invalid={target === null} />
-        </label>
+        <BudgetAmount label="Take-home pay" value={income} setValue={setIncome} frequency={frequency} />
+        <BudgetAmount label="Savings goal" value={goal} setValue={setGoal} frequency={frequency} optional />
       </div>
       {(invalidPay || target === null) && (
         <p role="alert">Enter zero or a positive amount with up to two decimal places.</p>
@@ -91,10 +117,20 @@ function IncomePlan({ houses, index, select, extras, monthly }: SpendingProps & 
             <strong data-short={balance < 0}>
               {format(balance)} {balance < 0 ? "short" : "left"} per {period}
             </strong>
-            {remaining !== null && savings !== null && savings > 0 && (
-              <span>{remaining < 0
-                ? `${format(remaining)} more needed per ${period} to cover spending and your savings goal.`
-                : `${format(remaining)} left per ${period} after saving ${format(savings)}.`}</span>
+            {covered !== null && savings !== null && remaining !== null && (
+              <div className="goal-fit">
+                <div className="goal-gauge" aria-hidden="true" style={{
+                  background: `conic-gradient(#219c70 ${100 * covered / savings}%, var(--track) 0)`,
+                }}>
+                  <b>{Math.floor(100 * covered / savings)}%</b>
+                </div>
+                <div><b>{covered === savings ? "Goal fits" : "Room for savings"}</b>
+                  <span>{format(covered)} of {format(savings)} per {period}</span>
+                </div>
+                <span>{remaining < 0
+                  ? `${format(remaining)} more needed per ${period} to cover spending and your savings goal.`
+                  : `${format(remaining)} left per ${period} after saving ${format(savings)}.`}</span>
+              </div>
             )}
           </>
         )}
@@ -103,6 +139,7 @@ function IncomePlan({ houses, index, select, extras, monthly }: SpendingProps & 
         <div className="home-balances" role="group" aria-label="Compare remaining money">
           <h3>{monthly ? "Monthly" : "Weekly"} balance by home</h3>
           <p>After housing, living costs{savings ? " and savings" : ""}. Select a home to see its breakdown.</p>
+          <div className="balance-scale" aria-hidden="true"><span>Short</span><span>£0</span><span>Left</span></div>
           {results.map((value, i) => (
             <button key={i} type="button" aria-pressed={index === i} onClick={() => select(i)}>
               <span>{houses[i].name}</span>
@@ -123,9 +160,12 @@ function IncomePlan({ houses, index, select, extras, monthly }: SpendingProps & 
   );
 }
 
-function SpendingChart({ houses, index, select, monthly }: SpendingProps) {
+function SpendingChart({ houses, index, select, monthly, limit }: SpendingProps & { limit: number }) {
+  const [category, setCategory] = useState<string | null>(null);
   const house = houses[index] ?? houses[0];
   const [inputs, setInputs] = useState(() => livingCosts.map(item => item.sample));
+  const housing = weeklyCost(house);
+  const gap = periodCost(limit, monthly) - periodCost(housing, monthly);
   const costs = inputs.map(parsePence);
   const valid = costs.every(value => value !== null);
   const customised = inputs.some((value, i) => value !== livingCosts[i].sample);
@@ -143,15 +183,21 @@ function SpendingChart({ houses, index, select, monthly }: SpendingProps) {
     offset += share;
     return {
       ...item, percent: (share * 100).toFixed(1),
-      stop: `${item.colour} ${start * 100}% ${offset * 100}%`,
+      stop: `${category && category !== item.name ? "var(--track)" : item.colour} ${start * 100}% ${offset * 100}%`,
     };
   });
 
+  const chosen = slices.find(item => item.name === category);
   return <section className="spend-detail" id="spending" tabIndex={-1}>
     <h2>Estimated {monthly ? "monthly" : "weekly"} spending</h2>
     <select aria-label="Home for spending breakdown" value={houses.indexOf(house)} onChange={e => select(Number(e.target.value))}>
       {houses.map((h,i) => <option key={i} value={i}>{h.name}</option>)}
     </select>
+    <div className="spend-limit" data-over={gap < 0}>
+      <span>Rent + bills <b>{amount(housing, monthly)}</b></span>
+      <span>Your limit <b>{amount(limit, monthly)}</b></span>
+      <strong>{gap === 0 ? "On your housing limit" : money(Math.abs(gap) / 100) + (gap < 0 ? " over" : " under") + " your housing limit"}</strong>
+    </div>
     <details className="living-editor">
       <summary>Adjust living costs</summary>
       <p>Enter weekly amounts in pounds. These apply to every home here and clear on reload.</p>
@@ -179,19 +225,70 @@ function SpendingChart({ houses, index, select, monthly }: SpendingProps) {
     {extras === null ? (
       <p id="expense-error" role="alert">Enter each weekly cost with up to two decimal places. Use 0 for no cost.</p>
     ) : <>
-    <figure>
-      <div className="spend-ring" style={{background: `conic-gradient(${slices.map(slice => slice.stop).join(", ")})`}}>
-        <strong className="display" aria-live="polite">{amount(sum, monthly)}<small>per {monthly ? "month" : "week"}</small></strong>
+    <figure aria-label="Spending by category">
+      <div className="spend-ring" style={{background: sum ? `conic-gradient(${slices.map(slice => slice.stop).join(", ")})` : "var(--track)"}}>
+        <strong className="display" aria-live="polite">
+          <small>{chosen?.name ?? "Total"}</small>
+          {amount(chosen?.amount ?? sum, monthly)}
+          <small>per {monthly ? "month" : "week"}</small>
+        </strong>
       </div>
       <ul>{slices.map(slice => <li key={slice.name}>
-        <span style={{ background: slice.colour }} />{slice.name}
-        <b>{amount(slice.amount, monthly)}</b><small>{slice.percent}%</small>
+        <button type="button" aria-pressed={category === slice.name}
+          onClick={() => setCategory(category === slice.name ? null : slice.name)}>
+          <span style={{ background: slice.colour }} />{slice.name}
+          <b>{amount(slice.amount, monthly)}</b><small>{slice.percent}%</small>
+        </button>
       </li>)}</ul>
+      <figcaption>
+        <button type="button" onClick={() => setCategory(null)} disabled={!chosen}>
+          {chosen ? "Show total" : "Total"} · {amount(sum, monthly)}
+        </button>
+        <span>{amount(extras, monthly)} in {customised ? "planned" : "example"} living costs</span>
+      </figcaption>
     </figure>
-    <p>Includes <b>{amount(extras, monthly)}</b> in {customised ? "planned" : "example"} living costs.
-      Your housing limit covers rent and bills only.</p>
     </>}
   </section>;
+}
+
+const shortcuts = [
+  { id: "affordability", label: "Limit", icon: "M3 7h8m4 0h6M3 17h3m4 0h11M15 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0" },
+  { id: "spending", label: "Spending", icon: "M10 3a9 9 0 1 0 11 11H10ZM14 2v8h8a9 9 0 0 0-8-8Z" },
+  { id: "savings", label: "Savings", icon: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M15 8c-1-2-6-2-5 2l1 3-2 4h6M8 12h6" },
+  { id: "split", label: "Split", icon: "M12 21V11M12 13 4 5m0 6V5h6m2 8 8-8m-6 0h6v6" },
+];
+
+function revealPlanner(id: string) {
+  if (id !== "savings" && id !== "split") return;
+  const panel = document.getElementById(id);
+  if (panel instanceof HTMLDetailsElement) {
+    panel.open = true;
+    panel.querySelector("summary")?.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "start" });
+  }
+}
+
+function BudgetShortcuts() {
+  useEffect(() => {
+    const followHash = () => revealPlanner(window.location.hash.slice(1));
+    followHash();
+    window.addEventListener("hashchange", followHash);
+    return () => window.removeEventListener("hashchange", followHash);
+  }, []);
+
+  return <nav className="budget-shortcuts" aria-label="Budget tools">
+    {shortcuts.map(({ id, label, icon }) => (
+      <a key={id} href={`#${id}`} onClick={event => {
+        if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) revealPlanner(id);
+      }}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d={icon} />
+        </svg>
+        {label}
+      </a>
+    ))}
+  </nav>;
 }
 
 export function BudgetBoard() {
@@ -202,6 +299,10 @@ export function BudgetBoard() {
   const [status, setStatus] = useState("");
   const [monthly, setMonthly] = useState(false);
   const [index, setIndex] = useState(1);
+  function changeLimit(value: number) {
+    setStatus("");
+    setBudgetOverride(Math.min(maximum, Math.max(minimum, value)));
+  }
   const limit = pence(budget);
   const fits = houses.filter(h => weeklyCost(h) <= limit).length;
   const shared = budgets.slice(hidden ? 1 : 0).map(pence);
@@ -209,7 +310,8 @@ export function BudgetBoard() {
   const selected = houses[index] ?? houses[0];
   const selectedCost = weeklyCost(selected);
   const sharedScale = Math.max(1, selectedCost, ...shared);
-  const covered = shared.filter(value => value >= selectedCost).length;
+  const fitCount = (cost: number) => shared.filter(value => value >= cost).length;
+  const covered = fitCount(selectedCost);
   const sharedGap = (value: number) =>
     money(Math.abs(periodCost(value, monthly) - periodCost(selectedCost, monthly)) / 100);
   const cheapest = Math.min(...houses.map(weeklyCost));
@@ -225,30 +327,41 @@ export function BudgetBoard() {
   return <div className="cw-wrap budget-workspace">
     <section className="budget-intro">
       <Image src="/landing/plan-budget.webp" alt="" width={960} height={540} sizes="(max-width: 1400px) 92vw, 1248px" preload />
-      <p className="cw-kicker">Budget planner · Example homes</p>
+      <p className="cw-kicker">Budget · Example homes</p>
       <h1>What can I afford?</h1>
-      <p>Set your share of rent and bills. See which homes fit.</p>
+      <p>Set your share of rent and bills.</p>
+      <a className="budget-jump" href="#budget-results">
+        <span aria-hidden="true">
+          {houses.map((house, i) => <svg key={i} viewBox="0 0 24 24" width="21" height="21"
+            fill={weeklyCost(house) <= limit ? "#ffda51" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+            <path d="M2 10 12 2l10 8v11H2Z" />
+            {weeklyCost(house) <= limit && <path d="m7.5 13 3 3 6-6" stroke="#12121b" fill="none" />}
+          </svg>)}
+        </span>
+        {fits} of {houses.length} fit
+        <span aria-hidden="true">↓</span>
+      </a>
     </section>
+    <BudgetShortcuts />
     <div className="budget-grid">
-      <section className="budget-control">
+      <section className="budget-control" id="affordability" tabIndex={-1}>
         <div className="budget-period" role="group" aria-label="Budget period">
           <button aria-pressed={!monthly} onClick={() => setMonthly(false)}>Weekly</button>
           <button aria-pressed={monthly} onClick={() => setMonthly(true)}>Monthly</button>
         </div>
         <label htmlFor="weekly-limit">Your housing limit</label>
         <div className="budget-amount">
+          <button type="button" aria-label="Decrease weekly limit by £1" disabled={budget <= minimum}
+            onClick={() => changeLimit(budget - 1)}>−</button>
           <output htmlFor="weekly-limit" className="display">{amount(limit, monthly)}</output>
-          <span>per {monthly ? "month" : "week"}</span>
+          <button type="button" aria-label="Increase weekly limit by £1" disabled={budget >= maximum}
+            onClick={() => changeLimit(budget + 1)}>+</button>
         </div>
         <input id="weekly-limit" type="range" min={minimum} max={maximum} value={budget}
           aria-valuetext={`${amount(limit, monthly)} per ${monthly ? "month" : "week"}`} style={{ "--fill": position(budget) } as CSSProperties}
-          onChange={event => {
-            const value = event.currentTarget.valueAsNumber;
-            setStatus("");
-            setBudgetOverride(value);
-          }} />
+          onChange={event => changeLimit(event.currentTarget.valueAsNumber)} />
         <div className="limit-ends"><span>{amount(pence(minimum), monthly)}</span><span>{amount(pence(maximum), monthly)}</span></div>
-        {monthly && <p>Monthly average based on 52 weeks. Saves as {money(budget)} per week.</p>}
+        {monthly && <p>52-week average · Adjusts by £1/week. Saves as {money(budget)}/week.</p>}
         <p className="budget-summary" aria-live="polite">
           {limit < cheapest
             ? `${lowestHome?.name} is closest at ${displayGap(cheapest)} over.`
@@ -283,7 +396,7 @@ export function BudgetBoard() {
         {status && <p role={status.startsWith("Couldn’t") ? "alert" : "status"}>{status}</p>}
         <Link href="/profile?edit=budget">Edit profile budget</Link>
       </section>
-      <section className="budget-fit">
+      <section className="budget-fit" id="budget-results" tabIndex={-1}>
         <h2 aria-live="polite">{fits} of {houses.length} homes within budget</h2>
         <div className="fit-tools">
           <div className="fit-key">
@@ -298,32 +411,54 @@ export function BudgetBoard() {
           const cost = weeklyCost(house);
           const gap = limit - cost;
           const photo = examples.indexOf(house);
+          const breakdown = [
+            { label: "Rent", value: pence(house.rent) },
+            { label: "Bills", value: pence(house.bills) },
+            { label: "Total", value: cost },
+            { label: "Your limit", value: limit },
+          ];
           return <li key={i}>
-            {photo >= 0 ? <Image src={`/houses/${photo}.png`} alt="" width={240} height={160} sizes="112px" />
+            {photo >= 0 ? <Image src={`/houses/${photo}.png`} alt="" width={240} height={160} sizes="(max-width: 540px) 36vw, 160px" />
               : <span className="budget-placeholder">Example</span>}
-            <div>
+            <div className="fit-overview">
               <h3><a href="#spending" onClick={() => setIndex(i)}>{house.name} <span aria-hidden="true">↘</span></a></h3>
-              <p>{amount(pence(house.rent), monthly)} rent · {house.bills ? `${amount(pence(house.bills), monthly)} bills` : "bills included"}</p>
-            </div>
-            <div className="budget-price">
-              <strong className="display">{amount(cost, monthly)}<small>/{monthly ? "mo" : "wk"}</small></strong>
-              <b data-over={gap < 0}>{gap === 0 ? "On budget" : `${displayGap(cost)} ${gap < 0 ? "over" : "left"}`}</b>
+              <div className="budget-price">
+                <strong className="display">{amount(cost, monthly)}<small>/{monthly ? "mo" : "wk"}</small></strong>
+                <b data-over={gap < 0}>{gap === 0 ? "On budget" : `${displayGap(cost)} ${gap < 0 ? "over" : "left"}`}</b>
+              </div>
             </div>
             <div className="fit-track" aria-hidden="true">
               <span style={{ width: width(pence(house.rent)) }} />
               <span style={{ width: width(pence(house.bills)) }} />
               <i style={{ left: width(limit) }} />
             </div>
+            <details className="fit-breakdown">
+              <summary>
+                <span>{amount(pence(house.rent), monthly)} rent · {house.bills ? `${amount(pence(house.bills), monthly)} bills` : "bills included"}</span>
+                <span aria-hidden="true">⌄</span>
+              </summary>
+              <table aria-label={`${house.name} cost breakdown`}>
+                <thead><tr><th scope="col">Cost</th><th scope="col">Weekly</th><th scope="col">Monthly</th></tr></thead>
+                <tbody>{breakdown.map(({ label, value }) => (
+                  <tr key={label}>
+                    <th scope="row">{label}</th>
+                    <td>{amount(value, false)}</td>
+                    <td>{amount(value, true)}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+              <p>Monthly averages use 52 weeks. Totals are rounded separately.</p>
+            </details>
           </li>;
         })}</ul>
         <Link href="/compare">Compare homes →</Link>
       </section>
     </div>
     <ExplanationPanel area="budget" weeklyCosts={houses.map(h => weeklyCost(h) / 100)} basis={`Housing limit of ${money(budget)} per week. ${fits} of ${houses.length} example homes fit this limit.`} />
-    <ContributionPlanner weeklyLimit={budget} homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
+    <ContributionPlanner plannerId="split" weeklyLimit={budget} homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
     <div className="budget-grid budget-details">
-      <SpendingChart key={activeProfile?.id ?? "guest"} houses={houses} index={index} select={setIndex} monthly={monthly} />
-      <section className="budget-limits" aria-label="Example housemate limits">
+      <SpendingChart limit={limit} key={activeProfile?.id ?? "guest"} houses={houses} index={index} select={setIndex} monthly={monthly} />
+      <section className="budget-limits" id="housemate-limits" aria-label="Example housemate limits">
         <h2>Can we all afford it?</h2>
         <p>Example housemates · Separate from your personal budget</p>
         <select aria-label="Home for housemate limits" value={houses.indexOf(selected)}
@@ -331,11 +466,16 @@ export function BudgetBoard() {
           {houses.map((home, i) => <option key={i} value={i}>{home.name}</option>)}
         </select>
         <div className="shared-summary" aria-live="polite">
+          <strong>{covered} of {shared.length} shared budgets fit</strong>
+          <div className="shared-segments" aria-hidden="true">
+            {shared.map((_, i) => <span key={i} data-filled={i < covered} />)}
+          </div>
           <span>Lowest shared limit per person</span>
-          <strong className="display">{amount(lowest, monthly)}/{monthly ? "mo" : "wk"}</strong>
-          <span>{covered} of {shared.length} shared budgets fit</span>
-          <b>{selectedCost === lowest ? "On the limit" :
-            sharedGap(lowest) + (selectedCost > lowest ? " over" : " left")}</b>
+          <div className="shared-gap">
+            <strong className="display">{amount(lowest, monthly)}/{monthly ? "mo" : "wk"}</strong>
+            <b>{selectedCost === lowest ? "On the limit" :
+              sharedGap(lowest) + (selectedCost > lowest ? " over" : " left")}</b>
+          </div>
         </div>
         <p className="shared-marker">Rent + bills · {amount(selectedCost, monthly)}/{monthly ? "mo" : "wk"}</p>
         <ul>{people.map((name, i) => {
@@ -344,7 +484,7 @@ export function BudgetBoard() {
             <span aria-hidden="true">{name[0]}</span>
             <strong>{name}</strong>
             {value === null ? <small>Private</small> : <>
-              <b>{amount(value, monthly)}</b>
+              <b>Limit {amount(value, monthly)}</b>
               <div aria-hidden="true">
                 <span style={{ width: 100 * value / sharedScale + "%" }} />
                 <i style={{ left: 100 * selectedCost / sharedScale + "%" }} />
@@ -354,6 +494,19 @@ export function BudgetBoard() {
             </>}
           </li>;
         })}</ul>
+        <div className="shared-options" role="group" aria-label="Compare shared budgets">
+          <h3>How many budgets fit?</h3>
+          {houses.map((home, i) => {
+            const count = fitCount(weeklyCost(home));
+            return <button key={i} type="button" aria-pressed={selected === home} onClick={() => setIndex(i)}>
+              <strong>{home.name}</strong>
+              <span>{count} of {shared.length}</span>
+              <span className="shared-segments" aria-hidden="true">
+                {shared.map((_, j) => <span key={j} data-filled={j < count} />)}
+              </span>
+            </button>;
+          })}
+        </div>
         <Link href="/groups">Vote with your group →</Link>
       </section>
     </div>
