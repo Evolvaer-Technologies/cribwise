@@ -982,3 +982,36 @@
 @media(min-width:651px) {
   .groups-page .group-welcome { justify-items:center; text-align:center; padding-block:3rem }
 }
+
+.groups-page .group-comparisons { gap:1rem; list-style:none; padding:0 }
+.groups-page .group-comparisons li { padding:.85rem; grid-template-columns:minmax(0,1fr) }
+.group-comparisons li > strong { font:600 1rem/1.4 Poppins,sans-serif }
+.groups-page .group-shared-option { border-radius:1rem; background:var(--card); padding:.85rem }
+.group-shared-option dl:empty { display:none }
+.shared-home-heading,.shared-home-price { display:flex; align-items:center; gap:.6rem }
+.shared-home-heading strong { min-width:0; overflow-wrap:anywhere }
+.group-comparisons .shared-home-heading span {
+  flex:none; display:grid; place-items:center; width:2rem; height:2rem;
+  background:#304ffe; color:white; font-weight:700; border-radius:.7rem;
+}
+.group-shared-option:nth-child(2) .shared-home-heading span { background:#ffda51; color:#12121b }
+.shared-home-price { flex-wrap:wrap; justify-content:space-between; margin-top:.65rem }
+.shared-home-price b { font:700 1.1rem/1.3 Poppins,sans-serif; color:var(--accent) }
+.shared-home-price small { color:var(--muted); font-size:.8rem }
+.groups-page .group-rent-gap {
+  max-width:none; width:100%; box-sizing:border-box;
+  border-radius:.75rem; margin:.6rem 0 0; padding:.65rem; text-align:center;
+  font-weight:600; color:light-dark(#09634b,#94edd0); background:light-dark(#e4f8ef,#173b32);
+}
+.comparison-steps { display:grid; grid-template-columns:1fr 1fr; gap:.5rem }
+.comparison-steps span {
+  border-bottom:3px solid var(--line); padding-bottom:.45rem;
+  font-size:.82rem; font-weight:600; color:var(--muted);
+}
+.comparison-steps [aria-current] { border-color:var(--accent); color:var(--accent) }
+.question-prompts { display:flex; flex-wrap:wrap; gap:.5rem }
+.question-prompts button {
+  flex:auto; border-radius:1rem; padding:.45rem .65rem;
+  background:var(--card); border:1px solid var(--line); color:var(--accent); font-size:.83rem;
+}
+.question-prompts button:hover { border-color:var(--accent) }

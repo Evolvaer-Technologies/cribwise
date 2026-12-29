@@ -125,18 +125,33 @@ export function groupOptionFromLocal(option: LocalOption, destination: string): 
   };
 }
 
+function rentLabel(value: number) {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 0 }).format(value);
+}
+
+function RentDifference({ a, b }: { a?: number; b?: number }) {
+  if (a === undefined || b === undefined) return null;
+  const gap = Math.round(a * 100) - Math.round(b * 100);
+  return <p className="group-rent-gap">{gap === 0 ? "Same weekly rent" :
+    `${gap < 0 ? "A" : "B"} costs ${rentLabel(Math.abs(gap) / 100)} less in rent per week`}</p>;
+}
+
 function SharedOption({ option, side }: { option: GroupOption; side: "A" | "B" }) {
-  const money = (amount: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(amount);
-  return <div className="group-shared-option">
-    <strong>Option {side} · {option.displayName}</strong>
+  return <div className="group-shared-option" role="group" aria-label={`Option ${side} · ${option.displayName}`}>
+    <div className="shared-home-heading">
+      <span aria-hidden="true">{side}</span>
+      <strong>{option.displayName}</strong>
+    </div>
+    <div className="shared-home-price">
+      <b>{option.rent === undefined ? "Rent unknown" : rentLabel(option.rent) + "/wk"}</b>
+      <small>{option.bills && option.bills !== "unknown" ? "Bills " + option.bills : "Bills unknown"}</small>
+    </div>
     {option.images?.length ? <PhotoGallery photos={option.images.map((url, index) => ({
       url, alt: `${option.displayName} photo ${index + 1}`,
     }))} /> : null}
     <dl>
       {option.area && <div><dt>Area</dt><dd>{option.area}</dd></div>}
-      {option.rent !== undefined && <div><dt>Weekly rent</dt><dd>{money(option.rent)}</dd></div>}
-      {option.deposit !== undefined && <div><dt>Deposit</dt><dd>{money(option.deposit)}</dd></div>}
-      {option.bills && option.bills !== "unknown" && <div><dt>Bills</dt><dd>{option.bills}</dd></div>}
+      {option.deposit !== undefined && <div><dt>Deposit</dt><dd>{rentLabel(option.deposit)}</dd></div>}
       {option.internet && option.internet !== "unknown" && <div><dt>Internet</dt><dd>{option.internet}</dd></div>}
       {option.roomType && <div><dt>Room</dt><dd>{option.roomType}</dd></div>}
       {option.contractWeeks !== undefined && <div><dt>Contract</dt><dd>{option.contractWeeks} weeks</dd></div>}
@@ -545,6 +560,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
                         <SharedOption option={comparison.option_a} side="A" />
                         <SharedOption option={comparison.option_b} side="B" />
                       </div>
+                      <RentDifference a={comparison.option_a.rent} b={comparison.option_b.rent} />
                       {comparison.creator_id === user.id && <div className="draft-actions">
                         {confirmRemove === comparison.id ? <>
                           <span>Remove this comparison for every group member?</span>
@@ -632,9 +648,21 @@ export function GroupsClient({ invite }: { invite?: string }) {
                       <button className="button" type="button" disabled={!validPair || busy} onClick={shareDraft}>Share with this group</button>
                     </>}
                   </> : <form onSubmit={createComparison}>
+                    <div className="comparison-steps" aria-label="Comparison progress" role="group">
+                      <span aria-current={!enterHomes ? "step" : undefined}>1 · Question</span>
+                      <span aria-current={enterHomes ? "step" : undefined}>2 · Homes</span>
+                    </div>
                     {!enterHomes ? <>
                       <label>Question<input value={title} onChange={event => setTitle(event.target.value)}
                         minLength={4} maxLength={160} required placeholder="Which place would you choose?" /></label>
+                      {!title && <div className="question-prompts" role="group" aria-label="Suggested questions">
+                        {["Which home should we view?", "Which suits our budget?"].map(prompt => (
+                          <button key={prompt} type="button" onClick={event => {
+                            event.currentTarget.form?.querySelector("input")?.focus();
+                            setTitle(prompt);
+                          }}>{prompt}</button>
+                        ))}
+                      </div>}
                       <button key="next" className="button" disabled={busy || title.trim().length < 4} type="submit">Next · Add two homes →</button>
                     </> : <>
                       <button type="button" className="builder-back" disabled={busy} onClick={() => setEnterHomes(false)}>← Edit question</button>
@@ -650,6 +678,8 @@ export function GroupsClient({ invite }: { invite?: string }) {
                           <label>Weekly rent B (£)<input type="number" min="0" step="1" value={rentB} onChange={event => setRentB(event.target.value)} /></label>
                         </div>
                       </details>
+                      {rentA && rentB && Number(rentA) >= 0 && Number(rentB) >= 0 &&
+                        <RentDifference a={Number(rentA)} b={Number(rentB)} />}
                       <p>Visible to members of <strong>{selected.name}</strong>.</p>
                       <button key="add" className="button" disabled={busy || !optionA.trim() || !optionB.trim()} type="submit">Add comparison</button>
                     </>}

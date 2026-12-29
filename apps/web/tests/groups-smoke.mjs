@@ -64,6 +64,14 @@ try {
     for (const name of ["Homes","Members","Priorities","Votes","Viewings","Budget"]) {
       await page.getByRole("tab", { name, exact:true }).click();
       await page.getByRole("tabpanel", { name, exact:true }).waitFor();
+      if (name === "Homes") {
+        await page.getByText("A costs £5 less in rent per week").waitFor();
+        assert.equal(await page.getByText("Bills unknown").count(), 2);
+        await page.getByRole("button", { name: "Which suits our budget?" }).click();
+        await page.getByRole("button", { name: /Next · Add two/ }).click();
+        await page.getByRole("button", { name: /Edit question/ }).click();
+        await page.getByLabel("Question", { exact: true }).clear();
+      }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(overflow <= 1, name + " overflow at " + width + ": " + overflow);
     }

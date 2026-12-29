@@ -267,12 +267,18 @@ it("keeps the manual comparison private until submission and distinguishes blank
   render(<GroupsClient />);
   await userEvent.click(await screen.findByRole("button", { name: "Synthetic household" }));
   const panel = within(screen.getByRole("region", { name: "Add a comparison" }));
+  await userEvent.click(panel.getByRole("button", { name: "Which home should we view?" }));
+  expect(panel.getByDisplayValue("Which home should we view?")).toBeTruthy();
   set(panel.getByLabelText("Question"), "Where next?");
   await userEvent.click(panel.getByText(/Next · Add two/));
   set(panel.getByLabelText("Option A"), "First");
   set(panel.getByLabelText("Option B"), "Second");
   await userEvent.click(panel.getByText(/Add weekly rents/));
   set(panel.getByLabelText("Weekly rent B (£)"), "0");
+  expect(panel.queryByText(/less in rent/)).toBeNull();
+  set(panel.getByLabelText("Weekly rent A (£)"), "120");
+  expect(panel.getByText("B costs £120 less in rent per week")).toBeTruthy();
+  set(panel.getByLabelText("Weekly rent A (£)"), "");
   await userEvent.click(panel.getByText(/Edit question/));
   await userEvent.click(panel.getByText(/Next · Add two/));
   expect(auth.inserts).toHaveLength(0);
