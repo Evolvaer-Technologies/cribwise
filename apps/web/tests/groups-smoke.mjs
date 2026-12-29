@@ -74,6 +74,12 @@ try {
       return route.fulfill({ status: 201, body: "" });
     }
     const fixtures = {
+      cribwise_group_requirements: [{ id: "pets", created_by: memberId,
+        requirement: { field: "pets_allowed", operator: "equals", value: true } }],
+      cribwise_group_requirement_votes: [
+        { requirement_id: "pets", user_id: memberId, agreed: true },
+        { requirement_id: "pets", user_id: "former", agreed: false },
+      ],
       cribwise_group_viewings: [
         { id: "past", comparison_id: "comparison", created_by: user.id, starts_at: "2020-01-01T10:00:00Z", notes: "" },
         { id: "next", comparison_id: "comparison", created_by: user.id, starts_at: "2040-02-01T10:00:00Z", notes: "Meet at the entrance" },
@@ -111,6 +117,10 @@ try {
       await page.getByRole("tab", { name, exact:true }).click();
       await page.getByRole("tabpanel", { name, exact:true }).waitFor();
       if (name === "Priorities") {
+        const card = page.locator(".requirement-card");
+        await card.getByText("Waiting for replies").waitFor();
+        assert.deepEqual(await card.locator(".agreement-key span").allTextContents(), ["1 agree", "0 disagree", "1 pending"]);
+        await page.getByText("New proposal", { exact: true }).click();
         const preferences = page.locator("details").filter({ has: page.getByText("Your preferences for this group", { exact: true }) }).last();
         if (!await preferences.evaluate(element => element.open)) await preferences.locator("summary").first().click();
         const scale = preferences.locator(".priority-scale");

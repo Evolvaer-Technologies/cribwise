@@ -1121,3 +1121,33 @@
 .viewing-proposal { scroll-margin-top:1rem }
 .viewing-proposal summary { color:var(--accent) }
 .viewing-proposal .group-form button { background:#304ffe; color:white; border-radius:2rem }
+
+.household-decision .requirement-card {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:.6rem;
+  overflow-wrap:anywhere;
+}
+.requirement-card small,.agreement-key { color:var(--muted) }
+.requirement-card b { font-size:.9rem; margin-top:.4rem }
+.agreement-bar {
+  display:flex;
+  height:.65rem;
+  background:var(--line);
+  border-radius:1rem;
+  overflow:hidden;
+}
+.agreement-key { display:flex; flex-wrap:wrap; gap:.4rem .9rem; font-size:.85rem }
+.agreement-key span::before {
+  content:"";
+  display:inline-block;
+  width:.6rem;
+  height:.6rem;
+  border-radius:50%;
+  margin-right:.3rem;
+  background:var(--line);
+}
+.agreement-bar span:first-child,.agreement-key span:first-child::before { background:#219c70 }
+.agreement-bar span:nth-child(2),.agreement-key span:nth-child(2)::before { background:#ff79a8 }
+.priority-conflicts { list-style:none; padding:0 }
+.priority-conflicts details { margin-top:.6rem }

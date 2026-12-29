@@ -1465,11 +1465,15 @@ export function HouseholdDecisionPanel({
             <option value="balanced">Balanced average and minimum</option>
           </select>
         </label>
-        <p>Shared preferences and mandatory requirements are compared without changing any member’s settings or relaxing constraints.</p>
+        <p>Review differences together. Suggestions leave everyone’s requirements unchanged.</p>
         {conflicts.length === 0 ? <p>No conflicts found among preferences members chose to share.</p> : (
           <ul className="priority-conflicts">{conflicts.map((conflict, index) => <li data-category={conflict.category} key={`${conflict.category}-${conflict.field}-${index}`}>
             <strong>{conflict.category === "mandatory" ? "Requirement conflict: " : "Preference conflict: "}</strong>
-            {conflict.description} {conflict.compromise}
+            {conflict.description}
+            {conflict.compromise && <details>
+              <summary>How to resolve this</summary>
+              <p>{conflict.compromise}</p>
+            </details>}
           </li>)}</ul>
         )}
         {invalidPreferenceMembers.length > 0 && <p role="alert">
@@ -1523,8 +1527,10 @@ export function HouseholdDecisionPanel({
       </section>
 
       <section aria-labelledby="shared-requirements-title">
-        <h3 id="shared-requirements-title">Agreed shared requirements</h3>
-        <p>Proposals do not apply until everyone agrees. Individual requirements are never changed.</p>
+        <h3 id="shared-requirements-title">Shared requirements</h3>
+        <p>Everyone must agree before a proposal applies. Personal requirements stay the same.</p>
+        <details className="requirement-form">
+        <summary>New proposal</summary>
         <form className="group-form" onSubmit={proposeRequirement}>
           <label>Attribute<select value={requirementField}
             onChange={event => {
@@ -1551,21 +1557,34 @@ export function HouseholdDecisionPanel({
           </label>
           <button type="submit" disabled={busy}>Propose requirement</button>
         </form>
+        </details>
         {sharedRequirements.map(requirement => {
           const ownVote = requirement.approvals.find(vote => vote.memberId === userId);
-          const agreedCount = memberIds.filter(id => requirement.approvals.some(vote => vote.memberId === id && vote.agreed)).length;
-          return <article className="household-candidate" key={requirement.id}>
+          const responses = memberIds.map(id => requirement.approvals.find(vote => vote.memberId === id)?.agreed);
+          const agreed = responses.filter(value => value === true).length;
+          const opposed = responses.filter(value => value === false).length;
+          const pending = responses.length - agreed - opposed;
+          const complete = responses.length > 0 && agreed === responses.length;
+          return <article className="household-candidate requirement-card" key={requirement.id}>
+            <small>{requirement.createdBy === userId ? "Proposed by you" : "Proposed by a household member"}</small>
             <strong>{preferenceFields[requirement.constraint.field].label} {requirement.constraint.operator.replaceAll("_", " ")} {displayTarget(requirement.constraint.field, requirement.constraint.value)}</strong>
-            <p>
-            {requirement.createdBy === userId ? "Proposed by you" : "Proposed by a household member"}
-              {" · "}{agreedCount}/{memberIds.length} agreed
-            </p>
-            {memberIds.length > 0 && <progress aria-label="Requirement approvals" max={memberIds.length} value={agreedCount} />}
-            <div className="allocation-actions">
+            {responses.length ? <>
+              <b>{complete ? "Everyone agrees" : opposed ? "Needs discussion" : "Waiting for replies"}</b>
+              <div className="agreement-bar" aria-hidden="true">
+                <span style={{ width: agreed / responses.length * 100 + "%" }} />
+                <span style={{ width: opposed / responses.length * 100 + "%" }} />
+              </div>
+              <div className="agreement-key">
+                <span>{agreed} agree</span>
+                <span>{opposed} disagree</span>
+                <span>{pending} pending</span>
+              </div>
+            </> : <span>Member count unavailable</span>}
+            <div className="allocation-actions" role="group" aria-label="Your response">
             <button type="button" aria-pressed={ownVote?.agreed === true} disabled={busy} onClick={() => void saveRequirementVote(requirement.id, true)}>Agree</button>
             <button type="button" aria-pressed={ownVote?.agreed === false} disabled={busy} onClick={() => void saveRequirementVote(requirement.id, false)}>Do not agree</button>
             </div>
-            {ownVote && <span> Your response: {ownVote.agreed ? "agree" : "do not agree"}.</span>}
+            <small>{ownVote ? "Your response: " + (ownVote.agreed ? "agree" : "do not agree") : "You haven’t voted yet"}</small>
           </article>;
         })}
       </section>
