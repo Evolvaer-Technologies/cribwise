@@ -1,5 +1,6 @@
 "use client";
 
+import { ImportanceScale, SavedImportance } from "./importance-scale";
 import type { GroupTab } from "./group-tabs";
 import { ViewingChecklist } from "./viewing-checklist";
 import { PreferenceMeter } from "./preference-meter";
@@ -1316,14 +1317,7 @@ export function HouseholdDecisionPanel({
               min={preferenceFields[priorityField].kind === "number" ? "0" : undefined}
               value={weightedValue} onChange={event => setWeightedValue(event.target.value)} required />}
           </label>
-          <fieldset className="priority-scale">
-            <legend>Importance · {weight}/5</legend>
-            {["1", "2", "3", "4", "5"].map(level => (
-              <button key={level} type="button" aria-pressed={weight === level}
-                aria-label={`Importance ${level} of 5`} onClick={() => setWeight(level)}>{level}</button>
-            ))}
-            <small>1 · Nice to have</small><small>5 · Top priority</small>
-          </fieldset>
+          <ImportanceScale value={weight} onChange={setWeight} busy={busy} />
           {preferenceFields[priorityField].kind === "number" && <label>Direction
             <select value={direction} onChange={event => setDirection(event.target.value as WeightedPreference["direction"])}>
               <option value="match">Prefer near this value</option>
@@ -1336,7 +1330,7 @@ export function HouseholdDecisionPanel({
           </details>
         </div>
         <h3>Your saved preferences</h3>
-        {ownValidation.hardConstraints.map(constraint => <div className="priority-card" key={constraint.id}>
+        {ownValidation.hardConstraints.map(constraint => <div className="priority-card required-priority" key={constraint.id}>
           <strong>{preferenceFields[constraint.field].label}</strong>
           <span>Required · {constraint.operator.replaceAll("_", " ")} {displayTarget(constraint.field, constraint.value)}</span>
           {" "}<button type="button" disabled={busy} onClick={() => void savePreferences(
@@ -1344,12 +1338,15 @@ export function HouseholdDecisionPanel({
             ownValidation.weightedPreferences,
           )}>Remove</button>
         </div>)}
-        {ownValidation.weightedPreferences.map(preference => <div className="priority-card" key={preference.id}>
+        {ownValidation.weightedPreferences.map(preference => <div className="priority-card" key={`${groupId}-${userId}-${preference.id}-${preference.weight}`}>
           <strong>{preferenceFields[preference.field].label}</strong>
           <span>{preference.direction.replaceAll("_", " ")} · {displayTarget(preference.field, preference.desiredValue)}</span>
-          <label>Importance {preference.weight}/5
-            <meter min={0} max={5} value={preference.weight} />
-          </label>
+          <meter aria-label="Saved importance" min={0} max={5} value={preference.weight} />
+          <SavedImportance weight={preference.weight} busy={busy} onSave={nextWeight => savePreferences(
+            ownValidation.hardConstraints,
+            ownValidation.weightedPreferences.map(item => item.id === preference.id
+              ? { ...item, weight: nextWeight } : item),
+          )} />
           <button type="button" disabled={busy} onClick={() => void savePreferences(
             ownValidation.hardConstraints,
             ownValidation.weightedPreferences.filter(item => item.id !== preference.id),
@@ -1487,7 +1484,9 @@ export function HouseholdDecisionPanel({
             <div className="preference-summary">
               <PreferenceMeter label="Preference match" value={result.collectiveSuitability} unit="/100" />
               <PreferenceMeter label="Evidence coverage" value={result.evidenceCoverage.percent} unit="%" />
-              <span>{result.scoredMembers} of {result.memberCount} members scored · {result.evaluationModel} model</span>
+              <span className="priority-coverage">
+                {result.memberCount > 0 && <progress aria-label="Members scored" value={result.scoredMembers} max={result.memberCount} />}
+                {result.scoredMembers} of {result.memberCount} members scored · {result.evaluationModel} model</span>
               {result.collectiveSuitability === null && <span>Not enough shared preferences to score.</span>}
             </div>
             <strong>Feasibility · {result.mandatoryStatus.replaceAll("_", " ")}</strong>

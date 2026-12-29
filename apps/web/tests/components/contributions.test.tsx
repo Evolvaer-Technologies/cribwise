@@ -418,6 +418,23 @@ it("uses the recorded home and clears feedback sharing after deletion", async ()
   expect(history.getByRole("button", { name: "Skip rating" }).getAttribute("aria-pressed")).toBe("true");
 });
 
+it("only submits an importance change on save and retains failed edits", async () => {
+  const { SavedImportance } = await import("@/app/groups/importance-scale");
+  const save = vi.fn(async (_value: number) => false);
+  render(<SavedImportance weight={3} busy={false} onSave={save} />);
+  const edit = () => userEvent.click(screen.getByText("Edit importance · 3/5"));
+  await edit();
+  await userEvent.click(screen.getByText("5"));
+  await userEvent.click(screen.getByText("Cancel"));
+  await edit();
+  expect(screen.getByText("3").getAttribute("aria-pressed")).toBe("true");
+  await userEvent.click(screen.getByText("4"));
+  expect(save).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByText("Save importance"));
+  expect(save).toHaveBeenCalledWith(4);
+  expect(screen.getByText("High · 4/5")).toBeTruthy();
+});
+
 it("keeps personal requirements independent from private weighted priorities", async () => {
   render(<GroupsClient />);
   await userEvent.click(await screen.findByRole("button", { name: "Synthetic household" }));

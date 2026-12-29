@@ -110,6 +110,14 @@ try {
     for (const name of ["Homes","Members","Priorities","Votes","Viewings","Budget"]) {
       await page.getByRole("tab", { name, exact:true }).click();
       await page.getByRole("tabpanel", { name, exact:true }).waitFor();
+      if (name === "Priorities") {
+        const preferences = page.locator("details").filter({ has: page.getByText("Your preferences for this group", { exact: true }) }).last();
+        if (!await preferences.evaluate(element => element.open)) await preferences.locator("summary").first().click();
+        const scale = preferences.locator(".priority-scale");
+        if (!await scale.isVisible()) await preferences.getByText("Nice to have", { exact: true }).click();
+        await scale.getByRole("button", { name: "Importance 5 of 5" }).click();
+        await scale.getByText("Top priority · 5/5").waitFor();
+      }
       if (name === "Homes") {
         await page.getByText("A costs £5 less in rent per week").waitFor();
         assert.equal(await page.getByText("Bills unknown").count(), 2);

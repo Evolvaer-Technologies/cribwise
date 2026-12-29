@@ -779,12 +779,27 @@
   padding:0;
 }
 .priority-scale legend { padding-bottom:.65rem; font-weight:600 }
-.household-decision .priority-scale button { padding:.3rem 0; font-weight:600 }
-.priority-scale button[aria-pressed=true] { color:white; background:#304ffe }
-.priority-scale small { grid-column:span 3; color:var(--muted) }
-.priority-scale small:last-child { grid-column:span 2; text-align:right }
+.household-decision .priority-scale button {
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  align-items:center;
+  justify-self:stretch;
+  min-width:0;
+  gap:.25rem;
+  padding:.5rem 0;
+  font-weight:600;
+}
+.priority-scale button span { width:40%; border-radius:.25rem; background:currentColor }
+.household-decision .priority-scale button[aria-pressed=true] { color:white; background:#304ffe }
+.priority-scale output { grid-column:1/-1; text-align:center; font-weight:600; color:var(--accent) }
+.priority-actions { display:flex; gap:.5rem; flex-wrap:wrap }
+.priority-coverage { display:grid; align-content:center; gap:.5rem; min-width:0 }
+.priority-coverage progress { accent-color:var(--accent); height:.75rem }
 .priority-visibility { color:var(--accent); font-weight:600 }
 .priority-card { display:grid; gap:.45rem; font-size:.9rem }
+.priority-card { border-inline-start:4px solid #ff79a8; grid-template-columns:minmax(0,1fr) }
+.priority-card.required-priority { border-inline-start-color:var(--accent) }
 .priority-card button { justify-self:start }
 .priority-card meter,.household-candidate progress { width:100% }
 .priority-conflicts li {
