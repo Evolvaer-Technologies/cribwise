@@ -2302,3 +2302,23 @@ test("mobile chat can return to the latest message without losing a draft", asyn
   await expect(input).toHaveValue("Unsent");
   await expect(input).toBeInViewport();
 });
+
+test("mobile invitation shares only the public example and keeps private invitations separate", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: async (data: ShareData) => {
+      document.body.dataset.shared = JSON.stringify(data);
+      throw new Error("Unavailable");
+    } });
+  });
+  await page.goto("/groups?source=example#members");
+  await page.getByRole("button", { name: "Invite a friend" }).click();
+  const dialog = page.getByRole("dialog", { name: "Invite a friend" });
+  await dialog.getByRole("button", { name: "Share example…" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-shared", JSON.stringify({
+    title: "Kribwise · Flat 4B example", url: new URL("/groups", page.url()).href,
+  }));
+  await expect(dialog.getByRole("status")).toContainText("Sharing unavailable");
+  await expect(dialog.getByRole("link", { name: /Private groups/ })).toHaveAttribute("href", "/groups?private=1");
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+});

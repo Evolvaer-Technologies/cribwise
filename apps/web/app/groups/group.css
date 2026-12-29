@@ -438,6 +438,7 @@
 }
 
 .flat dialog.flat-invite {
+  width:min(26rem,94vw); border-radius:1.5rem;
   padding:clamp(1rem,5vw,1.6rem);
   background:var(--card);
   color:var(--copy);
@@ -454,7 +455,23 @@
   background:light-dark(#eef0ff,#30344d);
   cursor:pointer;
 }
-.flat-invite h3 { margin-top:1rem; font-size:1rem }
+.flat-invite::backdrop { background:#08091ab3 }
+.flat-invite .invite-preview {
+  isolation:isolate; position:relative; overflow:hidden; border-radius:1rem;
+  margin:.75rem 0; padding:1rem; background:#12121b; color:white;
+}
+.invite-preview img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2 }
+.invite-preview::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#12121bf2,#12121b33); z-index:-1 }
+.invite-preview span { font-weight:600; font-size:.78rem; color:#ffda51 }
+.flat .invite-preview h3 { color:white; font-size:1.5rem; margin:.25rem 0 0 }
+.flat-invite .group-share-link button.share-example { color:var(--accent); background:var(--paper); border:1px solid var(--line) }
+.flat-invite .group-share-link small { min-height:1.35rem; font-weight:600; text-align:center }
+.flat-invite .invite-private {
+  display:flex; gap:.65rem; align-items:center; padding:.85rem; border-radius:1rem;
+  background:light-dark(#edf0ff,#232847); color:var(--copy); font-size:.83rem;
+}
+.invite-private svg { flex:none; color:var(--accent) }
+.invite-private strong { display:block; color:var(--accent); font-size:.95rem }
 .flat dialog.flat-invite p { margin:.35rem 0 .8rem; font-size:.9rem }
 .flat-invite .cw-pill { width:100%; min-height:44px; border:1px solid var(--line); color:var(--accent) }
 .groups-page .group-invite {

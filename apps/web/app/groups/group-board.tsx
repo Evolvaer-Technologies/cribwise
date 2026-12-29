@@ -387,12 +387,20 @@ export function GroupBoard() {
         <h2 id="invite-heading">Invite a friend</h2>
         <button type="button" aria-label="Close" onClick={() => invite.current?.close()}>×</button>
       </div>
-      <h3>Share the example</h3>
-      <p>Friends can explore Flat 4B. Your votes and messages stay in this tab.</p>
+      <div className="invite-preview">
+        <Image src="/landing/moving-day.webp" alt="" width={480} height={240} sizes="380px" />
+        <span>Example group</span>
+        <h3>Flat 4B</h3>
+      </div>
+      <p>Share the example. Your votes and messages stay in this tab.</p>
       {exampleUrl && <ShareLink url={exampleUrl} example />}
-      <h3>Invite a housemate</h3>
-      <p>Open a group you own to create a private, single-use link.</p>
-      <Link className="cw-pill" href="/groups?private=1">Private groups →</Link>
+      <Link className="invite-private" href="/groups?private=1">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v4"/>
+        </svg>
+        <span><strong>Private groups</strong>Create a single-use invite in a group you own.</span>
+        <span aria-hidden="true">→</span>
+      </Link>
     </dialog>
   </>;
 }
