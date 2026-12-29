@@ -34,7 +34,8 @@ try {
     if (url.origin !== "http://127.0.0.1:34822") return route.abort();
     const path = url.pathname;
     const fixtures = {
-      cribwise_groups: [{ id: "group", owner_id: user.id, name: "Test household" }],
+      cribwise_groups: [{ id: "group", owner_id: user.id, name: "Test household" },
+        { id: "second", owner_id: memberId, name: "Second household" }],
       cribwise_group_members: [{ user_id: user.id, role: "owner" }, { user_id: memberId, role: "member" }],
       cribwise_group_comparisons: [{ id: "comparison", title: "Two homes", creator_id: user.id,
         option_a: { displayName: "Garden house", rent: 125 }, option_b: { displayName: "Oak flat", rent: 130 } }],
@@ -46,6 +47,15 @@ try {
       refresh_token: "synthetic", expires_at: Math.floor(Date.now()/1000)+3600, token_type: "bearer" }));
   }, user);
   await page.goto(origin + "/groups?private=1#private-budget");
+  const search = page.getByRole("searchbox", { name: "Find a group" });
+  await search.fill("second");
+  assert.equal(await page.getByRole("button", { name: "Test household" }).count(), 0);
+  await search.clear();
+  const create = page.getByRole("button", { name: "New private group" });
+  await create.click();
+  await page.getByLabel("Group name").fill("Flat 12");
+  assert.equal(await page.getByRole("button", { name: "Create group" }).isEnabled(), true);
+  await create.click();
   await page.getByRole("button", { name: "Test household" }).click();
   const weekly = page.getByLabel(/Private maximum weekly/);
   await weekly.fill("128.03");
@@ -62,6 +72,12 @@ try {
   }
   await page.goBack();
   await page.getByRole("tabpanel", { name:"Viewings" }).waitFor();
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(origin + "/groups?private=1");
+  await page.getByRole("button", { name: "Second household" }).click();
+  const active = page.getByRole("region", { name: "Second household" });
+  await active.waitFor();
+  assert.ok(await active.evaluate(node => node === document.activeElement && node.getBoundingClientRect().top < innerHeight));
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

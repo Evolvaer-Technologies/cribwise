@@ -236,10 +236,9 @@
 .groups-page .group-panel h3 { font-size:1rem }
 .groups-page .group-members li { flex-wrap:wrap }
 @media(min-width:850px) {
-  .groups-page .group-grid { grid-template-columns:15rem minmax(0,1fr) }
+  .groups-page .group-grid { grid-template-columns:clamp(17rem,27vw,21rem) minmax(0,1fr) }
   .groups-page :is(.group-option-fields,.group-shared-options) { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .groups-page #new-group { grid-template-columns:auto 1fr auto; align-items:end; gap:2rem }
-  .groups-page #new-group h2 { align-self:center }
+
 }
 @media(max-width:960px) {
   .flat-board { grid-template-columns:100%; gap:1.5rem; padding-top:1rem }
@@ -955,4 +954,31 @@
   .flat-shortlist .flat-vote { padding-top:.55rem }
   .shortlist-voters { justify-content:flex-start }
   .flat-shortlist li[id] { scroll-margin-bottom:10rem }
+}
+
+.groups-page .group-grid > .group-panel { margin-top:0; overflow-wrap:anywhere }
+.groups-page .group-account { overflow-wrap:anywhere; font-size:.82rem }
+.groups-page .group-picker { gap:.75rem; padding:1rem }
+.group-picker h2 { display:flex; align-items:center; justify-content:space-between }
+.group-picker #new-group[hidden] { display:none }
+.groups-page .group-picker #new-group { padding:.8rem; gap:.75rem }
+.group-picker .group-search,.group-create-toggle {
+  width:100%; min-height:44px; border-radius:.85rem; padding:.55rem .8rem;
+  background:var(--paper); border:1px solid var(--line); color:var(--copy);
+}
+.group-picker .group-create-toggle {
+  display:flex; align-items:center; gap:.55rem; justify-content:center;
+  font-weight:600; background:#304ffe; color:white; border:0;
+}
+.group-create-toggle span { font-size:1.2rem; line-height:1 }
+.group-no-match button { font-weight:600; color:var(--accent); min-height:44px }
+.group-picker .group-list { margin:0; padding:.2rem; list-style:none }
+.group-picker .group-list:empty { display:none }
+.group-identity { display:grid; grid-template-columns:2.7rem minmax(0,1fr) auto; align-items:center; gap:.6rem }
+.group-identity > span:last-child {
+  border-radius:2rem; font-size:.78rem; font-weight:600;
+  padding:.3rem .55rem; color:var(--accent); background:light-dark(#edf0ff,#232847);
+}
+@media(min-width:651px) {
+  .groups-page .group-welcome { justify-items:center; text-align:center; padding-block:3rem }
 }

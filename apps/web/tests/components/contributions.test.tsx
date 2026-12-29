@@ -189,18 +189,25 @@ it("clears private inputs when closing and changing homes and never saves income
 });
 it("clears private drafts and owner controls when switching group cards", async () => {
   render(<GroupsClient />);
-  const owner = await screen.findByRole("button", { name: "Synthetic household" });
+  await screen.findByRole("button", { name: "Synthetic household" });
+  const search = screen.getByRole("searchbox", { name: "Find a group" });
+  set(search, "SECOND");
+  expect(screen.queryByRole("button", { name: "Synthetic household" })).toBeNull();
+  set(search, "absent");
+  await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+  expect(screen.queryByRole("button", { name: "Create group" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "New private group" }));
   const create = screen.getByRole("button", { name: "Create group" }) as HTMLButtonElement;
   set(screen.getByLabelText("Group name"), " a ");
   expect(create.disabled).toBe(true);
   set(screen.getByLabelText("Group name"), "Our home");
   expect(create.disabled).toBe(false);
-  await userEvent.click(owner);
+  await userEvent.click(screen.getByRole("button", { name: "Synthetic household" }));
   await userEvent.click(screen.getByRole("tab", { name: "Members" }));
   expect(screen.getByRole("button", { name: "Create invite link" })).toBeTruthy();
   await userEvent.click(screen.getByRole("tab", { name: "Homes" }));
   set(screen.getByLabelText("Question"), "First household draft");
-  await userEvent.click(owner);
+  await userEvent.click(screen.getByRole("button", { name: "Synthetic household" }));
   expect(screen.getByDisplayValue("First household draft")).toBeTruthy();
   const second = screen.getByRole("button", { name: "Second household" });
   await userEvent.click(second);

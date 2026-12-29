@@ -152,11 +152,25 @@ export function GroupsClient({ invite }: { invite?: string }) {
   const [user, setUser] = useState<User | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
   const [selected, setSelected] = useState<Group | null>(null);
+  const workspace = useRef<HTMLElement>(null);
   const tabs = useGroupTab(selected?.id);
+  useEffect(() => {
+    if (!selected || !window.matchMedia?.("(max-width:849px)").matches) return;
+    const hash = window.location.hash;
+    if (hash && hash !== "#your-groups" && hash !== "#new-group" && !hash.startsWith("#tab-")) return;
+    workspace.current?.focus({ preventScroll: true });
+    workspace.current?.scrollIntoView({ block: "start" });
+  }, [selected]);
   const [comparisons, setComparisons] = useState<GroupComparison[]>([]);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [checking, setChecking] = useState(true);
   const [groupName, setGroupName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [groupQuery, setGroupQuery] = useState("");
+  const showCreation = creating || groups.length === 0;
+  const visibleGroups = groups.length < 2 ? groups : groups.filter(group =>
+    group.name.toLowerCase().includes(groupQuery.trim().toLowerCase()),
+  );
   const [title, setTitle] = useState("");
   const [optionA, setOptionA] = useState("");
   const [optionB, setOptionB] = useState("");
@@ -208,6 +222,8 @@ export function GroupsClient({ invite }: { invite?: string }) {
       const next = session?.user.id ?? null;
       if (activeUser.current !== next) {
         activeUser.current = next;
+        setCreating(false);
+        setGroupQuery("");
         setGroupName("");
         setMessage("");
         setSelected(null);
@@ -300,6 +316,8 @@ export function GroupsClient({ invite }: { invite?: string }) {
     setGroups((current) => [data, ...current]);
     openGroup(data);
     setGroupName("");
+    setCreating(false);
+    setGroupQuery("");
     setMessage("Group created.");
   }
 
@@ -439,7 +457,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
   return (
     <div className="landing cw-home flat">
       <GroupHero label="Groups · Private" title="My groups"
-        description="Invite housemates and compare your favourite homes together.">
+        description="Compare homes, vote and plan viewings together.">
         <div className="flat-actions">
           <a className="cw-pill blue" href={groups.length ? "#your-groups" : "#new-group"}>{groups.length ? "View your groups" : "Create a group"} ↓</a>
           <Link href="/groups">View the example</Link>
@@ -447,22 +465,37 @@ export function GroupsClient({ invite }: { invite?: string }) {
       </GroupHero>
       <section className="cw-wrap groups-page" aria-label="Manage your groups">
       {message && <p className="group-message" role="status">{message}</p>}
-          <ExplanationPanel area="groups" basis="Your group shares a snapshot of the comparison. Check for changes since it was shared." />
           <p className="group-account">Signed in as {user.email}</p>
-          <form className="group-form" id="new-group" onSubmit={createGroup}>
-            <h2>New private group</h2>
-            <label>Group name<input value={groupName} onChange={(event) => setGroupName(event.target.value)} minLength={2} maxLength={80} required placeholder="At least 2 characters" /></label>
-            <button className="button" disabled={busy || groupName.trim().length < 2} type="submit">Create group</button>
-          </form>
           <div className="group-grid" id="your-groups">
-            <section className="group-panel">
-              <h2>Your groups <span className="group-count">{groups.length}</span></h2>
-              {groups.length === 0 && <p>Create your first group above or open an invitation from a friend.</p>}
+            <section className="group-panel group-picker" aria-labelledby="group-picker-title">
+              <h2 id="group-picker-title">Your groups <span className="group-count">{groups.length}</span></h2>
+              {groups.length > 0 && (
+                <button className="group-create-toggle" type="button" aria-expanded={showCreation}
+                  aria-controls="new-group" onClick={() => setCreating(!creating)}>
+                  <span aria-hidden="true">{showCreation ? "−" : "+"}</span> New private group
+                </button>
+              )}
+              <form className="group-form" id="new-group" hidden={!showCreation} onSubmit={createGroup}>
+                {groups.length === 0 && <h3>Start your first group</h3>}
+                <label>Group name<input value={groupName} onChange={(event) => setGroupName(event.target.value)}
+                  minLength={2} maxLength={80} required placeholder="e.g. Bristol housemates" /></label>
+                <button className="button" disabled={busy || groupName.trim().length < 2} type="submit">Create group</button>
+              </form>
+              {groups.length === 0 && <p>Joining a group? Open the invitation from your housemate.</p>}
+              {groups.length > 1 && <input type="search" className="group-search" aria-label="Find a group"
+                autoComplete="off" value={groupQuery} onChange={event => setGroupQuery(event.target.value)}
+                placeholder="Find a group" />}
+              {groups.length > 1 && !visibleGroups.length && (
+                <div className="group-no-match">
+                  <p role="status">No matching groups.</p>
+                  <button type="button" onClick={() => setGroupQuery("")}>Clear search</button>
+                </div>
+              )}
               {selected && (title || optionA || optionB || rentA || rentB || draftToShare) && (
                 <p className="group-access">Switching or creating groups clears unfinished comparison entries.</p>
               )}
               <ul className="group-list">
-                {groups.map(group => (
+                {visibleGroups.map(group => (
                   <li key={group.id}>
                     <button type="button" disabled={busy} aria-label={group.name}
                       aria-describedby={`group-role-${group.id}`}
@@ -480,13 +513,23 @@ export function GroupsClient({ invite }: { invite?: string }) {
             </section>
             {!selected && groups.length > 0 && (
               <section className="group-panel group-welcome">
+                <svg aria-hidden="true" viewBox="0 0 210 104" width="210" height="104">
+                  <rect x="17" y="22" width="74" height="70" rx="18" fill="#FF79A8" transform="rotate(-12 54 57)"/>
+                  <rect x="119" y="22" width="74" height="70" rx="18" fill="#FFDA51" transform="rotate(12 156 57)"/>
+                  <rect x="59" y="4" width="92" height="92" rx="22" fill="#304FFE"/>
+                  <path d="M76 47l29-24 29 24v29h-20V56H96v20H76Z" fill="white"/>
+                </svg>
                 <h2>Choose a group</h2>
                 <p>Open a card to compare homes, invite housemates or vote.</p>
               </section>
             )}
             {selected && (
-              <section className="group-panel" key={selected.id}>
-                <h2 className="group-name">{selected.name}</h2>
+              <section className="group-panel" key={selected.id} ref={workspace} tabIndex={-1} aria-labelledby="active-group-title">
+                <div className="group-identity">
+                  <span className="group-initial" aria-hidden="true">{Array.from(selected.name.trim())[0]}</span>
+                  <h2 id="active-group-title" className="group-name">{selected.name}</h2>
+                  <span>{selected.owner_id === user.id ? "Owner" : "Member"}</span>
+                </div>
                 <p className="group-access">Private · Comparisons are visible to group members only.</p>
                 <GroupTabs {...tabs} />
                 <div id="group-tab-content" role="tabpanel" aria-labelledby={"tab-" + tabs.active} tabIndex={0}>
@@ -632,6 +675,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
               </section>
             )}
           </div>
+          <ExplanationPanel area="groups" basis="Your group shares a snapshot of the comparison. Check for changes since it was shared." />
       </section>
       <SiteFooter />
     </div>
