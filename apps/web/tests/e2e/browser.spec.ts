@@ -1548,10 +1548,16 @@ test("mobile example group reflects a tie and links votes to housemates", async 
   expect(kriby!.y + kriby!.height).toBeLessThan(nav!.y);
   const summary = page.locator(".flat-tally");
   await expect(summary).toContainText("The Mill leads");
+  const mill = page.locator("#group-home-1");
+  await expect(mill.locator(".flat-price")).toContainText("£146/wk");
+  await expect(mill.locator(".flat-price")).toContainText("£6,424");
+  await expect(mill.locator(".shortlist-voters b")).toHaveCount(2);
   await page.getByRole("button", { name: "Vote for Oak House as Sam" }).click();
   await expect(summary).toContainText("Tied for first");
   await expect(page.locator(".flat-shortlist .vote-lead")).toHaveText(["Joint lead", "Joint lead"]);
   const oakCard = page.locator(".flat-shortlist li").filter({ hasText: "Oak House" });
+  await expect(oakCard.locator(".shortlist-voters small")).toHaveText("Priya, Sam");
+  await expect(oakCard.locator(".shortlist-voters b")).toHaveCount(2);
   await expect(oakCard.locator(".vote-track > span")).toHaveAttribute("style", /width: 50%/);
   await expect(summary).toContainText("2 votes each");
   await page.getByRole("link", { name: "See housemate votes" }).click();
@@ -1904,17 +1910,22 @@ test("mobile example timeline filters votes and follows Sam’s current choice",
   const sam = page.locator("#members li").filter({ hasText: "Sam" });
   const filter = feed.getByRole("button", { name: "Votes only" });
   await expect(sam).toContainText("Not voted yet");
+  await expect(sam.locator(".member-gap")).toHaveCount(0);
   await filter.click();
   await expect(feed.getByRole("listitem")).toHaveCount(1);
   await page.getByRole("button", { name: "Vote for Oak House as Sam" }).click();
   await expect(feed).toContainText("Sam voted for Oak House");
+  await expect(sam.locator(".member-gap")).toHaveText("£17 over");
+  await expect(sam.getByRole("link")).toHaveAttribute("href", "#group-home-0");
   await page.getByRole("button", { name: "Vote for The Mill as Sam" }).click();
   await expect(feed.getByRole("listitem")).toHaveCount(2);
   await expect(feed).toContainText("Sam voted for The Mill");
+  await expect(sam.locator(".member-gap")).toHaveText("£21 over");
   await expect(sam).toContainText("The Mill");
   await page.getByRole("button", { name: "Remove Sam’s vote for The Mill" }).click();
   await expect(feed.getByRole("listitem")).toHaveCount(1);
   await expect(sam).toContainText("Not voted yet");
+  await expect(sam.locator(".member-gap")).toHaveCount(0);
   await filter.click();
   await expect(feed.getByRole("listitem")).toHaveCount(4);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -2230,4 +2241,64 @@ test("budget deep links open the requested planner on arrival", async ({ page })
     await expect(page.getByRole("navigation", { name: "Budget tools" })).toBeInViewport();
     await page.goto("about:blank");
   }
+});
+
+test("mobile group dashboard follows the selected vote and keeps navigation accessible", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/groups");
+  const nav = page.getByRole("navigation", { name: "Group sections" });
+  await page.getByRole("link", { name: /See leading home The Mill/ }).click();
+  await expect(page.locator("#group-home-1")).toBeInViewport();
+  await page.getByRole("button", { name: "Vote for Oak House as Sam" }).click();
+  await nav.getByRole("link", { name: "Shortlist" }).click();
+  await page.getByRole("link", { name: /Sam’s pick Oak House/ }).click();
+  await expect(page.locator("#group-home-0")).toBeInViewport();
+  await nav.getByRole("link", { name: "Activity" }).click();
+  await expect(page.locator("#activity")).toContainText("Sam voted for Oak House");
+  await expect(nav).toBeInViewport();
+  await nav.getByRole("link", { name: "Members" }).click();
+  await expect(page.locator("#members")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("mobile group activity filters example events and links to the right homes", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/groups#activity");
+  const feed = page.locator("#activity");
+  for (const [label, text, href] of [
+    ["Comments", "Walking distance to the library!", "#group-home-0"],
+    ["Homes", "Jonas added Victoria Court", "#group-home-2"],
+    ["Invites", "Sam was invited to the group", "#members"],
+  ]) {
+    await feed.getByRole("button", { name: label + " only" }).click();
+    await expect(feed.getByRole("listitem")).toHaveCount(1);
+    await expect(feed.getByRole("link")).toContainText(text);
+    await expect(feed.getByRole("link")).toHaveAttribute("href", href);
+  }
+  await page.getByRole("button", { name: "Vote for Oak House as Sam" }).click();
+  await expect(feed.locator(".session-vote")).toHaveCount(0);
+  await feed.getByRole("button", { name: "All activity" }).click();
+  await expect(feed.getByRole("listitem")).toHaveCount(5);
+  await feed.getByRole("link", { name: /Sam voted for Oak House/ }).click();
+  await expect(page.locator("#group-home-0")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("mobile chat can return to the latest message without losing a draft", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/groups#chat");
+  const chat = page.getByRole("region", { name: "Housemate chat" });
+  const log = chat.getByRole("log");
+  const input = chat.getByLabel("Housemate message", { exact: true });
+  await expect(log.getByText("Oak House has a garden")).toBeInViewport();
+  for (let i = 1; i <= 8; i++) {
+    await input.fill("Viewing question " + i);
+    await input.press("Enter");
+  }
+  await input.fill("Unsent");
+  await log.evaluate(node => { node.scrollTop = 0; });
+  await chat.getByRole("button", { name: "Latest ↓" }).click();
+  await expect(log.getByText("Viewing question 8")).toBeInViewport();
+  await expect(input).toHaveValue("Unsent");
+  await expect(input).toBeInViewport();
 });
