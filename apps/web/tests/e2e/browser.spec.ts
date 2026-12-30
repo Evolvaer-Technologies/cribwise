@@ -1391,6 +1391,8 @@ test("saved results compare rent periods and handle a longer incomplete shortlis
   await page.getByRole("group", { name: "Choose a home" }).getByRole("button", { name: /Town flat/ }).click();
   const tradeoffs = page.getByRole("region", { name: "Choice trade-offs" });
   await expect(tradeoffs).toContainText("£5.00 less");
+  await expect(tradeoffs.getByRole("row", { name: /Weekly rent/ }).locator(".choice-track")).toHaveCount(2);
+  await expect(tradeoffs.getByRole("row", { name: /Contract rent/ }).locator(".choice-track")).toHaveCount(0);
   await expect(tradeoffs).toContainText("Different lengths");
   await tradeoffs.getByLabel("Compare against").selectOption("C");
   await expect(tradeoffs).toContainText("Same");
@@ -1442,11 +1444,13 @@ test("mobile choice separates saved decisions from edits and confirms clearing",
   const town = panel.getByRole("button", { name: /Town flat/ });
   const hill = panel.getByRole("button", { name: /Hill flat/ });
   await expect(hill).toContainText("Rent unknown");
+  await expect(hill).toContainText("Bills unknown");
   await town.click();
   const tradeoffs = panel.getByRole("region", { name: "Choice trade-offs" });
   await expect(tradeoffs.getByRole("columnheader").nth(1)).toContainText("Town flat");
   await expect(tradeoffs.getByRole("row", { name: /Weekly rent/ })).toContainText("Unknown");
   await expect(tradeoffs).not.toContainText("£0.00");
+  await expect(tradeoffs.locator(".choice-track")).toHaveCount(0);
   const note = panel.getByRole("textbox");
   await note.fill("Short walk");
   await save.click();
@@ -1456,6 +1460,8 @@ test("mobile choice separates saved decisions from edits and confirms clearing",
   await note.fill("More space");
   await expect(saved).toContainText("Town flat");
   await expect(panel.getByRole("status")).toContainText("Unsaved changes");
+  await expect(panel.getByRole("status")).toContainText("Switch from Town flat to Hill flat");
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await panel.getByText("Discard changes").click();
   await expect(town).toHaveAttribute("aria-pressed", "true");
   await expect(note).toHaveValue("Short walk");
@@ -1463,6 +1469,7 @@ test("mobile choice separates saved decisions from edits and confirms clearing",
   await note.fill("More space");
   await panel.getByText("Update decision").click();
   await expect(saved).toContainText("Hill flat");
+  await expect(panel.getByRole("status")).toContainText("✓ Hill flat");
   const clear = panel.getByText("Clear decision");
   page.once("dialog", dialog => dialog.dismiss());
   await clear.click();

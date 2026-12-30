@@ -382,3 +382,22 @@
 .limit-homes b { display:block; margin-bottom:.2rem }
 .limit-homes [data-fit="Over"] { background:light-dark(#ffe4ef,#50243c); color:light-dark(#85234c,#ffc2db) }
 .limit-homes [data-fit="Unknown"] { color:var(--secondary); background:var(--subtle); border:1px dashed currentColor }
+
+.decision-choices .choice-terms {
+  display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.5rem; font-size:.82rem;
+}
+.choice-terms span {
+  padding:.3rem .5rem; border:1px solid var(--border); border-radius:.7rem;
+  background:var(--surface); color:var(--text);
+}
+.choice-comparison .choice-track {
+  display:block; height:.45rem; margin:.45rem 0; border-radius:1rem;
+  background:color-mix(in srgb,var(--text) 10%,transparent);
+}
+.choice-track i { display:block; height:100%; background:var(--brand); border-radius:inherit }
+.choice-comparison td:last-child .choice-track i { background:var(--pink) }
+.choice-confirmation:not(:empty) {
+  display:grid; gap:.25rem; padding:.85rem 1rem; border-radius:1rem;
+  background:var(--subtle); overflow-wrap:anywhere;
+}
+.choice-confirmation span { font-size:.9rem; font-weight:500 }

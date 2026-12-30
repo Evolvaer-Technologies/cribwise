@@ -901,13 +901,19 @@ function ChoiceComparison({ homes, selected, destination }: {
         const format = (value: number | null) => value === null ? "Unknown" : travel ? value + " min" : pounds(value);
         const gap = left === null || right === null ? null : travel ? left - right
           : (Math.round(left * 100) - Math.round(right * 100)) / 100;
+        const maximum = left === null || right === null || caution ? 0 : Math.max(left, right);
+        const bar = (value: number | null) => maximum > 0 && value !== null && (
+          <span aria-hidden="true" className="choice-track">
+            <i style={{ width: (100 * value / maximum) + "%" }} />
+          </span>
+        );
         return <tr key={label}>
           <th scope="row">{label}</th>
-          <td>{format(left)}
+          <td>{format(left)}{bar(left)}
             {gap !== null && <small>{caution || (gap === 0 ? "Same" :
               format(Math.abs(gap)) + (gap < 0 ? " less" : " more"))}</small>}
           </td>
-          <td>{format(right)}</td>
+          <td>{format(right)}{bar(right)}</td>
         </tr>;
       })}</tbody>
     </table>
@@ -1011,6 +1017,7 @@ export function LocalComparisonView({ id }: { id: string }) {
 
   const saved = comparison.decision;
   const changed = selected !== (saved?.side ?? "") || note.trim() !== (saved?.note ?? "");
+  const selectedHome = comparison.options.find((_, i) => optionSide(i) === selected);
   const savedHome = comparison.options.find((_, i) => optionSide(i) === saved?.side);
   const areaKeys = new Set(comparison.options.map((option) => option.area.split(",")[0].trim().toLowerCase()).filter(Boolean));
   const areaExamples = sampleComparisons.filter((item) =>
@@ -1078,7 +1085,10 @@ export function LocalComparisonView({ id }: { id: string }) {
               <strong className="choice-name">{home.name}</strong>
               {home.area && <span>{home.area}</span>}
               <span className="choice-rent">{home.weeklyRent === null ? "Rent unknown" : pounds(home.weeklyRent) + " / week"}</span>
-              <span>{home.contractWeeks === null ? "Contract length unknown" : home.contractWeeks === 1 ? "1 week" : home.contractWeeks + " weeks"}</span>
+              <span className="choice-terms">
+                <span>{home.contractWeeks === null ? "Contract length unknown" : home.contractWeeks === 1 ? "1 week" : home.contractWeeks + " weeks"}</span>
+                <span>{{ included: "Bills included", partial: "Some bills extra", excluded: "Bills extra", unknown: "Bills unknown" }[home.bills]}</span>
+              </span>
             </button>;
           })}
         </div>
@@ -1089,7 +1099,16 @@ export function LocalComparisonView({ id }: { id: string }) {
             placeholder="What mattered most to you?" />
         </label>
         <small>{signedIn ? "Your choice and note are private to your account." : "Your choice and note last only for this visit."}</small>
-        <p role="status">{decisionMessage || (changed ? selected ? "Unsaved changes" : "Choose a home to save your note." : "")}</p>
+        <div role="status" className="choice-confirmation">
+          {decisionMessage && <span>{decisionMessage}</span>}
+          {changed && (selectedHome ? <>
+            <strong>Unsaved changes</strong>
+            <span>{savedHome && saved?.side !== selected
+              ? `Switch from ${savedHome.name} to ${selectedHome.name}`
+              : `Your pick · ${selectedHome.name}`}</span>
+          </> : <span>Choose a home to save your note.</span>)}
+          {!changed && savedHome && <strong>✓ {savedHome.name}</strong>}
+        </div>
         <div className="decision-actions">
           <button className="button" type="button" disabled={!selected || !changed || library.busy}
             onClick={saveDecision}>{saved ? "Update decision" : "Save decision"}</button>
