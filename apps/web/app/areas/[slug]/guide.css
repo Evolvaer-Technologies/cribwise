@@ -1,0 +1,53 @@
+.landing .area-guide {
+  --wash:light-dark(#eef1ff,#303654);
+  max-width:64rem;
+  padding-block:1rem 5rem;
+  overflow-wrap:anywhere;
+}
+.guide-hero,.guide-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:1rem;
+}
+.guide-hero {
+  justify-content:space-between;
+  background:var(--blue);
+  color:white;
+  border-radius:1.5rem;
+  padding:clamp(1.3rem,4vw,3rem);
+}
+.guide-hero > div { flex:1 1 16rem; min-width:0 }
+.guide-hero svg { width:min(40%,21rem) }
+.area-guide .guide-hero .cw-kicker { display:inline-block; padding:.4rem .75rem; border-radius:2rem; background:#ffda51; color:#12121b }
+.guide-hero h1 { margin:.6rem 0; font-size:clamp(2rem,5vw,3.8rem); line-height:1.1 }
+.guide-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin:1rem 0 }
+.guide-grid section,.guide-context {
+  border-radius:1.3rem;
+  padding:clamp(1rem,3vw,1.6rem);
+  border:1px solid var(--border);
+  background:var(--card);
+}
+.area-guide h2 { font-size:clamp(1.15rem,2vw,1.4rem) }
+.guide-grid .guide-snapshot { background:var(--wash); border-color:transparent }
+.guide-snapshot [role=group] { display:inline-flex; background:var(--card); margin:1rem 0; border-radius:2rem; padding:.25rem }
+.guide-snapshot button { border-radius:2rem; min-height:44px; padding:0 1rem; font-weight:600 }
+.guide-snapshot [aria-pressed=true] { background:var(--blue); color:white }
+.guide-snapshot strong { display:block; font:700 clamp(1.85rem,4vw,2.8rem)/1.2 Poppins,sans-serif; color:var(--accent) }
+.guide-snapshot > p { margin-top:1rem; color:var(--muted) }
+.guide-evidence dl { display:flex; justify-content:space-between; gap:.6rem; flex-wrap:wrap; margin:1.2rem 0 }
+.guide-evidence dl div { flex:1 1 6rem; border-top:4px solid var(--accent); padding-top:.6rem }
+.guide-evidence dl div + div { border-color:#219c70 }
+.guide-evidence dt { color:var(--muted); font-size:.9rem }
+.guide-evidence dd { font-weight:700; margin-top:.25rem }
+.guide-evidence h3 { font-size:1rem }
+.guide-evidence ul { list-style:disc; padding-left:1.25rem; margin-top:.5rem; color:var(--muted) }
+.guide-context p { margin:1rem 0; white-space:pre-line; line-height:1.65; max-width:72ch }
+.guide-context aside { border-left:4px solid var(--yellow); padding-left:1rem; color:var(--muted) }
+.guide-actions { margin-top:1rem }
+.guide-actions a { min-height:44px; display:inline-flex; align-items:center; color:var(--accent); font-weight:600; white-space:normal; text-align:center }
+@media(max-width:700px) {
+  .guide-grid { grid-template-columns:minmax(0,1fr) }
+  .guide-hero svg { width:11rem; margin-left:auto }
+  .guide-actions a { width:100%; justify-content:center }
+}
