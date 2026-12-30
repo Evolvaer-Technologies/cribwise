@@ -13,3 +13,4 @@
   .area-preferences { grid-template-columns:100%; gap:1rem; padding:1rem 0 }
   .area-preferences .area-map { position:relative; top:0; height:clamp(10rem,25svh,15rem) }
 }
+.area-map .leaflet-control-attribution a { text-decoration:underline }

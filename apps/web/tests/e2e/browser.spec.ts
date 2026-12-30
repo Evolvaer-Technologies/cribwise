@@ -2803,3 +2803,48 @@ for (const theme of ["light", "dark"] as const) {
     }
   });
 }
+
+for (const [width, colorScheme] of [[320, "dark"], [1280, "light"]] as const) {
+  test(`onboarding guest reviews a budget and keeps privacy defaults at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    const button = (name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
+    const findings: string[] = [];
+    async function checkStep(name: string) {
+      await expect(page.locator('[aria-current="step"]')).toHaveText(name);
+      await expect(page.locator(".setup h1")).toBeFocused();
+      const { violations } = await new AxeBuilder({ page }).include(".setup").analyze();
+      findings.push(...violations.map(v => name + " " + v.id + " " + v.nodes.map(n => n.target).join(", ")));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+    await page.goto("/onboarding");
+    await checkStep("Areas");
+    await page.getByText("Manchester & Salford suggestions").click();
+    await button("Hulme").click();
+    await button("Continue").click();
+    await checkStep("Budget");
+    const amount = page.getByRole("spinbutton");
+    await amount.fill("79");
+    await expect(button("Continue")).toBeDisabled();
+    await amount.fill("150");
+    await expect(page.locator(".setup-conversion")).toContainText("£650");
+    await button("Continue").click();
+    await checkStep("Group");
+    await button("Skip for now").click();
+    await checkStep("Privacy");
+    await button(/Edit areas/).click();
+    await button("Remove Hulme").click();
+    await button("Cancel").click();
+    await expect(button(/Edit areas/)).toContainText("Hulme");
+    await button(/Edit budget/).click();
+    await amount.fill("160");
+    await button("Return to review").click();
+    await checkStep("Privacy");
+    await expect(button(/Edit budget/)).toContainText("£160 per week");
+    await expect(button(/Stay anonymous/)).toHaveAttribute("aria-pressed", "true");
+    await expect(button("Only me")).toHaveAttribute("aria-pressed", "true");
+    await button("Save and view profile").click();
+    await expect(page).toHaveURL(/\/profile$/);
+    expect(findings).toEqual([]);
+  });
+}

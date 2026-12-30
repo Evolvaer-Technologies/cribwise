@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -16,10 +17,10 @@ import { useHousingProfiles } from "../housing-profiles";
 import type { HouseholdType } from "../../lib/housing-preferences";
 
 const steps = [
-  ["Where are you looking?", "Choose up to five areas or leave this blank to explore everywhere."],
-  ["What can you actually afford?", "Set a weekly limit per person, including rent and bills. You can change it in Budget."],
-  ["House hunting is better with friends.", "Add your housemates to share shortlists, compare costs and vote together."],
-  ["How do you want to show up?", "Use this identity in the community. You can change it on each question or revisit Preferences."],
+  ["Where are you looking?", "Pick up to five areas, or leave blank to explore everywhere.", "Areas"],
+  ["Set your weekly limit", "Include rent and bills for one person.", "Budget"],
+  ["Looking together?", "Invite housemates to compare homes and vote, or skip for now.", "Group"],
+  ["Make it yours", "Check your search and choose what others can see.", "Privacy"],
 ];
 
 export function Setup({ start }: { start: number }) {
@@ -33,6 +34,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
   const { savePreferences } = useAccount();
   const { activeProfile, createProfile, updateProfile } = useHousingProfiles();
   const [step, setStep] = useState(start);
+  const [reviewDraft, setReviewDraft] = useState<{ areas: Area[]; year: string }>();
   const [selected, setSelected] = useState<Area[]>(saved.preferredAreas);
   const [draftArea, setDraftArea] = useState("");
   const [places, setPlaces] = useState<Place[]>(shortcuts);
@@ -51,6 +53,23 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
     window.scrollTo(0, 0);
   }, [step]);
 
+  function edit(target: 1 | 2) {
+    setReviewDraft({ areas: selected, year: profile.year });
+    setError("");
+    setStep(target);
+  }
+  function back() {
+    if (reviewDraft) {
+      setSelected(reviewDraft.areas);
+      setDraftArea("");
+      setProfile({ ...profile, year: reviewDraft.year });
+      setAmount(String(profile.budget));
+      setReviewDraft(undefined);
+      setStep(4);
+    } else if (step === 1) router.push("/");
+    else setStep(step - 1);
+  }
+
   function advance() {
     setError("");
     if (step === 1) {
@@ -61,7 +80,10 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
       if (!validAmount) return;
       setProfile({ ...profile, budget: Number(amount) });
     }
-    if (step === 4) void finish();
+    if (reviewDraft) {
+      setReviewDraft(undefined);
+      setStep(4);
+    } else if (step === 4) void finish();
     else setStep(step + 1);
   }
 
@@ -105,21 +127,26 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
   return <div className="setup" data-step={step}>
     <section className="setup-intro">
       <Link className="display" href="/">Kribwise</Link>
-      <div className="setup-progress" aria-hidden="true">{steps.map(([title],i) => <span key={title} data-filled={i < step} />)}</div>
-      <strong>Step {step} of 4</strong>
+      <ol className="setup-progress" aria-label="Setup progress">
+        {steps.map(([, , label], i) => <li key={label} aria-current={i + 1 === step ? "step" : undefined}
+          data-filled={i < step}>{label}</li>)}
+      </ol>
       <h1 ref={heading} tabIndex={-1}>{steps[step - 1][0]}</h1>
       <p>{steps[step - 1][1]}</p>
       {step === 1 && <AreaMap selected={selected} places={places} />}
+      {step === 2 && <div className="setup-conversion" aria-live="polite">
+        <span>Per week<strong>{validAmount ? "£" + Number(amount) : "—"}</strong></span>
+        <span aria-hidden="true">→</span>
+        <span>Est. monthly<strong>{validAmount ? "£" + Math.round(Number(amount) * 52 / 12) : "—"}</strong></span>
+      </div>}
       {step === 3 && <div className="setup-friends">
-        <div aria-hidden="true"><span /><span /><span /><span /></div>
-        Your group is only visible to people you invite.
+        <Image src="/landing/plan-group.webp" alt="" fill sizes="(max-width:800px) 90vw, 38vw" />
       </div>}
       {step === 4 && <div className="setup-preview">
-        <strong>Preview</strong>
+        <strong>Community preview</strong>
         <div><b>{profile.anonymous ? "?" : display[0].toUpperCase()}</b>
           <div>{identity}<small>{profile.year || "Renter"}</small></div>
         </div>
-        Is it worth paying £600 deposit with a 44-week contract?
       </div>}
     </section>
     <section className="setup-panel" aria-label="Your preferences">
@@ -147,7 +174,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
               {profileLabels.map(year => <option key={year}>{year}</option>)}
             </select>
           </label>
-          <p>{saved.userId ? "Preferences will be saved to your account." : "Guest preferences clear when you close or refresh this tab."}</p>
+          <p>{saved.userId ? "Preferences will be saved to your account." : "Guest preferences stay in this tab."}</p>
         </>}
         {step === 2 && <div className="setup-limit">
           <h2>Your weekly budget</h2>
@@ -158,14 +185,14 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
           <input type="range" aria-label="Weekly budget in pounds" min={minimum} max={maximum}
             value={validAmount ? amount : profile.budget} onChange={e => setAmount(e.target.value)} />
           <div><span>£{minimum}</span><span>£{maximum}</span></div>
-          {validAmount ? <p>About £{Math.round(Number(amount) * 52 / 12)} per month. Homes within your weekly limit appear first under Best match.</p>
+          {validAmount ? <p>Monthly estimate uses 52 weeks ÷ 12.</p>
             : <p role="alert">Enter a whole number from £{minimum} to £{maximum}.</p>}
         </div>}
         <div hidden={step !== 3}><GroupStep busy={busy} setBusy={setBusy} onReady={() => setGroupReady(true)} /></div>
         {step === 4 && <>
           <section className="setup-review" aria-label="Review your search">
-            <button disabled={busy} onClick={() => setStep(1)}><span>{selected.join(" · ") || "All areas"}</span> Edit areas</button>
-            <button disabled={busy} onClick={() => setStep(2)}><span>£{profile.budget} per week</span> Edit budget</button>
+            <button disabled={busy} onClick={() => edit(1)}><span>{selected.join(" · ") || "All areas"}</span> Edit areas</button>
+            <button disabled={busy} onClick={() => edit(2)}><span>£{profile.budget} per week</span> Edit budget</button>
           </section>
           <fieldset><legend>Default for community posts</legend>
             <div className="setup-identities">
@@ -173,7 +200,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
                 onClick={() => setProfile({...profile, anonymous})}>
                 <b>{anonymous ? "?" : display[0].toUpperCase()}</b>
                 <strong className="display">{anonymous ? "Stay anonymous" : "Show my name"}</strong>
-                <span>{anonymous ? "Others see “Anonymous” and your profile label, if provided." : `Others see ${display} and your profile label, if provided.`}</span>
+                <span>{anonymous ? "Hide your name. Your label stays visible." : `Show ${display} and your label.`}</span>
               </button>)}
             </div>
           </fieldset>
@@ -189,9 +216,9 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
         {error && <p role="alert">{error}</p>}
       </div>
       <div className="setup-actions">
-        <button disabled={busy} onClick={() => step === 1 ? router.push("/") : setStep(step-1)}>Back</button>
+        <button disabled={busy} onClick={back}>{reviewDraft ? "Cancel" : "Back"}</button>
         <button disabled={busy || (step === 2 && !validAmount)} onClick={advance}>
-          {step === 4 ? busy ? "Saving…" : "Save and view profile" : step === 3 && !groupReady ? "Skip for now" : "Continue"}
+          {reviewDraft ? "Return to review" : step === 4 ? busy ? "Saving…" : "Save and view profile" : step === 3 && !groupReady ? "Skip for now" : "Continue"}
         </button>
       </div>
     </section>

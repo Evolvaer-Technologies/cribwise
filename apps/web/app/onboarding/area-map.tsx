@@ -85,8 +85,9 @@ function MapView({ selected, places, retry }: MapProps & { retry: () => void }) 
 
   return <figure className="area-map">
     <div ref={container} role="region" aria-label="Map of selected areas" />
-    {(failed || missing.length > 0) && <figcaption role="status">
-      {failed ? "Map unavailable. You can still choose areas." : "Couldn’t locate " + missing.join(", ") + ". Still selected."}
+    {(failed || missing.length > 0) && <figcaption>
+      <span role="status">
+      {failed ? "Map unavailable. You can still choose areas." : "Couldn’t locate " + missing.join(", ") + ". Still selected."}</span>
       {failed && <button type="button" onClick={retry}>Retry map</button>}
     </figcaption>}
   </figure>;
