@@ -214,12 +214,12 @@
 .flat-message[data-mine=true] { justify-self:end }
 .flat-message[data-mine=true] small { text-align:right }
 .flat-message[data-mine=true] p { color:white; background:#304ffe; border-radius:1rem 1rem .25rem 1rem }
-.flat-suggestions { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.65rem }
+.flat-suggestions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; margin-top:.6rem }
 .flat-suggestions button {
-  flex:auto;
+  display:flex; align-items:center; justify-content:center; gap:.35rem; line-height:1.25;
   border:1px solid var(--line);
-  border-radius:1.5rem;
-  padding:.35rem .5rem;
+  border-radius:.9rem;
+  padding:.4rem;
   min-height:44px;
   font-size:.8rem;
   font-weight:600;
@@ -429,6 +429,15 @@
   background:#304ffe; color:white;
 }
 .flat-chat .chat-toggle strong { margin-left:auto }
+.flat-chat .chat-toggle #chat-draft { padding:.2rem .45rem; font-size:.7rem }
+.flat-chat[data-expanded=false]:has(#chat-draft) .chat-toggle { gap:.3rem; padding-inline:.55rem; font-size:.8rem }
+.flat-chat .chat-toggle svg,.flat-suggestions svg { flex:none }
+.flat-chat .chat-toggle { cursor:pointer }
+.flat-chat .flat-message > div { max-width:100% }
+.flat-chat .flat-message small { font-size:.72rem; letter-spacing:.01em }
+.flat-chat .flat-message p { box-shadow:0 2px 5px #12121b0d; line-height:1.45 }
+.flat-chat .flat-message[data-mine=false] p { border:1px solid var(--line) }
+.flat-chat .flat-suggestions button:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
 .flat-chat .chat-toggle:focus-visible { outline:2px solid var(--yellow) }
 .flat-chat[data-expanded=true] #chat-content {
   display:flex; flex-direction:column; flex:1; min-height:0; padding:.7rem;
@@ -453,6 +462,12 @@
   .flat-chat[data-expanded=true] { width:calc(100vw - 1.5rem); height:82dvh }
 }
 .flat-chat[data-expanded=true]:not(:has(.flat-message:nth-child(4))) { height:min(31rem,78dvh) }
+@media(max-width:760px) and (min-height:440px) {
+  .flat-board .flat-chat[data-expanded=true] {
+    bottom:calc(var(--mobile-nav-height, 0px) + 4.6rem);
+    max-height:calc(100dvh - var(--mobile-nav-height, 0px) - 5.35rem - env(safe-area-inset-top));
+  }
+}
 @media(max-height:500px) {
   .flat-chat textarea { max-height:3rem }
   .flat-chat[data-expanded=true] #chat-content { flex:none }

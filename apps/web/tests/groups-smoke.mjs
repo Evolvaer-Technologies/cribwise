@@ -325,6 +325,30 @@ try {
     await demo.getByText("The Mill").waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   }
+  await page.goto(origin + "/groups#chat");
+  const panel = page.getByRole("region", { name: "Housemate chat" });
+  const draft = panel.getByLabel("Housemate message", { exact: true });
+  await panel.getByRole("button", { name: "Compare bills?" }).click();
+  assert.equal(await draft.inputValue(), "Compare bills?");
+  assert.equal(await panel.getByRole("log").getByText("Compare bills?").count(), 0);
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 740 });
+    await draft.press("Escape");
+    await panel.getByText("Draft", { exact: true }).waitFor();
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await panel.getByRole("button", { name: "Housemate chat" }).click();
+    assert.equal(await draft.inputValue(), "Compare bills?");
+    const box = await panel.boundingBox();
+    const kriby = await page.locator(".kriby-launch").boundingBox();
+    assert.ok(box.y >= 0 && box.y + box.height < kriby.y, "Chat clears Kriby at " + width);
+    if (width < 761) {
+      const nav = await page.locator(".mobile-nav").boundingBox();
+      assert.ok(box.y + box.height < nav.y);
+    }
+  }
+  await draft.press("Enter");
+  await panel.getByRole("log").getByText("Compare bills?").waitFor();
+  assert.equal(await draft.inputValue(), "");
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();
