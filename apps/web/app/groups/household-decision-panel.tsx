@@ -227,6 +227,11 @@ function displayTarget(field: PreferenceField, value: unknown) {
   return [value, preferenceFields[field].unit].filter(part => part !== "").join(" ");
 }
 
+const outcomeLabels = {
+  affordability: { within: "Within budget", stretched: "Stretched", over: "Over budget", unknown: "Skip" },
+  commute_experience: { better: "Better than expected", as_expected: "As expected", worse: "Worse than expected", unknown: "Skip" },
+};
+
 function poundsToMinor(value: string): number | null {
   if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(value)) return null;
   const [whole, fraction = ""] = value.split(".");
@@ -1756,31 +1761,28 @@ export function HouseholdDecisionPanel({
             <small>Calculation version · {historical.version}</small>
             {sharedFeedback.length > 0 && <details>
               <summary>Shared feedback ({sharedFeedback.length})</summary>
-            {sharedFeedback.map(item => <p key={item.id}>
-              Shared outcome: affordability {item.affordability.replaceAll("_", " ")}, commute {item.commute_experience.replaceAll("_", " ")},
-              {item.satisfaction === null ? " no satisfaction rating" : ` satisfaction ${item.satisfaction}/5`}
-              {item.context && ` · ${item.context}`}
-            </p>)}
+              {sharedFeedback.map(item => <div className="outcome-card" key={item.id}>
+                <strong>{item.satisfaction === null ? "Unrated" : `Satisfaction · ${item.satisfaction}/5`}</strong>
+                {item.satisfaction !== null && <div className="outcome-stars" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map(n => <span key={n} data-filled={n <= item.satisfaction!}>★</span>)}
+                </div>}
+                <span>Budget · {item.affordability === "unknown" ? "Skipped" : outcomeLabels.affordability[item.affordability]}</span>
+                <span>Commute · {item.commute_experience === "unknown" ? "Skipped" : outcomeLabels.commute_experience[item.commute_experience]}</span>
+                {item.context && <p>{item.context}</p>}
+              </div>)}
             </details>}
             <details>
               <summary>{currentFeedback ? "Edit my feedback" : "Add feedback"} · {currentFeedback?.visibility === "group_shared" ? "Shared" : "Private"}</summary>
               <form className="group-form" onSubmit={event => void saveOutcomeFeedback(event, snapshot, draft)}>
-              <label>How did affordability work out?
-                <select value={draft.affordability} onChange={event => setFeedbackDrafts(current => ({
-                  ...current, [snapshot.id]: { ...draft, affordability: event.target.value as OutcomeFeedback["affordability"] },
-                }))}>
-                  <option value="unknown">Skip</option><option value="within">Within budget</option>
-                  <option value="stretched">Stretched</option><option value="over">Over budget</option>
-                </select>
-              </label>
-              <label>How was the commute?
-                <select value={draft.commute_experience} onChange={event => setFeedbackDrafts(current => ({
-                  ...current, [snapshot.id]: { ...draft, commute_experience: event.target.value as OutcomeFeedback["commute_experience"] },
-                }))}>
-                  <option value="unknown">Skip</option><option value="better">Better than expected</option>
-                  <option value="as_expected">As expected</option><option value="worse">Worse than expected</option>
-                </select>
-              </label>
+              {(["affordability", "commute_experience"] as const).map(key =>
+                <fieldset className="outcome-options" key={key}>
+                  <legend>{key === "affordability" ? "How did affordability work out?" : "How was the commute?"}</legend>
+                  {Object.entries(outcomeLabels[key]).map(([value, label]) =>
+                    <button key={value} type="button" aria-pressed={draft[key] === value}
+                      onClick={() => setFeedbackDrafts(current => ({
+                        ...current, [snapshot.id]: { ...draft, [key]: value },
+                      }))}>{label}</button>)}
+                </fieldset>)}
               <fieldset className="history-rating">
                 <legend>Household satisfaction (optional)</legend>
                 {["1", "2", "3", "4", "5", ""].map(score => (
@@ -1788,7 +1790,10 @@ export function HouseholdDecisionPanel({
                     aria-label={score ? score + " out of 5" : "Skip rating"}
                     onClick={() => setFeedbackDrafts(current => ({
                       ...current, [snapshot.id]: { ...draft, satisfaction: score },
-                    }))}>{score || "Skip"}</button>
+                    }))}>
+                    {score && <span aria-hidden="true">{Number(score) <= Number(draft.satisfaction) ? "★" : "☆"}</span>}
+                    {score || "Skip"}
+                  </button>
                 ))}
               </fieldset>
               <label>Additional context (optional)

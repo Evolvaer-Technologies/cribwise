@@ -74,6 +74,9 @@ try {
       return route.fulfill({ status: 201, body: "" });
     }
     const fixtures = {
+      cribwise_group_decision_snapshots: [{ id: "past-choice", comparison_id: "previous", accepted_option: "B",
+        created_at: "2026-05-20T11:00:00Z", decision_data: { householdDecisionVersion: "v1",
+          comparison: { title: "Previous choice", optionB: { displayName: "Hill flat" } } } }],
       cribwise_group_requirements: [{ id: "pets", created_by: memberId,
         requirement: { field: "pets_allowed", operator: "equals", value: true } }],
       cribwise_group_requirement_votes: [
@@ -176,6 +179,10 @@ try {
           })));
         }
         await record.waitFor();
+        if (width === 320) await page.getByText("Add feedback · Private").click();
+        await page.getByRole("button", { name: "Better than expected" }).click();
+        await page.getByRole("button", { name: "4 out of 5" }).click();
+        await page.getByRole("button", { name: "Save privately" }).waitFor();
         await page.getByText("Everyone chose Garden house").waitFor();
         if (width === 320) {
           const chat = page.getByRole("region", { name: "Discussion for Two homes" });
