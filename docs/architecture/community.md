@@ -10,7 +10,7 @@ It refuses unexpected contributor tables, reader or role function definitions,
 and existing verification buckets or policies; it does not drop contributor
 tables. The complete file must run as one transaction, never as selected SQL.
 Do not run it in production yet: the production schema, bucket configuration,
-recovery procedure and provider compatibility remain unverified.
+and recovery procedure must be confirmed before changing production.
 The migration now refuses to create its private bucket unless Storage exposes
 versioning support, and sets versioning to `ENABLED`. A disposable Supabase CLI
 3.8.0 stack confirmed private bucket creation, retained object versions and delete
@@ -40,25 +40,20 @@ environment-specific information before sharing. Its row counts are estimates,
 not proof that tables are empty; it does not inspect migration-history entries,
 Storage object versions or backups. The inventory is a diagnostic only, not a
 permission to apply migration 105. Both fresh and recovered partial-state
-paths have been rehearsed against a disposable Supabase CLI stack. This does not
-verify the current production schema, bucket settings, object versions, backup or
-recovery procedure. Confirm those separately before any production change.
+paths have been rehearsed against a disposable Supabase CLI stack. The later
+production inventory captured the schema and bucket state at that time, but does
+not verify backup or recovery readiness or inspect object-version history.
 
-The latest production inventory supplied during reconciliation shows all three
-contributor tables and the verification bucket already exist. The bucket is
-private but has `versioning_status = DISABLED`; the production read policies still
-use direct table lookups instead of the tested security-definer helpers. The
-community reader and role-setter signatures also differ from the narrowly
-supported interrupted state. Do not rerun migration 105: it is designed to stop
-on this state. No verified production backup/recovery point was available, and
-the inventory did not establish whether the bucket contains objects.
-[The guarded forward-repair rehearsal](../../infra/recovery/105_storage_forward_repair.sql)
-only updates the existing bucket configuration and replaces those two known
-read policies. It refuses unexpected definitions and refuses to enable versioning
-if objects already exist. It was rehearsed locally, not applied in production.
-First establish backup and recovery, confirm the object's retention state and
-provider compatibility, then rerun the expanded read-only inventory before any
-separately authorized production repair.
+The production inventory supplied during reconciliation showed all three
+contributor tables and the verification bucket already existed, with versioning
+disabled and the old Storage read policies. The guarded forward repair was then
+applied by the operator. The follow-up inventory reported a private bucket with
+`versioning_status = ENABLED`, no bucket objects, and both read policies using the
+authorization helpers. The operator confirmed the application is working. This
+repairs Storage configuration only; it does not rerun migration 105 or reconcile
+the different community reader and role-setter signatures. Keep migration 105
+off production. Backup/recovery readiness was not confirmed, and versioned
+Storage remains a provider public-alpha feature.
 
 The houses feed treats a failed or invalid verified-listing lookup as unknown,
 not as evidence that no listings are verified. It keeps published homes visible,
