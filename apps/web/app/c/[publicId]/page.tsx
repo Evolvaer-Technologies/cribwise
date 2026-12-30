@@ -8,6 +8,7 @@ import type { PublicComparison, PublicOption } from "@evolvaer/contracts";
 import { sampleComparisons } from "../../../lib/demo-comparison";
 import { getPublicComparison } from "../../../lib/public-comparisons";
 import { PhotoGallery } from "./photo-gallery";
+import { RentBars } from "./rent-bars";
 import { DemoVote } from "./demo-vote";
 import { ShareComparison } from "./share-comparison";
 
@@ -48,7 +49,11 @@ function ComparisonSummary({ comparison }: { comparison: PublicComparison }) {
       <p>{included.length === 1 ? `Only ${included[0].displayName} lists bills as included.`
         : "Check which bills each rent covers."} Confirm extra costs before choosing.</p>
     </div>
-    <a className="cw-pill blue" href="#vote">Vote now ↓</a>
+    <a className="cw-pill blue" href="#vote">Try voting ↓</a>
+    <RentBars homes={comparison.options.map(({ displayName, rent, contractWeeks }) => ({
+      name: displayName, weeks: contractWeeks,
+      weekly: rent?.currency === "GBP" && rent.period === "week" ? Math.round(rent.amount * 100) : null,
+    }))} />
   </section>;
 }
 

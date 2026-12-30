@@ -2626,3 +2626,25 @@ test("mobile invitation shares only the public example and keeps private invitat
   await expect(dialog.getByRole("link", { name: /Private groups/ })).toHaveAttribute("href", "/groups?private=1");
   expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
 });
+
+test("mobile sample compares rent periods and keeps votes temporary", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/c/demo");
+  const summary = page.getByRole("region", { name: "Rent comparison" });
+  await expect(summary.locator(".sample-amount strong")).toHaveText(["£175", "£155"]);
+  await summary.getByRole("button", { name: "Contract rent" }).click();
+  await expect(summary.locator(".sample-amount strong")).toHaveText(["£7,700", "£7,440"]);
+  await expect(summary).toContainText("Different contract lengths");
+  const vote = page.locator("#vote");
+  await vote.getByRole("radio", { name: /Juniper House/ }).check();
+  await vote.getByRole("radio", { name: "Price" }).check();
+  expect(await vote.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await vote.getByRole("button", { name: "Record my choice" }).click();
+  await expect(vote.getByRole("status")).toContainText("You chose Juniper House");
+  await page.reload();
+  await expect(vote.getByRole("radio", { name: "Price" })).not.toBeChecked();
+  await page.goto("/c/city-or-campus");
+  await summary.getByRole("button", { name: "Contract rent" }).click();
+  await expect(summary.locator(".sample-amount strong")).toHaveText(["Unknown", "Unknown"]);
+  await expect(summary.locator(".sample-amount i")).toHaveCount(0);
+});

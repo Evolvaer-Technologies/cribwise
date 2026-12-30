@@ -68,12 +68,16 @@ export function DemoVote({ publicId, names }: { publicId: string; names: Record<
               ))}
             </div>
           </fieldset>
-          <label className="vote-reason">What matters most?
-            <select value={reason} onChange={(event) => setReason(event.target.value)} required>
-              <option value="">Choose a reason</option>
-              {reasons.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-            </select>
-          </label>
+          <fieldset>
+            <legend>What matters most?</legend>
+            <div className="sample-reasons">
+              {reasons.map(([value, label]) => <label key={value}>
+                <input type="radio" name="sample-reason" value={value} required
+                  checked={reason === value} onChange={() => setReason(value)} />
+                {label}
+              </label>)}
+            </div>
+          </fieldset>
           <label className="vote-reason">Add a comment <span className="optional">(optional)</span>
             <textarea value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} rows={2} placeholder="What stood out to you about this option?" />
             <span className="character-count">{comment.length}/500 characters</span>
