@@ -2714,3 +2714,27 @@ test("sample share sheet previews only the public link and handles blocked copyi
   await page.keyboard.press("Escape");
   await expect(open).toBeFocused();
 });
+
+test("related examples scroll within the mobile page and open by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/c/demo");
+  const region = page.getByRole("region", { name: "More sample comparisons" });
+  const cards = region.getByRole("link");
+  await expect(cards).toHaveCount(3);
+  await expect(region.locator("img")).toHaveCount(6);
+  const track = region.locator(":scope > div");
+  expect(await track.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await cards.first().focus();
+  await page.keyboard.press("Tab");
+  await expect(cards.nth(1)).toBeFocused();
+  await expect(cards.nth(1)).toBeInViewport({ ratio: 0.9 });
+  const target = await cards.nth(1).getAttribute("href");
+  expect(target).not.toBe("/c/demo");
+  const summary = await cards.nth(1).locator("small").innerText();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new URL(target!, page.url()).href);
+  await expect(page.locator(".sample-summary h2")).toHaveText(summary);
+  await page.setViewportSize({ width: 1280, height: 850 });
+  expect(await track.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
