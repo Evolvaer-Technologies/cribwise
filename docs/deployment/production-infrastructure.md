@@ -40,6 +40,8 @@ Use the project's trusted JWT issuer with the exact role claim and short expiry.
 
 Give each worker a separate TLS-verified database login with only its assigned role. Use SET ROLE kw_extraction_worker or kw_enrichment_worker on dedicated connections with finite statement and connection timeouts. The deletion script uses only KRIBWISE_DELETION_DB_URL and sets kw_deletion_worker. Never put worker URLs in Next settings. Rotate one login at a time, drain its pool and revoke the previous login.
 
+Contributor verification document cleanup uses a separate `kw_contributor_cleanup_worker` login and `npm run process:contributor-document-cleanup`. It requires `KRIBWISE_CONTRIBUTOR_CLEANUP_DB_URL`, `KRIBWISE_CONTRIBUTOR_STORAGE_URL`, and `KRIBWISE_CONTRIBUTOR_STORAGE_KEY` only in the worker environment. The Storage credential is privileged; keep it outside Next.js, limit its operational use to this worker, and monitor failed or ambiguous jobs. Do not enable verification uploads until this worker and its retry path have been validated on the production Storage versioning implementation.
+
 ## KW-2404 — Threat review
 
 Review the [threat model](../security/production-threat-model.md) before changing external destinations, privilege boundaries or stored data. Keep administration closed pending validation.

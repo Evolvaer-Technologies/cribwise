@@ -87,7 +87,10 @@ function Workspace({session,lock}:{session:Session;lock:()=>void}) {
       const records=Array.isArray(result)?result:[typeof result==="object"?result:{request_id:result}];
       setRows(records);
       if(paged) setPage({name,args});
-      setNotice(!records.length?"No matching records.":name==="match" || name==="evidence"?"Action recorded. Refresh the queue or search to review the change.":"");
+      setNotice(!records.length?"No matching records.":
+        name==="contributor_verification" && data.status==="cleanup_pending"
+          ?"Decision queued. It will apply after document cleanup; refresh the queue to check its status.":
+        name==="match" || name==="evidence"?"Action recorded. Refresh the queue or search to review the change.":"");
     } catch { setNotice("Request unavailable. Check the reference and refresh before retrying."); }
     finally { setBusy(false); }
   }

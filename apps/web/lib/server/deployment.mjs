@@ -24,7 +24,9 @@ export function validateDeployment(env) {
   const local=url && /^http:\/\/(127\.0\.0\.1|localhost):\d{1,5}\/?$/.test(url);
   // Synthetic marker values exist only in the isolated browser build.
   const canary=stage==="ci" && url==="http://127.0.0.1:1" && key==="kw103-public-control";
-  for(const name of ["DATABASE_URL","SUPABASE_DB_URL","KRIBWISE_DELETION_DB_URL","SUPABASE_SECRET_KEY","SUPABASE_SERVICE_ROLE_KEY"])
+  for(const name of ["DATABASE_URL","SUPABASE_DB_URL","KRIBWISE_DELETION_DB_URL",
+    "KRIBWISE_CONTRIBUTOR_CLEANUP_DB_URL","KRIBWISE_CONTRIBUTOR_STORAGE_URL",
+    "KRIBWISE_CONTRIBUTOR_STORAGE_KEY","SUPABASE_SECRET_KEY","SUPABASE_SERVICE_ROLE_KEY"])
     if(env[name] && !(canary && /^kw103-fake-[a-z]+-canary$/.test(env[name]))) reject("privileged web key");
   if(key && !local && !(stage==="ci" && !url && key==="fixture-only") && !/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key)) reject("publishable key");
   if(stage!=="production" && /^([sr]k)_live_/.test(env.STRIPE_SECRET_KEY??"")) reject("live payments");

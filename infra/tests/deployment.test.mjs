@@ -37,6 +37,9 @@ test("staging and production pins cannot overlap, including remote tests",()=>{
 test("reject broad keys, cross-service reuse, browser secrets and unbudgeted AI without echoing input",()=>{
   for(const extra of [{SUPABASE_SERVICE_ROLE_KEY:"credential"},{NEXT_PUBLIC_API_KEY:"credential"},
     {NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"sb_secret_credential"},{DATABASE_URL:"credential"},
+    {KRIBWISE_CONTRIBUTOR_CLEANUP_DB_URL:"credential"},
+    {KRIBWISE_CONTRIBUTOR_STORAGE_URL:"https://storage.example.invalid"},
+    {KRIBWISE_CONTRIBUTOR_STORAGE_KEY:"credential"},
     {KRIBWISE_API_RPC_TOKEN:"credential",KRIBWISE_PAYMENT_RPC_TOKEN:"credential"},
     {OPENAI_API_KEY:"credential"},{KRIBWISE_IMPORT_REDIS_URL:"https://credential.invalid"}]){
     assert.throws(()=>validateDeployment({...production,...extra}),error=>!error.message.includes("credential"));

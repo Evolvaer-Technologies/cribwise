@@ -58,26 +58,23 @@ signup saves the selected role before redirecting, including for invitations;
 failed confirmation is shown to the user and existing roles cannot be changed by
 the signup flow. Real-provider end-to-end verification is still outstanding.
 
-Private verification uploads must not be enabled until production object ownership
-and staff access are verified and deletion through the Storage API is implemented
-for both review decisions and account deletion, including all versions in a
-versioned bucket. Owner and reviewer access has only been exercised on the
-disposable local Supabase stack.
-The current database-only deletion worker
-does not delete Storage files. As a local safety gate, migration 105 refuses
-document metadata, restricts client uploads, and blocks review or account
-deletion when it finds retained document references or owned Storage objects.
-While a document reference exists, claim deletion (including a listing cascade)
-and changes to the reference, its owner, or its metadata are blocked as well.
-The eventual cleanup workflow must provide a secure, tested way to clear those
-references after Storage deletion; no such path is provided yet.
-Blocked deletions require operator investigation; the guard does not itself remove
-files and does not apply to the existing production database. The local deletion
-processor skips blocked accounts and emits a warning while continuing eligible
-requests; operators must monitor warnings and resolve each blocked request. The
-command-line worker exits nonzero when it receives such a warning. Signup recovery,
-verification-state concurrency, and a tested production reconciliation also remain
-outstanding.
+Migration 106 adds a durable, leased cleanup queue for document-backed review
+decisions and account deletion. The separate worker
+([`process-contributor-document-cleanup.mjs`](../../scripts/process-contributor-document-cleanup.mjs))
+uses exact object keys and version IDs, removes all versions and delete markers,
+then verifies absence before the database clears references or applies a decision.
+Failures are retried; ambiguous ownership is held for investigation. The original
+database-only deletion worker continues to handle requests with no retained
+verification documents.
+
+Uploads remain disabled. The queue, worker, access grants, and retry path still
+require end-to-end testing against a disposable Supabase Storage stack before use.
+Production versioning is documented as public alpha, and this work has not been
+applied to production. Do not enable uploads or apply migration 106 until a
+production recovery point is verified, a dedicated worker login and Storage
+credential are provisioned outside the web app, and provider behavior and backup
+recovery are tested. Ownerless historical objects with no database reference
+cannot be attributed automatically and require operator investigation.
 
 ## Routes and rollout
 

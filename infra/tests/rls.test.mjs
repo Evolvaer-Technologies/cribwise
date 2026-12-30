@@ -300,11 +300,19 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "cribwise_admin_match",
       "cribwise_admin_evidence",
       "cribwise_admin_contributor_verification",
+      "cribwise_admin_contributor_verification_v105",
       "cribwise_admin_contributor_role",
       "cribwise_set_contributor_role",
       "cribwise_contributor_profile",
       "cribwise_request_contributor_role",
       "cribwise_can_review_contributor_documents",
+      "cribwise_cleanup_assert_storage",
+      "cribwise_cleanup_path_absent",
+      "cribwise_cleanup_path_safe",
+      "cribwise_guard_cleanup_deletion_request",
+      "claim_cribwise_contributor_cleanup",
+      "fail_cribwise_contributor_cleanup",
+      "finalize_cribwise_contributor_cleanup",
       "cribwise_is_community_moderator",
       "cribwise_request_contributor_verification",
       "cribwise_verified_listing_ids",
@@ -453,6 +461,18 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       const profileSnapshotTrigger = r.proname === "snapshot_cribwise_housing_profile";
       const profileReset = r.proname === "reset_cribwise_housing_profile";
       const accountWorker = r.proname === "process_cribwise_account_deletions";
+      const cleanupWorker = [
+        "claim_cribwise_contributor_cleanup",
+        "fail_cribwise_contributor_cleanup",
+        "finalize_cribwise_contributor_cleanup",
+      ].includes(r.proname);
+      const cleanupInternal = [
+        "cribwise_admin_contributor_verification_v105",
+        "cribwise_cleanup_assert_storage",
+        "cribwise_cleanup_path_absent",
+        "cribwise_cleanup_path_safe",
+      ].includes(r.proname);
+      const cleanupTrigger = r.proname === "cribwise_guard_cleanup_deletion_request";
       const aiPurge = r.proname === "purge_cribwise_ai_data";
       const commercialOperator = [
         "verify_cribwise_store_access",
@@ -479,7 +499,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       const aiRetentionTrigger = ["set_cribwise_ai_conversation_expiry",
         "set_cribwise_tenancy_document_expiry"].includes(r.proname);
       assert.equal(r.prosecdef, profileSnapshotTrigger ||
-        (!review && !passport && !profileVersionTrigger));
+        (!review && !passport && !profileVersionTrigger && !cleanupTrigger));
       assert.deepEqual(r.proconfig, ['search_path=""']);
       assert.equal(r.anon_exec, passport || r.proname === "cribwise_area_guides" || commercialCatalogue || r.proname === "cribwise_community_read" ||
         r.proname === "cribwise_verified_listing_ids" ||
@@ -487,7 +507,8 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       assert.equal(r.user_exec,
         !review && r.proname !== "add_cribwise_group_owner" &&
         r.proname !== "version_cribwise_housing_profile" && !profileSnapshotTrigger &&
-        !accountWorker && !aiPurge && !aiRetentionTrigger && !notificationWorker &&
+        !accountWorker && !cleanupWorker && !cleanupInternal && !cleanupTrigger &&
+        !aiPurge && !aiRetentionTrigger && !notificationWorker &&
         !commercialOperator,
         r.proname);
       if (profileReset) assert.equal(r.user_exec, true);

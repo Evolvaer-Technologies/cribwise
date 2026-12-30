@@ -129,6 +129,17 @@ with `select cron.unschedule('cribwise-account-deletions');`. For a manual batch
 `npm run process:account-deletions -- 10` with a server-only `SUPABASE_DB_URL`.
 Both paths permanently delete eligible accounts.
 
+Contributor document cleanup requires the separate worker in
+[`scripts/process-contributor-document-cleanup.mjs`](scripts/process-contributor-document-cleanup.mjs).
+Provision its database login for `kw_contributor_cleanup_worker` and give it the
+project's server-only Storage service key; never put either credential in Next.js
+settings. Set `KRIBWISE_CONTRIBUTOR_CLEANUP_DB_URL` to a TLS-verified PostgreSQL
+URL (`sslmode=verify-full`), and set `KRIBWISE_CONTRIBUTOR_STORAGE_URL` and
+`KRIBWISE_CONTRIBUTOR_STORAGE_KEY` for the worker. Run
+`npm run process:contributor-document-cleanup -- 4` on a schedule. Do not
+enable document uploads until the worker has been provisioned and validated against
+the target Storage project.
+
 ## Housing profiles and preferences
 
 Migrations [`033_housing_profiles.sql`](infra/migrations/033_housing_profiles.sql)

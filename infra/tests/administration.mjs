@@ -88,7 +88,8 @@ export async function administration(t,{admin,actor,anon}) {
     const queue=await value(limited,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["queue",null,null,null]);
     assert.ok(queue.some(row=>row.listingId===listing && row.status==="pending"));
     await admin.query("update kw_community.listing_contributor_claims set document_object_key='legacy.pdf' where account=$1 and listing_id=$2",[c,listing]);
-    await assert.rejects(value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["approve","REV-121",c,listing]),/Verification document cleanup required/);
+    const cleanup=await value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["approve","REV-121",c,listing]);
+    assert.equal(cleanup.status,"cleanup_pending");
     await assert.rejects(value(limited,"cribwise_request_contributor_verification($1,$2,$3,$4,$5)",[
       listing,"https://example.com/evidence",null,null,null,
     ]),/Verification document cleanup required/);
@@ -99,6 +100,9 @@ export async function administration(t,{admin,actor,anon}) {
     await assert.rejects(admin.query("update kw_community.listing_contributor_claims set account=$1 where account=$2 and listing_id=$3",[a,c,listing]),/Verification document cleanup required before changing its reference/);
     await assert.rejects(admin.query("update kw_community.listing_contributor_claims set document_name='changed' where account=$1 and listing_id=$2",[c,listing]),/Verification document cleanup required before changing its reference/);
     await admin.query("update kw_community.listing_contributor_claims set updated_at=clock_timestamp() where account=$1 and listing_id=$2",[c,listing]);
+    await admin.query(`update private.cribwise_contributor_cleanup_jobs
+      set status='cancelled',lease_token=null,lease_until=null,completed_at=clock_timestamp()
+      where id=$1`,[cleanup.cleanupJobId]);
     await admin.query("alter table kw_community.listing_contributor_claims disable trigger guard_contributor_document_reference");
     await admin.query("update kw_community.listing_contributor_claims set document_object_key=null where account=$1 and listing_id=$2",[c,listing]);
     await admin.query("alter table kw_community.listing_contributor_claims enable trigger guard_contributor_document_reference");

@@ -21,6 +21,10 @@ test("durable extraction recovery in disposable PostgreSQL",async t=>{
       kw_api_rpc:["admit_cribwise_sandbox","begin_cribwise_api_request","begin_cribwise_product_request",
         "finish_cribwise_api_request","record_cribwise_api_health"],
       kw_deletion_worker:["process_cribwise_account_deletions"],
+      kw_contributor_cleanup_worker:[
+        "claim_cribwise_contributor_cleanup","fail_cribwise_contributor_cleanup",
+        "finalize_cribwise_contributor_cleanup",
+      ],
       kw_enrichment_worker:["claim","settle"],kw_extraction_worker:["claim_extractions","settle_extraction"],
     };
     for(const [role,expected] of Object.entries(grants)){
