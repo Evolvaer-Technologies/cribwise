@@ -389,7 +389,10 @@ export function GroupBoard() {
             <h2 id="member-heading">Housemates</h2>
             <a href="#shortlist">View votes ↑</a>
           </div>
-          <p>Example votes · Weekly rent and bills</p>
+          <div className="member-overview">
+            <span>Example · Weekly rent and bills</span>
+            <strong>{people.length === voted ? "Everyone voted" : `${people.length - voted} pending`}</strong>
+          </div>
           <div role="status">{copyStatus}</div>
           <ul>{people.map((person, i) => {
             const vote = votes[i];
@@ -399,19 +402,23 @@ export function GroupBoard() {
             const weekly = home ? weeklyTotal(home) : null;
             const gap = limit === null || weekly === null ? null
               : Math.round(limit * 100) - Math.round(weekly * 100);
+            const scale = limit === null || weekly === null ? 0 : Math.max(limit, weekly);
             return <li key={person} data-pending={vote === null}>
               <span aria-hidden="true" className={colours[i]}>{person[0]}</span>
-              <h3>{person}</h3>
+              <h3>{person}{i === 3 && <small> Your role</small>}</h3>
               <p>{limit === null ? "Budget private" : `Budget ${money(limit)}/wk`}</p>
               {gap !== null && <small className="member-gap" data-over={gap < 0}>
                 {gap === 0 ? "On budget" : money(Math.abs(gap) / 100) + (gap < 0 ? " over" : " left")}
               </small>}
+              {gap !== null && weekly !== null && limit !== null && scale > 0 &&
+                <div className="member-spend" aria-hidden="true" data-over={gap < 0}>
+                  <div style={{ width: Math.min(limit, weekly) / scale * 100 + "%" }} />
+                </div>}
               {home && weekly !== null ? (
                 <a className="member-choice" href={"#group-home-" + vote}>
-                  {photo >= 0 && <Image src={`/houses/${photo}.png`} alt="" width={48} height={40} />}
+                  {photo >= 0 && <Image src={`/houses/${photo}.png`} alt="" width={80} height={64} />}
                   <span><small>Voted for</small><strong>{home.name}</strong></span>
                   <b>{money(weekly)}/wk</b>
-                  <span aria-hidden="true">↗</span>
                 </a>
               ) : (
                 <a className="member-choice" href="#shortlist">

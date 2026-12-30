@@ -289,6 +289,11 @@ try {
     await demo.getByText("Oak House").waitFor();
     await demo.getByText("Try voting as Sam").click();
     await page.getByRole("button", { name: "Remove Sam’s vote for Oak House" }).waitFor();
+    const sam = page.locator("#members li").filter({ hasText: "Sam" });
+    await sam.getByText("£17 over").waitFor();
+    assert.equal(await sam.locator(".member-spend").getAttribute("data-over"), "true");
+    assert.equal(await sam.getByRole("link").getAttribute("href"), "#group-home-0");
+    await page.locator("#members").getByText("Everyone voted").waitFor();
     const costs = page.getByRole("group", { name: "Compare costs per person" });
     const oak = page.locator("#group-home-0");
     await oak.getByText("+£818 · full contract").waitFor();
@@ -300,6 +305,8 @@ try {
     await costs.getByRole("button", { name: "Contract" }).click();
     await page.locator("#group-home-1").getByText("Lowest contract total").waitFor();
     await demo.getByText("Undo Sam’s vote").click();
+    await sam.getByText("Not voted yet").waitFor();
+    assert.equal(await sam.locator(".member-spend").count(), 0);
     await page.getByRole("button", { name: "Vote for Oak House as Sam" }).waitFor();
     await demo.getByRole("button", { name: "Previous example home" }).click();
     await demo.getByText("The Mill").waitFor();

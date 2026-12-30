@@ -166,4 +166,8 @@ test("a private housemate limit reveals neither the amount nor the affordability
   expect(member.textContent).toContain("The Mill");
   expect(member.textContent).not.toContain("£81");
   expect(member.querySelector(".member-gap")).toBeNull();
+  expect(member.querySelector(".member-spend")).toBeNull();
+  const priya = document.querySelector("#members li:nth-child(3)")!;
+  expect(priya.textContent).toContain("£8 left");
+  expect(priya.querySelector(".member-spend")?.getAttribute("data-over")).toBe("false");
 });
