@@ -736,7 +736,14 @@ test("community feed fits mobile screens and keeps filters and posting usable", 
   const tabs = page.getByRole("navigation", { name: "Community feeds" });
   await tabs.getByRole("button", { name: "Saved" }).click();
   await expect(tabs.getByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true");
-  await tabs.getByRole("button", { name: "Latest" }).click();
+  await page.getByLabel("Search posts").fill("absent discussion 734");
+  await expect(page.getByText("No matching posts")).toBeVisible();
+  await page.getByRole("button", { name: "Clear search and topic" }).click();
+  await expect(page.getByLabel("Search posts")).toHaveValue("");
+  await expect(tabs.getByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("No saved posts yet")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "See latest posts" }).click();
   await expect(page.getByRole("button", { name: "Dictate post" })).toBeVisible();
   await expect(page.getByLabel("Audience")).toBeVisible();
   await page.getByLabel("Your post").fill("How quiet is this street?");

@@ -1,7 +1,7 @@
 "use client";
 import { ReplyForm, ReplyToggle } from "./reply-form";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { reportCategories } from "@/lib/report-categories";
 import type { Query, Entry, Revision } from "../../lib/community";
 import type { Controls } from "./persistent-feed";
@@ -13,9 +13,11 @@ export function Timeline({
   query,
   controls,
   onModerator,
+  empty,
 }: {
   query: Query;
   controls: Controls;
+  empty?: ReactNode;
   onModerator?: (value: boolean) => void;
 }) {
   const [items, setItems] = useState<Entry[]>([]);
@@ -91,13 +93,13 @@ export function Timeline({
         />
       ))}
       {loading ? (
-        <p role="status">Loading discussions…</p>
+        <p className="community-note feed-loading" role="status">Loading discussions…</p>
       ) : failed ? (
-        <p className="empty" role="alert">
+        <p className="empty feed-empty" role="alert">
           Discussions unavailable. <button onClick={() => retry((n) => n + 1)}>Retry</button>
         </p>
       ) : !items.length ? (
-        <p className="empty">{query.tab === "Thread" ? "No replies yet." : "No contributions here yet."}</p>
+        empty ?? <p className="empty">No replies yet.</p>
       ) : more ? (
         <button className="cw-pill blue" onClick={() => setPages((n) => n + 1)}>
           Load more

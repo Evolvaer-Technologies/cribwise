@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAccount } from "../account-session";
+import { FeedEmpty } from "./feed-empty";
 import { FeedHeader, FeedSearch } from "./feed-header";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 import { supabase } from "../../lib/supabase-browser";
@@ -195,13 +196,20 @@ function Feed(
           {category && <button onClick={() => setCategory("")}>#{category} ×</button>}
         </div>
         {!signedIn && (filter === "Saved" || filter === "My posts") ? (
-          <p className="empty">Sign in to see this feed.</p>
+          <div className="empty feed-empty">
+            <h2>{filter === "Saved" ? "Your saved posts" : "Your posts and drafts"}</h2>
+            <Link href="/login">Sign in to see this feed</Link>
+            <button type="button" onClick={() => select("Latest")}>See latest posts</button>
+          </div>
         ) : (
           <Timeline
             key={JSON.stringify(query)}
             query={query}
             controls={controls}
             onModerator={setModerator}
+            empty={<FeedEmpty tab={filter} filtered={!!(query.search || category)}
+              clear={() => select(filter)} latest={() => select("Latest")}
+              compose={canPost ? () => input.current?.focus() : undefined} />}
           />
         )}
       </div>

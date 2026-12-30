@@ -426,3 +426,28 @@
 }
 .community .room-picker label:has(:checked) { background:var(--soft); border-color:var(--accent) }
 .community .room-picker button { min-height:44px }
+
+.community-grid .feed-empty {
+  display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
+  gap:.5rem; padding:1.4rem 1rem; text-align:center;
+}
+.feed-empty > span {
+  display:grid; place-items:center; width:3rem; height:3rem; border-radius:50%;
+  color:var(--accent); background:var(--soft);
+}
+.feed-empty > span svg { width:1.45rem; height:1.45rem }
+.feed-empty :is([role=status],h2,p) { flex-basis:100%; margin:0 }
+.community-grid .feed-empty :is(button,a) {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:44px; padding:.5rem .9rem; border-radius:2rem; font-weight:600;
+}
+.community-grid .feed-empty :is(button,a):first-of-type { background:var(--soft) }
+.community-grid .feed-loading { display:flex; align-items:center; gap:.65rem }
+.feed-loading::before {
+  content:""; width:1rem; height:1rem; border-radius:50%;
+  border:2px solid var(--divider); border-top-color:var(--accent);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .feed-loading::before { animation:feed-loading 1s linear infinite }
+}
+@keyframes feed-loading { to { transform:rotate(360deg) } }

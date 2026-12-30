@@ -2,6 +2,7 @@
 import { ReplyForm, ReplyToggle } from "./reply-form";
 import { VoiceInput } from "./voice-input";
 
+import { FeedEmpty } from "./feed-empty";
 import { FeedHeader, FeedSearch } from "./feed-header";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
@@ -212,8 +213,10 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
         <section aria-label="Questions">
           {visible.map(q => <QuestionCard key={q.id} question={q} update={changes =>
             setQuestions(items => items.map(item => item.id === q.id ? {...item, ...changes} : item))} />)}
-          {!visible.length && <div className="empty"><h2>{search || topic ? "No matching posts" : filter === "Saved" ? "No saved posts yet" : filter === "My posts" ? "You haven’t posted yet" : "No unanswered questions"}</h2>
-            <button onClick={() => { setFilter("Latest"); setTopic(""); setSearch(""); }}>See latest posts</button></div>}
+          {!visible.length && <FeedEmpty tab={filter} filtered={!!(search || topic)}
+            clear={() => { setTopic(""); setSearch(""); }}
+            latest={() => { setFilter("Latest"); setTopic(""); setSearch(""); }}
+            compose={() => input.current?.focus()} />}
         </section>
       </div>
       <aside>

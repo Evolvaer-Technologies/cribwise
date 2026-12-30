@@ -264,3 +264,31 @@ test("a public reply keeps its text on collapse and targets the original post", 
     p_action: expect.objectContaining({ postId: id, body: "Try a viewing", anonymous: true, draft: false }),
   });
 });
+
+test("clearing an empty group search keeps the saved tab, audience and unsent text", async () => {
+  const user = userEvent.setup();
+  rpc.mockImplementation((_, { p_query }) => request(page(p_query.search ? [] : [item])));
+  render(<PersistentFeed />);
+  await user.click(await screen.findByRole("button", { name: "Household" }));
+  await user.type(screen.getByLabelText("Your post"), "private draft");
+  await user.click(screen.getByRole("button", { name: "Saved" }));
+  await user.type(screen.getByLabelText("Search posts"), "missing");
+  await user.click(await screen.findByRole("button", { name: "Clear search and topic" }));
+  expect(await screen.findByText(item.body)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Saved" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "Household" }).getAttribute("aria-pressed")).toBe("true");
+  expect((screen.getByLabelText("Your post") as HTMLTextAreaElement).value).toBe("private draft");
+  expect(rpc.mock.calls.every(([name]) => name === "cribwise_community_read")).toBe(true);
+});
+
+test("live retry replaces the failure with the empty feed and focuses the composer", async () => {
+  const user = userEvent.setup();
+  rpc.mockImplementation(() => request({ data: null, error: { message: "private" } }));
+  render(<PersistentFeed />);
+  const retry = await screen.findByRole("button", { name: "Retry" });
+  rpc.mockImplementation(() => request(page([])));
+  await user.click(retry);
+  await user.click(await screen.findByRole("button", { name: "Start a discussion" }));
+  expect(document.activeElement).toBe(screen.getByLabelText("Your post"));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
