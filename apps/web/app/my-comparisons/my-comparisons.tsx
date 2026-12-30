@@ -2,7 +2,7 @@
 
 import { useLibrary } from "../library";
 
-import { useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { contractRent } from "./comparison-table";
 import "./dashboard.css";
 import Image from "next/image";
@@ -99,7 +99,7 @@ function WelcomeHomes() {
   </svg>;
 }
 
-export function MyComparisons() {
+export function MyComparisons({ example }: { example?: ReactNode }) {
   const library = useLibrary();
   const { comparisons, ready, signedIn } = library;
   const { draft } = library.work;
@@ -209,12 +209,24 @@ export function MyComparisons() {
       </header>
       {ready && !signedIn && <p className="guest-notice">Refreshing or closing this tab clears guest comparisons. <Link href="/login">Log in</Link> or <Link href="/signup">create an account</Link> before starting to save and export.</p>}
       {!ready && !library.failed && <p role="status">Loading comparisons…</p>}
-      {ready && comparisons.length === 0 && <div className="welcome">
-        <WelcomeHomes />
-        <h2>{draft ? "Pick up where you left off" : "Which homes are on your list?"}</h2>
-        <p>{draft ? "Resume your draft above. Your finished comparison will appear here."
-          : "Start with two names or listing links. Add what you know and compare the costs side by side."}</p>
-        <Link href="/c/demo">See a worked example →</Link>
+      {ready && comparisons.length === 0 && <div className="welcome" data-preview={!draft && !!example}>
+        <div className="welcome-guide">
+          <WelcomeHomes />
+          <h2>{draft ? "Pick up where you left off" : "Which homes are on your list?"}</h2>
+          {draft ? <p>Resume your draft above. Your finished comparison will appear here.</p> :
+            <ol>
+              <li>Add two names or listing links.</li>
+              <li>Compare rent, bills and travel.</li>
+              <li>Choose a home when you’re ready.</li>
+            </ol>}
+          {draft || !example ? <Link href="/c/demo">See a worked example →</Link> :
+            <Link className="button" href="/create">Start with two homes →</Link>}
+        </div>
+        {!draft && example && <div className="welcome-example">
+          <strong>Example · Not saved</strong>
+          <p>Adjust the bills to see which contract costs less.</p>
+          {example}
+        </div>}
       </div>}
       {comparisons.length > 0 && <div className="dashboard-counts" aria-label="Quick filters">
         {([

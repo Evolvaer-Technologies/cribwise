@@ -1483,6 +1483,24 @@ test("mobile choice separates saved decisions from edits and confirms clearing",
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
 
+test("empty dashboard previews sample bills without creating a comparison", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/my-comparisons");
+  const preview = page.getByRole("region", { name: "Try a sample comparison" });
+  await expect(page.getByText("Example · Not saved")).toBeVisible();
+  await expect(preview).toContainText("Juniper House costs £220 less");
+  await preview.getByRole("slider").press("Home");
+  await expect(preview).toContainText("Alder Court costs £260 less");
+  await expect(page.locator(".dashboard-list > li")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Start with two homes" })).toHaveAttribute("href", "/create");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 740 });
+    expect(await page.locator(".welcome").evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  }
+  await page.reload();
+  await expect(preview.getByRole("slider")).toHaveValue("10");
+});
+
 test("mobile dashboard combines search with decisions and confirms removal", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto("/my-comparisons");
@@ -1494,6 +1512,7 @@ test("mobile dashboard combines search with decisions and confirms removal", asy
   await page.getByLabel("Weekly rent (£)").first().fill("125");
   await page.goBack();
   await expect(page.getByText(/Draft · Step 2/)).toBeVisible();
+  await expect(page.locator(".welcome-example")).toHaveCount(0);
   await page.getByRole("link", { name: "Resume comparison" }).click();
   await expect(page.getByLabel("Weekly rent (£)").first()).toHaveValue("125");
   await page.getByText("Skip journey and go to review").click();
