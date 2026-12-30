@@ -106,14 +106,27 @@ try {
   await search.fill("second");
   assert.equal(await page.getByRole("button", { name: "Test household" }).count(), 0);
   await search.clear();
+  await page.getByText("Join with a link").click();
+  const invitation = page.getByLabel("Invitation link", { exact: true });
+  for (const invalid of ["https://example.invalid/groups?invite=" + user.id, origin + "/groups?invite=bad"]) {
+    await invitation.fill(invalid);
+    await page.getByRole("button", { name: "Join group", exact: true }).click();
+    await page.getByText("Paste a complete group invitation from this site.").waitFor();
+    assert.equal(page.url(), origin + "/groups?private=1#private-budget");
+  }
+  await invitation.clear();
+  await page.getByText("Join with a link").click();
   const create = page.getByRole("button", { name: "New private group" });
   await create.click();
   await page.getByLabel("Group name").fill("Flat 12");
+  await page.locator(".group-name-preview").getByText("Flat 12").waitFor();
   assert.equal(await page.getByRole("button", { name: "Create group" }).isEnabled(), true);
   await create.click();
   await page.getByRole("button", { name: "Test household" }).click();
   const weekly = page.getByLabel(/Private maximum weekly/);
   await weekly.fill("128.03");
+  await page.locator(".group-activity").getByText("1 comparison").waitFor();
+  assert.equal(await page.locator(".group-activity").count(), 1);
   await page.getByText("Move-in and tenancy", { exact: true }).click();
   await page.getByLabel(/Private upfront/).fill("0");
   await page.getByText("Destinations · Only you").click();
@@ -260,6 +273,14 @@ try {
   const active = page.getByRole("region", { name: "Second household" });
   await active.waitFor();
   assert.ok(await active.evaluate(node => node === document.activeElement && node.getBoundingClientRect().top < innerHeight));
+  await page.getByText("Join with a link").click();
+  await invitation.fill(origin + "/groups?invite=" + user.id + "&extra=ignored");
+  const accepted = page.waitForRequest(request =>
+    request.url().endsWith("/rpc/accept_cribwise_group_invite") && request.method() === "POST");
+  await page.getByRole("button", { name: "Join group", exact: true }).click();
+  assert.deepEqual((await accepted).postDataJSON(), { p_token: user.id });
+  await page.getByText("You joined the group.").waitFor();
+  assert.equal(page.url(), origin + "/groups?private=1");
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

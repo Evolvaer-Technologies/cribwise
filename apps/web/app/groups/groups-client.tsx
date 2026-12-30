@@ -163,6 +163,41 @@ function SharedOption({ option, side }: { option: GroupOption; side: "A" | "B" }
   </div>;
 }
 
+function JoinGroup({ disabled }: { disabled: boolean }) {
+  const [invalid, setInvalid] = useState(false);
+  function join(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const raw = new FormData(event.currentTarget).get("invitation");
+    if (typeof raw !== "string" || disabled) return;
+    try {
+      const url = new URL(raw.trim());
+      const tokens = url.searchParams.getAll("invite");
+      if (url.origin === window.location.origin && url.pathname === "/groups" &&
+          !url.username && !url.password && tokens.length === 1 &&
+          /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(tokens[0])) {
+        window.location.assign("/groups?invite=" + tokens[0]);
+        return;
+      }
+    } catch {
+      // Never echo private invitation URLs in error messages.
+    }
+    setInvalid(true);
+  }
+  return <details className="group-join">
+    <summary>Join with a link</summary>
+    <form onSubmit={join} autoComplete="off">
+      <label>Invitation link
+        <input name="invitation" inputMode="url" placeholder="Paste your group link" required
+          spellCheck={false} autoCapitalize="none" maxLength={2048}
+          aria-invalid={invalid} onChange={() => setInvalid(false)} />
+      </label>
+      {invalid && <small role="alert">Paste a complete group invitation from this site.</small>}
+      <small>Joining opens the invitation and clears unsaved drafts.</small>
+      <button type="submit" className="button" disabled={disabled}>Join group</button>
+    </form>
+  </details>;
+}
+
 export function GroupsClient({ invite }: { invite?: string }) {
   const [user, setUser] = useState<User | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
@@ -492,11 +527,15 @@ export function GroupsClient({ invite }: { invite?: string }) {
               )}
               <form className="group-form" id="new-group" hidden={!showCreation} onSubmit={createGroup}>
                 {groups.length === 0 && <h3>Start your first group</h3>}
+                <div className="group-name-preview" aria-hidden="true">
+                  <span className="group-initial">{Array.from(groupName.trim())[0] || "+"}</span>
+                  <strong>{groupName.trim() || "Your new household"}</strong>
+                </div>
                 <label>Group name<input value={groupName} onChange={(event) => setGroupName(event.target.value)}
                   minLength={2} maxLength={80} required placeholder="e.g. Bristol housemates" /></label>
                 <button className="button" disabled={busy || groupName.trim().length < 2} type="submit">Create group</button>
               </form>
-              {groups.length === 0 && <p>Joining a group? Open the invitation from your housemate.</p>}
+              <JoinGroup key={user.id} disabled={busy} />
               {groups.length > 1 && <input type="search" className="group-search" aria-label="Find a group"
                 autoComplete="off" value={groupQuery} onChange={event => setGroupQuery(event.target.value)}
                 placeholder="Find a group" />}
@@ -520,7 +559,12 @@ export function GroupsClient({ invite }: { invite?: string }) {
                       <span>{group.name}<small id={`group-role-${group.id}`}>
                         {group.owner_id === user.id ? "Owner" : "Member"}
                       </small></span>
-                      <span aria-hidden="true">{selected?.id === group.id ? "✓" : "→"}</span>
+                      <span className="group-open-icon" aria-hidden="true">{selected?.id === group.id ? "✓" : "→"}</span>
+                      {selected?.id === group.id && (members.length > 0 || comparisons.length > 0) &&
+                        <span className="group-activity">
+                          {members.length > 0 && <span>{members.length} {members.length === 1 ? "member" : "members"}</span>}
+                          {comparisons.length > 0 && <span>{comparisons.length} {comparisons.length === 1 ? "comparison" : "comparisons"}</span>}
+                        </span>}
                     </button>
                   </li>
                 ))}
