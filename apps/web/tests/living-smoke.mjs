@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { setTimeout as pause } from "node:timers/promises";
+import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "@playwright/test";
 
 const origin = "http://127.0.0.1:34821";
@@ -25,7 +26,8 @@ try {
   for (let i=0; i<600 && !ready && server.exitCode===null; i++) await pause(200);
   assert.ok(ready, "Next did not start");
   browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
+  const page = await context.newPage();
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -59,7 +61,12 @@ try {
       entries:entry ? [{ id:home.id, kind:entry.p_kind, title:entry.p_title, day:entry.p_day,
         notes:entry.p_notes, document:entry.p_document, done:entry.p_done }] : [], documents:[],
     } });
-    if (path.endsWith("/cribwise_home_history")) return route.fulfill({ json:{ available:[],forecasts:[],evaluations:[],plus:false } });
+    if (path.endsWith("/cribwise_home_history")) return route.fulfill({ json:{
+      available:[], plus:false,
+      forecasts:[{ id:home.id, label:"Original budget", predicted:80099, version:"fixture-v1",
+        observed_at:"2026-12-15T00:00:00+00:00", low:75000, high:95000 }],
+      evaluations:[{ id:user.id, month:"2027-01-01", forecast:home.id, actual:82000 }],
+    } });
     if (path.endsWith("/cribwise_living_choices")) return route.fulfill({ json:{ released:false,research:null,pilot:null } });
     return route.fulfill({ json: path.endsWith("/auth/v1/user") ? user :
       path.endsWith("/list_cribwise_residences") ? [home] : [] });
@@ -143,6 +150,18 @@ try {
   await page.getByRole("button", { name:"Documents", exact:true }).click();
   await page.getByText("No private documents uploaded.").waitFor();
   await page.getByText("Deleted after 7 days").waitFor();
+  await page.getByText("£19.01 over forecast").waitFor();
+  const issues = [];
+  for (const [width, colorScheme] of [[320,"dark"], [390,"light"], [768,"dark"], [1280,"light"]]) {
+    await page.setViewportSize({ width, height:800 });
+    await page.emulateMedia({ colorScheme });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Overflow at " + width);
+    if (width === 320 || width === 1280) {
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      issues.push(...violations.map(v => [width, v.id, v.nodes.map(n => n.target)]));
+    }
+  }
+  assert.deepEqual(issues, []);
   await page.goto(origin + "/notifications");
   await page.getByRole("button", { name:"1 unread" }).click();
   await page.getByLabel("Filter by category").selectOption("financial");

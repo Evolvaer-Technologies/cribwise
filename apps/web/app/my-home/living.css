@@ -362,3 +362,23 @@ dialog.living::backdrop { background: rgb(18 18 27 / 55%); }
 .journal-notes { white-space:pre-wrap }
 .journal-form { margin-top:1rem; padding-top:.6rem; border-top:1px solid var(--border) }
 .journal .bill-delete { background:var(--subtle); color:var(--copy) }
+
+.cost-compare {
+  background:var(--subtle);
+  padding:clamp(.8rem,3vw,1.4rem);
+  border-radius:1.1rem;
+  margin:1rem 0 .4rem;
+  font-variant-numeric:tabular-nums;
+}
+.cost-compare :is(figcaption,div:has(> b)) {
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.35rem .75rem;
+}
+.cost-compare figcaption { font-family:Poppins,sans-serif; font-weight:600 }
+.cost-compare > div { margin:.9rem 0 }
+.cost-compare [aria-hidden] { width:100%; background:var(--border); border-radius:1rem; overflow:hidden }
+.cost-compare i { display:block; height:.85rem; border-radius:1rem; background:var(--blue) }
+.cost-compare > div + div i { background:#219c70 }
+.living .cost-delete { color:var(--muted); background:transparent; padding-inline:.3rem; text-decoration:underline }

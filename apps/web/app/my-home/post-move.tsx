@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { calculationVersion, livingPence, type PrivateResidence } from "@evolvaer/contracts";
 import { scenarios } from "@/lib/cost-scenarios";
@@ -5,17 +6,48 @@ import { supabase } from "@/lib/supabase-browser";
 
 type Entry = { id:string; kind:string; title:string; day:string; notes:string|null; document:string|null; done:boolean };
 type Journal = { entries:Entry[]; documents:{id:string; name:string; expires?:string}[] };
-type Estimate = { id:string; version:string; predicted:number };
-type History = {
-  forecasts:(Estimate & { label:string; low:number|null; high:number|null; observed_at:string })[];
-  available:(Estimate & { observed:string })[];
-  evaluations:{id:string; month:string; forecast:string; actual:number}[];
-  plus:boolean;
-};
+const minor = z.int().nonnegative();
+const estimate = z.object({ id:z.uuid(), version:z.string(), predicted:minor });
+const timestamp = z.iso.datetime({ offset:true });
+const costHistory = z.object({
+  forecasts:estimate.extend({
+    label:z.string(), low:minor.nullable(), high:minor.nullable(), observed_at:timestamp,
+  }).array(),
+  available:estimate.extend({ observed:timestamp }).array(),
+  evaluations:z.object({ id:z.uuid(), month:z.iso.date(), forecast:z.uuid(), actual:minor }).array(),
+  plus:z.boolean(),
+});
+type History = z.infer<typeof costHistory>;
 type Choices = { released:boolean; research:{evaluation:string}|null; pilot:{usefulness:number}|null };
-type Trend = { month:string; total:number|null; utilities:number|null };
-const money = (n:number|null) => n === null ? "—" : "£" + (n/100).toFixed(2);
+const trendRows = z.object({ month:z.iso.date(), total:minor.nullable(), utilities:minor.nullable() }).array();
+type Trend = z.infer<typeof trendRows>[number];
+const money = (n:number|null) => n === null ? "No record" : "£" + Math.floor(n / 100) + "." + String(n % 100).padStart(2, "0");
 const pence = (value: string) => /^0+([.]0{1,2})?$/.test(value) ? 0 : livingPence(value);
+
+const monthLabel = new Intl.DateTimeFormat("en-GB", { month:"short", year:"numeric", timeZone:"UTC" });
+
+function CostComparison({ forecast, result }: {
+  forecast: History["forecasts"][number]; result: History["evaluations"][number];
+}) {
+  const { predicted, low, high } = forecast;
+  const { actual, month } = result;
+  const difference = actual - predicted;
+  const scale = Math.max(predicted, actual, 1);
+  return <figure className="cost-compare">
+    <figcaption>
+      <time dateTime={month.slice(0,7)}>{monthLabel.format(new Date(month))}</time>
+      <strong>{difference === 0 ? "Matches forecast" :
+        money(Math.abs(difference)) + (difference > 0 ? " over forecast" : " under forecast")}</strong>
+    </figcaption>
+    {[predicted, actual].map((amount, index) => <div key={index}>
+      <span>{index ? "Recorded" : "Forecast"}</span><b>{money(amount)}</b>
+      <div aria-hidden="true"><i style={{ width:(amount / scale * 100) + "%" }} /></div>
+    </div>)}
+    {low !== null && high !== null && <small>
+      {actual >= low && actual <= high ? "Within scenario range" : "Outside scenario range"}
+    </small>}
+  </figure>;
+}
 
 export function PostMove({home}:{home:PrivateResidence}) {
   const [journal,setJournal] = useState<Journal>();
@@ -35,10 +67,11 @@ export function PostMove({home}:{home:PrivateResidence}) {
     ]);
     const available = !j.error && Array.isArray(j.data?.entries) && Array.isArray(j.data?.documents);
     setJournal(available ? j.data : undefined);
-    setHistory(Array.isArray(h.data?.forecasts) ? h.data : undefined);
+    const parsed = costHistory.safeParse(h.data);
+    setHistory(!h.error && parsed.success ? parsed.data : undefined);
     setChoices(typeof c.data?.released === "boolean" ? c.data : undefined);
-    if (!h.data?.plus) setTrend([]);
-    const ok = available && !h.error && !c.error;
+    if (h.error || !parsed.success || !parsed.data.plus) setTrend([]);
+    const ok = available && !h.error && parsed.success && !c.error;
     if (!ok) setNotice("Some private records are unavailable. Try refreshing.");
     return ok;
   },[home.id]);
@@ -50,7 +83,7 @@ export function PostMove({home}:{home:PrivateResidence}) {
     try {
       const result = await supabase.rpc(name,{p_home:home.id,...args});
       if (result.error) throw Error();
-      if (name === "cribwise_living_plus") setTrend(result.data);
+      if (name === "cribwise_living_plus") setTrend(trendRows.parse(result.data));
       else {
         form?.reset();
         if (await load()) setNotice("Private records updated.");
@@ -89,9 +122,9 @@ export function PostMove({home}:{home:PrivateResidence}) {
       <button>{item ? "Save changes" : "Add entry"}</button>
     </form>;
   }
-  const remove = (id:string) => <button onClick={() => {
+  const remove = (id:string, label:string) => <button onClick={() => {
     if (window.confirm("Delete this record and dependent comparisons?")) void run("delete_cribwise_home_result",{p_id:id});
-  }}>Delete</button>;
+  }} className="cost-delete">{label}</button>;
   return <fieldset disabled={busy} style={{border:0,minWidth:0,padding:0}}>
     <legend>Owner records</legend>
     <button onClick={() => { setNotice(""); void load(); }}>Refresh records and vault links</button>
@@ -136,6 +169,8 @@ export function PostMove({home}:{home:PrivateResidence}) {
     })}
     {history && <details className="living-panel">
       <summary>True Cost versus recorded expenses</summary>
+      <p>Compare a saved monthly estimate with the whole household’s expenses due that month.</p>
+      {history.forecasts.length === 0 && <p>No saved forecasts yet.</p>}
       {active && history.available.length>0 && <form onSubmit={submit("save_cribwise_home_forecast",get=>({
         p_snapshot:get("snapshot"),p_label:get("label"),
       }))}>
@@ -160,13 +195,15 @@ export function PostMove({home}:{home:PrivateResidence}) {
         </form>
       </details>}
       {history.forecasts.map(f=><article key={f.id}>
-        <strong>{f.label} · {money(f.predicted)}/month</strong> · {f.version} · {f.observed_at.slice(0,10)}
-        {f.low !== null && <p>Range {money(f.low)} – {money(f.high)}</p>}
-        {remove(f.id)}
-        {history.evaluations.filter(e=>e.forecast===f.id).map(e=><p key={e.id}>
-          {e.month.slice(0,7)} · Recorded {money(e.actual)} · Difference {money(e.actual-f.predicted)}
-          {f.low !== null && f.high !== null && (e.actual>=f.low && e.actual<=f.high ? " · Within range" : " · Outside range")}
-          {remove(e.id)}</p>)}
+        <h3>{f.label} · {money(f.predicted)}/month</h3>
+        <small>Saved {f.observed_at.slice(0,10)} · {f.version}</small>
+        {f.low !== null && f.high !== null && <p>Scenario range {money(f.low)} – {money(f.high)}</p>}
+        {!history.evaluations.some(e=>e.forecast===f.id) && <p>No months compared yet.</p>}
+        {history.evaluations.filter(e=>e.forecast===f.id).map(e=><div key={e.id}>
+          <CostComparison forecast={f} result={e} />
+          {remove(e.id, "Delete comparison for " + e.month.slice(0,7))}
+        </div>)}
+        {remove(f.id, "Delete forecast and comparisons")}
         {active && <form onSubmit={submit("evaluate_cribwise_home_cost",get=>({
           p_forecast:f.id,p_month:get("month")+"-01",p_confirm:!!get("confirm"),
         }))}>

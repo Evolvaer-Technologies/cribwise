@@ -271,3 +271,33 @@ it("preserves maintenance evidence and only advances progress after a confirmed 
     p_done:true, p_notes:"Reported", p_document:memberId,
   });
 });
+
+it.each([
+  [0, "£10.07 under forecast", "Outside scenario range"],
+  [1007, "Matches forecast", "Within scenario range"],
+  [1010, "£0.03 over forecast", "Within scenario range"],
+] as const)("shows saved household comparisons for %i pence", async (actual, delta, range) => {
+  const history = { available:[], plus:false,
+    forecasts:[{ id, label:"Budget", version:"prior-v1", predicted:1007, low:950, high:1010,
+      observed_at:"2026-12-01T00:00:00+00:00" }],
+    evaluations:[{ id:memberId, forecast:id, month:"2027-01-01", actual }] };
+  rpc.mockImplementation(async name => ({ data:name === "list_cribwise_residences" ? [home] :
+    name === "cribwise_home_history" ? history : { entries:[], documents:[] } }));
+  render(<MyHome />);
+  fireEvent.click(await screen.findByText("True Cost versus recorded expenses"));
+  const chart = screen.getByRole("figure");
+  expect(chart.textContent).toContain(delta);
+  expect(chart.textContent).toContain(range);
+  expect(screen.getByText(/prior-v1/)).toBeTruthy();
+  expect(rpc.mock.calls.some(([name]) => name === "evaluate_cribwise_home_cost")).toBe(false);
+});
+
+it("rejects missing recorded totals instead of displaying savings", async () => {
+  const history = { available:[], forecasts:[], plus:false,
+    evaluations:[{ id:memberId, forecast:id, month:"2027-01-01", actual:null }] };
+  rpc.mockImplementation(async name => ({ data:name === "list_cribwise_residences" ? [home] :
+    name === "cribwise_home_history" ? history : name === "cribwise_home_journal" ? { entries:[],documents:[] } : [] }));
+  render(<MyHome />);
+  await screen.findByText("Some private records are unavailable. Try refreshing.");
+  expect(screen.queryByText("True Cost versus recorded expenses")).toBeNull();
+});
