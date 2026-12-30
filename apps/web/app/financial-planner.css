@@ -197,3 +197,28 @@
   background:light-dark(#d4dbff,#535f98); overflow:hidden;
 }
 .savings-bars span { width:100%; background:#219c70 }
+
+.cost-insights { display:grid; gap:.65rem; min-width:0 }
+.cost-insights .savings-heading [role=group] {
+  grid-template-columns:repeat(2,minmax(0,1fr)); width:min(100%,14rem);
+}
+.cost-insights small,.cost-insight > span { color:var(--kw-muted); font-size:.83rem }
+.cost-insight-cards {
+  display:grid; gap:.7rem;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));
+}
+.cost-insight {
+  display:grid; align-content:start; gap:.55rem; min-width:0; padding:.9rem;
+  border-radius:1rem; border:1px solid var(--kw-line); background:var(--kw-surface);
+}
+.cost-insight[data-base=true] {
+  border-color:var(--kw-link); background:color-mix(in srgb,#304ffe 7%,var(--kw-surface));
+}
+.cost-insight b { font:600 1.2rem Poppins,sans-serif; font-variant-numeric:tabular-nums }
+.cost-insight-track { height:.55rem; border-radius:1rem; background:var(--kw-line) }
+.cost-insight-track span { display:block; height:100%; border-radius:inherit; background:#304ffe }
+.cost-insight .cost-delta { justify-self:start; font-weight:600 }
+.cost-insight .cost-delta[data-lower=true] {
+  padding:.25rem .55rem; border-radius:1rem;
+  background:light-dark(#def7ed,#173b32); color:light-dark(#106447,#94edd0);
+}

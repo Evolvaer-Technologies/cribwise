@@ -1868,6 +1868,27 @@ test("pricing keeps free features accessible without a catalogue", async ({ page
   }
 });
 
+test("estimated housing cards switch periods without changing the selected home", async ({ page }) => {
+  test.skip(process.env.KW_FINANCE_SMOKE !== "1", "Requires the True Cost fixture");
+  await page.goto("/compare");
+  const planner = page.locator(".finance-planner");
+  await planner.locator(":scope > summary").click();
+  await planner.getByLabel("Other monthly").fill("0");
+  const selector = planner.getByLabel("Housing estimate for");
+  await selector.selectOption("1");
+  await planner.getByLabel("Other monthly").fill("0");
+  const cards = planner.getByRole("region", { name: "Estimated housing comparison" });
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await cards.getByRole("button", { name: "Annual" }).click();
+    await expect(cards).toContainText("-£208.00 · Lower");
+    await cards.getByRole("button", { name: "Monthly" }).click();
+    await expect(cards).toContainText("-£17.34 · Lower");
+    await expect(selector).toHaveValue("1");
+    expect(await cards.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  }
+});
+
 test("private move-in breakdown on mobile", async ({ page }) => {
   test.skip(process.env.KW_FINANCE_SMOKE !== "1", "Requires the True Cost fixture");
   await page.setViewportSize({ width: 320, height: 740 });

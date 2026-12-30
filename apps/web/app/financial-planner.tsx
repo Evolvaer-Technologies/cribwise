@@ -111,6 +111,7 @@ function SavingsProjection({ covered, target }: { covered: number; target: numbe
 
 function Calculator({ homes }: { homes: Home[] }) {
   const [index, select] = useState(0);
+  const [period, setPeriod] = useState<"monthly" | "annual">("monthly");
   const entries = useRef<Partial<Record<Field, HTMLInputElement | null>>>({});
   const [rows, set] = useState(() => homes.map(initial));
   const row = rows[index];
@@ -224,6 +225,11 @@ function Calculator({ homes }: { homes: Home[] }) {
         }),
       );
       const fact = comparison.facts[0];
+      const estimates = new Map(comparison.facts.map(item => [item.id, item.total?.[period].minorUnits]));
+      const gaps = new Map(comparison.differences.map(item => [
+        item.id, period === "monthly" ? item.monthlyMinor : item.annualMinor,
+      ]));
+      const scale = Math.max(0, ...Array.from(estimates.values()).filter(value => value !== undefined));
       const goal = parse(row.goal);
       const a = personalAffordability({
         currency: "GBP",
@@ -239,16 +245,44 @@ function Calculator({ homes }: { homes: Home[] }) {
         : null;
       return (
         <>
-          <p>
-            {fact.total ? (
-              <>
-                Estimated housing {format(fact.total.monthly.minorUnits)} monthly ·{" "}
-                {format(fact.total.annual.minorUnits)} annually
-              </>
-            ) : (
-              "Housing estimate incomplete. Check rent, bills and other housing costs."
-            )}
-          </p>
+          {fact.total && homes.length > 1 ? (
+            <section className="cost-insights" aria-label="Estimated housing comparison">
+              <div className="savings-heading">
+                <strong>Estimated housing · {row.basis === "person" ? "Per person" : "Whole home"}</strong>
+                <div role="group" aria-label="Cost period">
+                  {(["monthly", "annual"] as const).map(unit => (
+                    <button type="button" key={unit} aria-pressed={unit === period}
+                      onClick={() => setPeriod(unit)}>{unit === "monthly" ? "Monthly" : "Annual"}</button>
+                  ))}
+                </div>
+              </div>
+              <small>Compared with {homes[index].name}</small>
+              <div className="cost-insight-cards">
+                {homes.map((home, i) => {
+                  const amount = estimates.get(String(i));
+                  const gap = gaps.get(String(i));
+                  return <div key={i} className="cost-insight" data-base={i === index}>
+                    <strong>{home.name}</strong>
+                    {amount === undefined ? (
+                      <span>{!rows[i].basis ? "Choose a price basis" : rows[i].basis !== row.basis
+                        ? "Different price basis" : "Incomplete costs"}</span>
+                    ) : <>
+                      <b>{format(amount)}</b>
+                      {scale > 0 && <div className="cost-insight-track" aria-hidden="true">
+                        <span style={{ width: 100 * amount / scale + "%" }} />
+                      </div>}
+                      {i === index ? <span>Selected home</span> : gap != null &&
+                        <span className="cost-delta" data-lower={gap < 0}>
+                          {gap === 0 ? "Same cost" : gap < 0 ? format(gap) + " · Lower" : "+" + format(gap) + " · Higher"}
+                        </span>}
+                    </>}
+                  </div>;
+                })}
+              </div>
+            </section>
+          ) : <p>{fact.total
+            ? `Estimated housing ${format(fact.total.monthly.minorUnits)} monthly · ${format(fact.total.annual.minorUnits)} annually`
+            : "Housing estimate incomplete. Check rent, bills and other housing costs."}</p>}
           <div className="finance-balance" data-shortfall={a.remaining && a.remaining.minorUnits < 0}>
             <span>{a.remaining && a.remaining.minorUnits < 0 ? "Monthly shortfall after savings" : "Monthly remaining after savings"}</span>
             <strong>{a.remaining ? format(Math.abs(a.remaining.minorUnits)) : "Incomplete"}</strong>
@@ -277,14 +311,6 @@ function Calculator({ homes }: { homes: Home[] }) {
           </div>
           {target !== undefined && target > 0 && covered !== null &&
             <SavingsProjection covered={covered} target={target} />}
-          {comparison.differences.map((d) =>
-            d.monthlyMinor === null || d.annualMinor === null ? null : (
-              <p key={d.id}>
-                {homes[Number(d.id)].name} minus this home · {format(d.monthlyMinor)} monthly ·{" "}
-                {format(d.annualMinor)} annually
-              </p>
-            ),
-          )}
         </>
       );
     } catch {
