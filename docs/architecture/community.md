@@ -2,21 +2,21 @@
 
 ## Contributor verification work in progress
 
-The contributor-role and verification changes in migration 105 are not ready for
-deployment. Production has a partially applied earlier version. The local
-migration now recognizes the specific recovered reader and old role function
-reported in the inventory, and reconciles them within the migration transaction.
-It refuses unexpected contributor tables, reader or role function definitions,
-and existing verification buckets or policies; it does not drop contributor
-tables. The complete file must run as one transaction, never as selected SQL.
-Do not run it in production yet: the production schema, bucket configuration,
-and recovery procedure must be confirmed before changing production.
-The migration now refuses to create its private bucket unless Storage exposes
-versioning support, and sets versioning to `ENABLED`. A disposable Supabase CLI
-3.8.0 stack confirmed private bucket creation, retained object versions and delete
+The contributor-role schema from migration 105 is present in production according
+to the operator-supplied inventory: all three contributor tables, expected RPC
+signatures, and row-level security are present. The operator applied the separate
+Storage repair, and a follow-up inventory showed the bucket is private with
+`versioning_status = ENABLED`, no current objects, and the expected authorization
+helpers in the read policies. The operator reports the application is working.
+Do not rerun migration 105 or the Storage repair. These findings are based on
+supplied inventory output, not direct production access. Backup and recovery
+readiness remain unconfirmed, so do not make further production changes until a
+recovery point is verified.
+
+A disposable Supabase CLI 3.8.0 stack confirmed retained object versions, delete
 markers, and owner/reviewer access policies. Supabase documents object versioning
-as public alpha; confirm production compatibility and deletion coverage for every
-object version before rollout.
+as public alpha; production compatibility and deletion coverage for every object
+version still need validation.
 The local implementation requires separate staff decisions
 for identity and listing-specific authority before a house is marked verified.
 Role changes are requested in the profile and stay pending until an independent,
@@ -43,17 +43,6 @@ permission to apply migration 105. Both fresh and recovered partial-state
 paths have been rehearsed against a disposable Supabase CLI stack. The later
 production inventory captured the schema and bucket state at that time, but does
 not verify backup or recovery readiness or inspect object-version history.
-
-The production inventory supplied during reconciliation showed all three
-contributor tables and the verification bucket already existed, with versioning
-disabled and the old Storage read policies. The guarded forward repair was then
-applied by the operator. The follow-up inventory reported a private bucket with
-`versioning_status = ENABLED`, no bucket objects, and both read policies using the
-authorization helpers. The operator confirmed the application is working. This
-repairs Storage configuration only; it does not rerun migration 105 or reconcile
-the different community reader and role-setter signatures. Keep migration 105
-off production. Backup/recovery readiness was not confirmed, and versioned
-Storage remains a provider public-alpha feature.
 
 The houses feed treats a failed or invalid verified-listing lookup as unknown,
 not as evidence that no listings are verified. It keeps published homes visible,
