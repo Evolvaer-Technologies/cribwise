@@ -173,15 +173,23 @@ export function TenancyDocumentAssistant({ residenceId, readOnly }: { residenceI
   return (
     <section className="kw-contextual-assistant" aria-labelledby="tenancy-document-title">
       <h3 id="tenancy-document-title">Private tenancy document check</h3>
-      <p>Upload .txt or .md text only (up to 100 KB). Files stay private to your account, are not sent to an AI model, and are deleted after seven days. The text is untrusted and may contain errors.</p>
-      <p>Extracted passages are linked to paragraph numbers and Markdown sections. Page numbers appear only when the text contains page breaks or explicit page markers; plain text cannot establish original pagination. This identifies what the document says, not its legal effect.</p>
+      {residenceId ? <>
+        <ul className="vault-facts">
+          <li>Private to you</li><li>.txt or .md · 100 KB max</li><li>Deleted after 7 days</li>
+        </ul>
+        <p>Files stay out of AI models. Check extracted text against the original.</p>
+      </> : <p>Upload .txt or .md text only (up to 100 KB). Files stay private to your account, are not sent to an AI model, and are deleted after seven days. The text is untrusted and may contain errors.</p>}
+      <details open={!residenceId}>
+        <summary>How passage references work</summary>
+        <p>Extracted passages are linked to paragraph numbers and Markdown sections. Page numbers appear only when the text contains page breaks or explicit page markers; plain text cannot establish original pagination. This identifies what the document says, not its legal effect.</p>
+      </details>
       <label>Choose a tenancy document<input type="file" accept=".txt,.md,text/plain,text/markdown"
         disabled={readOnly || busy || !token} onChange={event => void upload(event)} /></label>
       {loading && <p role="status">Loading private documents…</p>}
-      {!loading && documents.length === 0 && <p>No private documents uploaded.</p>}
+      {!loading && !status && documents.length === 0 && <p>No private documents uploaded.</p>}
       {documents.map(document => <article className="kw-assistant-answer" key={document.id}>
         <h4>{document.filename}</h4>
-        <p>Automatically deleted {new Date(document.expires_at).toLocaleDateString()}.</p>
+        <p>Automatic deletion · {new Date(document.expires_at).toLocaleDateString()}.</p>
         {document.clauses.length === 0 && <p>No passages matched the supported clause categories. The original document is still available until it expires.</p>}
         {document.clauses.map((raw, index) => {
           const clause = tenancyClause.parse(raw);

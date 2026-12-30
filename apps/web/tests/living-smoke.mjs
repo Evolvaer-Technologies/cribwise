@@ -55,7 +55,10 @@ try {
     if (path.endsWith("/add_cribwise_home_expense")) expense = req.postDataJSON();
     if (path.endsWith("/save_cribwise_home_entry")) entry = req.postDataJSON();
     if (path.endsWith("/save_cribwise_home_forecast")) forecast = req.postDataJSON();
-    if (path.endsWith("/cribwise_home_journal")) return route.fulfill({ json:{ entries:[],documents:[] } });
+    if (path.endsWith("/cribwise_home_journal")) return route.fulfill({ json:{
+      entries:entry ? [{ id:home.id, kind:entry.p_kind, title:entry.p_title, day:entry.p_day,
+        notes:entry.p_notes, document:entry.p_document, done:entry.p_done }] : [], documents:[],
+    } });
     if (path.endsWith("/cribwise_home_history")) return route.fulfill({ json:{ available:[],forecasts:[],evaluations:[],plus:false } });
     if (path.endsWith("/cribwise_living_choices")) return route.fulfill({ json:{ released:false,research:null,pilot:null } });
     return route.fulfill({ json: path.endsWith("/auth/v1/user") ? user :
@@ -114,6 +117,15 @@ try {
   await checklist.getByRole("button",{ name:"Add entry" }).click();
   await page.getByText("Private records updated.").waitFor();
   assert.equal(entry.p_kind,"move-in");
+  await page.setViewportSize({ width:320, height:740 });
+  const task = page.getByRole("checkbox", { name:/Read meters/ });
+  await task.focus();
+  await page.keyboard.press("Space");
+  await page.getByText("1 of 1 done").waitFor();
+  assert.ok(await task.isChecked());
+  assert.equal(entry.p_done,true);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width:390, height:844 });
   await page.getByText("True Cost versus recorded expenses").click();
   await page.getByText("Save a forecast for future months").click();
   await page.getByLabel("Forecast name").fill("Example");
@@ -130,6 +142,7 @@ try {
   await page.setViewportSize({ width:1280, height:850 });
   await page.getByRole("button", { name:"Documents", exact:true }).click();
   await page.getByText("No private documents uploaded.").waitFor();
+  await page.getByText("Deleted after 7 days").waitFor();
   await page.goto(origin + "/notifications");
   await page.getByRole("button", { name:"1 unread" }).click();
   await page.getByLabel("Filter by category").selectOption("financial");

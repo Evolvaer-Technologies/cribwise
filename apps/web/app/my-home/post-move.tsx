@@ -4,7 +4,7 @@ import { scenarios } from "@/lib/cost-scenarios";
 import { supabase } from "@/lib/supabase-browser";
 
 type Entry = { id:string; kind:string; title:string; day:string; notes:string|null; document:string|null; done:boolean };
-type Journal = { entries:Entry[]; documents:{id:string; name:string}[] };
+type Journal = { entries:Entry[]; documents:{id:string; name:string; expires?:string}[] };
 type Estimate = { id:string; version:string; predicted:number };
 type History = {
   forecasts:(Estimate & { label:string; low:number|null; high:number|null; observed_at:string })[];
@@ -33,11 +33,14 @@ export function PostMove({home}:{home:PrivateResidence}) {
       supabase.rpc("cribwise_home_history",args),
       supabase.rpc("cribwise_living_choices",{...args,p_visit:visit}),
     ]);
-    setJournal(j.data?.entries instanceof Array ? j.data : undefined);
+    const available = !j.error && Array.isArray(j.data?.entries) && Array.isArray(j.data?.documents);
+    setJournal(available ? j.data : undefined);
     setHistory(Array.isArray(h.data?.forecasts) ? h.data : undefined);
     setChoices(typeof c.data?.released === "boolean" ? c.data : undefined);
     if (!h.data?.plus) setTrend([]);
-    if (j.error || h.error || c.error) setNotice("Some private records are unavailable. Try refreshing.");
+    const ok = available && !h.error && !c.error;
+    if (!ok) setNotice("Some private records are unavailable. Try refreshing.");
+    return ok;
   },[home.id]);
   useEffect(() => { void load(true); },[load]);
   async function run(name:string,args:Record<string,unknown>,form?:HTMLFormElement) {
@@ -50,8 +53,7 @@ export function PostMove({home}:{home:PrivateResidence}) {
       if (name === "cribwise_living_plus") setTrend(result.data);
       else {
         form?.reset();
-        await load();
-        setNotice("Private records updated.");
+        if (await load()) setNotice("Private records updated.");
       }
     } catch {
       setTrend([]);
@@ -68,7 +70,7 @@ export function PostMove({home}:{home:PrivateResidence}) {
     };
   }
   function entryForm(kind:string,item?:Entry) {
-    return <form onSubmit={submit("save_cribwise_home_entry",get => ({
+    return <form className="journal-form" key={item ? JSON.stringify(item) : kind} onSubmit={submit("save_cribwise_home_entry",get => ({
       p_id:item?.id ?? null,p_kind:kind,p_title:get("title"),p_day:get("day"),p_done:!!get("done"),
       p_notes:get("notes") || null,p_document:get("document") || null,
     }))}>
@@ -79,7 +81,7 @@ export function PostMove({home}:{home:PrivateResidence}) {
         <label>Evidence from vault (expires with original)
           <select name="document" defaultValue={item?.document ?? ""}>
             <option value="">None</option>
-            {journal?.documents.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+            {journal?.documents.map(d => <option key={d.id} value={d.id}>{d.name}{d.expires && " · expires " + new Date(d.expires).toLocaleDateString("en-GB")}</option>)}
           </select>
         </label>
       </>}
@@ -94,20 +96,44 @@ export function PostMove({home}:{home:PrivateResidence}) {
     <legend>Owner records</legend>
     <button onClick={() => { setNotice(""); void load(); }}>Refresh records and vault links</button>
     <p role="status">{notice}</p>
-    {journal && [["maintenance","Maintenance journal"],["move-in","Move-in checklist"],["move-out","Move-out checklist"]].map(([kind,label]) =>
-      <details className="living-panel" key={kind}>
-        <summary>{label}</summary>
-        {journal.entries.filter(e => e.kind===kind).map(e => <article key={e.id}>
-          <strong>{e.done ? "Complete" : "Open"} · {e.title}</strong> · {e.day}
-          {e.notes && <p>{e.notes}</p>}
-          {e.document && <p>Vault evidence · {journal.documents.find(d=>d.id===e.document)?.name}</p>}
-          {active && <details><summary>Edit or mark complete</summary>{entryForm(kind,e)}</details>}
-          <button onClick={() => {
-            if (window.confirm("Delete entry? Vault originals are managed separately.")) void run("delete_cribwise_home_entry",{p_id:e.id});
-          }}>Delete entry</button>
-        </article>)}
+    {journal && [["maintenance","Maintenance journal"],["move-in","Move-in checklist"],["move-out","Move-out checklist"]].map(([kind,label]) => {
+      const entries = journal.entries.filter(e => e.kind === kind);
+      const complete = entries.filter(e => e.done).length;
+      return <details className="living-panel journal" key={kind}>
+        <summary><span>{label}</span>
+          {entries.length > 0 && <span className="journal-count">{complete} of {entries.length} done</span>}
+        </summary>
+        {entries.length > 0
+          ? <progress aria-label={label + " progress"} value={complete} max={entries.length} />
+          : <p>{kind === "maintenance" ? "No maintenance records yet." : "No tasks yet."}</p>}
+        {entries.map(e => {
+          const evidence = journal.documents.find(d => d.id === e.document);
+          return <article key={e.id} data-complete={e.done}>
+            <label className="journal-task">
+              <input type="checkbox" checked={e.done} disabled={!active} onChange={() => {
+                void run("save_cribwise_home_entry", {
+                  p_id:e.id, p_kind:e.kind, p_title:e.title, p_day:e.day,
+                  p_done:!e.done, p_notes:e.notes, p_document:e.document,
+                });
+              }} />
+              <span>{e.title}</span>
+              <time dateTime={e.day}>{new Date(e.day).toLocaleDateString("en-GB", { dateStyle:"medium", timeZone:"UTC" })}</time>
+            </label>
+            {e.notes && <p className="journal-notes">{e.notes}</p>}
+            {e.document && <p>Vault evidence · {evidence?.name ?? "Unavailable"}
+              {evidence?.expires && " · expires " + new Date(evidence.expires).toLocaleDateString("en-GB")}</p>}
+            <details>
+              <summary>{active ? "Manage entry" : "Delete options"}</summary>
+              {active && entryForm(kind,e)}
+              <button className="bill-delete" onClick={() => {
+                if (window.confirm("Delete entry? Vault originals are managed separately.")) void run("delete_cribwise_home_entry",{p_id:e.id});
+              }}>Delete entry</button>
+            </details>
+          </article>;
+        })}
         {active && entryForm(kind)}
-      </details>)}
+      </details>;
+    })}
     {history && <details className="living-panel">
       <summary>True Cost versus recorded expenses</summary>
       {active && history.available.length>0 && <form onSubmit={submit("save_cribwise_home_forecast",get=>({

@@ -59,6 +59,9 @@ it("keeps proposed amounts outside member totals and withholds owner controls", 
   expect(screen.queryByText("Add expense")).toBeNull();
   expect(screen.queryByRole("button", { name: /Documents|Tenancy/ })).toBeNull();
   expect(screen.queryByText("Vault contents")).toBeNull();
+  expect(screen.queryByText("Owner records")).toBeNull();
+  expect(screen.queryByText("Review notification settings")).toBeNull();
+  expect(rpc.mock.calls.some(([name]) => name === "cribwise_home_journal")).toBe(false);
   expect(screen.queryByText("Record contribution")).toBeNull();
   fireEvent.click(screen.getByText("Agree to share"));
   await screen.findByText("Home records updated.");
@@ -237,4 +240,34 @@ it("keeps archived contribution history readable without edit or recording contr
   expect(screen.getByText("£6.00 left")).toBeTruthy();
   expect(screen.queryByText("Correct or delete")).toBeNull();
   expect(screen.queryByText("Record contribution")).toBeNull();
+});
+
+it("preserves maintenance evidence and only advances progress after a confirmed update", async () => {
+  const entry = { id, kind:"maintenance", day:"2027-01-10", title:"Fix tap", notes:"Reported",
+    document:memberId, done:false };
+  let attempts = 0;
+  rpc.mockImplementation(async name => {
+    if (name === "list_cribwise_residences") return { data:[home] };
+    if (name === "cribwise_home_journal") return { data:{ entries:[{ ...entry }],
+      documents:[{ id:memberId, name:"repair.md", expires:"2027-01-17T12:00:00Z" }] } };
+    if (name === "save_cribwise_home_entry") {
+      if (++attempts === 1) return { error:true };
+      entry.done = true;
+    }
+    return { data:[] };
+  });
+  render(<MyHome />);
+  fireEvent.click(await screen.findByText("Maintenance journal"));
+  expect(screen.getByText("Review notification settings").getAttribute("href")).toBe("/notifications");
+  const task = await screen.findByRole("checkbox", { name:/Fix tap/ });
+  expect(screen.getByText(/Vault evidence · repair.md/)).toBeTruthy();
+  fireEvent.click(task);
+  await screen.findByText(/Could not complete this action/);
+  expect(screen.getByText("0 of 1 done")).toBeTruthy();
+  fireEvent.click(task);
+  await screen.findByText("1 of 1 done");
+  expect(rpc).toHaveBeenCalledWith("save_cribwise_home_entry", {
+    p_home:id, p_id:id, p_kind:"maintenance", p_title:"Fix tap", p_day:entry.day,
+    p_done:true, p_notes:"Reported", p_document:memberId,
+  });
 });

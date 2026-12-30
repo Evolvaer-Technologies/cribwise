@@ -160,6 +160,10 @@ function Household({ home, reload, revision }: { home: PrivateResidence; reload:
       <details ref={tenancy} className="living-panel">
         <summary>Private tenancy</summary>
         <TenancyTimeline home={home} />
+        {!home.closedAt && <p className="home-reminder">
+          In-app reminders start 30 days before each date when Cost changes is enabled.{" "}
+          <Link href="/notifications">Review notification settings</Link>
+        </p>}
         {!home.closedAt && <TenancyForm key={JSON.stringify(home.tenancy)} home={home} saved={reload} />}
       </details>
       <details ref={vault} className="living-panel">

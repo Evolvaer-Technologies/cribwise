@@ -334,3 +334,31 @@ dialog.living::backdrop { background: rgb(18 18 27 / 55%); }
 .bill-share form { margin-top:.8rem }
 .bill-share [role=status]:not(:empty) { display:block; margin-top:.5rem }
 .bill-share .bill-delete { background:var(--card); color:var(--copy) }
+
+.home-reminder,.vault-facts li,.journal-count {
+  background:var(--subtle);
+  border-radius:1rem;
+  padding:.6rem .9rem;
+}
+.home-reminder a,.journal article summary { color:var(--accent); font-weight:600 }
+.home-reminder a { text-decoration:underline }
+.vault-facts { display:flex; flex-wrap:wrap; gap:.5rem; margin:1rem 0; list-style:none; padding:0 }
+.vault-facts li,.journal-count { font:600 .85rem/1.4 Inter,sans-serif; color:var(--copy) }
+.journal-count { margin-left:auto; text-align:center }
+.journal progress { display:block; width:100%; height:.9rem; accent-color:#219c70 }
+.living .journal article { padding:.8rem 1rem; margin:.7rem 0 }
+.journal label.journal-task {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.4rem;
+  cursor:pointer;
+  margin:0;
+  min-height:44px;
+}
+.journal-task span { flex:1 1 8rem }
+.journal-task time { font-size:.85rem; color:var(--muted) }
+.journal [data-complete=true] .journal-task span { text-decoration:line-through }
+.journal-notes { white-space:pre-wrap }
+.journal-form { margin-top:1rem; padding-top:.6rem; border-top:1px solid var(--border) }
+.journal .bill-delete { background:var(--subtle); color:var(--copy) }
