@@ -6,7 +6,7 @@ import "../relocation/relocation.css";
 export const metadata = { title: "Developer portal", robots: { index: false } };
 export default function Developers() {
   return <div className="landing cw-home">
-    <main className="relocation">
+    <div className="relocation">
       <h1>Intelligence API</h1>
       <p>Use a sandbox key with <code>/api/sandbox/v1</code> for synthetic data. Live access at <code>/api/v1</code> requires a licence.</p>
       <nav><a href="/openapi-v1.json">OpenAPI 1.1.0</a><a download href="/kribwise-example.mjs">Node.js example</a></nav>
@@ -24,7 +24,7 @@ export default function Developers() {
           Planned retirements have a minimum 90-day migration window. Rights withdrawal and urgent security restrictions can take effect immediately.</p>
       </details>
       <Portal />
-    </main>
+    </div>
     <SiteFooter />
   </div>;
 }

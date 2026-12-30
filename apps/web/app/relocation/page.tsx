@@ -10,7 +10,7 @@ export const metadata = { title: "Relocation", robots: { index: false, follow: f
 export default function RelocationPage() {
   if (process.env.NEXT_PUBLIC_RELOCATION_ENABLED !== "true") notFound();
   return <div className="landing cw-home">
-    <main className="relocation"><Workspace /></main>
+    <div className="relocation"><Workspace /></div>
     <SiteFooter />
   </div>;
 }

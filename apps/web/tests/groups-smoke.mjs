@@ -295,16 +295,16 @@ try {
     assert.equal(await sam.getByRole("link").getAttribute("href"), "#group-home-0");
     await page.locator("#members").getByText("Everyone voted").waitFor();
     const feed = page.locator("#activity");
-    const votesOnly = feed.getByRole("button", { name: "Votes only" });
+    const votesOnly = feed.getByRole("button", { name: /^Votes \d+$/ });
     assert.equal(await votesOnly.locator("span").textContent(), "2");
     await votesOnly.click();
     assert.equal(await feed.locator("[data-event=vote]").count(), 2);
     await feed.getByText("Your demo vote", { exact: false }).waitFor();
     for (const [label, href] of [["Comments", "#group-home-0"], ["Homes", "#group-home-2"], ["Invites", "#members"]]) {
-      await feed.getByRole("button", { name: label + " only" }).click();
+      await feed.getByRole("button", { name: new RegExp("^" + label + " [0-9]+$") }).click();
       assert.equal(await feed.getByRole("link").getAttribute("href"), href);
     }
-    await feed.getByRole("button", { name: "All activity" }).click();
+    await feed.getByRole("button", { name: /^All \d+$/ }).click();
     const costs = page.getByRole("group", { name: "Compare costs per person" });
     const oak = page.locator("#group-home-0");
     await oak.getByText("+£818 · full contract").waitFor();

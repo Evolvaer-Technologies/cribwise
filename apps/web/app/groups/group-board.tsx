@@ -10,7 +10,7 @@ import { ContributionPlanner } from "../contribution-planner";
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { examples, money, people, total, useFlatDemo } from "../flat-demo";
 
 const colours = ["blue", "pink", "dark", "green"];
@@ -53,21 +53,23 @@ function Chat({ expanded, setExpanded }: {
   const input = useRef<HTMLTextAreaElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const log = useRef<HTMLDivElement>(null);
+  // Resizing the composer can fire before React commits the scroll state.
+  const followingLatest = useRef(true);
   function jumpToLatest() {
+    followingLatest.current = true;
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
     setShowLatest(false);
   }
-  useEffect(jumpToLatest, [messages, expanded]);
+  useLayoutEffect(jumpToLatest, [messages, expanded]);
   useEffect(() => {
     const panel = log.current;
     if (!expanded || !panel || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
-      if (!showLatest) panel.scrollTop = panel.scrollHeight;
-      else if (panel.scrollHeight <= panel.clientHeight) setShowLatest(false);
+      if (followingLatest.current || panel.scrollHeight <= panel.clientHeight) jumpToLatest();
     });
     observer.observe(panel);
     return () => observer.disconnect();
-  }, [expanded, showLatest]);
+  }, [expanded]);
 
   return (
     <section id="chat" className="flat-chat" aria-label="Housemate chat" data-expanded={expanded}
@@ -78,8 +80,6 @@ function Chat({ expanded, setExpanded }: {
         }
       }}>
       <button ref={toggle} className="chat-toggle" aria-expanded={expanded}
-        aria-label={expanded ? "Minimise chat" : "Housemate chat"}
-        aria-describedby={!expanded && draft ? "chat-draft" : undefined}
         aria-controls="chat-content" onClick={() => setExpanded(!expanded)}>
         <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
@@ -96,7 +96,8 @@ function Chat({ expanded, setExpanded }: {
         <div role="log" aria-label="Example conversation" tabIndex={0} ref={log}
           onScroll={event => {
             const panel = event.currentTarget;
-            setShowLatest(panel.scrollHeight - panel.clientHeight - panel.scrollTop > 48);
+            followingLatest.current = panel.scrollHeight - panel.clientHeight - panel.scrollTop <= 48;
+            setShowLatest(!followingLatest.current);
           }}>
           {[...exampleChat, ...messages.map(text => ({ sender: 3, text }))].map(({ sender, text }, i) => (
             <div className="flat-message" key={i} data-mine={sender === 3}>
@@ -376,10 +377,8 @@ export function GroupBoard() {
             {activityFilters.map(([kind, label]) => {
               const count = kind === "all" ? timeline.length : timeline.filter(event => event.kind === kind).length;
               return <button type="button" key={kind} aria-pressed={filter === kind}
-                aria-label={kind === "all" ? "All activity" : label + " only"}
-                aria-describedby={`activity-count-${kind}`}
                 onClick={() => setFilter(filter === kind ? "all" : kind)}>
-                {label} <span id={`activity-count-${kind}`}>{count}</span>
+                {label} <span>{count}</span>
               </button>;
             })}
           </div>
