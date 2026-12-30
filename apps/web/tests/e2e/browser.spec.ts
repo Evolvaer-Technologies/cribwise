@@ -287,7 +287,9 @@ for (const path of [
 test("manual entry survives a blocked listing and monthly candidates stay out of weekly rent", async ({
   page,
 }) => {
-  await page.route("**/api/extract", (route) => {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/extract", async (route) => {
     const { url } = route.request().postDataJSON();
     if (url.endsWith("/blocked"))
       return route.fulfill({
@@ -297,6 +299,7 @@ test("manual entry survives a blocked listing and monthly candidates stay out of
           error: "Preview unavailable. Enter details manually.",
         },
       });
+    await pending;
     return route.fulfill({
       json: {
         sourceUrl: url,
@@ -328,11 +331,20 @@ test("manual entry survives a blocked listing and monthly candidates stay out of
   await names.nth(1).fill("Existing name");
   await links.nth(1).fill("https://fixture.example/monthly");
   await page.getByRole("button", { name: "Extract details" }).nth(1).click();
+  const progress = page.getByRole("progressbar", { name: "Reading listing" });
+  await expect(progress).toBeVisible();
+  release();
+  await expect(progress).toBeHidden();
+  const preview = page.getByRole("region", { name: "Listing import" }).last();
+  await expect(preview).toContainText("Existing name");
+  await expect(preview.getByText("Missing")).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.getByText(/£1250 monthly for the whole property.*unverified/)).toBeVisible();
   await expect(names.nth(1)).toHaveValue("Existing name");
   const area = page.getByPlaceholder("Neighbourhood, town or city").nth(1);
   await expect(area).toHaveValue("Manchester");
   await area.fill("Corrected");
+  await expect(preview).toContainText("Corrected");
   const next = () => page.getByRole("button", { name: /Continue to/ }).click();
   await next();
   await expect(page.getByLabel("Weekly rent (£)").nth(1)).toHaveValue("");

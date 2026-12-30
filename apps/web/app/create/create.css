@@ -342,3 +342,17 @@
 .create-option:nth-child(3n) .build-house svg { color:#16835c }
 .cw-builder .build-house[data-entry=true] label { font-size:1rem }
 .cw-builder .skip-journey { min-height:44px; font-weight:600 }
+
+.cw-builder .listing-progress { width:100%; height:8px; accent-color:#304ffe }
+.cw-builder .listing-preview {
+  display:grid; gap:10px; min-width:0; padding:14px; border:1px solid var(--line);
+  border-radius:16px; background:var(--paper); overflow-wrap:anywhere;
+}
+.listing-preview dl {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(96px,100%),1fr));
+  margin:0; gap:6px;
+}
+.listing-preview dl div { padding:9px; background:var(--card); border-radius:10px }
+.listing-preview dt { font-size:.8rem; color:var(--muted) }
+.listing-preview dd { font-weight:700; margin:5px 0 0; font-size:.9rem }
+.listing-preview mark { background:#ffda51; color:#12121b; border-radius:6px; padding:2px 5px; font-size:.8rem }

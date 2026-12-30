@@ -175,7 +175,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
     setError("");
     setStep(next);
   }
-  const [extractMessages, setExtractMessages] = useState(() => options.map(() => ""));
+  const [extractMessages, setExtractMessages] = useState<Array<{ preview: boolean; text: string } | null>>(() => options.map(() => null));
   const [photoLinks, setPhotoLinks] = useState(() => resume?.photoLinks ?? options.map(() => ""));
   const [photoMessages, setPhotoMessages] = useState(() => options.map(() => ""));
   const listingUrls = useRef(options.map(option => option.listingUrl));
@@ -201,7 +201,8 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
     added.current = true;
     setOptions(current => [...current, { ...emptyOption, key }]);
     setExtracting(current => [...current, false]);
-    for (const set of [setExtractMessages, setPhotoLinks, setPhotoMessages]) set(current => [...current, ""]);
+    setExtractMessages(current => [...current, null]);
+    for (const set of [setPhotoLinks, setPhotoMessages]) set(current => [...current, ""]);
     listingUrls.current.push("");
     latestExtractRequest.current.push(0);
   }
@@ -214,7 +215,8 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
     const keep = (_: unknown, i: number) => i !== index;
     setOptions(current => current.filter(keep));
     setExtracting(current => current.filter(keep));
-    for (const set of [setExtractMessages, setPhotoLinks, setPhotoMessages]) set(current => current.filter(keep));
+    setExtractMessages(current => current.filter(keep));
+    for (const set of [setPhotoLinks, setPhotoMessages]) set(current => current.filter(keep));
     listingUrls.current.splice(index, 1);
     latestExtractRequest.current.splice(index, 1);
     setError("");
@@ -235,7 +237,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
     if (field === "listingUrl") {
       setExtractMessages((current) => {
         const next = [...current];
-        next[index] = "";
+        next[index] = null;
         return next;
       });
     }
@@ -288,7 +290,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
     setExtracting(current => current.map((value, i) => i === index || value));
     setExtractMessages((current) => {
       const next = [...current];
-      next[index] = "";
+      next[index] = null;
       return next;
     });
     try {
@@ -300,7 +302,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
       const result = await response.json();
       if (latestExtractRequest.current[index] !== requestId || listingUrls.current[index].trim() !== url) return;
       if (!response.ok && !(result.code === "ambiguous_extraction" && result.fields)) {
-        setExtractMessages(current => current.map((message, i) => i === index ? result.error : message));
+        setExtractMessages(current => current.map((message, i) => i === index ? { preview: false, text: result.error || "Preview unavailable. Enter details manually." } : message));
         return;
       }
       const foundFields = Object.entries(result.fields ?? {}).filter(([key, value]) =>
@@ -327,7 +329,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
       });
       setExtractMessages((current) => {
         const next = [...current];
-        next[index] = foundFields
+        let text = foundFields
           ? `${foundFields} detail${foundFields === 1 ? "" : "s"} and ${foundPhotos} photo${foundPhotos === 1 ? "" : "s"} found. Empty fields were filled and your existing entries were kept. Check every field before saving.`
           : foundPhotos
             ? `${foundPhotos} photo${foundPhotos === 1 ? "" : "s"} found, but no place details. Enter the facts manually before saving.`
@@ -337,17 +339,17 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
           const basis = price.basis === "property" ? "for the whole property" : price.basis === "room" ? "per room" :
             price.basis === "person" ? "per person" : "(pricing basis unspecified)";
           const candidate = price.period === "monthly" || price.basis === "property";
-          next[index] = `Listing shows £${price.amount} ${price.period} ${basis}. ${candidate ? "Weekly rent was left unchanged. " : ""}Existing entries were kept. Check every field before saving.`;
+          text = `Listing shows £${price.amount} ${price.period} ${basis}. ${candidate ? "Weekly rent was left unchanged. " : ""}Existing entries were kept. Check every field before saving.`;
         }
-        if (result.code === "ambiguous_extraction") next[index] = result.error;
-        next[index] += " Imported details are unverified.";
+        if (result.code === "ambiguous_extraction") text = result.error;
+        next[index] = { preview: true, text: text + " Imported details are unverified." };
         return next;
       });
     } catch {
       if (latestExtractRequest.current[index] !== requestId || listingUrls.current[index].trim() !== url) return;
       setExtractMessages((current) => {
         const next = [...current];
-        next[index] = "The listing could not be previewed. You can enter details manually.";
+        next[index] = { preview: false, text: "The listing could not be previewed. You can enter details manually." };
         return next;
       });
     } finally {
@@ -543,7 +545,27 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                     {extracting[index] ? "Reading listing…" : "Extract details"}
                   </button>
               </div>
-              {extractMessages[index] && <p className="entry-result" role="status">{extractMessages[index]}</p>}
+              {extracting[index] && <progress className="listing-progress" aria-label="Reading listing" />}
+              {extractMessages[index] && (
+                <section className="listing-preview" aria-label="Listing import">
+                  <p className="entry-result" role="status">{extractMessages[index].text}</p>
+                  {extractMessages[index].preview && <>
+                    <strong>{option.name.trim() || "Name missing"}</strong>
+                    <dl>
+                      {[
+                        ["Area", option.area.trim()],
+                        ["Weekly rent", option.weeklyRent && `£${option.weeklyRent}`],
+                        ["Contract", option.contractWeeks && `${option.contractWeeks} weeks`],
+                      ].map(([label, value]) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd>{value || <mark>Missing</mark>}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </>}
+                </section>
+              )}
               {!showLink(option) && option.listingUrl && <small>Listing link retained</small>}
               <input id={`home-name-${option.key}`} value={option.name} onChange={(event) => updateOption(index, "name", event.target.value)} maxLength={100} required placeholder="Accommodation name" />
               <details className="build-photos" open={!!(option.area || photoLinks[index] || option.images.length) || undefined}>
