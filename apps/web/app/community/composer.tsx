@@ -254,14 +254,14 @@ export function Composer({
           <button
             type="button"
             className="add-photo"
-            aria-label="Add photos"
+            aria-label="Add photos" disabled={files.length >= maxPhotos}
             onClick={() => picker.current?.click()}
           >
             <Icon name="Photo" />
           </button>
           <VoiceInput value={body} onChange={setBody} listening={listening} setListening={setListening} />
-          <button type="button" className="more-options" aria-expanded={more} onClick={() => setMore(!more)}>
-            {more ? "Less" : "More options"}
+          <button type="button" className="more-options" aria-label={more ? "Less" : "More options"} aria-expanded={more} onClick={() => setMore(!more)}>
+            {more ? "Less" : <>More<span> options</span></>}
           </button>
           <button className="cw-pill blue" disabled={listening || (!body.trim() && !files.length)}>
             Post

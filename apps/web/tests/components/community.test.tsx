@@ -225,12 +225,21 @@ test("dictation appends editable text without publishing and stops when switchin
     speech.onend();
   });
   expect(field.value).toBe("How quiet is it?");
+  await user.click(screen.getByRole("button", { name: "Undo dictation" }));
+  expect(field.value).toBe("How");
+  await user.click(mic);
+  act(() => {
+    speech.onresult({ results: [[{ transcript: "quiet is it?" }]] });
+    speech.onend();
+  });
+  await user.type(field, " Today");
+  expect(screen.queryByRole("button", { name: "Undo dictation" })).toBeNull();
   expect(field.readOnly).toBe(false);
   expect(rpc.mock.calls.some(([name]) => name.endsWith("write"))).toBe(false);
   await user.click(mic);
   act(() => speech.onerror());
   expect(field.readOnly).toBe(false);
-  expect(field.value).toBe("How quiet is it?");
+  expect(field.value).toBe("How quiet is it? Today");
   await user.click(mic);
   await user.click(screen.getByRole("button", { name: "Household" }));
   expect(speech.abort).toHaveBeenCalledOnce();

@@ -23,6 +23,10 @@ export function VoiceInput({ subject = "post", value, onChange, listening, setLi
   listening: boolean;
   setListening: (active: boolean) => void;
 }) {
+  const [dictation, setDictation] = useState<{ text: string; previousLength: number } | null>(null);
+  useEffect(() => {
+    if (dictation && dictation.text !== value) setDictation(null);
+  }, [dictation, value]);
   const current = useRef<Recognition | null>(null);
   const consent = useRef(false);
   const [message, setMessage] = useState("");
@@ -85,6 +89,7 @@ export function VoiceInput({ subject = "post", value, onChange, listening, setLi
           feedback = "That would exceed 600 characters. Try a shorter phrase.";
           return;
         }
+        if (subject === "post") setDictation({ text: next, previousLength: value.length });
         onChange(next);
         feedback = "";
       };
@@ -100,6 +105,7 @@ export function VoiceInput({ subject = "post", value, onChange, listening, setLi
       };
       setMessage("");
       setListening(true);
+      setDictation(null);
       session.start();
     } catch {
       current.current = null;
@@ -115,7 +121,15 @@ export function VoiceInput({ subject = "post", value, onChange, listening, setLi
         {listening ? <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /> :
           <><rect x="9" y="2" width="6" height="13" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-3 0h6" /></>}
       </svg>
+      {subject === "post" && <span aria-hidden="true">{listening ? "Stop" : "Dictate"}</span>}
     </button>
+    {!listening && dictation && dictation.text === value && <div className="voice-review">
+      <span role="status">Check the text before posting.</span>
+      <button type="button" aria-label="Undo dictation" onClick={() => {
+        onChange(value.slice(0, dictation.previousLength));
+        setDictation(null);
+      }}>Undo</button>
+    </div>}
     {(listening || message) && <span className="voice-status" role="status">{listening ? "Listening… Tap stop to finish." : message}</span>}
   </>;
 }

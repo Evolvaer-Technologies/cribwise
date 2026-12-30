@@ -1756,6 +1756,10 @@ test("mobile community combines topics with search and reviews voice text before
   await expect(page.getByLabel("Your post")).toHaveValue("Can I check the heating?");
   await expect(page.getByLabel("Audience")).toHaveValue("Everyone");
   await expect(page.getByRole("article").filter({ hasText: "Can I check the heating?" })).toHaveCount(0);
+  await expect(composer.getByText("Check the text before posting.")).toBeVisible();
+  await composer.getByRole("button", { name: "Undo dictation" }).click();
+  await expect(page.getByLabel("Your post")).toHaveValue("");
+  expect(await composer.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await page.getByLabel("Your post").fill("a".repeat(520));
   await expect(composer.getByRole("status").filter({ hasText: "80 characters left" })).toBeVisible();
   await page.getByLabel("Your post").fill("Can I check the heating first?");
@@ -1770,7 +1774,7 @@ test("compact directory combines local search and quick filters", async ({ page 
   await page.setViewportSize({ width: 320, height: 720 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/community/discover");
-  await page.getByRole("button", { name: "Topics", exact: true }).click();
+  await page.getByRole("button", { name: /^Topics [1-9]\d*$/ }).click();
   await expect(page.getByRole("heading", { name: "Deposits" })).toBeVisible();
   const search = page.getByLabel("Find a community");
   await search.fill("M14 6AB");

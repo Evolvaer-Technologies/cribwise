@@ -451,3 +451,21 @@
   .feed-loading::before { animation:feed-loading 1s linear infinite }
 }
 @keyframes feed-loading { to { transform:rotate(360deg) } }
+
+.community-grid .composer .post-options .voice-input {
+  display:inline-flex; justify-content:center; align-items:center; gap:.25rem;
+  width:auto; min-height:44px; padding:0 .65rem; border-radius:2rem;
+  font-size:.84rem; font-weight:600;
+}
+.composer .voice-review {
+  order:2; flex:1 0 100%; display:flex; align-items:center; gap:.5rem;
+  padding-inline:.6rem; background:var(--soft); border-radius:.85rem; font-size:.85rem;
+}
+.composer .voice-review button {
+  margin-left:auto; min-width:44px; min-height:44px; color:var(--accent); font-weight:700;
+}
+@media(max-width:600px) {
+  .composer .more-options span { display:none }
+  .composer .more-options { min-width:44px; min-height:44px }
+  .community-grid .composer .post-options .voice-input { padding:0 .45rem }
+}
