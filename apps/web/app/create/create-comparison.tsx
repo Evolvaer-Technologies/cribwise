@@ -157,6 +157,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
       added.current = false;
     }
   }, [options.length]);
+  const [linkPanels, setLinkPanels] = useState<Record<number, boolean>>({});
   const [describing, setDescribing] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [reviewFrom, setReviewFrom] = useState(resume?.reviewFrom ?? 2);
@@ -238,6 +239,10 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
         return next;
       });
     }
+  }
+
+  function showLink(option: OptionInput) {
+    return linkPanels[option.key] ?? Boolean(option.listingUrl);
   }
 
   function addPhoto(index: number) {
@@ -505,15 +510,28 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                   onClick={() => removeHouse(index)} aria-label={`Remove house ${optionSide(index)}`}>Remove</button>}
               </div>
               {step === 0 && <>
-              <input id={`home-name-${option.key}`} value={option.name} onChange={(event) => updateOption(index, "name", event.target.value)} maxLength={100} required placeholder="Accommodation name" />
-              {(!option.name || !option.weeklyRent || !option.contractWeeks || !option.deposit) &&
-                <button type="button" className="describe-option" disabled={busy}
-                  aria-haspopup="dialog" onClick={() => setDescribing(index)}>
-                  <span aria-hidden="true">✦</span> Describe with Kriby
-                </button>}
-              <details className="build-photos" open={!!(option.listingUrl || option.area || photoLinks[index] || option.images.length) || undefined}>
-                <summary>Listing link, area and photos</summary>
-                <div className="listing-extract">
+              <div className="entry-methods" role="group" aria-label={`How to add home ${optionSide(index)}`}>
+                <button type="button" aria-pressed={!showLink(option)}
+                  onClick={() => {
+                    setLinkPanels(current => ({ ...current, [option.key]: false }));
+                    document.getElementById(`home-name-${option.key}`)?.focus();
+                  }}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg>
+                  Manual
+                </button>
+                <button type="button" aria-pressed={showLink(option)} aria-controls={`listing-${option.key}`}
+                  onClick={() => setLinkPanels(current => ({ ...current, [option.key]: true }))}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 1 0-7l2-2a5 5 0 0 1 7 7l-2 2M14 11a5 5 0 0 1 0 7l-2 2a5 5 0 0 1-7-7l2-2"/></svg>
+                  Listing link
+                </button>
+                {(!option.name || !option.weeklyRent || !option.contractWeeks || !option.deposit) &&
+                  <button type="button" disabled={busy} aria-label="Describe with Kriby"
+                    aria-haspopup="dialog" onClick={() => setDescribing(index)}>
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4ZM19 2v6m-3-3h6"/></svg>
+                    Kriby
+                  </button>}
+              </div>
+              <div id={`listing-${option.key}`} className="listing-extract" hidden={!showLink(option)}>
                   <label>Paste a listing link<input type="text" inputMode="url" maxLength={2000} value={option.listingUrl} onChange={(event) => updateOption(index, "listingUrl", event.target.value)} onPaste={(event) => {
                     const pasted = event.clipboardData.getData("text").trim();
                     if (!usableListingUrl(pasted)) return;
@@ -524,8 +542,12 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                   <button type="button" disabled={!option.listingUrl.trim() || extracting[index]} onClick={() => extractFromLink(index)}>
                     {extracting[index] ? "Reading listing…" : "Extract details"}
                   </button>
-                  {extractMessages[index] && <p role="status">{extractMessages[index]}</p>}
-                </div>
+              </div>
+              {extractMessages[index] && <p className="entry-result" role="status">{extractMessages[index]}</p>}
+              {!showLink(option) && option.listingUrl && <small>Listing link retained</small>}
+              <input id={`home-name-${option.key}`} value={option.name} onChange={(event) => updateOption(index, "name", event.target.value)} maxLength={100} required placeholder="Accommodation name" />
+              <details className="build-photos" open={!!(option.area || photoLinks[index] || option.images.length) || undefined}>
+                <summary>Area and photos</summary>
                 <label>Area<input value={option.area} onChange={(event) => updateOption(index, "area", event.target.value)} maxLength={100} placeholder="Neighbourhood, town or city" /></label>
 
                 <div className="photo-link-entry">
