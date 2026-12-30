@@ -29,7 +29,7 @@
 .examples-heading+p,.example-draft p,.sample-grid>p { color:var(--muted) }
 .examples .feed-results { padding-block:clamp(2.5rem,4vw,4rem) }
 .example-search {
-  display:grid; grid-template-columns:1.75fr 1fr 1fr auto; align-items:center;
+  display:grid; grid-template-columns:1.75fr 1fr auto; align-items:center;
   background:var(--card); padding:.8em 1em; border-radius:4em; margin-top:1.75em;
 }
 .example-search label { display:grid; min-width:0; padding-inline:1.2rem; text-transform:uppercase; font-weight:700; color:var(--muted); letter-spacing:.08em; font-size:.875rem }
@@ -73,6 +73,7 @@
 @media(max-width:1050px) {
   .example-draft-row { grid-auto-columns:49% }
   .example-search { grid-template-columns:1fr 1fr; gap:1rem; padding:1.25em; border-radius:1.5em }
+  .example-search label:first-child { grid-column:1/-1 }
   .example-search label,.example-search label+label { padding:0; border:0 }
   .example-search :is(select,input) { min-height:44px; border-bottom:1px solid var(--line) }
 }
@@ -92,4 +93,23 @@
   .example-search { grid-template-columns:100% }
   .example-actions a { flex:1; min-width:10rem; text-align:center }
   .example-copy { padding:1em }
+}
+
+.example-types { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:1rem }
+.example-types button {
+  min-height:44px; padding:.5rem 1rem; border-radius:2rem; font-weight:600;
+  background:var(--card); color:var(--copy); border:1px solid var(--line);
+}
+.example-types button[aria-pressed=true] { background:var(--blue); color:white }
+.example-photos > div > span {
+  position:absolute; inset:auto .5rem .5rem; border-radius:.75rem; padding:.4rem .5rem;
+  background:#12121bd9; color:white; font-size:.8rem; font-weight:600; line-height:1.3;
+}
+.example-copy .example-match { color:light-dark(#106346,#94edd0); font-weight:600 }
+.example-copy li { overflow-wrap:anywhere }
+@media(max-width:600px) {
+  .example-types { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .example-types button { padding:.4rem; font-size:.9rem }
+  .examples-heading .cw-pill { flex:auto; font-size:.9rem }
+  .example-photos > div { aspect-ratio:.94 }
 }

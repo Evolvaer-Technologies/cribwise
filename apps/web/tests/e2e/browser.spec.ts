@@ -1483,6 +1483,30 @@ test("mobile choice separates saved decisions from edits and confirms clearing",
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
 
+test("examples match filters on one home and reset the mobile grid", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/examples");
+  const browse = page.getByRole("region", { name: "Explore comparisons" });
+  const cards = browse.getByRole("article");
+  await expect(cards).toHaveCount(6);
+  await browse.getByRole("button", { name: "Load more examples" }).click();
+  await expect(cards).toHaveCount(12);
+  await browse.getByRole("button", { name: "En-suite", exact: true }).click();
+  await expect(cards).toHaveCount(6);
+  await browse.getByRole("searchbox").fill("Juniper House");
+  await browse.getByRole("button", { name: "Bills included" }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.getByText("✓ Matches filters")).toHaveCount(1);
+  await browse.getByLabel(/Max rent/).fill("160");
+  await expect(browse.getByText(/No matches here/)).toBeVisible();
+  await browse.getByRole("button", { name: "Clear filters" }).click();
+  await expect(cards).toHaveCount(6);
+  await expect(browse.getByRole("button", { name: "Any room" })).toHaveAttribute("aria-pressed", "true");
+  expect(await browse.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await cards.first().getByRole("link").click();
+  await expect(page).toHaveURL(/\/c\/demo$/);
+});
+
 test("empty dashboard previews sample bills without creating a comparison", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/my-comparisons");

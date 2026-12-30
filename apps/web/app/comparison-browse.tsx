@@ -11,7 +11,9 @@ import { money } from "./flat-demo";
 import { useAccount } from "./account-session";
 import { useHousingProfiles } from "./housing-profiles";
 
-function SampleCard({ comparison, index }: { comparison: PublicComparison; index: number }) {
+type Match = (comparison: PublicComparison, option: PublicOption) => boolean;
+
+function SampleCard({ comparison, index, highlight }: { comparison: PublicComparison; index: number; highlight?: Match }) {
   const [a, b] = illustrativePercentages(comparison.publicId);
   return (
     <article className="example-card">
@@ -21,6 +23,7 @@ function SampleCard({ comparison, index }: { comparison: PublicComparison; index
           return <div key={option.side}>
             {photo && <Image src={photo.url} alt="" width={330} height={300} sizes="(max-width:600px) 45vw, 210px" />}
             <b>{option.side}</b>
+            {option.roomType && <span>{option.roomType}</span>}
           </div>;
         })}
       </div>
@@ -28,7 +31,8 @@ function SampleCard({ comparison, index }: { comparison: PublicComparison; index
         <h3>{comparison.title}</h3>
         <ul>{comparison.options.map(option => <li key={option.side}>
           <b>{option.side}</b>
-          <span>{option.displayName}<small>{option.area?.split(",")[0]}</small></span>
+          <span>{option.displayName}<small>{option.area?.split(",")[0]}</small>
+            {highlight?.(comparison, option) && <small className="example-match">✓ Matches filters</small>}</span>
           {option.rent && <strong>{money(option.rent.amount)}/{option.rent.period === "week" ? "wk" : "mo"}</strong>}
         </li>)}</ul>
         <div className="example-poll">
@@ -42,7 +46,7 @@ function SampleCard({ comparison, index }: { comparison: PublicComparison; index
   );
 }
 
-function SampleGrid({ title, items }: { title: string; items: PublicComparison[] }) {
+function SampleGrid({ title, items, highlight }: { title: string; items: PublicComparison[]; highlight?: Match }) {
   const [limit, setLimit] = useState(6);
   return <section className="sample-grid" aria-label={title}>
     <div className="feed-heading">
@@ -50,7 +54,7 @@ function SampleGrid({ title, items }: { title: string; items: PublicComparison[]
       <span role="status">{items.length} {items.length === 1 ? "comparison" : "comparisons"}</span>
     </div>
     {items.length ? <div className="feed-grid">
-      {items.slice(0,limit).map((item,index) => <SampleCard key={item.publicId} comparison={item} index={index} />)}
+      {items.slice(0,limit).map((item,index) => <SampleCard key={item.publicId} comparison={item} index={index} highlight={highlight} />)}
     </div> : <p>No matches here. Try another area or clear your filters.</p>}
     {limit < items.length && <button className="cw-pill dark load-houses" onClick={() => setLimit(limit + 6)}>Load more examples</button>}
   </section>;
@@ -69,13 +73,12 @@ export function ComparisonBrowse() {
   const [allAreas, setAllAreas] = useState(false);
 
   const search = query.trim().toLowerCase();
-  const matches = (option: PublicOption) =>
+  const matches: Match = (item, option) =>
     (!maxRent || (option.rent?.period === "week" && option.rent.amount <= Number(maxRent))) &&
     (!billsIncluded || option.bills === "included") &&
-    (roomType === "any" || option.roomType?.toLowerCase().includes(roomType));
-  const results = sampleComparisons.filter(item =>
-    item.options.some(option => matches(option) &&
-      [item.title, option.displayName, option.area ?? ""].some(text => text.toLowerCase().includes(search))));
+    (roomType === "any" || !!option.roomType?.toLowerCase().includes(roomType)) &&
+    [item.title, option.displayName, option.area ?? ""].some(text => text.toLowerCase().includes(search));
+  const resultsFor = (match: Match) => sampleComparisons.filter(item => item.options.some(option => match(item, option)));
   const filtered = query !== "" || maxRent !== "" || billsIncluded || roomType !== "any";
   const filterKey = JSON.stringify([query, maxRent, billsIncluded, roomType]);
   return (
@@ -83,6 +86,7 @@ export function ComparisonBrowse() {
       <div className="cw-wrap">
         <div className="examples-heading">
           <div><p className="cw-kicker">Sample homes</p><h2 id="browse-title">Explore comparisons</h2></div>
+          <Link className="cw-pill white" href="/my-comparisons">My private comparisons →</Link>
           <Link className="cw-pill white" href="/register?from=examples">{selected?.length ? "Edit my areas" : "Choose my areas"}</Link>
         </div>
         <p>These homes, photos and poll results are illustrative. Filter by the features you need in at least one home.</p>
@@ -93,24 +97,21 @@ export function ComparisonBrowse() {
           <label>Max rent (£/wk)
             <input type="number" min="0" value={maxRent} onChange={event => setMaxRent(event.target.value)} placeholder="Any rent" />
           </label>
-          <label>Room type
-            <select value={roomType} onChange={event => setRoomType(event.target.value)}>
-              <option value="any">Any room</option>
-              <option value="studio">Studio</option>
-              <option value="en-suite">En-suite</option>
-              <option value="private">Private room</option>
-            </select>
-          </label>
           <button className="cw-pill" aria-pressed={billsIncluded} onClick={() => setBillsIncluded(!billsIncluded)}>Bills included</button>
+        </div>
+        <div className="example-types" role="group" aria-label="Room type">
+          {[["any", "Any room"], ["studio", "Studio"], ["en-suite", "En-suite"], ["private", "Private room"]].map(([value, label]) =>
+            <button key={value} type="button" aria-pressed={roomType === value} onClick={() => setRoomType(value)}>{label}</button>
+          )}
         </div>
         <div className="feed-filters">
           {!!selected?.length && <button aria-pressed={!allAreas} onClick={() => setAllAreas(!allAreas)}>{allAreas ? "Show my areas" : "Show all areas"}</button>}
           {filtered && <button onClick={() => { setQuery(""); setMaxRent(""); setBillsIncluded(false); setRoomType("any"); }}>Clear filters</button>}
         </div>
-        {selected === null ? <p role="status">Loading comparisons…</p> : selected.length && !allAreas ? selected.map(area =>
-          <SampleGrid key={area + filterKey} title={area} items={results.filter(item =>
-            item.options.some(option => option.area?.toLowerCase().includes(area.toLowerCase()) && matches(option)))} />
-        ) : <SampleGrid key={filterKey} title="All areas" items={results} />}
+        {selected === null ? <p role="status">Loading comparisons…</p> : selected.length && !allAreas ? selected.map(area => {
+          const inArea: Match = (item, option) => !!option.area?.toLowerCase().includes(area.toLowerCase()) && matches(item, option);
+          return <SampleGrid key={area + filterKey} title={area} items={resultsFor(inArea)} highlight={filtered ? inArea : undefined} />;
+        }) : <SampleGrid key={filterKey} title="All areas" items={resultsFor(matches)} highlight={filtered ? matches : undefined} />}
       </div>
     </section>
   );

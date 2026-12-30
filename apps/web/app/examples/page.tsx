@@ -32,7 +32,6 @@ export default function Examples() {
         <RentPreview homes={homes} />
       </div>
     </section>
-    <Link href="/my-comparisons">My private comparisons →</Link>
     <ComparisonBrowse />
     <section className="blue feed-import"><div className="cw-wrap">
       <h2>Got two places in mind?</h2>
