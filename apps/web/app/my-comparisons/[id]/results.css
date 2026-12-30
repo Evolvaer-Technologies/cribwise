@@ -312,3 +312,23 @@
   .decision-choices button[id] { scroll-margin-block:7rem 10rem }
   .decision-choices button:target { outline:3px solid var(--brand); outline-offset:3px }
 }
+
+.result-header .comparison-jumps a { gap:.45rem }
+.result-header .comparison-jumps svg {
+  width:1.2rem; height:1.2rem; flex:none; fill:none; stroke:currentColor;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+}
+.rent-highlight dd { display:flex; flex-direction:column; flex:1 }
+.rent-highlights .rent-highlight { display:flex; flex-direction:column }
+.rent-gap {
+  margin-top:auto; padding-top:.9rem; font-size:.88rem; font-weight:600;
+  font-variant-numeric:tabular-nums; line-height:1.4;
+}
+.rent-gap div {
+  background:color-mix(in srgb,currentColor 18%,transparent);
+  border-radius:1rem; overflow:hidden; margin-bottom:.45rem;
+}
+.rent-gap i { display:block; height:.55rem; background:currentColor }
+@media (max-width:600px) {
+  .result-header .comparison-jumps a { flex-direction:column; gap:.3rem; min-height:64px }
+}

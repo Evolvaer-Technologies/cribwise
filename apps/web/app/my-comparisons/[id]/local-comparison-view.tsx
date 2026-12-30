@@ -714,6 +714,7 @@ function RentHighlight({ options, contract = false }: { options: LocalOption[]; 
   const known = amounts.filter((rent): rent is number => rent !== null);
   const missing = amounts.length - known.length;
   const lowest = known.length ? Math.min(...known) : null;
+  const highest = known.length ? Math.max(...known) : null;
   const leaders = options.filter((_, i) => amounts[i] === lowest);
   const period = contract ? "contract" : "weekly";
   return <div className="rent-highlight">
@@ -727,6 +728,10 @@ function RentHighlight({ options, contract = false }: { options: LocalOption[]; 
         {leaders.map(home => home.name).join(" · ")}
         {contract && leaders.length === 1 && ` · ${leaders[0].contractWeeks} weeks`}
       </span>
+      {highest !== null && highest > lowest && <div className="rent-gap">
+        <div aria-hidden="true"><i style={{ width: `${lowest / highest * 100}%` }} /></div>
+        {pounds((highest - lowest) / 100)} below the highest {period} rent
+      </div>}
     </dd>}
   </div>;
 }
@@ -995,11 +1000,20 @@ export function LocalComparisonView({ id }: { id: string }) {
       <h1>{comparison.title}</h1>
       <p>{signedIn ? "Saved privately to your account." : "Guest comparison. Closing or refreshing this tab clears it. Sign in before starting to save or export."}</p>
       </div>
-      <div className="comparison-jumps">
-        <Link href={`/my-comparisons/${comparison.id}/edit`}>Edit details</Link>
-        <a href="#cost-planner-title">Plan costs</a>
-        <a href="#decision-title">Your choice</a>
-      </div>
+      <nav className="comparison-jumps" aria-label="Comparison actions">
+        <Link href={`/my-comparisons/${comparison.id}/edit`}>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4M13 21h8"/></svg>
+          Edit details
+        </Link>
+        <a href="#cost-planner-title">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h1m6 0h1M8 17h1m6 0h1"/></svg>
+          Plan costs
+        </a>
+        <a href="#decision-title">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+          Your choice
+        </a>
+      </nav>
       </header>
       <FactSummary options={comparison.options} destination={comparison.destination} />
       <div className="quick-comparison">

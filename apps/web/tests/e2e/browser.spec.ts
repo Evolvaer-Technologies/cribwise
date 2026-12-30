@@ -39,6 +39,7 @@ test("quick review keeps blank costs unknown and returns to the named homes", as
   await expect(names.last()).toHaveValue("River");
   await quick.click();
   await page.getByRole("button", { name: "Create comparison" }).click();
+  await expect(page.locator(".rent-gap")).toHaveCount(0);
   await expect(page.locator(".rent-highlight strong")).toHaveText(["Incomplete", "Incomplete"]);
   await expect(page.locator(".decision-choices").getByText("Rent unknown")).toHaveCount(2);
 });
@@ -62,6 +63,16 @@ test("guest manual creation and editing keep the same comparison", async ({ page
   await page.getByRole("button", { name: "Create comparison" }).click();
   await expect(page.getByText(/Guest comparison\./)).toBeVisible();
   const detail = page.url();
+  await expect(page.locator(".rent-gap")).toHaveText([
+    "£14.00 below the highest weekly rent", "£1,610.00 below the highest contract rent",
+  ]);
+  await expect(page.locator(".term-warning").first()).toBeVisible();
+  const actions = page.getByRole("navigation", { name: "Comparison actions" });
+  await expect(actions.getByRole("link", { name: "Plan costs" })).toHaveAttribute("href", "#cost-planner-title");
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const block of [actions, page.locator(".rent-highlights")]) {
+    expect(await block.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  }
   await expect(page.getByRole("table").first()).toContainText("£7,242");
   await page.getByText("Edit details", { exact: true }).click();
   await names.first().fill("Updated Oak");
@@ -1300,6 +1311,7 @@ test("saved results compare rent periods and handle a longer incomplete shortlis
   await page.getByRole("button", { name: "Create comparison" }).click();
   const summary = page.getByRole("region", { name: "Comparison summary" });
   await expect(summary).toContainText("Tie · Town flat · Park flat");
+  await expect(summary.locator(".rent-gap")).toHaveText(["£5.00 below the highest weekly rent"]);
   const chart = summary.getByRole("region", { name: "Compare by measure" });
   await expect(chart).toContainText("£5.00 difference");
   await chart.getByLabel("Reference home").selectOption("1");
