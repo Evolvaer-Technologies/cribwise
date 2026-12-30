@@ -32,6 +32,10 @@ const icons = {
   privacy: "M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6",
 };
 
+function monthlyEstimate(weekly: number) {
+  return "About " + money(Math.round(weekly * 52 / 12)) + " per month";
+}
+
 function ProfileIcon({ section }: { section: Section }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -47,6 +51,7 @@ export function ProfileOverview({ editBudget }: { editBudget: boolean }) {
 
 function Overview({ profile, editBudget }: { profile: Profile; editBudget: boolean }) {
   const { activeProfile } = useHousingProfiles();
+  const trigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState<Section | null>(editBudget ? "budget" : null);
   const [notice, setNotice] = useState("");
   const [verification, setVerification] = useState<ContributorProfile>();
@@ -73,14 +78,16 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
   const values = {
     details: [name, prefs.year || "No profile label"],
     areas: areas.length ? areas : ["All areas"],
-    budget: [budget === null ? "Not set" : money(budget), "Per person · bills included"],
-    privacy: [prefs.anonymous ? "Anonymous posts by default" : "Post as a fictional renter",
-      prefs.shareBudget ? "Budget shared with group" : "Budget private"],
+    budget: budget === null ? ["Not set", "Per person · bills included"] :
+      [money(budget), monthlyEstimate(budget), "Per person · bills included"],
+    privacy: [prefs.anonymous ? "Sample posts · Anonymous" : "Sample posts · Fictional renter",
+      prefs.shareBudget ? "Sample group · Budget visible" : "Sample group · Budget hidden"],
   };
 
   function close(saved: boolean) {
     if (saved && editing) setNotice(sections[editing] + (profile.userId ? " saved." : " saved for this visit."));
     setEditing(null);
+    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
     if (editBudget && location.search) window.history.replaceState(null, "", "/profile");
   }
 
@@ -95,6 +102,20 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
         {!profile.userId && <p>Changes last for this visit. <Link href="/login">Log in</Link></p>}
       </div>
     </section>
+    {activeProfile && <section className="profile-plan" aria-label="Active housing profile">
+      <div>
+        <span>Active housing profile</span>
+        <strong>{activeProfile.name}</strong>
+      </div>
+      <a href="#preference-dashboard-title" data-enabled={activeProfile.recommendationsEnabled}>
+        Recommendations {activeProfile.recommendationsEnabled ? "on" : "paused"}
+        <span aria-hidden="true">↓</span>
+      </a>
+      {profile.userId && <a href="#preference-dashboard-title" data-enabled={activeProfile.feedbackProcessingAllowed}>
+        Activity suggestions {activeProfile.feedbackProcessingAllowed ? "on" : "off"}
+        <span aria-hidden="true">↓</span>
+      </a>}
+    </section>}
     {profile.userId && verification && <ContributorRole account={profile.userId} profile={verification} onChange={setVerification} />}
     {profile.userId && (contributorError || !supabase) && <p role="status">Community role information is temporarily unavailable.</p>}
     {profile.userId && verification && verification.role !== "renter" && (
@@ -160,7 +181,8 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
         <div>
           <ProfileIcon section={section} />
           <h3>{sections[section]}</h3>
-          <button aria-label={`Edit ${sections[section].toLowerCase()}`} onClick={() => {
+          <button aria-label={`Edit ${sections[section].toLowerCase()}`} onClick={event => {
+            trigger.current = event.currentTarget;
             setNotice("");
             setEditing(section);
           }} aria-haspopup="dialog">Edit</button>
@@ -174,6 +196,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
       <Link href={profile.userId ? "/groups?private=1" : "/groups"}>{profile.userId ? "Private groups" : "Groups"}</Link>
       {profile.userId && process.env.NEXT_PUBLIC_LIVING_ENABLED === "true" && <Link href="/my-home">My Home</Link>}
       <Link href="/saved">Saved</Link>
+      {profile.userId && <Link href="/notifications">Notifications</Link>}
       {profile.userId && <Link href="/developers">Developer portal</Link>}
       {profile.userId && process.env.NEXT_PUBLIC_RELOCATION_ENABLED === "true" &&
         <Link href="/relocation">Relocation</Link>}
@@ -222,6 +245,10 @@ function Editor({ section, profile, close }: { section: Section; profile: Profil
   const prefs = profile.preferences ?? defaults;
   const [selected, setSelected] = useState(activeProfile?.preferredAreas ?? profile.preferredAreas);
   const [budgetDraft, setBudgetDraft] = useState(String(activeProfile ? activeProfile.weeklyBudget ?? "" : prefs.budget));
+  const [anonymous, setAnonymous] = useState(prefs.anonymous);
+  const [sharing, setSharing] = useState(prefs.shareBudget);
+  const weekly = Number(budgetDraft);
+  const valid = Number.isInteger(weekly) && weekly >= minimum && weekly <= maximum;
   const [pending, setPending] = useState("");
   const [places, setPlaces] = useState<Place[]>(shortcuts);
   const [busy, setBusy] = useState(false);
@@ -306,11 +333,26 @@ function Editor({ section, profile, close }: { section: Section; profile: Profil
           <input type="range" aria-label="Adjust weekly budget" min={minimum} max={maximum}
             value={budgetDraft || minimum} onChange={event => setBudgetDraft(event.target.value)} />
           <div><span>£{minimum}</span><span>£{maximum}</span></div>
+          <p className="profile-estimate" role="status">{valid ? monthlyEstimate(weekly) :
+            "Enter a whole number from £" + minimum + " to £" + maximum + "."}</p>
         </div>}
         {section === "privacy" && <>
-          <label><input type="checkbox" name="anonymous" defaultChecked={prefs.anonymous} /> Post anonymously by default</label>
-          <label><input type="checkbox" name="shareBudget" defaultChecked={prefs.shareBudget} /> Show my budget to group members</label>
-          <p>Your budget stays out of Community posts.</p>
+          <legend>Sample settings</legend>
+          <label className="profile-option">
+            <input type="checkbox" name="anonymous" checked={anonymous}
+              onChange={event => setAnonymous(event.target.checked)} />
+            <span>Post anonymously by default
+              <small>{anonymous ? "Sample posts show Anonymous." : "Sample posts use a fictional renter."}</small>
+            </span>
+          </label>
+          <label className="profile-option">
+            <input type="checkbox" name="shareBudget" checked={sharing}
+              onChange={event => setSharing(event.target.checked)} />
+            <span>Show budget in the sample group
+              <small>{sharing ? "Budget sharing is on for this preview." : "Your limit is hidden in this preview."}</small>
+            </span>
+          </label>
+          <p>For live posts, choose your identity when posting. Manage budget sharing inside each private group.</p>
         </>}
       </fieldset>
       {error && <p role="alert">Couldn’t save your changes. Please try again.</p>}

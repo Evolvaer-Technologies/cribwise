@@ -215,3 +215,50 @@
   .housing-profile-editor { padding:.65rem; grid-template-columns:minmax(0,1fr) }
   .housing-profiles { padding:.85rem }
 }
+
+.profile-plan {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.65rem;
+  padding:1rem;
+  margin-top:.8rem;
+  background:var(--subtle);
+  border-radius:1.15rem;
+}
+.profile-plan > div { display:grid; gap:.15rem; margin-right:auto; min-width:0 }
+.profile-plan > div span { font-size:.8rem; color:var(--muted) }
+.profile-plan strong { font:700 1.05rem/1.35 Poppins,sans-serif }
+.profile-plan a {
+  display:inline-flex;
+  align-items:center;
+  gap:.45rem;
+  padding:.6rem .9rem;
+  min-height:44px;
+  background:var(--card);
+  border-radius:2rem;
+  font-weight:600;
+  font-size:.84rem;
+}
+.profile-plan a::before { content:""; width:.65rem; height:.65rem; border-radius:50%; background:var(--muted); flex:none }
+.profile-plan a[data-enabled=true]::before { background:#219c70 }
+.profile-plan a:hover { text-decoration:underline }
+#preference-dashboard-title { scroll-margin-top:6rem }
+.profile-body label.profile-option {
+  display:flex;
+  align-items:center;
+  gap:.85rem;
+  padding:.9rem;
+  border:1px solid var(--border);
+  border-radius:1rem;
+  cursor:pointer;
+}
+.profile-option:has(:checked) { background:var(--subtle); border-color:var(--accent) }
+.profile-option input { flex:none }
+.profile-option small { display:block; font-weight:400; margin-top:.3rem; color:var(--muted) }
+.profile-body .profile-estimate { background:var(--subtle); color:var(--copy); font-weight:600; padding:.8rem; border-radius:.8rem }
+@media(max-width:550px) {
+  .profile-plan > div,.profile-plan a { width:100% }
+  .profile-plan a span { margin-left:auto }
+  .profile-body dialog { padding:1rem }
+}

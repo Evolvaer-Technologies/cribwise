@@ -545,7 +545,7 @@ export function HousingProfileManager() {
     {!formOpen && (storedError || error) && <p role="alert">{error || storedError}</p>}
     {notice && <p role="status">{notice}</p>}
     {activeProfile && <section className="housing-preference-dashboard" aria-labelledby="preference-dashboard-title">
-      <h3 id="preference-dashboard-title">{activeProfile.name} · version {activeProfile.version}</h3>
+      <h3 id="preference-dashboard-title" tabIndex={-1}>{activeProfile.name} · version {activeProfile.version}</h3>
       <div className="housing-stats">
         <span><b>{activeProfile.hardConstraints.length}</b>Must-haves</span>
         <span><b>{activeProfile.weightedPreferences.length}</b>Preferences</span>

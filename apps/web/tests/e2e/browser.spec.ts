@@ -2110,6 +2110,7 @@ test("profile cards sync budget edits and preserve the saved amount on cancel", 
   const slider = dialog.getByRole("slider");
   await dialog.getByRole("spinbutton").fill("168");
   await expect(slider).toHaveValue("168");
+  await expect(dialog).toContainText("About £728 per month");
   await slider.press("ArrowRight");
   await expect(dialog.getByRole("spinbutton")).toHaveValue("169");
   await dialog.getByRole("button", { name: "Save changes" }).click();
@@ -2846,5 +2847,37 @@ for (const [width, colorScheme] of [[320, "dark"], [1280, "light"]] as const) {
     await button("Save and view profile").click();
     await expect(page).toHaveURL(/\/profile$/);
     expect(findings).toEqual([]);
+  });
+}
+
+for (const [width, colorScheme] of [[320, "dark"], [1280, "light"]] as const) {
+  test(`profile privacy previews cancel cleanly and save guest choices at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.goto("/profile");
+    const plan = page.getByRole("region", { name: "Active housing profile" });
+    await plan.getByRole("link", { name: "Recommendations on" }).click();
+    await expect(page.locator("#preference-dashboard-title")).toBeInViewport();
+    await page.getByRole("button", { name: "Pause recommendations" }).click();
+    await expect(plan).toContainText("Recommendations paused");
+    const edit = page.getByRole("button", { name: "Edit privacy" });
+    const dialog = page.getByRole("dialog", { name: "Edit privacy" });
+    const sharing = dialog.getByRole("checkbox", { name: /Show budget/ });
+    await edit.click();
+    await expect(sharing).not.toBeChecked();
+    await sharing.check();
+    await expect(dialog).toContainText("Budget sharing is on for this preview.");
+    await page.keyboard.press("Escape");
+    await expect(edit).toBeFocused();
+    await expect(page.locator('[data-section="privacy"]')).toContainText("Budget hidden");
+    await edit.click();
+    await expect(sharing).not.toBeChecked();
+    await sharing.check();
+    const { violations } = await new AxeBuilder({ page }).include(".profile-body dialog").analyze();
+    expect(violations.map(v => v.id)).toEqual([]);
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.locator('[data-section="privacy"]')).toContainText("Budget visible");
+    await expect(edit).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
