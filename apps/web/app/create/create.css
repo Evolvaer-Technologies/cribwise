@@ -282,3 +282,27 @@
 }
 .review-track i { display:block; height:100%; border-radius:inherit; background:var(--accent) }
 .review-bars li:nth-child(even) i { background:var(--pink) }
+
+.place-count {
+  display:flex; align-items:center; justify-content:space-between; gap:.7rem;
+  font-size:.88rem; font-variant-numeric:tabular-nums;
+}
+.place-count progress {
+  width:36%; max-width:13rem; height:.55rem; appearance:none;
+  border:none; border-radius:1rem; overflow:hidden; background:var(--line); accent-color:#219c70;
+}
+.place-count progress::-webkit-progress-bar { background:var(--line) }
+.place-count progress::-webkit-progress-value { background:#219c70; border-radius:1rem }
+.build-progress button:enabled span[data-skipped=true] {
+  color:var(--muted); border:1px dashed currentColor; background:transparent;
+}
+.build-progress [data-skipped=true] i { font-style:normal }
+.cw-builder .build-house[data-entry=true] {
+  background:light-dark(#edf0ff,#262e51); padding:.5rem .7rem; border-radius:.9rem;
+}
+.build-house[data-entry=true] svg { flex:none; color:#304ffe }
+.build-house[data-entry=true] > span { display:none }
+.create-option:nth-child(3n+2) .build-house svg { color:#dd487e }
+.create-option:nth-child(3n) .build-house svg { color:#16835c }
+.cw-builder .build-house[data-entry=true] label { font-size:1rem }
+.cw-builder .skip-journey { min-height:44px; font-weight:600 }

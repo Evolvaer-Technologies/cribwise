@@ -50,12 +50,14 @@ type Draft = {
   destination: string;
   photoLinks: string[];
   step: number;
+  reviewFrom?: number;
 };
 
 const storageKey = "kribwise:new-comparison:v1";
 
 function validDraft(value: Draft): boolean {
   return privateInput(value) && typeof value.title === "string" && typeof value.destination === "string"
+    && (value.reviewFrom === undefined || [0, 1, 2].includes(value.reviewFrom))
     && Number.isInteger(value.step) && value.step >= 0 && value.step < 4
     && Array.isArray(value.options) && value.options.length >= 2
     && Array.isArray(value.photoLinks) && value.photoLinks.length === value.options.length

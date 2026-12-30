@@ -17,6 +17,32 @@ test("homepage navigation reaches unavailable catalogue", async ({ page }) => {
   await expect(page.locator(".sample-photos")).toHaveCount(0);
 });
 
+test("quick review keeps blank costs unknown and returns to the named homes", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/create");
+  const names = page.getByPlaceholder("Accommodation name");
+  await page.getByText("Draft settings").click();
+  await page.getByLabel(/Store this unfinished comparison/).check();
+  const quick = page.getByRole("button", { name: /Review now without/ });
+  await names.first().fill("Oak");
+  await quick.click();
+  await expect(names.last()).toBeFocused();
+  await names.last().fill("River");
+  await expect(page.getByText("2 of 2 homes named")).toBeVisible();
+  await quick.click();
+  await expect(page.locator(".build-progress [data-skipped=true]")).toHaveCount(2);
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("kribwise:new-comparison:v1") ?? "null")?.draft.step === 3);
+  await page.reload();
+  await expect(page.locator(".build-progress [data-skipped=true]")).toHaveCount(2);
+  await page.getByRole("button", { name: "← Back" }).click();
+  await expect(names.first()).toHaveValue("Oak");
+  await expect(names.last()).toHaveValue("River");
+  await quick.click();
+  await page.getByRole("button", { name: "Create comparison" }).click();
+  await expect(page.locator(".rent-highlight strong")).toHaveText(["Incomplete", "Incomplete"]);
+  await expect(page.locator(".decision-choices").getByText("Rent unknown")).toHaveCount(2);
+});
+
 test("guest manual creation and editing keep the same comparison", async ({ page }) => {
   await page.goto("/create");
   const names = page.getByPlaceholder("Accommodation name");

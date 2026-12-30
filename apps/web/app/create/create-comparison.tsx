@@ -159,7 +159,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
   }, [options.length]);
   const [describing, setDescribing] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const [skippedJourney, setSkippedJourney] = useState(false);
+  const [reviewFrom, setReviewFrom] = useState(resume?.reviewFrom ?? 2);
   const [step, setStep] = useState(resume?.step ?? 0);
   const heading = useRef<HTMLHeadingElement>(null);
   const [extracting, setExtracting] = useState(() => options.map(() => false));
@@ -184,8 +184,8 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
     if (initial || finished.current) return;
     const started = step || title || destination || photoLinks.some(Boolean) || options.length > 2 ||
       options.some(o => o.name || o.area || o.listingUrl || o.images.length);
-    setDraft(started ? { options, title, destination, step, photoLinks } : null);
-  }, [initial, options, title, destination, step, photoLinks, setDraft]);
+    setDraft(started ? { options, title, destination, step, reviewFrom, photoLinks } : null);
+  }, [initial, options, title, destination, step, reviewFrom, photoLinks, setDraft]);
 
   function clearDraft() {
     if (!window.confirm("Discard this unfinished comparison and start again?")) return;
@@ -378,6 +378,11 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
     !o.commuteMinutes && !o.pros && !o.concerns && o.commuteMode === "unknown"
   );
 
+  const canReviewEarly = !initial && canSkipJourney && options.every(home =>
+    !home.weeklyRent && !home.contractWeeks && !home.deposit && home.bills === "unknown" &&
+    home.internet === "unknown" && !home.roomType);
+  const named = options.filter(home => home.name.trim()).length;
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -389,14 +394,15 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
       setError("Add the pending photo or clear its link to continue.");
       return;
     }
-    const skipJourney = step === 1 && canSkipJourney && (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "review";
+    const directReview = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "review" &&
+      ((step === 0 && canReviewEarly) || (step === 1 && canSkipJourney));
     if (step === 2 && options.some((option) => option.commuteMinutes !== "") && !destination.trim()) {
       setError("Add the journey destination so the travel times have a clear reference point.");
       return;
     }
     if (step < steps.length - 1) {
-      setSkippedJourney(skipJourney);
-      goTo(skipJourney ? 3 : step + 1);
+      if (directReview || step === 2) setReviewFrom(step);
+      goTo(directReview ? 3 : step + 1);
       return;
     }
     const comparison = {
@@ -434,7 +440,11 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
             {steps.map(([name], index) => <li key={name}>
               <button type="button" aria-current={step === index ? "step" : undefined}
                 disabled={index >= step} onClick={() => goTo(index)}>
-                <span>{index < step ? "✓" : index + 1}</span>{name}
+                <span data-skipped={step === 3 && index > reviewFrom && index < step}>
+                  {step === 3 && index > reviewFrom && index < step
+                    ? <><i aria-hidden="true">–</i><i className="sr-only">Skipped </i></>
+                    : index < step ? "✓" : index + 1}
+                </span>{name}
               </button>
             </li>)}
           </ol>
@@ -473,11 +483,22 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
             <span role="status">{options.filter(option => option.reviewedByUser).length} of {options.length} checked · Optional</span>
           </div>
         </>}
+        {step === 0 && <div className="place-count" role="status">
+          <strong>{named} of {options.length} homes named</strong>
+          <progress aria-label="Homes named" max={options.length} value={named} />
+        </div>}
         <div className="create-options">
           {options.map((option, index) => (
             <fieldset key={option.key} className="create-option">
               <legend className="sr-only">House {optionSide(index)}</legend>
-              <div className="build-house">
+              <div className="build-house" data-entry={step === 0}>
+                {step === 0 && <svg aria-hidden="true" width="46" height="40" viewBox="0 0 46 40">
+                  <path d="M4 19 22 4l18 15v17H4Z" fill="currentColor" />
+                  <path d="M2 19 22 2l20 17" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round"/>
+                  <path d="M11 36V22h9v14M26 21h8v8h-8z" fill="white"/>
+                  {option.name.trim() && <><circle cx="37" cy="30" r="9" fill="#117b58"/>
+                    <path d="m33 30 3 3 5-6" stroke="white" strokeWidth="2" fill="none"/></>}
+                </svg>}
                 <span aria-hidden="true">{optionSide(index)}</span>
                 <h3>{step === 0 ? <label htmlFor={`home-name-${option.key}`}>Home {optionSide(index)} name</label> : option.name}</h3>
                 {step === 0 && options.length > 2 && <button type="button" disabled={busy}
@@ -618,10 +639,13 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
         {initial?.decision && chosenIndex < 0 && <p role="status">Saving will clear your choice and note because the chosen house was removed.</p>}
         {error && <p role="alert">{error}</p>}
         <div className="step-actions">
-          {step > 0 && <button type="button" onClick={() => goTo(step === 3 && skippedJourney ? 1 : step - 1)}>← Back</button>}
+          {step > 0 && <button type="button" onClick={() => goTo(step === 3 ? reviewFrom : step - 1)}>← Back</button>}
           <button className="cw-pill blue" type="submit" disabled={busy}>
             {busy ? library.busy ? "Saving…" : !library.ready ? "Waiting for library…" : "Reading listings…" : step < steps.length - 1 ? `Continue to ${steps[step + 1][0].toLowerCase()} →` : initial ? "Save changes" : "Create comparison"}
           </button>
+          {step === 0 && canReviewEarly && <button className="skip-journey" type="submit" value="review" disabled={busy}>
+            Review now without costs or journeys
+          </button>}
           {step === 1 && canSkipJourney &&
             <button className="skip-journey" type="submit" value="review" disabled={busy}>Skip journey and go to review</button>}
         </div>
