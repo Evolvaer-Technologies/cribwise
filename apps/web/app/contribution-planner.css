@@ -12,8 +12,44 @@
   padding: 0;
   font-variant-numeric: tabular-nums;
 }
+.household-plan .split-overview {
+  display:grid;
+  gap:.65rem;
+  padding:1rem;
+  border-radius:var(--kw-radius);
+  background:#304ffe;
+  color:white;
+  font-size:.9rem;
+}
+.split-distribution {
+  display:flex;
+  background:#2134a9;
+  height:.9rem;
+  border-radius:1rem;
+  overflow:hidden;
+}
+.split-distribution span { background:white; box-shadow:inset 1px 0 #304ffe }
+.split-distribution span:first-child { background:#ffda51; box-shadow:none }
+.split-overview > span::before {
+  content:""; display:inline-block; width:.65rem; height:.65rem; border-radius:50%;
+  background:#ffda51; margin-right:.4rem;
+}
+.household-plan .split-size { display:grid; align-content:start; gap:var(--kw-sm); min-width:0 }
+.split-size > div,.split-view { display:grid; gap:.4rem; grid-template-columns:44px minmax(0,1fr) 44px }
+.split-size select { text-align:center }
+.split-view {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  background:color-mix(in srgb,#304ffe 9%,var(--kw-surface));
+  padding:.3rem; border-radius:1.65rem;
+}
+.household-plan :is(.split-view,.split-size) button {
+  min-height:44px; border:1px solid var(--kw-line); border-radius:2rem; cursor:pointer;
+  background:var(--kw-surface); color:var(--kw-link); font-weight:600;
+}
+.household-plan .split-size button { font-size:1.25rem }
+.household-plan .split-size button:disabled { opacity:.5; cursor:default }
+.household-plan .split-view button[aria-pressed=true] { background:#304ffe; color:white }
 .split-total {
-  padding: 1rem;
   border-radius: var(--kw-radius);
   background: #304ffe;
   color: white;

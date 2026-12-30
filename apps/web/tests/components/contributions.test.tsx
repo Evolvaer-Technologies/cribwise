@@ -254,10 +254,25 @@ it("preserves the actual starting headcount for a larger shared household", asyn
   expect(screen.getByText(/Household total · £2,100.00/)).toBeTruthy();
 });
 
+it("updates the distribution without clearing extras when switching views", async () => {
+  render(<ContributionPlanner homes={[{ name: "Demo", rent: 100, bills: 0, perPerson: true }]} />);
+  await open();
+  await userEvent.click(screen.getByRole("button", { name: "Add one person" }));
+  set(screen.getAllByLabelText(/Personal weekly extra/)[2], "100");
+  expect(screen.getByText("Your share · 25.0%")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "My share" }));
+  expect(screen.queryByText("Person 3 · £200.00 per week")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Everyone" }));
+  expect(screen.getByText("Person 3 · £200.00 per week")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Remove one person" }));
+  expect(screen.getByText("Your share · 50.0%")).toBeTruthy();
+});
+
 it("shows an empty bar for an explicitly free week", async () => {
   render(<ContributionPlanner homes={[{ name: "Free", rent: 0, bills: 0, perPerson: true }]} />);
   await open();
   const card = screen.getByRole("group", { name: "You weekly breakdown" });
+  expect(screen.queryByText(/Your share ·/)).toBeNull();
   expect(within(card).getByText("Bills £0.00")).toBeTruthy();
   expect(card.querySelector<HTMLElement>(".split-meter span")?.style.width).toBe("0%");
 });

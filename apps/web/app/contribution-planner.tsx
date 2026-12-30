@@ -40,6 +40,12 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
   const [rows, setRows] = useState(() => Array.from({ length: Math.max(1, size) }, blank));
   const [method, setMethod] = useState<Method>("equal");
   const [billRule, setBillRule] = useState("equal");
+  const [mineOnly, setMineOnly] = useState(false);
+  const maxPeople = Math.max(20, size);
+  function resizeHousehold(n: number) {
+    setRows(Array.from({ length: n }, (_, i) => rows[i] ?? blank()));
+    setBillRule("equal");
+  }
   function update(i: number, patch: Partial<Entry>) {
     setRows(rows.map((row, j) => (i === j ? { ...row, ...patch } : row)));
   }
@@ -258,21 +264,18 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
             <option value="household">Whole household</option>
           </select>
         </label>
-        <label>
-          People
-          <select
-            value={rows.length}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              setRows(Array.from({ length: n }, (_, i) => rows[i] ?? blank()));
-              setBillRule("equal");
-            }}
-          >
-            {Array.from({ length: Math.max(20, size) }, (_, i) => (
-              <option key={i}>{i + 1}</option>
-            ))}
-          </select>
-        </label>
+        <div className="split-size">
+          <span>People</span>
+          <div>
+            <button type="button" aria-label="Remove one person" disabled={rows.length === 1}
+              onClick={() => resizeHousehold(rows.length - 1)}>−</button>
+            <select aria-label="People" value={rows.length} onChange={e => resizeHousehold(Number(e.target.value))}>
+              {Array.from({ length: maxPeople }, (_, i) => <option key={i}>{i + 1}</option>)}
+            </select>
+            <button type="button" aria-label="Add one person" disabled={rows.length >= maxPeople}
+              onClick={() => resizeHousehold(rows.length + 1)}>+</button>
+          </div>
+        </div>
         <label>
           Weekly rent (£)
           <input
@@ -300,12 +303,25 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
           <div className="kw-stack">{options}</div>
         </details>
       ) : options}
+      <div className="split-view" role="group" aria-label="Weekly breakdown view">
+        <button type="button" aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>Everyone</button>
+        <button type="button" aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>My share</button>
+      </div>
       <div role="status" className="kw-stack">
         {result ? (
           <>
-            <strong className="split-total">Household total · {pounds(result.total)} per week</strong>
+            <div className="split-overview">
+              <strong className="split-total">Household total · {pounds(result.total)} per week</strong>
+              {result.total.minorUnits > 0 && <>
+                <div className="split-distribution" aria-hidden="true">
+                  {result.contributions.map(c => <span key={c.memberId}
+                    style={{ width: (100 * c.amount.minorUnits / result.total.minorUnits) + "%" }} />)}
+                </div>
+                <span>Your share · {(100 * result.contributions[0].amount.minorUnits / result.total.minorUnits).toFixed(1)}%</span>
+              </>}
+            </div>
             <div className="split-cards">
-              {result.contributions.map((c, i) => {
+              {result.contributions.slice(0, mineOnly ? 1 : undefined).map((c, i) => {
                 const share = (expense: number) =>
                   result.lines.find(line => line.expenseId === identifier(expense))
                     ?.shares.find(item => item.memberId === c.memberId)?.amount ?? moneyFromMinor("GBP", BigInt(0));
@@ -360,7 +376,7 @@ function PrivatePlan({ homes, weeklyLimit, size, guided }: Props) {
   return (
     <div className="kw-stack">
       <p>
-        Closing this planner or changing homes clears your private entries. Estimates do not change saved costs or create legal obligations.
+        Private estimate only. Closing or switching homes clears your entries. Changing the headcount resets bill sharing and drops removed entries.
       </p>
       <label>
         Home to split

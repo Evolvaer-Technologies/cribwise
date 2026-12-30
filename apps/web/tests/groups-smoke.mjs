@@ -325,6 +325,18 @@ try {
     await demo.getByText("The Mill").waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   }
+  const planner = page.locator(".kw-contributions");
+  await planner.locator(":scope > summary").click();
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await planner.getByText("Your share · 25.0%").waitFor();
+    await planner.getByRole("button", { name: "My share" }).click();
+    assert.equal(await planner.locator(".split-card").count(), 1);
+    await planner.getByRole("button", { name: "Everyone" }).click();
+    assert.equal(await planner.locator(".split-card").count(), 4);
+    assert.ok(await planner.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+  }
+  await planner.locator(":scope > summary").click();
   await page.goto(origin + "/groups#chat");
   const panel = page.getByRole("region", { name: "Housemate chat" });
   const draft = panel.getByLabel("Housemate message", { exact: true });
