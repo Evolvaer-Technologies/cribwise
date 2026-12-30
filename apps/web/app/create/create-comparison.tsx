@@ -77,6 +77,23 @@ const journeyModes = [
   ["walk", "Walking"], ["cycle", "Cycling"], ["transit", "Public transport"], ["drive", "Driving"],
 ] as const;
 
+function JourneySummary({ option, destination }: { option: OptionInput; destination: string }) {
+  const mode = journeyModes.find(([key]) => key === option.commuteMode);
+  const minutes = Number(option.commuteMinutes);
+  const valid = Number.isInteger(minutes) && minutes >= 0 && minutes <= 240;
+  const duration = !option.commuteMinutes ? "Time unknown" : valid ? `${minutes} min` : "Enter 0–240 whole minutes";
+  if (!mode && !option.commuteMinutes) return null;
+
+  return <div className="journey-preview" role="status" aria-label="Your journey estimate">
+    <small>Your estimate</small>
+    <div className="journey-path">
+      <strong>{option.name.trim() || "Home"}</strong>
+      <span>{mode?.[1] ?? "Mode unknown"} · {duration}</span>
+      <strong>{destination.trim() || (option.commuteMinutes ? "Destination needed" : "No destination")}</strong>
+    </div>
+  </div>;
+}
+
 const pounds = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
 
 function rentPennies(weeklyRent: string) {
@@ -664,6 +681,13 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                   value={option.commuteMinutes} onChange={event => updateOption(index, "commuteMinutes", event.target.value)}
                   placeholder="e.g. 20" />
               </label>
+              <div className="build-choices" role="group" aria-label="Journey time shortcuts">
+                {["15", "30", "45"].map(minutes => <button key={minutes} type="button"
+                  aria-pressed={option.commuteMinutes === minutes}
+                  onClick={() => updateOption(index, "commuteMinutes", option.commuteMinutes === minutes ? "" : minutes)}>
+                  {minutes} min
+                </button>)}
+              </div>
               <div className="build-choices build-modes" role="group" aria-label="Journey mode">
                 {journeyModes.map(([mode, label]) => <button key={mode} type="button"
                   aria-pressed={option.commuteMode === mode}
@@ -675,6 +699,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
                   {label}
                 </button>)}
               </div>
+              <JourneySummary option={option} destination={destination} />
               <details className="build-photos" open={!!(option.pros || option.concerns) || undefined}>
                 <summary>Viewing notes</summary>
                 <label>What you like about this place<textarea rows={3} maxLength={600} value={option.pros} onChange={(event) => updateOption(index, "pros", event.target.value)} placeholder="e.g. Closer to work, good kitchen" /></label>
