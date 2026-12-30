@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   financialInsights,
   sumMoney,
@@ -111,6 +111,7 @@ function SavingsProjection({ covered, target }: { covered: number; target: numbe
 
 function Calculator({ homes }: { homes: Home[] }) {
   const [index, select] = useState(0);
+  const entries = useRef<Partial<Record<Field, HTMLInputElement | null>>>({});
   const [rows, set] = useState(() => homes.map(initial));
   const row = rows[index];
   function update(field: Field | "basis", value: string) {
@@ -143,7 +144,7 @@ function Calculator({ homes }: { homes: Home[] }) {
       <div key={field} className="finance-entry">
         <label>
           {fields[field]} (£)
-          <input autoComplete="off" inputMode="decimal" value={row[field]}
+          <input ref={node => { entries.current[field] = node; }} autoComplete="off" inputMode="decimal" value={row[field]}
             onChange={e => update(field, e.target.value)} />
         </label>
         {zeroLabels[field] && row[field] === "" && (
@@ -160,10 +161,10 @@ function Calculator({ homes }: { homes: Home[] }) {
   function moveIn() {
     try {
       const parts = [
-        { label: "Rent", value: parse(row.advance) },
-        { label: "Refundable deposit", value: parse(row.deposit) },
-        { label: "Other upfront costs", value: parse(row.upfront) },
-      ];
+        { label: "Rent", field: "advance", value: parse(row.advance) },
+        { label: "Refundable deposit", field: "deposit", value: parse(row.deposit) },
+        { label: "Other upfront costs", field: "upfront", value: parse(row.upfront) },
+      ] as const;
       const total = sumMoney("GBP", parts.map(part => part.value ?? null));
       if (!total) {
         const missing = parts.filter(part => !part.value);
@@ -173,20 +174,37 @@ function Calculator({ homes }: { homes: Home[] }) {
         </div>;
       }
       const deposit = parts[1].value!.minorUnits;
+      const rent = parts[0].value!.minorUnits;
+      const cash = total.minorUnits;
       return (
         <div className="move-breakdown">
           <strong>Cash needed by move-in · {format(total.minorUnits)}</strong>
-          {total.minorUnits > 0 && <div className="split-meter" aria-hidden="true">
-            {parts.map(({ label, value }) => (
-              <span key={label} style={{ width: (100 * value!.minorUnits / total.minorUnits) + "%" }} />
-            ))}
-          </div>}
-          <dl>
-            {parts.map(({ label, value }) => (
-              <div key={label}><dt>{label}</dt><dd>{format(value!.minorUnits)}</dd></div>
-            ))}
-            <div><dt>Excluding deposit</dt><dd>{format(total.minorUnits - deposit)}</dd></div>
-          </dl>
+          <div className="move-visual">
+            {cash > 0 && <div className="move-ring" style={{
+              background: `conic-gradient(#304ffe 0 ${100 * rent / cash}%, #219c70 0 ${100 * (rent + deposit) / cash}%, #ff79a8 0)`,
+            }}>
+              <span>Deposit<b>{(100 * deposit / cash).toFixed(1)}%</b></span>
+            </div>}
+            <dl>
+              {parts.map(({ label, field, value }) => (
+                <div key={field}>
+                  <dt>{label}</dt>
+                  <dd>
+                    <button type="button" aria-label={`Edit ${label.toLowerCase()}, ${format(value!.minorUnits)}`}
+                      onClick={() => entries.current[field]?.select()}>
+                      {format(value!.minorUnits)}
+                      <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none"
+                        stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                        <path d="M4 16 16 4l4 4L8 20l-5 1zM13 7l4 4" />
+                      </svg>
+                    </button>
+                  </dd>
+                </div>
+              ))}
+              <div><dt>Excluding deposit</dt><dd>{format(cash - deposit)}</dd></div>
+            </dl>
+          </div>
+          {deposit > 0 && <small>Includes a refundable deposit of {format(deposit)} in the cash due.</small>}
         </div>
       );
     } catch {
@@ -315,7 +333,7 @@ function Calculator({ homes }: { homes: Home[] }) {
           </svg>
           Plan move-in costs
         </summary>
-        <p>Enter your share once. Use 0 if nothing is due. Your monthly budget stays separate.</p>
+        <p>Enter your share only. Use £0 if nothing is due.</p>
         {inputs(["advance", "deposit", "upfront"])}
         <div aria-live="polite">{moveIn()}</div>
       </details>

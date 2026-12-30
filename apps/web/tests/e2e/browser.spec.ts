@@ -1880,8 +1880,14 @@ test("private move-in breakdown on mobile", async ({ page }) => {
   await page.getByRole("button", { name: "£0 due for other costs" }).click();
   await expect(page.getByLabel("Other upfront bills")).toHaveValue("0");
   await expect(page.getByText("Cash needed by move-in · £300.00")).toBeVisible();
-  const panel = page.locator(".kw-contributions").filter({ hasText: "Plan move-in costs" });
-  expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  const panel = page.locator(".finance-move");
+  await expect(panel.locator(".move-ring")).toContainText("66.7%");
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await panel.getByRole("button", { name: /Edit refundable deposit/ }).click();
+    await expect(panel.getByLabel("Refundable deposit due")).toBeFocused();
+    expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  }
 });
 
 test("mobile housemate limits follow the spending selection and period", async ({ page }) => {

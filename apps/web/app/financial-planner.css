@@ -108,6 +108,30 @@
   font:600 1.05rem/1.45 Poppins,sans-serif;
   text-wrap:balance;
 }
+.move-visual {
+  display:flex; flex-wrap:wrap; align-items:center;
+  gap:.5rem 1.4rem; margin-top:1rem;
+}
+.move-ring {
+  width:8rem; height:8rem; margin-inline:auto; padding:.85rem;
+  border-radius:50%; display:grid;
+}
+.move-ring span {
+  display:grid; align-content:center; text-align:center; border-radius:50%;
+  font-size:.8rem; background:var(--kw-surface); color:var(--kw-copy);
+}
+.move-ring b { font:600 1.15rem Poppins,sans-serif }
+.move-visual dl { flex:1 1 17rem; min-width:0; margin:0 }
+.move-visual dd button {
+  display:inline-flex; gap:.35rem; align-items:center; min-height:44px;
+  border:0; padding:0; background:transparent; cursor:pointer;
+  color:var(--kw-link); font:inherit; font-weight:600;
+}
+.move-visual dd button:focus-visible { outline:2px solid var(--kw-link); outline-offset:2px }
+.move-breakdown > small {
+  display:block; margin-top:.75rem; border-radius:.75rem; padding:.65rem;
+  background:light-dark(#def7ed,#173b32); color:light-dark(#106447,#94edd0);
+}
 .move-breakdown dl > div {
   display:flex;
   align-items:center;

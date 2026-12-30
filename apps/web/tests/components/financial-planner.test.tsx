@@ -58,6 +58,8 @@ it("keeps upfront cash separate from a monthly shortfall", async () => {
   enter(/Other upfront/, "0");
   expect(screen.getByText("Excluding deposit").nextElementSibling?.textContent).toBe("£450.01");
   expect(screen.getByText("Cash needed by move-in · £950.03")).toBeTruthy();
+  expect(screen.getByText("52.6%")).toBeTruthy();
+  expect(screen.getByText(/Includes a refundable deposit of £500.02/)).toBeTruthy();
   expect(screen.getByText("Monthly shortfall after savings")).toBeTruthy();
   expect(screen.getByText("£20.00")).toBeTruthy();
   expect(screen.getByText(/104.00%/)).toBeTruthy();
@@ -67,6 +69,8 @@ it("keeps upfront cash separate from a monthly shortfall", async () => {
   enter(/Refundable deposit/, "0");
   enter(/Rent due/, "0");
   expect(screen.getByText("Cash needed by move-in · £0.00")).toBeTruthy();
+  expect(document.querySelector(".move-ring")).toBeNull();
+  expect(screen.queryByText(/Includes a refundable deposit/)).toBeNull();
   expect(screen.getByText("£20.00")).toBeTruthy();
 });
 
