@@ -1821,6 +1821,14 @@ test("mobile example replies survive collapse and stay within their thread", asy
 
 test("sample room picker keeps mobile audience choices local and cancellable", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "SpeechRecognition", { value: class {
+      onend!: () => void;
+      start() {}
+      stop() { this.onend(); }
+      abort() {}
+    } });
+  });
   await page.goto("/community?sample=1");
   const picker = page.getByRole("button", { name: "Group rooms · Preview" });
   await picker.click();
@@ -1832,6 +1840,14 @@ test("sample room picker keeps mobile audience choices local and cancellable", a
   await dialog.getByLabel("Manchester renters").check();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Edit rooms · Leeds renters", exact: true })).toBeVisible();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Dictate post" }).click();
+  const edit = page.getByRole("button", { name: /Edit rooms/ });
+  await expect(edit).toBeDisabled();
+  await expect(picker).toBeDisabled();
+  await expect(page.getByLabel("Audience")).toBeDisabled();
+  await page.getByRole("button", { name: /Stop dictation/i }).click();
+  await expect(edit).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -2762,3 +2778,28 @@ test("related examples scroll within the mobile page and open by keyboard", asyn
   await page.setViewportSize({ width: 1280, height: 850 });
   expect(await track.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`Community keeps Kriby clear of navigation after scrolling in ${theme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    const launch = page.getByRole("button", { name: "Ask Kriby" });
+    const nav = page.getByRole("navigation", { name: "Quick navigation" });
+    for (const route of ["/community?sample=1", "/community/discover", "/community/m14", "/community/following"]) {
+      await page.goto(route);
+      await expect(page.getByRole("main")).toBeVisible();
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await test.step(`${route} at ${width}px`, async () => {
+          await page.setViewportSize({ width, height: 720 });
+          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+          await expect(launch).toBeInViewport({ ratio: 1 });
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+          if (width <= 390) await expect(nav).toBeVisible();
+          if (await nav.isVisible()) {
+            const button = await launch.boundingBox();
+            expect(button!.y + button!.height).toBeLessThan((await nav.boundingBox())!.y);
+          }
+        });
+      }
+    }
+  });
+}

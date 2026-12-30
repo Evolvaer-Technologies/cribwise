@@ -203,7 +203,7 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
               <VoiceInput value={text} onChange={setText} listening={listening} setListening={setListening} />
               <button className="cw-pill blue" disabled={listening || checking || (!text.trim() && !photos.length)}>Post</button>
             </div>
-            {audience === "Rooms" && <button className="edit-rooms" type="button" onClick={() => picker.current?.showModal()}>Edit rooms · {selected.join(", ")}</button>}
+            {audience === "Rooms" && <button className="edit-rooms" disabled={listening} type="button" onClick={() => picker.current?.showModal()}>Edit rooms · {selected.join(", ")}</button>}
             <div role="status">{notice}</div>
           </div>
         </form>

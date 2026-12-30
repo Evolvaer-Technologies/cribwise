@@ -160,7 +160,7 @@ export function SpaceDirectory({ route }: { route: string }) {
   const nested = !!item && children.length > 0;
   return (
     <>
-      <main className={directory ? "cw-wrap spaces directory" : manage ? "cw-wrap spaces my-spaces" : "cw-wrap spaces"}>
+      <div className={directory ? "cw-wrap spaces directory" : manage ? "cw-wrap spaces my-spaces" : "cw-wrap spaces"}>
         <nav aria-label="Community navigation">
           <Link href="/community">Discussions</Link>
           <Link href="/community/discover" aria-current={directory ? "page" : undefined}>
@@ -369,7 +369,7 @@ export function SpaceDirectory({ route }: { route: string }) {
             )}
           </>
         )}
-      </main>
+      </div>
       {repo && (item || (manage && user && followed.length > 0)) && (
         <PersistentFeed
           key={manage ? followed.map((row) => row.slug).join(",") : route}
