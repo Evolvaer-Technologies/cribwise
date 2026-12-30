@@ -1156,12 +1156,17 @@
   padding-top:1rem; border-top:1px solid var(--line);
 }
 .comparison-chat h4 { display:flex; align-items:center; gap:.5rem }
+.comparison-chat h4 small { margin-left:auto; color:var(--muted); font:500 .78rem Inter,sans-serif }
+.discussion-day {
+  display:flex; align-items:center; gap:.65rem; font-size:.76rem; color:var(--muted);
+}
+.discussion-day::before,.discussion-day::after { content:""; flex:1; height:1px; background:var(--line) }
 .comparison-chat [role=log] { display:grid; gap:.75rem; min-width:0 }
-.discussion-message { display:grid; justify-items:start; gap:.3rem; min-width:0; max-width:94% }
+.discussion-message { display:grid; justify-items:start; gap:.3rem; min-width:0; max-width:min(92%,36rem) }
 .discussion-message small { display:flex; flex-wrap:wrap; gap:.25rem .5rem; font-weight:600 }
 .discussion-message time,.comparison-chat form small { color:var(--muted); font-weight:400 }
 .groups-page .discussion-message p {
-  margin:0; background:var(--paper); color:var(--copy); padding:.7rem .9rem;
+  margin:0; background:light-dark(#edf0ff,#262c47); color:var(--copy); padding:.75rem 1rem; line-height:1.5;
   border-radius:1rem 1rem 1rem .25rem; white-space:pre-wrap; overflow-wrap:anywhere; max-width:100%;
 }
 .discussion-message[data-own=true] { justify-self:end; justify-items:end }
@@ -1170,17 +1175,24 @@
 .discussion-prompts,.discussion-confirm { display:flex; gap:.4rem; flex-wrap:wrap; align-items:center }
 .comparison-chat .discussion-prompts button { flex:auto; font-size:.83rem; border-radius:2rem; background:var(--paper) }
 .comparison-chat .discussion-message > button { font-size:.8rem; padding:.25rem; border:0; color:var(--muted) }
-.comparison-chat form { display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap }
-.comparison-chat textarea {
-  width:100%; resize:vertical; font:400 1rem/1.45 Inter,sans-serif; border-radius:1rem;
-  border:1px solid var(--line); padding:.8rem; background:var(--paper); color:var(--copy);
+.comparison-chat form {
+  display:flex; align-items:center; gap:.6rem; flex-wrap:wrap;
+  padding:.6rem; border:1px solid var(--line); border-radius:1.25rem; background:var(--paper);
 }
-.comparison-chat form button { border-radius:2rem; padding-inline:1rem; background:#304ffe; color:white; font-weight:600 }
+.comparison-chat form:focus-within { border-color:var(--accent) }
+.household-decision .comparison-chat textarea {
+  field-sizing:content; min-height:3rem; max-height:10rem; min-width:0; width:100%;
+  resize:vertical; font:400 1rem/1.45 Inter,sans-serif; padding:.5rem;
+  border:0; background:transparent; color:var(--copy); scroll-margin-bottom:12rem;
+}
+.comparison-chat form button {
+  display:inline-flex; align-items:center; justify-content:center; gap:.5rem; min-height:44px;
+  border-radius:2rem; padding-inline:1rem; background:#304ffe; color:white; font-weight:600;
+  scroll-margin-bottom:10rem;
+}
 .comparison-chat button:disabled { opacity:.6; cursor:default }
-
 @media(max-width:760px) {
-  .comparison-chat form small { flex-basis:100% }
-  .comparison-chat form button { scroll-margin-bottom:10rem }
+  .comparison-chat .discussion-shortcut { display:none }
 }
 
 .viewing-new { display:flex; align-items:center; min-height:44px; font-weight:600; color:var(--accent) }

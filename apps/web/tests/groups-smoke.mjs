@@ -32,7 +32,7 @@ try {
   const voteWrites = [];
   const comments = ["First idea", "Second idea", "Third idea", "Can we visit?"].map((body, i) => ({
     id: String(i), created_by: memberId, comparison_id: "comparison", body,
-    created_at: "2026-01-01T12:00:00Z",
+    created_at: i === 0 ? "2025-12-29T12:00:00Z" : "2026-01-01T12:00:00Z",
   }));
   let failPost = true;
   const discussionDeletes = [];
@@ -190,7 +190,9 @@ try {
           const send = chat.getByRole("button", { name: "Post message" });
           const remove = chat.getByRole("button", { name: "Remove message" });
           assert.equal(await remove.count(), 0);
+          assert.equal(await chat.locator(".discussion-day").count(), 1);
           await chat.getByRole("button", { name: "Show 1 earlier" }).click();
+          assert.equal(await chat.locator(".discussion-day").count(), 2);
           await chat.getByText("First idea").waitFor();
           const sendBox = await send.boundingBox();
           const kribyBox = await page.locator(".kriby-launch").boundingBox();
@@ -200,11 +202,13 @@ try {
           await field.clear();
           await chat.getByText("Are bills included?").click();
           assert.equal(await field.inputValue(), "Are bills included?");
-          await field.fill("Are bills included?\nThanks!");
+          await field.press("End");
+          await field.press("Enter");
+          await field.pressSequentially("Thanks!");
           await send.click();
           await chat.getByRole("alert").waitFor();
           assert.equal(await field.inputValue(), "Are bills included?\nThanks!");
-          await send.click();
+          await field.press("Control+Enter");
           await remove.waitFor();
           assert.equal(await field.inputValue(), "");
           assert.equal(comments.at(-1).created_by, user.id);

@@ -5,7 +5,7 @@ import type { GroupTab } from "./group-tabs";
 import { ViewingChecklist } from "./viewing-checklist";
 import { PreferenceMeter } from "./preference-meter";
 import { VoteMeter } from "./vote-meter";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   allocationApprovalsComplete,
   calculateHouseholdAllocation,
@@ -112,21 +112,28 @@ function ComparisonDiscussion({ title, comments, userId, busy, draft, edit, subm
   const [expanded, setExpanded] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const visible = expanded ? comments : comments.slice(-3);
+  const days = visible.map(comment => {
+    const sent = new Date(comment.created_at);
+    return Number.isFinite(sent.getTime()) ? sent.toLocaleDateString("en-GB", { dateStyle: "medium" }) : "Date unavailable";
+  });
   return <section className="comparison-chat" aria-label={`Discussion for ${title}`}>
-    <h4>Discussion <span className="group-count">{comments.length}</span></h4>
+    <h4>Discussion <span className="group-count">{comments.length}</span><small>Group only</small></h4>
     {comments.length > 3 && <button type="button" aria-expanded={expanded}
       onClick={() => setExpanded(!expanded)}>
       {expanded ? "Show latest three" : `Show ${comments.length - 3} earlier`}
     </button>}
     {!comments.length && <p>Start a conversation about these homes.</p>}
     <div role="log" aria-label="Comparison messages">
-      {(expanded ? comments : comments.slice(-3)).map(comment => {
+      {visible.map((comment, index) => {
         const mine = comment.created_by === userId;
         const sent = new Date(comment.created_at);
-        return <div key={comment.id} className="discussion-message" data-own={mine}>
+        return <Fragment key={comment.id}>
+          {days[index] !== days[index - 1] && <div className="discussion-day">{days[index]}</div>}
+          <div className="discussion-message" data-own={mine}>
           <small>{mine ? "You" : "Household member"}
             {Number.isFinite(sent.getTime()) && <time dateTime={comment.created_at}>
-              {sent.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+              {sent.toLocaleTimeString("en-GB", { timeStyle: "short" })}
             </time>}
           </small>
           <p>{comment.body}</p>
@@ -139,7 +146,7 @@ function ComparisonDiscussion({ title, comments, userId, busy, draft, edit, subm
             <button type="button" onClick={() => setConfirm(null)}>Cancel</button>
           </div> : <button type="button" disabled={busy}
             onClick={() => setConfirm(comment.id)}>Remove message</button>)}
-        </div>;
+        </div></Fragment>;
       })}
     </div>
     {!draft && <div className="discussion-prompts" role="group" aria-label="Suggested replies">
@@ -152,9 +159,21 @@ function ComparisonDiscussion({ title, comments, userId, busy, draft, edit, subm
     <form onSubmit={submit}>
       <textarea ref={input} aria-label="Add to this discussion" placeholder="Write to the group…"
         autoComplete="off" rows={2} maxLength={2000} value={draft} required readOnly={busy}
+        aria-keyshortcuts="Control+Enter Meta+Enter"
+        onKeyDown={event => {
+          if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          if (!event.repeat && !busy && draft.trim()) event.currentTarget.form?.requestSubmit();
+        }}
         onChange={event => edit(event.target.value)} />
-      <small>{draft.length >= 1800 ? (2000 - draft.length) + " left" : "Group only"}</small>
-      <button type="submit" disabled={busy || !draft.trim()}>Post message</button>
+      <button type="submit" disabled={busy || !draft.trim()} aria-label="Post message">
+        Send
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <path d="M3 3l18 9-18 9 3-9zM6 12h15" />
+        </svg>
+      </button>
+      {draft.length >= 1800 ? <small role="status">{2000 - draft.length} left</small>
+        : <small className="discussion-shortcut">Ctrl or ⌘ + Enter to send</small>}
     </form>
     {error && <p role="alert">{error}</p>}
   </section>;
