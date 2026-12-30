@@ -73,6 +73,11 @@ try {
   await page.setViewportSize({ width:390, height:844 });
   await page.getByText("Add expense", { exact:true }).focus();
   await page.keyboard.press("Enter");
+  await page.getByText("Utilities", { exact:true }).click();
+  assert.ok(await page.getByRole("radio", { name:"Utilities" }).isChecked());
+  await page.getByRole("radio", { name:"Utilities" }).press("ArrowLeft");
+  assert.ok(await page.getByRole("radio", { name:"Rent" }).isChecked());
+  assert.equal(await page.getByLabel(/Repeat through/).count(), 0);
   await page.getByLabel("Item", { exact:true }).fill("Rent");
   await page.getByLabel("Amount per occurrence (£)").fill("100.29");
   await page.getByLabel("First due date").fill("2027-01-31");

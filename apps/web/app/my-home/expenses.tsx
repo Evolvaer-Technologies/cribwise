@@ -7,6 +7,12 @@ const money = (pence: number) => "£" + (pence / 100).toFixed(2);
 type Share = LivingExpense["shares"][number];
 const recorded = (s: Share) => s.contributions.reduce((n, entry) => n + entry.amountMinor, 0);
 
+const categories = [
+  { key: "rent", label: "Rent", colour: "#304ffe" },
+  { key: "utility", label: "Utilities", colour: "#219c70" },
+  { key: "household", label: "Household", colour: "#ff79a8" },
+] as const;
+
 function MonthDates({ home, items, month }: { home: PrivateResidence; items: LivingExpense[]; month: string }) {
   const dates = items.filter(item => item.shares.some(share =>
     share.memberId === home.memberId && share.accepted && recorded(share) < share.amountMinor
@@ -38,6 +44,8 @@ export function Expenses({ home, revision, headingRef }: { headingRef: React.Ref
   const [notice, setNotice] = useState("");
   const [changes, setChanges] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [repeat, setRepeat] = useState("once");
+  const [split, setSplit] = useState(false);
   const owner = home.role === "owner";
   useEffect(() => {
     if (!month || !supabase) return;
@@ -68,9 +76,17 @@ export function Expenses({ home, revision, headingRef }: { headingRef: React.Ref
     finally { setBusy(false); }
   }
   const shares = items?.flatMap(x => x.shares) ?? [];
-  const mine = shares.filter(s => s.memberId === home.memberId && s.accepted);
-  const due = mine.reduce((n,s) => n + s.amountMinor, 0);
-  const paid = mine.reduce((n,s) => n + recorded(s), 0);
+  let paid = 0;
+  const totals = { rent: 0, utility: 0, household: 0 };
+  for (const item of items ?? []) {
+    for (const share of item.shares) {
+      if (share.memberId !== home.memberId || !share.accepted) continue;
+      totals[item.category] += share.amountMinor;
+      paid += recorded(share);
+    }
+  }
+  const due = totals.rent + totals.utility + totals.household;
+  const splitting = split && home.members.length > 1;
   return <section>
     <div className="living-month"><h2 ref={headingRef} tabIndex={-1}>My expenses</h2>
     <label>Expense month <input type="month" value={month} onChange={e => {
@@ -90,6 +106,19 @@ export function Expenses({ home, revision, headingRef }: { headingRef: React.Ref
       </div>
       {!home.closedAt && <MonthDates home={home} items={items} month={month} />}
     </div>}
+    {due > 0 && <section className="living-panel expense-mix" aria-label="My agreed shares by category">
+      <h3>My agreed shares by category</h3>
+      <div className="expense-bar" aria-hidden="true">
+        {categories.map(({ key, colour }) => totals[key] > 0 &&
+          <span key={key} style={{ flexGrow: totals[key], background: colour }} />)}
+      </div>
+      <dl>
+        {categories.map(({ key, colour, label }) => totals[key] > 0 && <div key={key}>
+          <dt><span style={{ background: colour }} />{label}</dt>
+          <dd>{money(totals[key])}</dd>
+        </div>)}
+      </dl>
+    </section>}
     <p>Records only. Kribwise does not hold or move money. In-app reminders use the Cost changes setting.</p>
     <ContextualHelp label="How are my totals calculated?">
       <p>These totals include only your agreed shares due in the selected month. The remaining amount subtracts the contributions you recorded. Proposals stay separate until you agree.</p>
@@ -107,7 +136,7 @@ export function Expenses({ home, revision, headingRef }: { headingRef: React.Ref
             const amount = livingPence(String(data.get("amount")));
             const allocations = home.members.filter(m => data.get(m.id)).map(m =>
               ({ memberId: m.id, amountMinor: livingPence(String(data.get(m.id))) }));
-            if (!allocations.length) allocations.push({ memberId: home.memberId, amountMinor: amount });
+            if (!allocations.length && !splitting) allocations.push({ memberId: home.memberId, amountMinor: amount });
             if (allocations.reduce((n,a) => n + a.amountMinor, 0) !== amount)
               return setNotice("The shares must add up to the expense amount.");
             const ok = await save(db => db.rpc("add_cribwise_home_expense", {
@@ -116,19 +145,37 @@ export function Expenses({ home, revision, headingRef }: { headingRef: React.Ref
               p_until: data.get("frequency") === "once" ? first : data.get("until") || null,
               p_allocations: allocations,
             }), form);
-            if (ok) setMonth(first.slice(0,7));
+            if (ok) {
+              setSplit(false);
+              setRepeat("once");
+              if (first.slice(0,7) !== month) {
+                setItems(undefined);
+                setMonth(first.slice(0,7));
+              }
+            }
           } catch { setNotice("Enter positive amounts in pounds with up to two decimal places."); }
         }}>
           <label>Item <input required name="label" maxLength={100} /></label>
-          <label>Category <select name="category"><option>rent</option><option>utility</option><option>household</option></select></label>
+          <fieldset className="expense-categories">
+            <legend>Category</legend>
+            {categories.map(({ key, label, colour }) => <label key={key}>
+              <input type="radio" name="category" value={key} defaultChecked={key === "rent"} />
+              <span style={{ borderBottomColor: colour }}>{label}</span>
+            </label>)}
+          </fieldset>
           <label>Amount per occurrence (£) <Pounds name="amount" required /></label>
           <label>First due date <input type="date" name="first" required /></label>
-          <label>Repeat <select name="frequency">
-            {["once","weekly","monthly","yearly"].map(f => <option key={f}>{f}</option>)}
+          <label>Repeat <select name="frequency" value={repeat} onChange={e => setRepeat(e.target.value)}>
+            {["once","weekly","monthly","yearly"].map(f => <option key={f} value={f}>{f === "once" ? "Just once" : f}</option>)}
           </select></label>
-          <label>Repeat through (required for repeats, up to five years) <input type="date" name="until" /></label>
-          <p>Leave all shares blank to assign the item to yourself. Each allocated member can see the item total and their own share.</p>
-          {home.members.map(m => <label key={m.id}>{m.name} · {m.id.slice(0,6)} (£) <Pounds name={m.id} /></label>)}
+          {repeat !== "once" && <label>Repeat through (required for repeats, up to five years) <input type="date" name="until" required /></label>}
+          {home.members.length > 1 && <label>
+            <input type="checkbox" checked={split} onChange={e => setSplit(e.target.checked)} /> Split with household
+          </label>}
+          {splitting ? <>
+            <p>Each person you include sees the item total and their own share.</p>
+            {home.members.map(m => <label key={m.id}>{m.name} · {m.id.slice(0,6)} (£) <Pounds name={m.id} /></label>)}
+          </> : <p>Assigned to you.</p>}
           <button>Add to household records</button>
         </form>
       </details>}

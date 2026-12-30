@@ -260,3 +260,39 @@ dialog.living::backdrop { background: rgb(18 18 27 / 55%); }
   .tenancy-track li:not(:last-child)::after { left:calc(.5rem - 1px); top:50%; height:100%; width:2px }
   .tenancy-form button { width:100% }
 }
+
+.expense-bar {
+  display:flex;
+  gap:3px;
+  height:1.15rem;
+  margin:1rem 0;
+  border-radius:1rem;
+  overflow:hidden;
+}
+.expense-mix dl { display:grid; gap:.75rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)) }
+.expense-mix dl div,.expense-mix dt { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap }
+.expense-mix dl div { justify-content:space-between }
+.expense-mix dt span { width:.75rem; height:.75rem; border-radius:50% }
+.expense-mix dd { font-weight:700; font-variant-numeric:tabular-nums }
+.expense-categories { border:0; padding:0; min-width:0; display:flex; flex-wrap:wrap; gap:.5rem }
+.expense-categories legend { font-weight:600 }
+.expense-categories label { position:relative; flex:1; cursor:pointer }
+.expense-categories span {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:.5rem;
+  min-height:44px;
+  border-radius:.8rem;
+  border-bottom:4px solid;
+  background:var(--subtle);
+}
+.living .expense-categories input[type=radio] {
+  position:absolute;
+  width:1px;
+  height:1px;
+  clip-path:inset(50%);
+  margin:0;
+}
+.expense-categories input:checked + span { background:var(--blue); color:white }
+.expense-categories input:focus-visible + span { outline:3px solid var(--accent); outline-offset:3px }

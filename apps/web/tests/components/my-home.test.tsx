@@ -141,3 +141,53 @@ it("shows saved milestones in order without editing an archive", async () => {
   ]);
   expect(screen.queryByText("Save dates")).toBeNull();
 });
+
+it("charts only agreed personal amounts and clears them on a failed month change", async () => {
+  const other = "10000000-0000-4000-8000-000000000003";
+  const share = { id, memberId, name:"Sam", amountMinor:1007, accepted:true, contributions:[] };
+  const item = { id, series:id, category:"rent", label:"Rent", amountMinor:2000, due:"2027-01-01",
+    until:"2027-01-01", frequency:"once", observation:null,
+    shares:[share, { ...share, id:other, memberId:other, amountMinor:993 }] };
+  rpc.mockImplementation(async (name, args) => {
+    if (name === "list_cribwise_residences") return { data:[home] };
+    if (name !== "list_cribwise_home_expenses") return { data:[] };
+    if (args.p_month === "2027-02-01") return { error:true };
+    return { data:[item, { ...item, id:other, category:"utility", label:"Water",
+      shares:[{ ...share, accepted:false, amountMinor:2000 }] }] };
+  });
+  render(<MyHome />);
+  const month = await screen.findByLabelText("Expense month");
+  fireEvent.change(month, { target:{ value:"2027-01" } });
+  const chart = await screen.findByRole("region", { name:"My agreed shares by category" });
+  expect(chart.textContent).toContain("Rent£10.07");
+  expect(chart.textContent).not.toContain("Utilities");
+  fireEvent.change(month, { target:{ value:"2027-02" } });
+  await screen.findByText("Expense records unavailable.");
+  expect(screen.queryByRole("region", { name:"My agreed shares by category" })).toBeNull();
+});
+
+it("requires explicit allocations when splitting and resets to personal entry after save", async () => {
+  const other = "10000000-0000-4000-8000-000000000003";
+  const shared = { ...home, members:[...home.members, { id:other, name:"Alex" }] };
+  rpc.mockImplementation(async name => ({ data:name === "list_cribwise_residences" ? [shared] : [] }));
+  render(<MyHome />);
+  fireEvent.click(await screen.findByText("Add expense"));
+  fireEvent.change(screen.getByLabelText("Item"), { target:{ value:"Water" } });
+  fireEvent.click(screen.getByLabelText("Utilities"));
+  fireEvent.change(screen.getByLabelText("Amount per occurrence (£)"), { target:{ value:"10.01" } });
+  fireEvent.change(screen.getByLabelText("First due date"), { target:{ value:"2027-02-01" } });
+  const split = screen.getByLabelText("Split with household");
+  fireEvent.click(split);
+  const submit = screen.getByText("Add to household records");
+  fireEvent.click(submit);
+  await screen.findByText("The shares must add up to the expense amount.");
+  expect(rpc.mock.calls.some(([name]) => name === "add_cribwise_home_expense")).toBe(false);
+  fireEvent.change(screen.getByLabelText(/Sam ·/), { target:{ value:"5.01" } });
+  fireEvent.change(screen.getByLabelText(/Alex ·/), { target:{ value:"5" } });
+  fireEvent.click(submit);
+  await screen.findByText("Home records updated.");
+  expect(rpc).toHaveBeenCalledWith("add_cribwise_home_expense", expect.objectContaining({
+    p_category:"utility", p_amount:1001, p_allocations:[{ memberId, amountMinor:501 }, { memberId:other, amountMinor:500 }],
+  }));
+  expect(screen.queryByLabelText(/Alex ·/)).toBeNull();
+});
