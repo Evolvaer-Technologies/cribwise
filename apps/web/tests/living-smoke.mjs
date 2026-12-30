@@ -44,6 +44,14 @@ try {
       categories:["financial"], emailEnabled:false, pushEnabled:false, emailFrequency:"weekly",
       quietStart:null, quietEnd:null, timezone:"UTC", digestTime:"09:00:00", financialThresholdPercent:10,
     } });
+    if (expense && path.endsWith("/list_cribwise_home_expenses")) {
+      return route.fulfill({ json:[{
+        id:home.id, series:home.id, label:"Rent", category:"rent", due:"2027-01-31",
+        frequency:"monthly", until:"2027-03-31", amountMinor:10029, observation:null,
+        shares:[{ id:memberId, memberId, name:"Sam", amountMinor:10029, accepted:true,
+          contributions:[{ id:user.id, amountMinor:3000, recordedAt:"2027-01-15T09:00:00Z" }] }],
+      }] });
+    }
     if (path.endsWith("/add_cribwise_home_expense")) expense = req.postDataJSON();
     if (path.endsWith("/save_cribwise_home_entry")) entry = req.postDataJSON();
     if (path.endsWith("/save_cribwise_home_forecast")) forecast = req.postDataJSON();
@@ -81,11 +89,24 @@ try {
   await page.getByLabel("Item", { exact:true }).fill("Rent");
   await page.getByLabel("Amount per occurrence (£)").fill("100.29");
   await page.getByLabel("First due date").fill("2027-01-31");
+  await page.getByRole("combobox", { name:"Repeat", exact:true }).selectOption("monthly");
+  await page.getByLabel(/Repeat through/).fill("2027-03-31");
   await page.getByRole("button",{ name:"Add to household records" }).click();
   await page.getByText("Home records updated.").waitFor();
   assert.equal(expense.p_amount,10029);
   assert.equal(expense.p_allocations[0].memberId,memberId);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width:320, height:740 });
+  await page.getByRole("link", { name:/Rent.*70.29 left/ }).click();
+  const bar = page.getByRole("progressbar", { name:"Your share recorded" });
+  assert.equal(await bar.getAttribute("aria-valuetext"), "£30.00 of £100.29");
+  await page.getByText("Contribution history (1)").click();
+  await page.getByText("Correct or delete").click();
+  await page.getByLabel("Corrected amount (£)").fill("101");
+  await page.getByText("Save correction").click();
+  await page.getByText("Maximum correction is £100.29.").waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width:390, height:844 });
   await page.getByText("Move-in checklist",{exact:true}).click();
   const checklist = page.locator("details").filter({has:page.getByText("Move-in checklist",{exact:true})});
   await checklist.getByLabel("Title").fill("Read meters");

@@ -14,25 +14,31 @@ const categories = [
 ] as const;
 
 function MonthDates({ home, items, month }: { home: PrivateResidence; items: LivingExpense[]; month: string }) {
-  const dates = items.filter(item => item.shares.some(share =>
-    share.memberId === home.memberId && share.accepted && recorded(share) < share.amountMinor
-  )).map(item => ({ date: item.due, label: item.label, target: "expense-" + item.id }));
+  const dates: { date: string; label: string; target?: string; remaining?: number }[] = [];
+  for (const item of items) {
+    const share = item.shares.find(s => s.memberId === home.memberId && s.accepted);
+    if (!share) continue;
+    const remaining = share.amountMinor - recorded(share);
+    if (remaining > 0) dates.push({ date: item.due, label: item.label, target: "expense-" + item.id, remaining });
+  }
   if (home.role === "owner" && home.tenancy) {
     const { start, renewal, end } = home.tenancy;
     for (const [label, date] of [["Tenancy starts", start], ["Renewal", renewal], ["Tenancy ends", end]] as const) {
-      if (date?.startsWith(month + "-")) dates.push({ date, label, target: "" });
+      if (date?.startsWith(month + "-")) dates.push({ date, label });
     }
   }
   dates.sort((a, b) => a.date.localeCompare(b.date));
   return <section className="living-panel living-dates" aria-label="Dates this month">
     <h3>Dates this month</h3>
     {dates.length === 0 ? <p>No outstanding shares or tenancy dates.</p> :
-      <ul>{dates.map(({ date, label, target }) => (
+      <ul>{dates.map(({ date, label, target, remaining }) => (
         <li key={target || label}>
           <time dateTime={date}>{new Date(date + "T12:00:00Z").toLocaleDateString("en-GB", {
             day: "numeric", month: "short", timeZone: "UTC",
           })}</time>
-          {target ? <a href={"#" + target}>{label} →</a> : label}
+          {target && remaining !== undefined ? <a href={"#" + target}>
+            {label} <small>{money(remaining)} left →</small>
+          </a> : label}
         </li>
       ))}</ul>}
   </section>;
@@ -182,22 +188,14 @@ export function Expenses({ home, revision, headingRef }: { headingRef: React.Ref
       <p role="status">{notice}</p>
       {items?.length === 0 && <p>No expenses this month.</p>}
       {items?.map(item => <article key={item.id} id={"expense-" + item.id} tabIndex={-1}>
-        <h3>{item.label} · {money(item.amountMinor)}</h3>
-        <p>{item.category} · Due {item.due} · {item.frequency}{item.frequency !== "once" && " through " + item.until}</p>
-        {item.shares.map(s => <div key={s.id}>
-          <strong>{s.name} · {money(s.amountMinor)}</strong> · {s.accepted ? "Agreed" : "Proposed"}
-          {s.contributions.map(c => <p key={c.id}>Recorded {money(c.amountMinor)} on {new Date(c.recordedAt).toLocaleDateString()}
-            {s.memberId === home.memberId && !home.closedAt && <button onClick={() => {
-              const value = window.prompt("Correct contribution (£). Enter 0 to delete.", (c.amountMinor / 100).toFixed(2));
-              if (value === null) return;
-              void save(db => db.rpc("correct_cribwise_contribution", {
-                p_id: c.id, p_amount: value === "0" ? 0 : livingPence(value),
-              }));
-            }}>Correct or delete</button>}</p>)}
-          {s.memberId === home.memberId && (!s.accepted
-            ? <button onClick={() => save(db => db.rpc("confirm_cribwise_home_share", { p_allocation: s.id }))}>Agree to share</button>
-            : recorded(s) < s.amountMinor && <Contribution share={s} save={save} />)}
-        </div>)}
+        <div className="bill-heading">
+          <h3>{item.label} · {money(item.amountMinor)}</h3>
+          <span>{item.frequency === "once" ? "One-off" : "↻ " + item.frequency}</span>
+        </div>
+        <p>{categories.find(c => c.key === item.category)?.label} · Due <BillDate day={item.due} />
+          {item.frequency !== "once" && <> · Repeats through <BillDate day={item.until} /></>}</p>
+        {item.shares.map(share => <ShareBalance key={share.id} share={share}
+          mine={share.memberId === home.memberId} archived={!!home.closedAt} save={save} />)}
         {owner && item.category === "utility" && <Utility item={item} save={save} />}
         {owner && <button onClick={() => {
           if (window.confirm("Remove this and all later occurrences? Entries with recorded contributions are protected."))
@@ -212,6 +210,75 @@ function Pounds({ name, required }: { name: string; required?: boolean }) {
   return <input name={name} inputMode="decimal" required={required} pattern="[0-9]{1,9}([.][0-9]{1,2})?" />;
 }
 type Save = (task: (db: NonNullable<typeof supabase>) => PromiseLike<{ error: unknown }>, form?: HTMLFormElement) => Promise<boolean>;
+function BillDate({ day }: { day: string }) {
+  return <time dateTime={day}>{new Date(day).toLocaleDateString("en-GB", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  })}</time>;
+}
+
+function ShareBalance({ share, mine, archived, save }: {
+  share: Share; mine: boolean; archived: boolean; save: Save;
+}) {
+  const total = recorded(share);
+  const left = share.amountMinor - total;
+  const editable = mine && !archived;
+  const label = mine ? "Your share" : share.name;
+  return <div className="bill-share">
+    <div className="bill-heading">
+      <strong>{label} · {money(share.amountMinor)}</strong>
+      <b>{!share.accepted ? "Proposed" : left === 0 ? "Fully recorded" : money(left) + " left"}</b>
+    </div>
+    {share.accepted ? <>
+      <progress value={total} max={share.amountMinor} aria-label={label + " recorded"}
+        aria-valuetext={money(total) + " of " + money(share.amountMinor)} />
+      <small>{money(total)} recorded</small>
+      {share.contributions.length > 0 && <details>
+        <summary>Contribution history ({share.contributions.length})</summary>
+        {share.contributions.map(c => <div key={c.id}>
+          <strong>{money(c.amountMinor)}</strong> · {new Date(c.recordedAt).toLocaleDateString("en-GB")}
+          {editable && <Correction entry={c} maximum={left + c.amountMinor} save={save} />}
+        </div>)}
+      </details>}
+      {editable && left > 0 && <Contribution share={share} save={save} />}
+    </> : editable && <button onClick={() => save(db => db.rpc("confirm_cribwise_home_share", {
+      p_allocation: share.id,
+    }))}>Agree to share</button>}
+  </div>;
+}
+
+function Correction({ entry, maximum, save }: {
+  entry: Share["contributions"][number]; maximum: number; save: Save;
+}) {
+  const [error, setError] = useState("");
+  const panel = useRef<HTMLDetailsElement>(null);
+  async function update(amount: number) {
+    setError("");
+    const ok = await save(db => db.rpc("correct_cribwise_contribution", { p_id: entry.id, p_amount: amount }));
+    if (ok && panel.current) panel.current.open = false;
+    if (!ok) setError("Could not update this contribution.");
+  }
+  return <details ref={panel}>
+    <summary>Correct or delete</summary>
+    <form onSubmit={e => {
+      e.preventDefault();
+      try {
+        const amount = livingPence(String(new FormData(e.currentTarget).get("amount")));
+        if (amount > maximum) return setError("Maximum correction is " + money(maximum) + ".");
+        void update(amount);
+      } catch { setError("Enter a positive amount with up to two decimal places."); }
+    }}>
+      <label>Corrected amount (£)
+        <input key={entry.amountMinor} name="amount" inputMode="decimal" required defaultValue={(entry.amountMinor / 100).toFixed(2)} />
+      </label>
+      <button>Save correction</button>
+      <button type="button" className="bill-delete" onClick={() => {
+        if (window.confirm("Delete this contribution record?")) void update(0);
+      }}>Delete record</button>
+      <span role="status">{error}</span>
+    </form>
+  </details>;
+}
+
 function Contribution({ share, save }: { share: Share; save: Save }) {
   const request = useRef("");
   const [notice, setNotice] = useState("");

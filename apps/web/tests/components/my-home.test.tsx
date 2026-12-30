@@ -191,3 +191,50 @@ it("requires explicit allocations when splitting and resets to personal entry af
   }));
   expect(screen.queryByLabelText(/Alex ·/)).toBeNull();
 });
+
+it("keeps recurring occurrences independent and validates personal corrections", async () => {
+  const next = "10000000-0000-4000-8000-000000000003";
+  const share = { id, memberId, name:"Sam", amountMinor:1007, accepted:true };
+  const item = { id, series:id, category:"rent", label:"Rent", amountMinor:1007, due:"2027-02-01",
+    until:"2027-02-28", frequency:"weekly", observation:null };
+  const entry = { id, amountMinor:1007, recordedAt:"2027-02-01T12:00:00Z" };
+  rpc.mockImplementation(async name => {
+    if (name === "list_cribwise_residences") return { data:[home] };
+    if (name !== "list_cribwise_home_expenses") return { data:[] };
+    return { data:[
+      { ...item, shares:[{ ...share, contributions:[entry] }] },
+      { ...item, id:next, due:"2027-02-08", shares:[{ ...share, id:next, contributions:[] }] },
+    ] };
+  });
+  render(<MyHome />);
+  await screen.findByText("Fully recorded");
+  expect(screen.getAllByRole("progressbar").map(bar => bar.getAttribute("value"))).toEqual(["1007","0"]);
+  expect(screen.getByRole("link", { name:/Rent.*10.07 left/ }).getAttribute("href")).toBe("#expense-" + next);
+  expect(screen.getAllByText("Record contribution")).toHaveLength(1);
+  fireEvent.click(screen.getByText("Contribution history (1)"));
+  fireEvent.click(screen.getByText("Correct or delete"));
+  const amount = screen.getByLabelText("Corrected amount (£)");
+  fireEvent.change(amount, { target:{ value:"10.08" } });
+  fireEvent.click(screen.getByText("Save correction"));
+  await screen.findByText("Maximum correction is £10.07.");
+  expect(rpc.mock.calls.some(([name]) => name === "correct_cribwise_contribution")).toBe(false);
+  fireEvent.change(amount, { target:{ value:"9.99" } });
+  fireEvent.click(screen.getByText("Save correction"));
+  await screen.findByText("Home records updated.");
+  expect(rpc).toHaveBeenCalledWith("correct_cribwise_contribution", { p_id:id, p_amount:999 });
+});
+
+it("keeps archived contribution history readable without edit or recording controls", async () => {
+  const archived = { ...home, closedAt:"2027-02-02T00:00:00Z" };
+  const expense = { id, series:id, category:"household", label:"Supplies", amountMinor:1000,
+    due:"2027-02-01", until:"2027-02-01", frequency:"once", observation:null,
+    shares:[{ id, memberId, name:"Sam", amountMinor:1000, accepted:true,
+      contributions:[{ id, amountMinor:400, recordedAt:"2027-02-01T12:00:00Z" }] }] };
+  rpc.mockImplementation(async name => ({ data:name === "list_cribwise_residences" ? [archived] :
+    name === "list_cribwise_home_expenses" ? [expense] : [] }));
+  render(<MyHome />);
+  fireEvent.click(await screen.findByText("Contribution history (1)"));
+  expect(screen.getByText("£6.00 left")).toBeTruthy();
+  expect(screen.queryByText("Correct or delete")).toBeNull();
+  expect(screen.queryByText("Record contribution")).toBeNull();
+});
