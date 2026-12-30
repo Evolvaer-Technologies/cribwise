@@ -32,12 +32,24 @@ try {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   let expense, entry, forecast;
+  let purchaseStatus = "pending";
   await page.route("**/*", route => {
     const req = route.request();
     const url = new URL(req.url());
     if (url.origin === origin) return route.continue();
     if (url.origin !== "http://127.0.0.1:34822") return route.abort();
     const path = url.pathname;
+    if (path.endsWith("/list_cribwise_commercial_catalog")) return route.fulfill({ json:[{
+      contractVersion:"kw1701.1", id:home.id, key:"test_plan", name:"Synthetic plan",
+      description:"Browser fixture only",
+      prices:["one_time","month"].map((billingInterval, i) => ({
+        id:i ? memberId : user.id, amountMinor:1250, currency:"GBP", billingInterval,
+        intervalCount:i ? 3 : 1, termsVersion:"test", terms:"Synthetic terms for " + billingInterval,
+      })),
+    }] });
+    if (path.endsWith("/get_cribwise_purchase_status")) return route.fulfill({ json:{
+      id:home.id, status:purchaseStatus, amountMinor:1250, currency:"GBP",
+    } });
     if (path.endsWith("/list_cribwise_monitor_alerts")) return route.fulfill({ json: [{
       id:home.id, title:"Tenancy ends", category:"financial", summary:"My Home · 2027-06-30",
       deep_link:"/my-home", created_at:"2027-06-01T09:00:00Z", occurred_at:"2027-06-01T09:00:00Z", read_at:null,
@@ -192,6 +204,29 @@ try {
   }
   await update.click();
   await page.waitForURL(origin + "/my-home");
+  await page.goto(origin + "/pricing");
+  const compare = page.getByRole("navigation", { name:"Compare prices" });
+  await compare.waitFor();
+  for (const width of [320,1280]) {
+    await page.setViewportSize({ width, height:800 });
+    await page.emulateMedia({ colorScheme:width === 320 ? "dark" : "light" });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const scan = await new AxeBuilder({ page }).include(".plans-content").analyze();
+    assert.deepEqual(scan.violations.map(v => [v.id,v.nodes.map(n => n.target)]), []);
+  }
+  await compare.getByRole("link", { name:/every 3 months/ }).click();
+  const offer = page.locator("#offer-" + memberId);
+  assert.ok(await offer.evaluate(el => document.activeElement === el));
+  const checkout = offer.getByRole("button");
+  assert.ok(await checkout.isDisabled());
+  await offer.getByRole("checkbox").check();
+  assert.ok(await checkout.isEnabled());
+  await page.goto(origin + "/pricing/return?purchase=" + home.id);
+  await page.getByText(/Waiting for payment confirmation/).waitFor();
+  purchaseStatus = "refunded";
+  await page.getByRole("button", { name:"Check again" }).click();
+  await page.getByText("This payment has been refunded.").waitFor();
+  assert.equal(await page.getByRole("main").count(),1);
   assert.deepEqual(errors,[]);
   console.log("My Home passed mobile keyboard, exact pence, desktop, private vault and notification checks.");
 } finally {

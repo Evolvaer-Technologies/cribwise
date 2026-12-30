@@ -87,3 +87,59 @@
   .plans-heading button { flex:1; padding-inline:.25rem }
   .plans-banner::before { background:#12121ba8 }
 }
+
+.plan-compare {
+  display:grid;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:1.25rem;
+  margin-bottom:1.25rem;
+}
+.plan-compare a {
+  display:grid;
+  grid-template-columns:6.5rem minmax(0,1fr) minmax(0,1fr) 1rem;
+  align-items:center;
+  gap:.65rem;
+  padding:1rem;
+  color:var(--copy);
+}
+.plan-compare a + a { border-top:1px solid var(--border) }
+.plan-compare a:is(:hover,:focus-visible) strong { text-decoration:underline }
+.plan-compare a > span:nth-child(3) { font-weight:600; color:var(--accent); text-align:right }
+.plan-kind {
+  border-radius:2rem;
+  padding:.4rem .65rem;
+  background:#ffda51;
+  font-size:.85rem;
+  text-align:center;
+  font-weight:700;
+  color:#12121b;
+}
+.plan-kind[data-once=true] { background:#acffdb }
+.plans .pricing-option { scroll-margin-top:6rem; padding:1rem; border:0; border-radius:1rem; background:var(--paper) }
+.plans .pricing-option:target { outline:3px solid var(--accent) }
+.plans .pricing-option .button { white-space:normal; min-height:48px; padding:.7rem; border-radius:2rem }
+.plans .pricing-option .button:disabled { opacity:.65 }
+.plans .pricing-option h3 { margin-bottom:.6rem; font-size:clamp(1.15rem,2vw,1.6rem) }
+.plans .pricing-terms { font-size:.94rem }
+.plans .purchase-status {
+  max-width:38rem;
+  margin:clamp(1rem,7vw,6rem) auto;
+  padding:clamp(1rem,4vw,2rem);
+  background:var(--card);
+  border-radius:1.5rem;
+  border:1px solid var(--border);
+  color:var(--copy);
+}
+.purchase-status h1 { font-size:clamp(1.6rem,4vw,2.4rem) }
+.purchase-status [role=status] { margin:1rem 0; color:var(--muted) }
+.purchase-status .cw-pill { margin:.25rem .5rem .25rem 0 }
+@media(max-width:650px) {
+  .plan-compare a { grid-template-columns:minmax(0,1fr) auto; gap:.4rem }
+  .plan-compare strong { grid-area:1/1 }
+  .plan-compare .plan-kind { grid-area:1/2 }
+  .plan-compare a > span:nth-child(3) { text-align:left }
+  .plan-compare a > span:last-child { justify-self:end }
+  .plans .pricing-card { padding:1rem }
+  .plans .pricing-card h2 { font-size:1.35rem }
+}

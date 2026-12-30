@@ -20,13 +20,20 @@ export function CheckoutReturn() {
   const search = useSearchParams();
   const { profile } = useAccount();
   const purchaseId = search.get("purchase");
+  return <Status key={JSON.stringify([profile?.userId, purchaseId])} purchaseId={purchaseId} signedIn={!!profile?.userId} />;
+}
+
+function Status({ purchaseId, signedIn }: { purchaseId: string | null; signedIn: boolean }) {
+  const [attempt, setAttempt] = useState(0);
+  const [checking, setChecking] = useState(true);
   const [message, setMessage] = useState("Checking payment confirmation…");
 
   useEffect(() => {
     let active = true;
     async function check() {
-      if (!purchaseId || !z.uuid().safeParse(purchaseId).success || !profile?.userId || !supabase) {
-        setMessage("Sign in to view this purchase status, or return to plans.");
+      if (!purchaseId || !z.uuid().safeParse(purchaseId).success || !signedIn || !supabase) {
+        setMessage(signedIn ? "Purchase status is unavailable. Check your purchase link." :
+          "Sign in to view this purchase status, or return to plans.");
         return;
       }
       const { data, error } = await supabase.rpc("get_cribwise_purchase_status", {
@@ -34,25 +41,39 @@ export function CheckoutReturn() {
       });
       if (!active) return;
       const parsed = purchase.safeParse(data);
-      if (error || !parsed.success) {
-        setMessage("Purchase status is unavailable. Access is only enabled after provider confirmation.");
-      } else if (parsed.data.status === "paid" || parsed.data.status === "partially_refunded") {
-        setMessage("Payment confirmed. Your eligible access is now active.");
-      } else if (parsed.data.status === "failed" || parsed.data.status === "cancelled" ||
-        parsed.data.status === "refunded") {
-        setMessage("This purchase was not completed. No paid access was activated.");
-      } else {
-        setMessage("Payment confirmation is pending. This page does not activate access; refresh shortly.");
+      if (error || !parsed.success || parsed.data.id !== purchaseId) {
+        setMessage("Purchase status is unavailable. Please try again.");
+        return;
       }
+      const messages = {
+        paid: "Payment confirmed.",
+        partially_refunded: "Part of this payment has been refunded.",
+        refunded: "This payment has been refunded.",
+        failed: "Payment failed.",
+        cancelled: "Checkout was cancelled.",
+        pending: "Waiting for payment confirmation. Check again shortly.",
+        checkout_pending: "Waiting for checkout confirmation. Check again shortly.",
+      };
+      setMessage(messages[parsed.data.status]);
     }
-    void check();
+    void check().catch(() => {
+      if (active) setMessage("Purchase status is unavailable. Please try again.");
+    }).finally(() => { if (active) setChecking(false); });
     return () => { active = false; };
-  }, [profile?.userId, purchaseId]);
+  }, [signedIn, purchaseId, attempt]);
 
-  return <main className="pricing-page">
-    <p className="pricing-kicker">Purchase status</p>
-    <h1>Checkout update</h1>
-    <p role="status">{message}</p>
-    <Link href="/pricing">Back to plans</Link>
-  </main>;
+  return <div className="landing cw-home plans">
+    <section className="cw-wrap purchase-status">
+      <p className="cw-kicker">Purchase status</p>
+      <h1>Checkout update</h1>
+      <p role="status">{checking ? "Checking payment confirmation…" : message}</p>
+      {signedIn && z.uuid().safeParse(purchaseId).success && supabase &&
+        <button className="cw-pill blue" disabled={checking} onClick={() => {
+          setChecking(true);
+          setAttempt(n => n + 1);
+        }}>Check again</button>}
+      {!signedIn && <Link className="cw-pill blue" href="/login">Sign in</Link>}
+      <Link className="cw-pill" href="/pricing">Back to plans</Link>
+    </section>
+  </div>;
 }

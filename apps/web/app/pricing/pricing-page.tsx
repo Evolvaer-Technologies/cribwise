@@ -20,6 +20,12 @@ function priceText(price: CommercialPrice) {
 
 export function PricingPage({ organizationId }: { organizationId?: string } = {}) {
   const { profile } = useAccount();
+  return <Catalogue key={JSON.stringify([profile?.userId, organizationId])}
+    organizationId={organizationId} signedIn={!!profile?.userId} />;
+}
+
+function Catalogue({ organizationId, signedIn }: { organizationId?: string; signedIn: boolean }) {
+  const [attempt, setAttempt] = useState(0);
   const [billing, setBilling] = useState("All");
   const [products, setProducts] = useState<CommercialProduct[]>([]);
   const [accepted, setAccepted] = useState<Record<string, boolean>>({});
@@ -42,29 +48,32 @@ export function PricingPage({ organizationId }: { organizationId?: string } = {}
       }
       const parsed = regionalCatalogue("GB",data);
       if (parsed.status === "unavailable") {
-        setNotice("Plan information could not be displayed safely.");
+        setNotice(parsed.reason === "missing_prices"
+          ? "No plans are available for purchase right now."
+          : "Plan information could not be displayed safely.");
         return;
       }
       const plans = parsed.value.filter(p => (p.key === "business_relocation") === !!organizationId);
       setProducts(plans);
       setNotice(plans.length ? "" : "No plans are available for purchase right now.");
     }
-    void load();
+    void load().catch(() => {
+      if (active) setNotice("Could not load current plans and pricing.");
+    });
     return () => { active = false; };
-  }, [organizationId]);
+  }, [organizationId, attempt]);
 
   async function beginCheckout(price: CommercialPrice) {
-    if (!supabase || busy || !profile?.userId || !accepted[price.id]) return;
+    if (!supabase || busy || !signedIn || !accepted[price.id]) return;
     setBusy(price.id);
     setNotice("");
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    const token = sessionData.session?.access_token;
-    if (sessionError || !token) {
-      setBusy(null);
-      setNotice("Sign in again before starting checkout.");
-      return;
-    }
     try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (sessionError || !token) {
+        setNotice("Sign in again before starting checkout.");
+        return;
+      }
       const response = await fetch("/api/commerce/checkout", {
         method: "POST",
         headers: {
@@ -130,10 +139,27 @@ export function PricingPage({ organizationId }: { organizationId?: string } = {}
         ))}
       </div>}
     </header>}
-    {notice && <p className="pricing-notice" role="status">{notice}</p>}
+    {notice && <div className="pricing-notice">
+      <p role="status">{notice}</p>
+      {!products.length && supabase && notice !== "Loading available plans…" &&
+        <button type="button" className="cw-pill" onClick={() => {
+          setNotice("Loading available plans…");
+          setAttempt(n => n + 1);
+        }}>Retry plans</button>}
+    </div>}
+    {!organizationId && visible.reduce((n, p) => n + p.prices.length, 0) > 1 &&
+      <nav className="plan-compare" aria-label="Compare prices">
+        {visible.flatMap(product => product.prices.map(price =>
+          <a key={price.id} href={"#offer-" + price.id}>
+            <span className="plan-kind" data-once={price.billingInterval === "one_time"}>{paymentType(price)}</span>
+            <strong>{product.name}</strong>
+            <span>{priceText(price)}</span>
+            <span aria-hidden="true">↓</span>
+          </a>))}
+      </nav>}
     {products.length > 0 && <div className="pricing-grid">
       {visible.map((product) => <ProductCard key={product.id} product={product}
-        signedIn={!!profile?.userId} accepted={accepted} busy={busy}
+        signedIn={signedIn} accepted={accepted} busy={busy}
         onAccept={(id, value) => setAccepted((current) => ({ ...current, [id]: value }))}
         onCheckout={(price) => void beginCheckout(price)} />)}
     </div>}
@@ -158,14 +184,14 @@ function ProductCard({
   return <article className="pricing-card">
     <h2>{product.name}</h2>
     <p>{product.description}</p>
-    {product.prices.map((price) => <section className="pricing-option" key={price.id}>
+    {product.prices.map((price) => <section className="pricing-option" key={price.id} id={"offer-" + price.id} tabIndex={-1}>
       <h3>{priceText(price)}</h3>
       <p className="pricing-terms">{price.terms}</p>
-      <label className="pricing-accept">
+      {signedIn && <label className="pricing-accept">
         <input type="checkbox" checked={!!accepted[price.id]}
           onChange={(event) => onAccept(price.id, event.target.checked)} />
         I have read and accept these purchase terms ({price.termsVersion}).
-      </label>
+      </label>}
       {signedIn ? <button className="button" type="button" disabled={!accepted[price.id] || busy !== null}
         onClick={() => onCheckout(price)}>
         {busy === price.id ? "Opening secure checkout…" : "Continue to secure checkout"}

@@ -33,3 +33,27 @@ it("filters billing options without transferring terms acceptance or including b
   expect(checkout().disabled).toBe(true);
   expect(rpc).toHaveBeenCalledOnce();
 });
+
+it("recovers from a failed catalogue request without inventing offers", async () => {
+  rpc.mockRejectedValueOnce(Error("offline")).mockResolvedValueOnce({ data: [] });
+  render(<PricingPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Retry plans" }));
+  await screen.findByText("No plans are available for purchase right now.");
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(rpc).toHaveBeenCalledTimes(2);
+});
+
+it("keeps acceptance separate when switching business accounts", async () => {
+  rpc.mockResolvedValue({ data: [{
+    contractVersion: commerceContractVersion, id: crypto.randomUUID(), key: "business_relocation",
+    name: "Example business", description: "Test product", prices: [{
+      id: crypto.randomUUID(), amountMinor: 1500, currency: "GBP", billingInterval: "year",
+      intervalCount: 1, termsVersion: "test", terms: "Example terms",
+    }],
+  }] });
+  const { rerender } = render(<PricingPage organizationId="first" />);
+  fireEvent.click(await screen.findByRole("checkbox"));
+  rerender(<PricingPage organizationId="second" />);
+  expect((await screen.findByRole<HTMLInputElement>("checkbox")).checked).toBe(false);
+  expect(screen.queryByRole("navigation", { name: "Compare prices" })).toBeNull();
+});
