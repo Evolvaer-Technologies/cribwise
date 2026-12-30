@@ -25,13 +25,20 @@ export default function UnsubscribePage() {
       : "Email notifications have been turned off. In-app notifications are unchanged.");
   }
 
-  return <section className="notification-page">
-    <p className="notification-kicker">Email preferences</p>
-    <h1>Unsubscribe</h1>
-    <p role="status">{message}</p>
-    <button className="button" type="button" disabled={busy} onClick={() => void unsubscribe()}>
-      {busy ? "Updating…" : "Turn off email notifications"}
-    </button>
-    <Link href="/notifications">Manage notification settings</Link>
-  </section>;
+  return <div className="landing cw-home">
+    <section className="cw-wrap notification-page" aria-labelledby="unsubscribe-heading">
+      <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+        <circle cx="32" cy="32" r="32" fill="#304ffe" />
+        <rect x="12" y="18" width="40" height="28" rx="5" fill="#ffda51" />
+        <path d="m14 21 18 13 18-13" fill="none" stroke="#12121b" strokeWidth="3" />
+      </svg>
+      <p className="cw-kicker">Email preferences</p>
+      <h1 id="unsubscribe-heading">Unsubscribe</h1>
+      <p role="status">{message}</p>
+      <button className="cw-pill blue" type="button" disabled={busy} onClick={() => void unsubscribe()}>
+        {busy ? "Updating…" : "Turn off email notifications"}
+      </button>
+      <Link href="/notifications">Manage notification settings</Link>
+    </section>
+  </div>;
 }

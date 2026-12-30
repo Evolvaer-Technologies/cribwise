@@ -2983,3 +2983,61 @@ test("catalogue recovery retries the current route without substituting examples
   await page.getByRole("button", { name: "Show all houses" }).click();
   await expect(page.locator(".sample-photos").first()).toBeVisible();
 });
+
+const layoutRoutes = [
+  "/", "/houses?sample=1", "/houses/demo-maple", "/compare", "/c/demo", "/create",
+  "/my-comparisons", "/budget", "/saved", "/groups", "/community?sample=1",
+  "/community/discover", "/my-home", "/notifications", "/notifications/unsubscribe",
+  "/profile", "/pricing", "/pricing/return", "/how-it-works", "/tools/rent", "/privacy",
+  "/terms", "/developers", "/login", "/signup", "/onboarding", "/auth/return?error=cancelled",
+  "/onboarding?step=4", "/community/following", "/community/m14", "/examples", "/register",
+  "/compare?homes=oak,mill&sample=1", "/houses", "/auth/return?mode=recovery&error=invalid",
+];
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`cross-page layout in ${colorScheme} mode`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    for (const route of layoutRoutes) {
+      await test.step(route, async () => {
+        const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+        if (route !== "/my-home") expect(response?.ok(), route).toBeTruthy();
+        if (route.startsWith("/auth/return")) {
+          await expect(page.locator(".signup-panel [role=alert]")).toBeVisible();
+          await expect(page.locator(".signup-recovery")).toHaveAttribute("href", /^\/(login|signup)/);
+        }
+        if (route === "/notifications/unsubscribe") {
+          await page.getByRole("button", { name: "Turn off email notifications" }).click();
+          await expect(page.locator(".notification-page [role=status]")).toContainText("invalid or unavailable");
+        }
+        await expect(page.locator(".kriby-launch")).toBeVisible();
+        await page.evaluate(() => document.fonts.ready.then(() => true));
+        for (const width of [320, 390, 760, 761, 1024, 1440]) {
+          await page.setViewportSize({ width, height: 800 });
+          const issues = await page.evaluate(async () => {
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+            await new Promise(requestAnimationFrame);
+            const failures: string[] = [];
+            const root = document.documentElement;
+            if (root.scrollWidth > innerWidth) failures.push("page width " + root.scrollWidth);
+            const launch = document.querySelector(".kriby-launch")!.getBoundingClientRect();
+            if (launch.bottom > innerHeight || launch.top < 0 || launch.right > innerWidth || launch.left < 0)
+              failures.push("Kriby outside viewport");
+            const nav = document.querySelector(".mobile-nav")?.getBoundingClientRect();
+            if (nav && innerWidth <= 760) {
+              const links = [...document.querySelectorAll(".mobile-nav > a")];
+              if (links.some(link => Math.abs(link.getBoundingClientRect().width - innerWidth / links.length) > 1))
+                failures.push("uneven navigation columns");
+              if (nav.left !== 0 || nav.width !== innerWidth || nav.bottom !== innerHeight)
+                failures.push("navigation placement");
+              if (nav.top <= launch.bottom) failures.push("Kriby overlaps navigation");
+            }
+            if (nav?.width && innerWidth > 760) failures.push("unexpected mobile navigation");
+            return failures;
+          });
+          expect.soft(issues, route + " at " + width).toEqual([]);
+        }
+      });
+    }
+  });
+}

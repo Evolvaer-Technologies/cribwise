@@ -126,10 +126,12 @@ export default function AuthReturn() {
       {status && <p role="status">{status}</p>}
     </AccountFrame>
   );
-  return <section className="content">
-    <h1>Sign-in didn’t finish</h1>
-    <p>{roleFailure ? "Your community role could not be confirmed. Please contact support before posting." :
-      "Try the provider again or continue with email."}</p>
-    <Link className="button" href={retry}>Back to Kribwise</Link>
-  </section>;
+  return <AccountFrame>
+    <div className="signup-heading" role="alert">
+      <h1 id="signup-title">Sign-in didn’t finish</h1>
+      <p>{roleFailure ? "Your community role could not be confirmed. Please contact support before posting." :
+        "Try the provider again or continue with email."}</p>
+    </div>
+    <Link className="signup-recovery" href={retry}>Back to Kribwise</Link>
+  </AccountFrame>;
 }
