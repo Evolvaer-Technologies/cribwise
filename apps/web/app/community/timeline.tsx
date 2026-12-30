@@ -187,6 +187,12 @@ function Contribution({
             {item.author}
             {item.mine ? " (you)" : ""}
           </strong>
+          {item.contributorRole && item.contributorRole !== "renter" && (
+            <span className="contributor-role">
+              {item.contributorRole === "landlord" ? "Landlord" : "Agent"}
+              {item.contributorVerified ? " · Verified" : ""}
+            </span>
+          )}
           <small>
             <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString("en-GB")}</time>
             {revision > 1 && <> · Updated {new Date(item.updatedAt).toLocaleString("en-GB")}</>}

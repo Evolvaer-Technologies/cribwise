@@ -13,6 +13,7 @@ export type Listing = House & {
   id: string;
   beds: number;
   garden: boolean;
+  verifiedContributor?: boolean;
   source: keyof typeof sources;
   image: number;
   listingUrl?: string;

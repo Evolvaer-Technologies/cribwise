@@ -86,11 +86,14 @@ const filters = {
   "Garden": (h: Listing) => h.garden,
   "Under 15 min commute": (h: Listing) => parseInt(h.commute) < 15,
   "51 weeks": (h: Listing) => h.weeks === 51,
+  "Verified landlord or agent": (h: Listing) => h.verifiedContributor === true,
 };
 const filterIcons = {
   "Bills included": "bills", Garden: "leaf", "Under 15 min commute": "clock", "51 weeks": "calendar",
+  "Verified landlord or agent": "pin",
 } satisfies Record<keyof typeof filters, keyof typeof factIcons>;
 const initial = { where: "", move: "", beds: "", rent: "" };
+const verificationFilter = "Verified landlord or agent";
 
 
 export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?: SearchRecord[]; feed: Feed; where: string; demoSelected: boolean }) {
@@ -105,6 +108,8 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
   const [showFilters, setShowFilters] = useState(false);
   const [source, setSource] = useState("");
   const [active, setActive] = useState<string[]>([]);
+  const verificationAvailable = feed.mode === "published" && feed.verification === "available";
+  const activeFilters = verificationAvailable ? active : active.filter(label => label !== verificationFilter);
   const [order, setOrder] = useState("Best match");
   const [limit, setLimit] = useState(6);
   const [preferred, setPreferred] = useState<string[]>([]);
@@ -130,6 +135,10 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
     setOnlySaved(params.has("saved"));
 
   }, [catalog]);
+
+  useEffect(() => {
+    if (!verificationAvailable) setActive(current => current.filter(label => label !== verificationFilter));
+  }, [verificationAvailable]);
 
   useEffect(() => {
     if (!where && !new URLSearchParams(location.search).has("saved"))
@@ -219,7 +228,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
       (!query.move || h.move === query.move) && h.beds >= Number(query.beds) &&
       (!query.rent || h.rent <= Number(query.rent)) && (!source || source === h.source) &&
       (!onlySaved || saved.includes(h.id)) && (!withinBudget || fits(h)) &&
-      Object.entries(filters).every(([label, test]) => !active.includes(label) || test(h))
+      Object.entries(filters).every(([label, test]) => !activeFilters.includes(label) || test(h))
   );
   const matches = eligible.filter(h => selectedArea
     ? h.area.trim().toLowerCase() === search
@@ -264,10 +273,10 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
     { label: query.beds && query.beds + "+ bedrooms", clear: () => removeField("beds") },
     { label: query.rent && "Up to £" + query.rent + "/wk", clear: () => removeField("rent") },
     { label: source, clear: () => setSource("") },
-    ...active.map(label => ({ label, clear: () => setActive(current => current.filter(item => item !== label)) })),
+    ...activeFilters.map(label => ({ label, clear: () => setActive(current => current.filter(item => item !== label)) })),
   ].filter(item => item.label);
   const filterCount = applied.length;
-  const filtered = withinBudget || preferred.length || source || active.length || onlySaved || Object.values(query).some(Boolean);
+  const filtered = withinBudget || preferred.length || source || activeFilters.length || onlySaved || Object.values(query).some(Boolean);
 
   return <>
     <section className="cw-wrap house-search" data-expanded={showFilters}>
@@ -312,14 +321,19 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
           {Object.keys(sources).map(name => <option key={name}>{name}</option>)}
         </select>
         <button onClick={() => providers.current?.showModal()}>View sites ↗</button>
-        {(Object.keys(filters) as (keyof typeof filters)[]).map(label => <button key={label} aria-pressed={active.includes(label)}
-          onClick={() => {setLimit(6); setActive(active.includes(label) ? active.filter(item => item !== label) : [...active,label]);}}>
+        {(Object.keys(filters) as (keyof typeof filters)[]).map(label => <button key={label} aria-pressed={activeFilters.includes(label)}
+          disabled={label === verificationFilter && !verificationAvailable}
+          aria-describedby={label === verificationFilter && !verificationAvailable ? "verification-filter-status" : undefined}
+          onClick={() => {setLimit(6); setActive(activeFilters.includes(label) ? activeFilters.filter(item => item !== label) : [...activeFilters,label]);}}>
           <FactIcon name={filterIcons[label]} />{label}
         </button>)}
         <button type="submit" form="homes-search" className="apply-home-filters">Apply filters →</button>
       </div>
+      {!verificationAvailable && <p id="verification-filter-status" role="status">
+        {sample ? "Verification is not available for example homes." : "Verified landlord or agent filtering is temporarily unavailable. Please try again later."}
+      </p>}
       {discovery && <Discovery catalog={catalog} records={discovery}
-        compare={{ ready, tray, toggle: id => void toggle(id, "tray") }} term={search} showRecords={!onlySaved && !withinBudget && !active.length && !source && !query.move && !query.beds && !query.rent}
+        compare={{ ready, tray, toggle: id => void toggle(id, "tray") }} term={search} showRecords={!onlySaved && !withinBudget && !activeFilters.length && !source && !query.move && !query.beds && !query.rent}
         areaHomes={eligible} selectedArea={selectedArea} sample={sample} onArea={chooseArea}
         onSearch={filters => {
           const next = {
@@ -410,6 +424,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
                   <h3>{discovery ? <Link prefetch={false} href={homePath(h)}>{h.name}</Link> : h.name}</h3>
                   <span className="listing-total"><small>Rent + bills</small><strong className="display">{money(cost)}</strong>/wk</span>
                 </div>
+                {verificationAvailable && h.verifiedContributor && <span className="verified-contributor-badge">✓ Verified landlord or agent</span>}
                 <p className="feed-area"><FactIcon name="pin" />{h.area}</p>
                 <div className="feed-facts">
                   <span><FactIcon name="bed" />{!discovery && h.beds === 1 ? "Studio" : h.beds+" bed"}</span>

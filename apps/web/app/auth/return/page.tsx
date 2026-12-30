@@ -16,6 +16,7 @@ export default function AuthReturn() {
   const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
+  const [roleFailure, setRoleFailure] = useState(false);
   useEffect(() => {
     let active = true;
     const resetting = new URLSearchParams(location.search).get("mode") === "recovery";
@@ -23,10 +24,10 @@ export default function AuthReturn() {
     async function complete() {
       let fallback = "/signup";
       try {
-        const flow = JSON.parse(sessionStorage.getItem("cribwise-oauth") ?? "{}");
-        const query = typeof flow.invite === "string" && flow.invite
+        const flow = resetting ? null : JSON.parse(sessionStorage.getItem("cribwise-oauth") ?? "null");
+        const query = typeof flow?.invite === "string" && flow.invite
           ? "?invite=" + encodeURIComponent(flow.invite) : "";
-        fallback = (flow.login ? "/login" : "/signup") + query;
+        fallback = (flow?.login ? "/login" : "/signup") + query;
         const hash = new URLSearchParams(location.hash.slice(1));
         if (!supabase || hash.has("error") || new URLSearchParams(location.search).has("error")) {
           throw new Error("Sign-in cancelled");
@@ -35,14 +36,39 @@ export default function AuthReturn() {
         const { data, error } = await supabase.auth.getSession();
         if (!active) return;
         if (error || !data.session) throw new Error("No session");
-        sessionStorage.removeItem("cribwise-oauth");
         if (resetting) {
+          sessionStorage.removeItem("cribwise-oauth");
+          sessionStorage.removeItem("cribwise-contributor-role");
           setRecovery("ready");
           return;
         }
+        if (!flow || typeof flow !== "object" || typeof flow.login !== "boolean" ||
+          (!flow.login && !["renter", "landlord", "agent"].includes(flow.contributorRole))) {
+          setRoleFailure(true);
+          throw new Error("Signup details unavailable");
+        }
+        if (!flow.login) {
+          setRoleFailure(true);
+          const account = data.session.user?.id;
+          if (typeof account !== "string" || !account) throw new Error("Account unavailable");
+          const { data: savedRole, error: roleError } = await supabase.rpc("cribwise_set_contributor_role", {
+            p_role: flow.contributorRole, p_expected_account: account,
+          });
+          if (!active) return;
+          if (roleError || savedRole !== flow.contributorRole) {
+            throw new Error("Community role unavailable");
+          }
+          setRoleFailure(false);
+        }
+        sessionStorage.removeItem("cribwise-oauth");
+        sessionStorage.removeItem("cribwise-contributor-role");
         router.replace(query ? "/groups" + query : flow.login ? "/groups?private=1" : "/onboarding");
       } catch {
-        if (active) setRetry(fallback);
+        if (active) {
+          sessionStorage.removeItem("cribwise-oauth");
+          sessionStorage.removeItem("cribwise-contributor-role");
+          setRetry(fallback);
+        }
       }
     }
     void complete();
@@ -102,7 +128,8 @@ export default function AuthReturn() {
   );
   return <section className="content">
     <h1>Sign-in didn’t finish</h1>
-    <p>Try the provider again or continue with email.</p>
+    <p>{roleFailure ? "Your community role could not be confirmed. Please contact support before posting." :
+      "Try the provider again or continue with email."}</p>
     <Link className="button" href={retry}>Back to Kribwise</Link>
   </section>;
 }

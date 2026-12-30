@@ -299,6 +299,15 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "cribwise_admin_matches",
       "cribwise_admin_match",
       "cribwise_admin_evidence",
+      "cribwise_admin_contributor_verification",
+      "cribwise_admin_contributor_role",
+      "cribwise_set_contributor_role",
+      "cribwise_contributor_profile",
+      "cribwise_request_contributor_role",
+      "cribwise_can_review_contributor_documents",
+      "cribwise_is_community_moderator",
+      "cribwise_request_contributor_verification",
+      "cribwise_verified_listing_ids",
       "cribwise_api_usage",
       "close_cribwise_residence",
       "correct_cribwise_contribution",
@@ -473,6 +482,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
         (!review && !passport && !profileVersionTrigger));
       assert.deepEqual(r.proconfig, ['search_path=""']);
       assert.equal(r.anon_exec, passport || r.proname === "cribwise_area_guides" || commercialCatalogue || r.proname === "cribwise_community_read" ||
+        r.proname === "cribwise_verified_listing_ids" ||
         r.proname === "unsubscribe_cribwise_email", r.proname);
       assert.equal(r.user_exec,
         !review && r.proname !== "add_cribwise_group_owner" &&

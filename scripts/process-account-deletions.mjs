@@ -14,6 +14,12 @@ try {
   const client=await pool.connect();
   let accounts;
   try {
+    client.on("notice", notice => {
+      if (notice.severity === "WARNING") {
+        console.error("Account deletion reported a warning; review database logs");
+        process.exitCode = 1;
+      }
+    });
     await client.query("set role kw_deletion_worker");
     accounts = await processAccountDeletionBatch(client, limit);
   } finally {

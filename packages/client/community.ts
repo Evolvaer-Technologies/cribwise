@@ -69,6 +69,8 @@ const entry = z.strictObject({
   parentId: z.uuid().nullable(),
   category: z.enum(categories),
   author: z.string().max(50),
+  contributorRole: z.enum(["renter","landlord","agent"]).optional(),
+  contributorVerified: z.boolean().optional(),
   mine: z.boolean(),
   body: z.string().max(1200),
   createdAt: stamp,

@@ -56,6 +56,30 @@ it("separates case support from account administration",async()=>{
   expect(screen.queryByText("Audit")).toBeNull();
 });
 
+it("loads role requests and confirms a ticketed decision",async()=>{
+  verify.mockResolvedValue({error:null});
+  rpc.mockResolvedValueOnce({data:{environment:"fixture",data:["review"]}})
+    .mockResolvedValueOnce({data:[{requestId:"req",account:"acct",currentRole:"landlord",requestedRole:"agent"}]})
+    .mockResolvedValueOnce({data:{requestId:"req",status:"approved"}});
+  unlock();
+  const workflow=await screen.findByLabelText("Workflow");
+  fireEvent.change(workflow,{target:{value:"role-requests"}});
+  fireEvent.click(screen.getByText("Continue"));
+  await screen.findByText("req");
+  expect(rpc).toHaveBeenLastCalledWith("cribwise_admin_contributor_role",{p_action:"queue",p_ticket:null,p_request:null,p_offset:0});
+  fireEvent.change(workflow,{target:{value:"role-action"}});
+  fireEvent.change(screen.getByLabelText("Role request ID"),{target:{value:"req"}});
+  fireEvent.change(screen.getByLabelText("Ticket reference"),{target:{value:"REV-123"}});
+  const confirm=vi.spyOn(window,"confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  try {
+    fireEvent.click(screen.getByText("Continue"));
+    expect(rpc).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByText("Continue"));
+    await screen.findByText("approved");
+    expect(rpc).toHaveBeenLastCalledWith("cribwise_admin_contributor_role",{p_action:"approve",p_ticket:"REV-123",p_request:"req",p_offset:0});
+  } finally {confirm.mockRestore();}
+});
+
 it("shows only authorised operational workflows and confirms destructive actions",async()=>{
   verify.mockResolvedValue({error:null});
   rpc.mockResolvedValueOnce({data:{environment:"fixture",data:["partners"]}})

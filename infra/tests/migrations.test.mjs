@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { readdirSync } from "node:fs";
 import { test } from "node:test";
 import { databaseTypes } from "./database-types.mjs";
@@ -100,6 +101,74 @@ for (const version of [0, 1, 2, 3, 4]) {
     assert.deepEqual(rows, [{ exposed: 0, owner_policy: true, trigger_exec: false }]);
   });
 }
+
+test("community contributor roles are server-controlled and projected into reads", async t => {
+  const { admin } = await database(t);
+  for (const file of files) await admin.query(sql("../migrations/" + file));
+  const table = await admin.query(`
+    select relrowsecurity
+    from pg_class
+    where oid='kw_community.contributor_roles'::regclass`);
+  assert.equal(table.rows[0].relrowsecurity, true);
+  const claimTable = await admin.query(`
+    select relrowsecurity
+    from pg_class
+    where oid='kw_community.listing_contributor_claims'::regclass`);
+  assert.equal(claimTable.rows[0].relrowsecurity, true);
+  const storage = await admin.query(`
+    select to_regclass('storage.buckets') is not null as present`);
+  if (storage.rows[0].present) {
+    const bucket = await admin.query(`
+      select public, file_size_limit, versioning_status
+      from storage.buckets where id='contributor-verification'`);
+      assert.deepEqual(bucket.rows, [{ public: false, file_size_limit: 8388608, versioning_status: "ENABLED" }]);
+  }
+  const privileges = await admin.query(`
+    select has_table_privilege('authenticated','kw_community.contributor_roles','SELECT') as read,
+           has_table_privilege('authenticated','kw_community.contributor_roles','INSERT') as insert,
+           has_function_privilege('authenticated','public.cribwise_set_contributor_role(text,uuid)','EXECUTE') as set_role,
+           has_function_privilege('anon','public.cribwise_set_contributor_role(text,uuid)','EXECUTE') as anonymous_set_role,
+           has_function_privilege('authenticated','public.cribwise_can_review_contributor_documents()','EXECUTE') as review_documents,
+           has_function_privilege('anon','public.cribwise_can_review_contributor_documents()','EXECUTE') as anonymous_review_documents,
+           has_function_privilege('authenticated','public.cribwise_is_community_moderator()','EXECUTE') as community_moderator,
+           has_function_privilege('anon','public.cribwise_is_community_moderator()','EXECUTE') as anonymous_community_moderator,
+           has_function_privilege('authenticated','public.cribwise_community_read(jsonb)','EXECUTE') as read_community`);
+  assert.deepEqual(privileges.rows, [{
+    read: false,
+    insert: false,
+    set_role: true,
+    anonymous_set_role: false,
+    review_documents: true,
+    anonymous_review_documents: false,
+    community_moderator: true,
+    anonymous_community_moderator: false,
+    read_community: true,
+  }]);
+
+  const [agent, landlord, invalid, other] = Array.from({ length: 4 }, () => randomUUID());
+  await admin.query(`insert into auth.users(id,raw_user_meta_data) values
+    ($1,'{"cribwise_contributor_role":"agent"}'),
+    ($2,'{"cribwise_contributor_role":"landlord"}'),
+    ($3,'{}')`, [agent, landlord, other]);
+  assert.deepEqual((await admin.query(`
+    select account,role from kw_community.contributor_roles where account=any($1)
+    order by account`, [[agent, landlord, other]])).rows,
+  [{ account: agent, role: "agent" }, { account: landlord, role: "landlord" }]
+    .sort((a, b) => a.account.localeCompare(b.account)));
+  await admin.query("update auth.users set raw_user_meta_data=$1 where id=$2", [
+    { cribwise_contributor_role: "renter" }, agent,
+  ]);
+  assert.equal((await admin.query(
+    "select role from kw_community.contributor_roles where account=$1", [agent],
+  )).rows[0].role, "agent");
+  for (const role of ["moderator", null, 123]) {
+    await assert.rejects(admin.query(
+      "insert into auth.users(id,raw_user_meta_data) values($1,$2)",
+      [invalid, { cribwise_contributor_role: role }],
+    ), /Invalid contributor signup role/);
+    assert.equal((await admin.query("select id from auth.users where id=$1", [invalid])).rowCount, 0);
+  }
+});
 
 test("account deletion schedule requires the grace period and runs as service_role", async t => {
   const { admin } = await database(t);

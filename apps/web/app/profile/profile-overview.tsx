@@ -15,6 +15,7 @@ import { shortcuts, type Place } from "../../lib/area-search";
 import { supabase } from "../../lib/supabase-browser";
 import { HousingProfileManager } from "./housing-profile-manager";
 import { useHousingProfiles } from "../housing-profiles";
+import { ContributorRole, contributorProfile, type ContributorProfile } from "./contributor-role";
 
 const sections = {
   details: "Personal details",
@@ -48,6 +49,21 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
   const { activeProfile } = useHousingProfiles();
   const [editing, setEditing] = useState<Section | null>(editBudget ? "budget" : null);
   const [notice, setNotice] = useState("");
+  const [verification, setVerification] = useState<ContributorProfile>();
+  const [contributorError, setContributorError] = useState(false);
+  const [listingId, setListingId] = useState("");
+  const [evidence, setEvidence] = useState("");
+  const [legalName, setLegalName] = useState("");
+  const [registrationNumber, setRegistrationNumber] = useState("");
+  const [verificationStatus, setVerificationStatus] = useState("");
+  useEffect(() => {
+    if (!profile.userId || !supabase) return;
+    void supabase.rpc("cribwise_contributor_profile").then(({ data, error }) => {
+      const result = contributorProfile(data);
+      if (error || !result) setContributorError(true);
+      else setVerification(result);
+    }, () => setContributorError(true));
+  }, [profile.userId]);
   const [deleteEmail, setDeleteEmail] = useState("");
   const [deletionStatus, setDeletionStatus] = useState("");
   const prefs = profile.preferences ?? defaults;
@@ -79,6 +95,61 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
         {!profile.userId && <p>Changes last for this visit. <Link href="/login">Log in</Link></p>}
       </div>
     </section>
+    {profile.userId && verification && <ContributorRole account={profile.userId} profile={verification} onChange={setVerification} />}
+    {profile.userId && (contributorError || !supabase) && <p role="status">Community role information is temporarily unavailable.</p>}
+    {profile.userId && verification && verification.role !== "renter" && (
+      <section className="profile-verification" aria-labelledby="verification-title">
+        <h2 id="verification-title">Landlord or agent verification</h2>
+        <p>Status: <strong>{verification?.verificationStatus === "verified" ? "Verified" :
+          verification?.verificationStatus === "pending" ? "Pending review" :
+          verification?.verificationStatus === "rejected" ? "Rejected" :
+          verification?.verificationStatus === "revoked" ? "Revoked" : "Not verified"}</strong></p>
+        {verification?.verificationStatus !== "verified" && (
+          <form onSubmit={async event => {
+            event.preventDefault();
+            if (!supabase || !listingId || !evidence) {
+              setVerificationStatus("Add an evidence URL.");
+              return;
+            }
+            setVerificationStatus("Submitting…");
+            const { data, error } = await supabase.rpc("cribwise_request_contributor_verification", {
+              p_listing_id: listingId,
+              p_evidence: evidence || null,
+              p_legal_name: legalName || null,
+              p_registration_number: registrationNumber || null,
+              p_document: null,
+            });
+            const result = contributorProfile(data);
+            if (error || !result) {
+              setVerificationStatus("Unable to submit verification. Please try again.");
+            } else {
+              setVerification(result);
+              setVerificationStatus("Verification request submitted.");
+            }
+          }}>
+            <label>Published listing ID
+              <input value={listingId} onChange={event => setListingId(event.target.value)}
+                required pattern="[0-9a-fA-F-]{36}" placeholder="Listing UUID" />
+            </label>
+            <label>Evidence URL
+              <input type="url" value={evidence} onChange={event => setEvidence(event.target.value)}
+                pattern="https://.*" placeholder="https://…" />
+            </label>
+            <label>Legal entity name
+              <input value={legalName} onChange={event => setLegalName(event.target.value)}
+                maxLength={160} placeholder="Registered company or organisation" />
+            </label>
+            <label>Company or registration number
+              <input value={registrationNumber} onChange={event => setRegistrationNumber(event.target.value)}
+                maxLength={80} placeholder="Official registration number" />
+            </label>
+            <p>Document uploads are temporarily unavailable.</p>
+            <button type="submit" className="cw-pill blue">Request verification</button>
+          </form>
+        )}
+        {verificationStatus && <p role="status">{verificationStatus}</p>}
+      </section>
+    )}
     <div className="profile-heading">
       <h2>Preferences</h2>
       <a href="#housing-profiles-title">Housing profiles ↓</a>

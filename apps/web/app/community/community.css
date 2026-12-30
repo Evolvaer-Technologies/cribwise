@@ -48,6 +48,18 @@
 #discussions button { margin-inline:1rem }
 .question { padding-bottom:.35rem }
 .question header { gap:.2rem .5rem; margin-bottom:.3rem }
+.contributor-role {
+  display:inline-flex;
+  align-items:center;
+  min-height:1.5rem;
+  padding:.12rem .55rem;
+  border-radius:999px;
+  background:light-dark(#e4f8ef,#173b32);
+  color:light-dark(#09634b,#94edd0);
+  border:1px solid light-dark(#9fd7c3,#2f6658);
+  font-size:.72rem;
+  font-weight:800;
+}
 .question .scope { margin-left:auto; color:var(--accent) }
 .community .question h2,.community .empty h2 { font:600 .9rem/1.4 Inter,sans-serif; letter-spacing:normal }
 .question p { margin:.25rem 0; font-size:.875rem }

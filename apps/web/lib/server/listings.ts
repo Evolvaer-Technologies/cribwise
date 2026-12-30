@@ -3,10 +3,9 @@ import { boundedJson } from "./ai/input";
 import { stagingId } from "../data-origin";
 import type { Listing } from "../../app/houses/catalog";
 
-export type Feed = {
-  mode: "sample" | "published" | "unavailable";
-  listings: Listing[];
-};
+export type Feed =
+  | { mode: "sample" | "unavailable"; listings: Listing[] }
+  | { mode: "published"; listings: Listing[]; verification: "available" | "unavailable" };
 
 function publicLink(value: unknown) {
   if (typeof value !== "string") return;
@@ -35,14 +34,36 @@ export async function loadListings(): Promise<Feed> {
     const rows: (Omit<Listing, "image"> & { listing_url: string; image_url: string })[] = payload;
     const published = rows.filter(row => !stagingId(row.id));
     if (rows.length && !published.length) return { mode: "sample", listings: [] };
+    const verifiedEndpoint = new URL("/rest/v1/rpc/cribwise_verified_listing_ids", url);
+    let verifiedIds: Set<string> | undefined;
+    try {
+      const verificationSignal = AbortSignal.timeout(5000);
+      const verifiedResponse = await fetch(verifiedEndpoint, {
+        method: "POST",
+        headers: { apikey: key, "Content-Type": "application/json" },
+        body: "{}",
+        cache: "no-store",
+        signal: verificationSignal,
+        redirect: "error",
+      });
+      if (!verifiedResponse.ok) throw new Error("Verification lookup unavailable");
+      const ids = await boundedJson(verifiedResponse, 100_000, verificationSignal);
+      if (!Array.isArray(ids) || !ids.every(id =>
+        typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))
+        throw new Error("Invalid verification lookup");
+      verifiedIds = new Set(ids.map(id => id.toLowerCase()));
+    } catch {
+      observe("catalogue", 503);
+    }
     const listings = published.map(({ listing_url, image_url, ...item }, i) => {
       const listingUrl = publicLink(listing_url);
       const imageUrl = publicLink(image_url);
       if (!listingUrl || !imageUrl || !item.id || !item.name || !(item.rent > 0) ||
           !Number.isFinite(item.bills) || !Number.isInteger(item.weeks)) throw new Error("Invalid listing");
-      return { ...item, origin: "published_listing" as const, listingUrl, imageUrl, image: i % 6 };
+      return { ...item, origin: "published_listing" as const, listingUrl, imageUrl, image: i % 6,
+        ...(verifiedIds ? { verifiedContributor: verifiedIds.has(item.id.toLowerCase()) } : {}) };
     });
-    return { mode: "published", listings };
+    return { mode: "published", listings, verification: verifiedIds ? "available" : "unavailable" };
   } catch {
     observe("catalogue", 503);
     return { mode: "unavailable", listings: [] };

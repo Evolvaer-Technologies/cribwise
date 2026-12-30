@@ -104,6 +104,18 @@ function Workspace({session,lock}:{session:Session;lock:()=>void}) {
     if(tab==="Support") return void run("support",{p_ticket,p_account:get("account"),p_action:get("action")});
     if(tab==="Identity") {
       if(mode==="queue" || mode==="merge") return void run("matches",{p_mode:mode,p_offset:0},true);
+      if(mode==="contributors") return void run("contributor_verification",{p_action:"queue",p_ticket:null,p_account:null,p_listing_id:null});
+      if(mode==="role-requests") return void run("contributor_role",{p_action:"queue",p_ticket:null,p_request:null,p_offset:0},true);
+      if(mode==="role-action") {
+        const p_action=get("action"),p_request=get("request");
+        if(window.confirm("Confirm "+p_action+" for role request "+p_request+"?"))
+          void run("contributor_role",{p_action,p_ticket,p_request,p_offset:0});
+        return;
+      }
+      if(mode==="contributor-action") {
+        const p_action=get("action");
+        return void run("contributor_verification",{p_action,p_ticket,p_account:get("account"),p_listing_id:get("listing")});
+      }
       const p_action=get("action");
       if(mode==="new") return void run("match",{p_ticket,p_action,p_alias:get("alias"),p_canonical:get("canonical"),
         p_evidence:get("evidence"),p_revision:Number(get("revision"))});
@@ -149,6 +161,8 @@ function Workspace({session,lock}:{session:Session;lock:()=>void}) {
             {can("review") && <><option value="queue">Review queue</option><option value="new">Flag a match</option></>}
             {can("reverse") && <option value="merge">Active merges</option>}
             <option value="approve">Decide or reverse</option>
+            {can("review") && <><option value="contributors">Contributor verification queue</option><option value="contributor-action">Contributor decision</option>
+              <option value="role-requests">Contributor role change queue</option><option value="role-action">Contributor role decision</option></>}
           </select></label>
           {mode==="new" && <>
             {field("alias","Duplicate ID")}{field("canonical","Canonical ID")}{field("evidence","Evidence ID")}{revision}{ticket}
@@ -159,6 +173,24 @@ function Workspace({session,lock}:{session:Session;lock:()=>void}) {
             <label>Decision<select name="action">
               {can("review") && <option>reject</option>}{can("merge") && <option>merge</option>}{can("reverse") && <option>reverse</option>}
             </select></label>
+          </>}
+          {mode==="contributor-action" && <>
+            {field("account","Contributor account ID")}
+            {field("listing","Listing ID")}
+            {ticket}
+            <label>Decision<select name="action">
+              <option value="approve">Approve contributor identity</option>
+              <option value="reject">Reject contributor identity</option>
+              <option value="revoke">Revoke contributor identity</option>
+              <option value="verify_authority">Verify authority over this listing</option>
+              <option value="revoke_authority">Revoke listing authority</option>
+            </select></label>
+            <p>A house badge requires separate verification of identity and authority over that specific listing.</p>
+          </>}
+          {mode==="role-action" && <>
+            {field("request","Role request ID")}{ticket}
+            <label>Decision<select name="action"><option value="approve">Approve</option><option value="reject">Reject</option></select></label>
+            <p>Review the request independently. Approval resets contributor verification and all listing authority.</p>
           </>}
         </>}
         {tab==="Evidence" && <>
@@ -174,8 +206,23 @@ function Workspace({session,lock}:{session:Session;lock:()=>void}) {
       <div className="records">
         {rows.map((row,i)=>tab==="Dashboard"?Object.entries(row).map(([key,value])=>
           <dl className="metric" key={key}><dt>{label(key)}</dt><dd>{String(value??"Unknown")}</dd></dl>):
-          <dl key={i}>{Object.entries(row).map(([key,value])=>
-            <div key={key}><dt>{label(key)}</dt><dd>{String(value??"—")}</dd></div>)}</dl>)}
+          <dl key={i}>
+            {Object.entries(row).map(([key,value])=>
+              <div key={key}><dt>{label(key)}</dt><dd>{String(value??"—")}</dd></div>)}
+            {typeof row.documentObjectKey==="string" && (
+              <div>
+                <dt>verification document</dt>
+                <dd><button type="button" disabled={busy} onClick={async()=>{
+                  if(!supabase) return;
+                  const {data,error}=await supabase.storage
+                    .from("contributor-verification")
+                    .createSignedUrl(row.documentObjectKey as string,300);
+                  if(error) setNotice("Document unavailable.");
+                  else if(data?.signedUrl) window.open(data.signedUrl,"_blank","noopener,noreferrer");
+                }}>Open private document</button></dd>
+              </div>
+            )}
+          </dl>)}
       </div>
       {page && <div className="actions">{[-25,25].map(delta=>
         <button key={delta} disabled={delta<0?!offset:rows.length<25 || offset>=10000}

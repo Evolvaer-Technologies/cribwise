@@ -13,7 +13,7 @@ const listing = {
 const propertyId = "69df4f5e-80b6-4812-923e-187d2840b374";
 test("mobile exposes only a reviewed public link and strips private or unsupported fields", async () => {
   vi.stubEnv("KRIBWISE_HOMES_DIRECTORY",JSON.stringify([{listingId:listing.id,propertyId,address:"restricted"}]));
-  vi.mocked(loadListings).mockResolvedValue({mode:"published",listings:[listing,
+  vi.mocked(loadListings).mockResolvedValue({mode:"published",verification:"available",listings:[listing,
     {...listing,id:"10100000-0000-4000-8000-000000000001"}]});
   for (const flag of ["0","1"]) {
     vi.stubEnv("KRIBWISE_HOMES_PASSPORT",flag);

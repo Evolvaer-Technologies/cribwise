@@ -3,6 +3,19 @@
   --subtle:light-dark(#eef1ff,#333854); overflow-wrap:anywhere;
 }
 .profile-body { max-width:58rem; padding:1.5rem 0 4rem; font-size:.92rem }
+.profile-verification {
+  margin:1rem 0;
+  padding:1rem;
+  border:1px solid var(--border);
+  border-radius:1.1rem;
+  background:var(--card);
+}
+.profile-verification form {
+  display:grid;
+  gap:.75rem;
+  max-width:32rem;
+  margin-top:.75rem;
+}
 .profile-banner,.profile-links,.profile-grid section>div,.profile-chips { display:flex; align-items:center; gap:1rem }
 .profile-banner { padding:clamp(1rem,3vw,2.2rem); border-radius:1.25rem }
 .profile-banner>span { display:grid; place-items:center; flex:none; width:clamp(3.25rem,8vw,5rem); aspect-ratio:1; background:var(--blue); color:white; border-radius:50%; font-size:1.6rem }

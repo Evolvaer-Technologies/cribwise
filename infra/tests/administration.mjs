@@ -70,6 +70,139 @@ export async function administration(t,{admin,actor,anon}) {
     assert.equal((await value(first,search,["units",unit]))[0].parent_id,alias);
     assert.equal((await value(first,search,["offers",offer]))[0].property_id,unit);
   });
+  await t.test("contributor verification is reviewed and controls only verified house badges",async()=>{
+    const listing=await create(`cribwise_listings(name,area,rent,bills,deposit,weeks,commute,beds,garden,move,source,listing_url,image_url,published)
+      values('Verified test home','Manchester',200,20,400,51,'10 min walk',2,false,'Sep 2027','Rightmove','https://example.com/listing','https://example.com/photo',true)`);
+    await assert.rejects(value(limited,"cribwise_set_contributor_role($1,$2)",["landlord",a]),/Account changed/);
+    assert.equal(await value(admin,"count(*)::int from kw_community.contributor_roles where account=$1",[c]),0);
+    await value(limited,"cribwise_set_contributor_role($1,$2)",["landlord",c]);
+    await assert.rejects(value(limited,"cribwise_request_contributor_verification($1,$2,$3,$4,$5)",[
+      listing,"https://example.com/evidence","Example Lettings","REG-123",
+      {bucket:"contributor-verification",name:"registry.pdf",mimeType:"application/pdf",sizeBytes:1024,objectKey:"contributor-verification/private.pdf"},
+    ]),/Verification document uploads are not available/);
+    await value(limited,"cribwise_request_contributor_verification($1,$2,$3,$4,$5)",[
+      listing,"https://example.com/evidence","Example Lettings","REG-123",
+      null,
+    ]);
+    await denied(value(second,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["queue",null,null,null]));
+    const queue=await value(limited,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["queue",null,null,null]);
+    assert.ok(queue.some(row=>row.listingId===listing && row.status==="pending"));
+    await admin.query("update kw_community.listing_contributor_claims set document_object_key='legacy.pdf' where account=$1 and listing_id=$2",[c,listing]);
+    await assert.rejects(value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["approve","REV-121",c,listing]),/Verification document cleanup required/);
+    await assert.rejects(value(limited,"cribwise_request_contributor_verification($1,$2,$3,$4,$5)",[
+      listing,"https://example.com/evidence",null,null,null,
+    ]),/Verification document cleanup required/);
+    await assert.rejects(admin.query("delete from auth.users where id=$1",[c]),/Verification document cleanup required/);
+    await assert.rejects(admin.query("delete from public.cribwise_listings where id=$1",[listing]),/Verification document cleanup required before claim deletion/);
+    await assert.rejects(admin.query("delete from kw_community.listing_contributor_claims where account=$1 and listing_id=$2",[c,listing]),/Verification document cleanup required before claim deletion/);
+    await assert.rejects(admin.query("update kw_community.listing_contributor_claims set document_object_key=null where account=$1 and listing_id=$2",[c,listing]),/Verification document cleanup required before changing its reference/);
+    await assert.rejects(admin.query("update kw_community.listing_contributor_claims set account=$1 where account=$2 and listing_id=$3",[a,c,listing]),/Verification document cleanup required before changing its reference/);
+    await assert.rejects(admin.query("update kw_community.listing_contributor_claims set document_name='changed' where account=$1 and listing_id=$2",[c,listing]),/Verification document cleanup required before changing its reference/);
+    await admin.query("update kw_community.listing_contributor_claims set updated_at=clock_timestamp() where account=$1 and listing_id=$2",[c,listing]);
+    await admin.query("alter table kw_community.listing_contributor_claims disable trigger guard_contributor_document_reference");
+    await admin.query("update kw_community.listing_contributor_claims set document_object_key=null where account=$1 and listing_id=$2",[c,listing]);
+    await admin.query("alter table kw_community.listing_contributor_claims enable trigger guard_contributor_document_reference");
+    await assert.rejects(value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["verify_authority","REV-122",c,listing]),/Verified contributor identity required/);
+    await value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["approve","REV-123",c,listing]);
+    assert.ok(!(await value(anon,"cribwise_verified_listing_ids()")).includes(listing));
+    await denied(value(second,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["verify_authority","REV-123",c,listing]));
+    await value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["verify_authority","REV-123",c,listing]);
+    assert.ok((await value(anon,"cribwise_verified_listing_ids()")).includes(listing));
+    await assert.rejects(value(limited,"cribwise_set_contributor_role($1,$2)",["agent",c]),/Role changes require staff review/);
+    await value(limited,"cribwise_set_contributor_role($1,$2)",["landlord",c]);
+    assert.ok((await value(anon,"cribwise_verified_listing_ids()")).includes(listing));
+    await value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["revoke_authority","REV-124",c,listing]);
+    assert.ok(!(await value(anon,"cribwise_verified_listing_ids()")).includes(listing));
+    await value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["verify_authority","REV-124",c,listing]);
+    await value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["revoke","REV-124",c,listing]);
+    assert.ok(!(await value(anon,"cribwise_verified_listing_ids()")).includes(listing));
+    await value(limited,"cribwise_request_contributor_verification($1,$2,$3,$4,$5)",[
+      listing,"https://example.com/evidence","Example Lettings","REG-123",null,
+    ]);
+    await value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["reject","REV-125",c,listing]);
+    assert.equal((await value(admin,"verification_status from kw_community.contributor_roles where account=$1",[c])),"rejected");
+    await admin.query("delete from public.cribwise_listings where id=$1",[listing]);
+    assert.equal(await value(admin,"count(*)::int from kw_community.listing_contributor_claims where account=$1 and listing_id=$2",[c,listing]),0);
+  });
+  await t.test("role requests require independent review and reset verification on approval",async()=>{
+    const listing=await create(`cribwise_listings(name,area,rent,bills,deposit,weeks,commute,beds,garden,move,source,listing_url,image_url,published)
+      values('Role test home','Manchester',200,20,400,51,'10 min walk',2,false,'Sep 2027','Rightmove','https://example.com/listing','https://example.com/photo',true)`);
+    await value(limited,"cribwise_request_contributor_verification($1,$2,$3,$4,$5)",[listing,"https://example.com/evidence",null,null,null]);
+    await value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["approve","REV-130",c,listing]);
+    await value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["verify_authority","REV-131",c,listing]);
+    const post=await value(limited,"cribwise_community_write($1)",[{op:"create",body:"Role request test",anonymous:true}]);
+    const postRole=async()=>((await value(anon,"cribwise_community_read($1)",[{}])).items.find(item=>item.id===post));
+    assert.equal((await postRole()).contributorRole,"landlord");
+    const request="cribwise_request_contributor_role($1,$2,$3)";
+    const decide="cribwise_admin_contributor_role($1,$2,$3,$4)";
+    await denied(value(anon,request,["agent",c,"landlord"]));
+    await assert.rejects(value(limited,request,["agent",a,"landlord"]),/Account changed/);
+    await assert.rejects(value(limited,request,["agent",c,"renter"]),/Role changed/);
+    await assert.rejects(value(limited,request,["landlord",c,"landlord"]),/unchanged/);
+    const profile=await value(limited,request,["agent",c,"landlord"]);
+    assert.equal(profile.roleRequest.status,"pending");
+    assert.equal((await value(second,"cribwise_contributor_profile()")).roleRequest,null);
+    await assert.rejects(value(limited,request,["renter",c,"landlord"]),/already pending/);
+    await denied(value(second,decide,["queue",null,null,0]));
+    const queue=await value(first,decide,["queue",null,null,0]);
+    const pending=queue.find(item=>item.account===c);
+    assert.equal(pending.currentRole,"landlord");
+    assert.equal(pending.requestedRole,"agent");
+    await assert.rejects(value(limited,decide,["approve","REV-132",pending.requestId,0]),/own request/);
+    await value(first,decide,["reject","REV-132",pending.requestId,0]);
+    assert.equal((await value(limited,"cribwise_contributor_profile()")).role,"landlord");
+    assert.ok((await value(anon,"cribwise_verified_listing_ids()")).includes(listing));
+    await assert.rejects(value(first,decide,["approve","REV-133",pending.requestId,0]),/changed/);
+    await value(limited,request,["agent",c,"landlord"]);
+    const next=(await value(first,decide,["queue",null,null,0])).find(item=>item.account===c);
+    await grant(b,["review"]);
+    try {
+      const outcomes=await Promise.allSettled([first,second].map(db=>value(db,decide,["approve","REV-134",next.requestId,0])));
+      assert.equal(outcomes.filter(result=>result.status==="fulfilled").length,1);
+      assert.equal(outcomes.filter(result=>result.status==="rejected").length,1);
+    } finally {
+      await admin.query("delete from cribwise_admin.permissions where account=$1 and capability='review'",[b]);
+    }
+    const changed=await value(limited,"cribwise_contributor_profile()");
+    assert.equal(changed.role,"agent");
+    assert.equal(changed.verificationStatus,"unverified");
+    assert.equal(changed.roleRequest.status,"approved");
+    assert.ok(!(await value(anon,"cribwise_verified_listing_ids()")).includes(listing));
+    const claim=(await admin.query("select status,authority_status from kw_community.listing_contributor_claims where account=$1 and listing_id=$2",[c,listing])).rows[0];
+    assert.deepEqual(claim,{status:"revoked",authority_status:"unverified"});
+    assert.equal((await postRole()).contributorRole,"agent");
+    await assert.rejects(value(first,"cribwise_admin_contributor_verification($1,$2,$3,$4)",["verify_authority","REV-135",c,listing]),/Verified contributor identity required/);
+    assert.equal(await value(admin,"count(*)::int from cribwise_admin.events where operation='contributor_role.approve' and reference=$1",[next.requestId]),1);
+    await value(limited,request,["renter",c,"agent"]);
+    const downgrade=(await value(first,decide,["queue",null,null,0])).find(item=>item.account===c);
+    const [decision,verification]=await Promise.allSettled([
+      value(first,decide,["approve","REV-136",downgrade.requestId,0]),
+      value(limited,"cribwise_request_contributor_verification($1,$2,$3,$4,$5)",[listing,"https://example.com/evidence",null,null,null]),
+    ]);
+    assert.equal(decision.status,"fulfilled");
+    if (verification.status==="rejected") assert.match(verification.reason.message,/Landlord or agent role required/);
+    const final=await value(limited,"cribwise_contributor_profile()");
+    assert.equal(final.role,"renter");
+    assert.equal(final.verificationStatus,"unverified");
+    assert.deepEqual((await admin.query("select status,authority_status from kw_community.listing_contributor_claims where account=$1 and listing_id=$2",[c,listing])).rows[0],
+      {status:"revoked",authority_status:"unverified"});
+    assert.equal((await postRole()).contributorRole,"renter");
+    await admin.query("delete from public.cribwise_listings where id=$1",[listing]);
+  });
+  await t.test("Supabase Storage policy permits only the owner and an authorized recent reviewer",async t=>{
+    const storage=await admin.query("select to_regclass('storage.objects') is not null as present");
+    if(!storage.rows[0].present) return t.skip("Supabase Storage isn't part of embedded PostgreSQL fixtures");
+    const owned=randomUUID()+".pdf", other=randomUUID()+".pdf";
+    await admin.query("insert into storage.objects(bucket_id,name,owner_id) values"+
+      "('contributor-verification',$1,$2),('contributor-verification',$3,$4)",[owned,b,other,a]);
+    assert.deepEqual(await value(second,
+      "array_agg(name order by name) from storage.objects where bucket_id='contributor-verification' and name=any($1::text[])",[[owned,other]]),[owned]);
+    assert.deepEqual((await value(first,
+      "array_agg(name order by name) from storage.objects where bucket_id='contributor-verification' and name=any($1::text[])",[[owned,other]])).sort(),[owned,other].sort());
+    await denied(second.query("insert into storage.objects(bucket_id,name,owner_id) values('contributor-verification',$1,$2)",
+      [randomUUID()+".pdf",b]));
+    assert.equal(await value(second,"public.cribwise_can_review_contributor_documents()"),false);
+  });
   const queue="cribwise_admin_match('ambiguous','OPS-12',null,$1,$2,$3,1)";
   const transition="cribwise_admin_match($1,'OPS-13',$2)";
   await t.test("2206–07 two simultaneous decisions, pinned history and reversal",async()=>{

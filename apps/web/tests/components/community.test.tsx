@@ -21,6 +21,7 @@ const at = "2026-01-02T00:00:00+00:00";
 const item = {
   id,
   author: "Anonymous",
+  contributorRole: "landlord",
   body: "Real question",
   postId: null,
   parentId: null,
@@ -112,6 +113,7 @@ test("guest reads only the live feed, with no demo rows or persistence controls"
   session.userId = null;
   render(<PersistentFeed />);
   expect(await screen.findByText(item.body)).toBeTruthy();
+  expect(screen.getByText("Landlord")).toBeTruthy();
   expect(screen.queryByLabelText("Your post")).toBeNull();
   expect(screen.queryByText(/Simulated posts/)).toBeNull();
   expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");

@@ -44,6 +44,18 @@
 .feed-photo button { right:.75rem; width:44px; height:44px }
 .feed-photo button[aria-pressed=true] { color:#c61254 }
 .feed-details { padding:1rem; display:flex; flex-direction:column; flex:1 }
+.verified-contributor-badge {
+  display:inline-flex;
+  align-self:flex-start;
+  margin:.15rem 0 .55rem;
+  padding:.25rem .55rem;
+  border-radius:999px;
+  background:light-dark(#e4f8ef,#173b32);
+  color:light-dark(#09634b,#94edd0);
+  border:1px solid light-dark(#9fd7c3,#2f6658);
+  font-size:.72rem;
+  font-weight:800;
+}
 .feed-title { display:flex; gap:.5rem; justify-content:space-between; align-items:baseline }
 .feed-title span { text-align:right; flex:none }
 

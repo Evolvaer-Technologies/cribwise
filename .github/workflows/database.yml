@@ -25,7 +25,7 @@ jobs:
       - run: npm --silent run test:bundle
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.39.2
+          version: 3.8.0
       - name: Repeat against a disposable Supabase CLI database
         timeout-minutes: 12
         run: |
@@ -38,6 +38,7 @@ jobs:
             echo "Applying $(basename "$migration")"
             docker exec -i supabase_db_kw103 psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$migration"
           done
+          supabase status -o env >> "$GITHUB_ENV"
           export KW_DB_MARKER="$(openssl rand -hex 16)"
           echo "::add-mask::$KW_DB_MARKER"
           docker exec supabase_db_kw103 psql -U postgres -d postgres -v ON_ERROR_STOP=1 \

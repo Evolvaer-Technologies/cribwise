@@ -19,6 +19,7 @@ export function GuestWarning() {
 export function AccountForm({ login, destination, children }: { login: boolean; destination: string; children?: ReactNode }) {
   const router = useRouter();
   const [busy, setBusy] = useState<Provider | "email" | null>(null);
+  const [contributorRole, setContributorRole] = useState<"renter" | "landlord" | "agent">("renter");
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState("");
 
@@ -53,15 +54,19 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
     setBusy(provider);
     try {
       const invite = new URL(destination, location.origin).searchParams.get("invite");
-      sessionStorage.setItem("cribwise-oauth", JSON.stringify({ login, invite }));
+      sessionStorage.setItem("cribwise-oauth", JSON.stringify({ login, invite, contributorRole }));
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
           redirectTo: window.location.origin + "/auth/return",
         },
       });
-      if (error) setError(error.message);
+      if (error) {
+        sessionStorage.removeItem("cribwise-oauth");
+        setError(error.message);
+      }
     } catch {
+      sessionStorage.removeItem("cribwise-oauth");
       setError(`Couldn’t connect to ${providers[provider]}. Please try again.`);
     } finally {
       setBusy(null);
@@ -94,10 +99,24 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
         ? await supabase.auth.signInWithPassword(credentials)
         : await supabase.auth.signUp({
             ...credentials,
-            options: { emailRedirectTo: window.location.origin + destination },
+            options: {
+              emailRedirectTo: window.location.origin + destination,
+              data: { cribwise_contributor_role: contributorRole },
+            },
           });
       if (error) setError(error.message);
-      else if (data.session) router.replace(destination);
+      else if (data.session) {
+        if (!login) {
+          const { data: savedRole, error: roleError } = await supabase.rpc("cribwise_set_contributor_role", {
+            p_role: contributorRole, p_expected_account: data.session.user.id,
+          });
+          if (roleError || savedRole !== contributorRole) {
+            setError("Account created, but your community role could not be confirmed. Log in and contact support before posting.");
+            return;
+          }
+        }
+        router.replace(destination);
+      }
       else if (!login) setConfirmation(email);
       else setError("Login didn’t complete. Please try again.");
     } catch {
@@ -147,6 +166,16 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
           )}
         </div>}
         {!recovery && <div className="signup-or">or use email</div>}
+        {!login && !recovery && (
+          <label>Community role
+            <select name="contributorRole" value={contributorRole}
+              onChange={event => setContributorRole(event.target.value as "renter" | "landlord" | "agent")}>
+              <option value="renter">Renter or resident</option>
+              <option value="landlord">Landlord</option>
+              <option value="agent">Property agent</option>
+            </select>
+          </label>
+        )}
         <label>Email address
           <input name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
         </label>
