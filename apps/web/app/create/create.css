@@ -296,26 +296,26 @@
   padding:.75rem .3rem;
 }
 .review-bars {
-  flex-basis:100%;
-  display:grid;
-  gap:.85rem;
-  margin-top:.5rem;
-  min-width:0;
+  flex:1 0 100%; display:grid; min-width:0; gap:.8rem; margin-top:.5rem;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));
 }
 .review-bars li {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  gap:.35rem .6rem;
-  overflow-wrap:anywhere;
-  font-weight:600;
-  font-variant-numeric:tabular-nums;
+  display:flex; flex-direction:column; gap:.65rem; padding:1rem;
+  background:var(--card); border-radius:1rem; overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums; border:1px solid var(--line);
 }
-.review-track {
-  grid-column:1/-1;
-  height:.6rem;
-  border-radius:1rem;
-  background:var(--card);
+.review-home,.review-price { display:flex; align-items:center; gap:.55rem }
+.review-home { font-weight:700 }
+.review-home b {
+  display:grid; place-items:center; flex:none; width:2rem; height:2rem;
+  background:var(--yellow); color:var(--ink); border-radius:50%;
 }
+.review-bars li:nth-child(even) b { background:var(--pink) }
+.review-price { justify-content:space-between; flex-wrap:wrap; font-size:.94rem }
+.review-price span { color:var(--muted) }
+.review-meter { margin-top:auto }
+.review-track { display:block; height:.6rem; border-radius:1rem; background:var(--line) }
+.review-bars button { background:var(--paper); border:1px dashed currentColor; font-size:.9rem }
 .review-track i { display:block; height:100%; border-radius:inherit; background:var(--accent) }
 .review-bars li:nth-child(even) i { background:var(--pink) }
 

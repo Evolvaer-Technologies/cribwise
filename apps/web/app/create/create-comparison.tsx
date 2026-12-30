@@ -103,7 +103,7 @@ function rentPennies(weeklyRent: string) {
     ? pennies : null;
 }
 
-function WeeklyRent({ value, change }: { value: string; change: (value: string) => void }) {
+function WeeklyRent({ id, value, change }: { id: string; value: string; change: (value: string) => void }) {
   const pennies = rentPennies(value);
   function adjust(delta: number) {
     const next = pennies === null ? null : pennies + delta;
@@ -115,7 +115,7 @@ function WeeklyRent({ value, change }: { value: string; change: (value: string) 
   }
   return <div className="rent-adjust">
     {adjust(-500)}
-    <label>Weekly rent (£)<input type="number" inputMode="decimal" min="0" step="0.01"
+    <label>Weekly rent (£)<input id={id} type="number" inputMode="decimal" min="0" step="0.01"
       value={value} onChange={event => change(event.target.value)} placeholder="Unknown" /></label>
     {adjust(500)}
   </div>;
@@ -137,7 +137,7 @@ function RentSummary({ weeklyRent, contractWeeks, bills }: OptionInput) {
   </div>;
 }
 
-function ReviewSummary({ homes, edit }: { homes: LocalOption[]; edit: () => void }) {
+function ReviewSummary({ homes, edit }: { homes: LocalOption[]; edit: (target?: string) => void }) {
   const rents = homes.flatMap(home => home.weeklyRent === null ? [] : [Math.round(home.weeklyRent * 100)]);
   const missing = homes.length - rents.length;
   const low = rents.length ? Math.min(...rents) : null;
@@ -154,19 +154,34 @@ function ReviewSummary({ homes, edit }: { homes: LocalOption[]; edit: () => void
       {differentLengths && <p>Contract lengths differ. Check the weeks alongside total rent.</p>}
       <p>Extra bills and deposits are separate.</p>
     </div>
-    <button type="button" onClick={edit}>Edit costs <span aria-hidden="true">→</span></button>
-    {high !== null && <ul className="review-bars" aria-label="Weekly rent by home">
+    <button type="button" onClick={() => edit()}>Edit costs <span aria-hidden="true">→</span></button>
+    <ul className="review-bars" aria-label="Weekly rent by home">
       {homes.map((home, index) => {
         const amount = home.weeklyRent === null ? null : Math.round(home.weeklyRent * 100);
-        return <li key={optionSide(index)}>
-          <span>{optionSide(index)} · {home.name}</span>
-          <strong>{amount === null ? "Unknown" : pounds.format(amount / 100)}</strong>
-          {amount !== null && high > 0 && <span className="review-track" aria-hidden="true">
-            <i style={{ width: amount / high * 100 + "%" }} />
-          </span>}
+        const weeks = home.contractWeeks;
+        const side = optionSide(index);
+        const missingField = amount === null ? "rent" : weeks === null ? "weeks" : null;
+        return <li key={side}>
+          <div className="review-home"><b>{side}</b>{home.name}</div>
+          <div className="review-price">
+            <span>Weekly</span>
+            <strong>{amount === null ? "Unknown" : pounds.format(amount / 100)}</strong>
+          </div>
+          <span className="review-meter" aria-hidden="true">
+            {amount !== null && high !== null && high > 0 && <span className="review-track">
+              <i style={{ width: amount / high * 100 + "%" }} />
+            </span>}
+          </span>
+          {amount !== null && weeks !== null && <div className="review-price">
+            <span>{weeks} {weeks === 1 ? "week" : "weeks"}</span>
+            <strong>{pounds.format(total({ rent: amount / 100, bills: 0, weeks }))}</strong>
+          </div>}
+          {missingField && <button type="button" onClick={() => edit(`${missingField}-${index}`)}>
+            Add {missingField === "rent" ? "weekly rent" : "contract weeks"}<span className="sr-only"> for {home.name}</span>
+          </button>}
         </li>;
       })}
-    </ul>}
+    </ul>
   </section>;
 }
 
@@ -204,11 +219,21 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
   const [error, setError] = useState("");
   const [reviewFrom, setReviewFrom] = useState(resume?.reviewFrom ?? 2);
   const [step, setStep] = useState(resume?.step ?? 0);
+  const costTarget = useRef<string | undefined>(undefined);
   const heading = useRef<HTMLHeadingElement>(null);
   const [extracting, setExtracting] = useState(() => options.map(() => false));
   const busy = extracting.some(Boolean) || library.busy || !library.ready;
 
   useEffect(() => {
+    if (step === 1 && costTarget.current) {
+      const input = document.getElementById(costTarget.current);
+      costTarget.current = undefined;
+      if (input) {
+        input.focus({ preventScroll: true });
+        input.scrollIntoView({ block: "center" });
+        return;
+      }
+    }
     heading.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [step]);
@@ -522,7 +547,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
           }} maxLength={100} placeholder="e.g. your workplace or station" />
         </label>}
         {step === 3 && <>
-          <ReviewSummary homes={preview.options} edit={() => goTo(1)} />
+          <ReviewSummary homes={preview.options} edit={target => { costTarget.current = target; goTo(1); }} />
           <div className="review-table">
             {options.length > 2 && <p>Scroll sideways to see more homes.</p>}
             <ComparisonTable comparison={preview} />
@@ -640,8 +665,8 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
               </details>
               </>}
               {step === 1 && <>
-              <WeeklyRent value={option.weeklyRent} change={value => updateOption(index, "weeklyRent", value)} />
-              <label>Contract length (weeks)<input type="number" inputMode="numeric" min="1" max="104" step="1" value={option.contractWeeks} onChange={(event) => updateOption(index, "contractWeeks", event.target.value)} placeholder="Not provided" /></label>
+              <WeeklyRent id={`rent-${index}`} value={option.weeklyRent} change={value => updateOption(index, "weeklyRent", value)} />
+              <label>Contract length (weeks)<input id={`weeks-${index}`} type="number" inputMode="numeric" min="1" max="104" step="1" value={option.contractWeeks} onChange={(event) => updateOption(index, "contractWeeks", event.target.value)} placeholder="Not provided" /></label>
               <div className="build-choices" role="group" aria-label="Contract shortcuts">
                 {["44", "51", "52"].map(weeks => <button key={weeks} type="button"
                   aria-pressed={option.contractWeeks === weeks}

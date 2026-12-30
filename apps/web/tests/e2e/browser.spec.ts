@@ -1263,6 +1263,10 @@ test("Review distinguishes missing rent from zero and resets only edited home ch
   await expect(summary).toContainText("Rent missing for 1 home");
   await expect(summary).toContainText("Contract lengths differ");
   await expect(summary).not.toContainText("£0.00");
+  await expect(summary.getByRole("listitem").first()).toContainText("£5,522.00");
+  await summary.getByRole("button", { name: "Add weekly rent for Hill flat" }).click();
+  await expect(rents.last()).toBeFocused();
+  await review.click();
   const checks = page.getByRole("checkbox", { name: "I’ve checked these details" });
   await checks.first().check();
   await checks.last().check();
@@ -1273,6 +1277,7 @@ test("Review distinguishes missing rent from zero and resets only edited home ch
   await rents.last().fill("0");
   await review.click();
   await expect(summary).toContainText("£0.00 – £125.50");
+  await expect(summary.getByRole("listitem").last().getByText("£0.00")).toHaveCount(2);
   await expect(checks.first()).toBeChecked();
   await expect(checks.last()).not.toBeChecked();
   await expect(page.getByLabel("Comparison question", { exact: true })).toHaveValue("Where should I live?");
