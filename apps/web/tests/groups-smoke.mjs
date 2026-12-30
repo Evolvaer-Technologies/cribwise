@@ -294,6 +294,17 @@ try {
     assert.equal(await sam.locator(".member-spend").getAttribute("data-over"), "true");
     assert.equal(await sam.getByRole("link").getAttribute("href"), "#group-home-0");
     await page.locator("#members").getByText("Everyone voted").waitFor();
+    const feed = page.locator("#activity");
+    const votesOnly = feed.getByRole("button", { name: "Votes only" });
+    assert.equal(await votesOnly.locator("span").textContent(), "2");
+    await votesOnly.click();
+    assert.equal(await feed.locator("[data-event=vote]").count(), 2);
+    await feed.getByText("Your demo vote", { exact: false }).waitFor();
+    for (const [label, href] of [["Comments", "#group-home-0"], ["Homes", "#group-home-2"], ["Invites", "#members"]]) {
+      await feed.getByRole("button", { name: label + " only" }).click();
+      assert.equal(await feed.getByRole("link").getAttribute("href"), href);
+    }
+    await feed.getByRole("button", { name: "All activity" }).click();
     const costs = page.getByRole("group", { name: "Compare costs per person" });
     const oak = page.locator("#group-home-0");
     await oak.getByText("+£818 · full contract").waitFor();
@@ -306,6 +317,8 @@ try {
     await page.locator("#group-home-1").getByText("Lowest contract total").waitFor();
     await demo.getByText("Undo Sam’s vote").click();
     await sam.getByText("Not voted yet").waitFor();
+    assert.equal(await votesOnly.locator("span").textContent(), "1");
+    assert.equal(await feed.getByRole("listitem").count(), 4);
     assert.equal(await sam.locator(".member-spend").count(), 0);
     await page.getByRole("button", { name: "Vote for Oak House as Sam" }).waitFor();
     await demo.getByRole("button", { name: "Previous example home" }).click();

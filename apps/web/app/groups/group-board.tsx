@@ -25,6 +25,12 @@ const activityFilters = [
   ["all", "All"], ["vote", "Votes"], ["home", "Homes"], ["comment", "Comments"], ["invite", "Invites"],
 ] as const;
 type ActivityFilter = typeof activityFilters[number][0];
+const activityIcons = {
+  vote: "M5 12l4 4L19 6",
+  home: sections[0][2],
+  comment: sections[2][2],
+  invite: "M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 21a7 7 0 0 1 14 0M19 7v6m-3-3h6",
+};
 const activity = [
   { member: 0, kind: "vote", action: "voted for", home: examples[1], time: "2h ago" },
   { member: 2, kind: "comment", action: "commented on", home: examples[0], time: "5h ago" },
@@ -160,7 +166,7 @@ export function GroupBoard() {
   const { hideBudget, budgets, houses, choice, setChoice, votes, counts } = useFlatDemo();
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const timeline = choice === null ? activity : [
-    { member: 3, kind: "vote", action: "voted for", home: houses[choice], time: "This session" },
+    { member: 3, kind: "vote" as const, action: "voted for", home: houses[choice], time: "This session" },
     ...activity,
   ];
   const visibleActivity = timeline.filter(event => filter === "all" || event.kind === filter);
@@ -353,28 +359,38 @@ export function GroupBoard() {
               <p className="cw-kicker">Example timeline</p>
               <h2>Group activity</h2>
             </div>
-            <span className="activity-count">{visibleActivity.length} of {timeline.length}</span>
+            <span className="activity-count" role="status">
+              {visibleActivity.length} of {timeline.length} updates
+            </span>
           </div>
           <div className="activity-filters" role="group" aria-label="Filter group activity">
-            {activityFilters.map(([kind, label]) => (
-              <button type="button" key={kind} aria-pressed={filter === kind}
+            {activityFilters.map(([kind, label]) => {
+              const count = kind === "all" ? timeline.length : timeline.filter(event => event.kind === kind).length;
+              return <button type="button" key={kind} aria-pressed={filter === kind}
                 aria-label={kind === "all" ? "All activity" : label + " only"}
+                aria-describedby={`activity-count-${kind}`}
                 onClick={() => setFilter(filter === kind ? "all" : kind)}>
-                {label}
-              </button>
-            ))}
+                {label} <span id={`activity-count-${kind}`}>{count}</span>
+              </button>;
+            })}
           </div>
           <ul aria-live="polite" aria-label="Example updates">
             {visibleActivity.map(({ member, kind, home, action, time }) => {
               const photo = home ? examples.indexOf(home) : -1;
               const index = home ? houses.indexOf(home) : -1;
-              return <li key={kind + member} className={kind === "vote" && member === 3 ? "session-vote" : undefined}>
-                <span className={colours[member]} aria-hidden="true">{people[member][0]}</span>
+              const sessionVote = kind === "vote" && member === 3;
+              return <li key={kind + member} className={sessionVote ? "session-vote" : undefined}>
+                <span data-event={kind} aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor"
+                    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">
+                    <path d={activityIcons[kind]} />
+                  </svg>
+                </span>
                 <a href={home ? (index < 0 ? "#shortlist" : "#group-home-" + index) : "#members"}>
                   <span>
                     <strong>{people[member]}</strong> {action}{home && <> <strong>{home.name}</strong></>}
                     {kind === "comment" && <q>Walking distance to the library!</q>}
-                    <small>{time} <span aria-hidden="true">↗</span></small>
+                    <small>{sessionVote ? "Your demo vote" : "Example"} · {time} <span aria-hidden="true">↗</span></small>
                   </span>
                   {photo >= 0 && <Image src={`/houses/${photo}.png`} alt="" width={64} height={56} />}
                 </a>
