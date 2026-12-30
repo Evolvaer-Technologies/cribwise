@@ -19,6 +19,23 @@ function PreviewPhoto({ src, name }: { src: string; name: string }) {
     referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
 }
 
+function ShortlistStatus({ comparison }: { comparison: LocalComparison }) {
+  const reviewed = comparison.options.filter(home => home.reviewedByUser).length;
+  const chosen = comparison.options.find((_, i) => optionSide(i) === comparison.decision?.side);
+  return <div className="draft-status">
+    <Link className="decision-shortcut" href={`/my-comparisons/${comparison.id}#decision-title`}>
+      <span>{chosen ? `Chosen · ${chosen.name}` : "Still deciding"}</span>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M4 12h16m-7-7 7 7-7 7" />
+      </svg>
+    </Link>
+    <div className="shortlist-review">
+      {reviewed} of {comparison.options.length} reviewed
+      <progress aria-label="Homes reviewed" value={reviewed} max={comparison.options.length} />
+    </div>
+  </div>;
+}
+
 function HomeRows({ options, decision }: Pick<LocalComparison, "options" | "decision">) {
   const [contract, setContract] = useState(false);
   const [photos, setPhotos] = useState(false);
@@ -159,18 +176,19 @@ export function MyComparisons() {
   }
 
   const search = query.trim().toLocaleLowerCase("en-GB");
-  const visibleComparisons = comparisons.filter((comparison) => {
+  const matches = comparisons.filter(comparison => !search ||
+    [comparison.title, ...comparison.options.flatMap(option => [option.name, option.area])]
+      .some(value => value.toLocaleLowerCase("en-GB").includes(search)));
+  const visibleComparisons = matches.filter((comparison) => {
     if (decisionFilter === "open" && comparison.decision) return false;
     if (decisionFilter === "decided" && !comparison.decision) return false;
     const reviewed = comparison.options.filter((option) => option.reviewedByUser).length;
     if (reviewFilter === "needs-review" && reviewed === comparison.options.length) return false;
     if (reviewFilter === "reviewed" && reviewed !== comparison.options.length) return false;
-    return !search || [comparison.title, ...comparison.options.flatMap((option) => [option.name, option.area])]
-      .some((value) => value.toLocaleLowerCase("en-GB").includes(search));
+    return true;
   });
-  const decidedCount = comparisons.filter((comparison) => comparison.decision).length;
-
-  const needsReview = comparisons.filter(item => item.options.some(option => !option.reviewedByUser)).length;
+  const decidedCount = matches.filter(comparison => comparison.decision).length;
+  const needsReview = matches.filter(item => item.options.some(option => !option.reviewedByUser)).length;
 
   function resetFilters() {
     setQuery("");
@@ -200,8 +218,8 @@ export function MyComparisons() {
       </div>}
       {comparisons.length > 0 && <div className="dashboard-counts" aria-label="Quick filters">
         {([
-          ["All comparisons", comparisons.length, "all", "all"],
-          ["Still deciding", comparisons.length - decidedCount, "open", "all"],
+          [search ? "All matches" : "All comparisons", matches.length, "all", "all"],
+          ["Still deciding", matches.length - decidedCount, "open", "all"],
           ["Needs review", needsReview, "all", "needs-review"],
           ["Decided", decidedCount, "decided", "all"],
         ] as const).map(([label, count, decision, review]) => (
@@ -250,10 +268,7 @@ export function MyComparisons() {
       <ul className="dashboard-list">
         {visibleComparisons.map((comparison) => (
           <li key={comparison.id} data-decided={!!comparison.decision}>
-            <div className="draft-status">
-              <span>{comparison.decision ? `Chosen · ${comparison.options.find((_, i) => optionSide(i) === comparison.decision?.side)?.name}` : "Still deciding"}</span>
-              <span>{comparison.options.filter(option => option.reviewedByUser).length} of {comparison.options.length} reviewed</span>
-            </div>
+            <ShortlistStatus comparison={comparison} />
             <h2><Link href={`/my-comparisons/${comparison.id}`}>{comparison.title} →</Link></h2>
             <HomeRows options={comparison.options} decision={comparison.decision} />
             {comparison.decision?.note && <details className="saved-reason">

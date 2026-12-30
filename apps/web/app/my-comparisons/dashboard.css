@@ -117,3 +117,21 @@
   .shortlist-dashboard .dashboard-heading::before { background:#12121bbd }
   .shortlist-dashboard .draft-actions { scroll-margin-bottom:10rem }
 }
+
+.shortlist-dashboard .decision-shortcut {
+  display:inline-flex; align-items:center; min-height:44px; max-width:100%;
+  gap:.35rem; color:var(--accent); overflow-wrap:anywhere;
+}
+.decision-shortcut svg { flex:none }
+.decision-shortcut:hover span { text-decoration:underline }
+.shortlist-review { display:grid; gap:.35rem; font-variant-numeric:tabular-nums }
+.shortlist-review progress {
+  display:block; width:100%; height:.5rem; border:0; border-radius:1rem;
+  overflow:hidden; appearance:none; background:var(--subtle); accent-color:var(--accent);
+}
+.shortlist-review progress::-webkit-progress-bar { background:var(--subtle) }
+.shortlist-review progress::-webkit-progress-value { background:var(--accent); border-radius:1rem }
+.shortlist-review progress::-moz-progress-bar { background:var(--accent); border-radius:1rem }
+@media(max-width:600px) {
+  .shortlist-review { width:100%; grid-template-columns:auto 1fr; align-items:center; gap:.75rem }
+}

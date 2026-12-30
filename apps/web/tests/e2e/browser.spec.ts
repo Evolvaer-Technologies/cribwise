@@ -1516,7 +1516,14 @@ test("mobile dashboard combines search with decisions and confirms removal", asy
   await dashboard.getByRole("button", { name: "Weekly rent" }).click();
   await expect(dashboard.getByText("Rent unknown")).toBeVisible();
   const search = dashboard.getByRole("searchbox");
+  const progress = dashboard.getByRole("progressbar", { name: "Homes reviewed" });
+  await expect(progress).toHaveAttribute("max", "2");
+  await expect(progress).toHaveAttribute("value", "0");
+  await search.fill("Near the station");
+  await expect(dashboard.getByText("No matching comparisons")).toBeVisible();
+  await expect(dashboard.getByRole("button", { name: /Decided/ })).toContainText("0");
   await search.fill("River");
+  await expect(dashboard.getByRole("button", { name: /Decided/ })).toContainText("1");
   await dashboard.getByRole("button", { name: /Still deciding/ }).click();
   await expect(dashboard.getByText("No matching comparisons")).toBeVisible();
   await dashboard.getByRole("button", { name: /Decided/ }).click();
@@ -1535,6 +1542,10 @@ test("mobile dashboard combines search with decisions and confirms removal", asy
   await copy.getByText("Remove", { exact: true }).click();
   await copy.getByText("Yes, remove").click();
   await expect(dashboard.getByText("Open comparison")).toHaveCount(1);
+  await dashboard.getByRole("link", { name: "Chosen · Oak House" }).click();
+  await expect(page).toHaveURL(/#decision-title$/);
+  await expect(page.getByRole("heading", { name: "Make your decision" })).toBeInViewport();
+  await expect(page.locator(".decision-saved")).toContainText("Oak House");
 });
 
 test("saved homes compare weekly costs and link to the matching cards", async ({ page }) => {
