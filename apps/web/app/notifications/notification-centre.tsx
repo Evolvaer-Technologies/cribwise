@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { useAccount } from "../account-session";
 import { supabase } from "../../lib/supabase-browser";
@@ -74,7 +74,18 @@ function timeInput(value: string | null) {
 export function NotificationCentre() {
   const { profile } = useAccount();
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
+  const [saved, setSaved] = useState<Preferences>(defaultPreferences);
+  const [draft, setDraft] = useState<Preferences>();
+  const [feedback, setFeedback] = useState("");
+  const preferences = draft ?? saved;
+  const settings = useRef<HTMLDetailsElement>(null);
+  const start = timeInput(preferences.quietStart);
+  const end = timeInput(preferences.quietEnd);
+  const invalidHours = (!!start !== !!end) || (!!start && start === end);
+  function setPreferences(change: (current: Preferences) => Preferences) {
+    setFeedback("");
+    setDraft(change(preferences));
+  }
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [category, setCategory] = useState("all");
   const [loaded, setLoaded] = useState(false);
@@ -112,7 +123,7 @@ export function NotificationCentre() {
     }
     setLoaded(true);
     setAlerts(parsedAlerts.data);
-    setPreferences(parsedPreferences.data);
+    setSaved(parsedPreferences.data);
     setSubscriptions([
       ...normalSubscriptions.data.map((item) => ({ ...item, profileSubscription: false })),
       ...profileSubscriptions.data.map((item) => ({
@@ -130,26 +141,33 @@ export function NotificationCentre() {
   async function savePreferences(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !profile?.userId || busy) return;
+    if (!draft || invalidHours) return;
     setBusy(true);
     setNotice("");
-    const { data, error } = await supabase.rpc("set_cribwise_notification_preferences", {
-      p_categories: preferences.categories,
-      p_email_enabled: preferences.emailEnabled,
-      p_push_enabled: preferences.pushEnabled,
-      p_email_frequency: preferences.emailFrequency,
-      p_quiet_start: preferences.quietStart ? `${preferences.quietStart.slice(0, 5)}:00` : null,
-      p_quiet_end: preferences.quietEnd ? `${preferences.quietEnd.slice(0, 5)}:00` : null,
-      p_timezone: preferences.timezone,
-      p_digest_time: `${preferences.digestTime.slice(0, 5)}:00`,
-      p_financial_threshold_percent: preferences.financialThresholdPercent,
-    });
-    setBusy(false);
-    if (error || !preferencesSchema.safeParse(data).success) {
-      setNotice("Could not save notification preferences. Check the quiet hours and timezone.");
+    setFeedback("");
+    try {
+      const { data, error } = await supabase.rpc("set_cribwise_notification_preferences", {
+        p_categories: preferences.categories,
+        p_email_enabled: preferences.emailEnabled,
+        p_push_enabled: preferences.pushEnabled,
+        p_email_frequency: preferences.emailFrequency,
+        p_quiet_start: preferences.quietStart ? `${preferences.quietStart.slice(0, 5)}:00` : null,
+        p_quiet_end: preferences.quietEnd ? `${preferences.quietEnd.slice(0, 5)}:00` : null,
+        p_timezone: preferences.timezone,
+        p_digest_time: `${preferences.digestTime.slice(0, 5)}:00`,
+        p_financial_threshold_percent: preferences.financialThresholdPercent,
+      });
+      const result = preferencesSchema.safeParse(data);
+      if (error || !result.success) throw Error();
+      setSaved(result.data);
+      setDraft(undefined);
+      setFeedback("Notification preferences saved.");
+    } catch {
+      setFeedback("Could not confirm the save. Check your timezone and connection, then retry.");
       return;
+    } finally {
+      setBusy(false);
     }
-    setPreferences(preferencesSchema.parse(data));
-    setNotice("Notification preferences saved.");
     await load();
   }
 
@@ -241,6 +259,18 @@ export function NotificationCentre() {
         <button aria-pressed={view === "all"} onClick={() => setView("all")}>All</button>
         <button aria-pressed={view === "unread"} onClick={() => setView("unread")}>{unreadCount} unread</button>
       </div>
+      <button className="inbox-settings-link" aria-controls="delivery-settings" onClick={() => {
+        const panel = settings.current;
+        if (!panel) return;
+        panel.open = true;
+        panel.querySelector("summary")?.focus({ preventScroll:true });
+        panel.scrollIntoView({ block:"start" });
+      }}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/>
+        </svg>
+        Settings{draft && " · Unsaved"}
+      </button>
       <select aria-label="Filter by category" value={category} onChange={event => setCategory(event.target.value)}>
         <option value="all">All categories</option>
         {categories.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -275,80 +305,94 @@ export function NotificationCentre() {
         </ul> : <p className="notification-empty">
           {category !== "all" ? "No updates match these filters." : view === "unread" ? "You’re all caught up." : "No notifications yet."}
         </p>}
+        {!visibleAlerts.length && (category !== "all" || view !== "all") &&
+          <button onClick={() => { setCategory("all"); setView("all"); }}>Show all updates</button>}
       </section>
       <div className="inbox-options">
-        <details className="notification-section">
+        <details ref={settings} id="delivery-settings" className="notification-section">
           <summary>Delivery and alert preferences</summary>
-          <p>In-app updates are available here. Email is optional and off until you enable it.</p>
+          <div className="delivery-summary" aria-label="Saved delivery settings" role="group">
+            <span><strong>{saved.categories.length}/{categories.length}</strong> Categories</span>
+            <span><strong>{saved.emailEnabled ? "On" : "Off"}</strong> Email</span>
+          </div>
           <form className="notification-preferences" onSubmit={(event) => void savePreferences(event)}>
-            <fieldset>
-              <legend>Alert categories</legend>
-              <div className="notification-category-grid">
-                {categories.map(([value, label]) => <label key={value}>
-                  <input type="checkbox" checked={preferences.categories.includes(value)}
+            <fieldset disabled={busy} className="delivery-controls">
+              <legend>Delivery options</legend>
+              <details className="alert-picker">
+                <summary>Alert categories ({preferences.categories.length})</summary>
+                <div className="notification-category-grid">
+                  {categories.map(([value, label]) => <label key={value}>
+                    <input type="checkbox" checked={preferences.categories.includes(value)}
+                      onChange={(event) => setPreferences((current) => ({
+                        ...current,
+                        categories: event.target.checked
+                          ? [...current.categories, value]
+                          : current.categories.filter((item) => item !== value),
+                      }))} />
+                    {label}
+                  </label>)}
+                </div>
+                <small>Unselected categories are hidden here and excluded from email delivery. Existing monitoring remains active.</small>
+              </details>
+              <div className="notification-setting-grid">
+                <label className="notification-check">
+                  <input type="checkbox" checked={preferences.emailEnabled}
+                    onChange={(event) => setPreferences((current) => ({ ...current, emailEnabled: event.target.checked }))} />
+                  Send email notifications
+                </label>
+                <label className="notification-check">
+                  <input type="checkbox" checked={preferences.pushEnabled}
+                    onChange={(event) => setPreferences((current) => ({ ...current, pushEnabled: event.target.checked }))} />
+                  Allow push when a supported mobile device is registered
+                </label>
+                {preferences.emailEnabled && <label>Email frequency
+                  <select value={preferences.emailFrequency}
                     onChange={(event) => setPreferences((current) => ({
                       ...current,
-                      categories: event.target.checked
-                        ? [...current.categories, value]
-                        : current.categories.filter((item) => item !== value),
+                      emailFrequency: event.target.value as Preferences["emailFrequency"],
+                    }))}>
+                    <option value="immediate">Immediate, with a five-minute cooldown</option>
+                    <option value="daily">Daily digest</option>
+                    <option value="weekly">Weekly digest</option>
+                  </select>
+                </label>}
+                <label>Quiet hours start
+                  <input type="time" value={timeInput(preferences.quietStart)}
+                    onChange={(event) => setPreferences((current) => ({ ...current, quietStart: event.target.value || null }))} />
+                </label>
+                <label>Quiet hours end
+                  <input type="time" value={timeInput(preferences.quietEnd)}
+                    onChange={(event) => setPreferences((current) => ({ ...current, quietEnd: event.target.value || null }))} />
+                </label>
+                {invalidHours && <small role="alert">Choose different start and end times, or clear both.</small>}
+                <label>Timezone
+                  <input maxLength={80} value={preferences.timezone}
+                    onChange={(event) => setPreferences((current) => ({ ...current, timezone: event.target.value }))} />
+                </label>
+                {preferences.emailEnabled && preferences.emailFrequency !== "immediate" && <label>Digest delivery time
+                  <input type="time" value={timeInput(preferences.digestTime)}
+                    onChange={(event) => setPreferences((current) => ({ ...current, digestTime: event.target.value || "09:00" }))} />
+                </label>}
+                <label>Minimum cost change to notify (%)
+                  <input type="number" min={1} max={100} step={1}
+                    value={preferences.financialThresholdPercent}
+                    onChange={(event) => setPreferences((current) => ({
+                      ...current, financialThresholdPercent: Number(event.target.value),
                     }))} />
-                  {label}
-                </label>)}
+                </label>
               </div>
-              <small>Unselected categories are hidden here and excluded from email delivery. Existing monitoring remains active.</small>
+              <p className="notification-push-note">
+                Push delivery is currently unavailable.
+              </p>
             </fieldset>
-            <div className="notification-setting-grid">
-              <label className="notification-check">
-                <input type="checkbox" checked={preferences.emailEnabled}
-                  onChange={(event) => setPreferences((current) => ({ ...current, emailEnabled: event.target.checked }))} />
-                Send email notifications
-              </label>
-              <label className="notification-check">
-                <input type="checkbox" checked={preferences.pushEnabled}
-                  onChange={(event) => setPreferences((current) => ({ ...current, pushEnabled: event.target.checked }))} />
-                Allow push when a supported mobile device is registered
-              </label>
-              <label>Email frequency
-                <select value={preferences.emailFrequency}
-                  onChange={(event) => setPreferences((current) => ({
-                    ...current,
-                    emailFrequency: event.target.value as Preferences["emailFrequency"],
-                  }))}>
-                  <option value="immediate">Immediate, with a five-minute cooldown</option>
-                  <option value="daily">Daily digest</option>
-                  <option value="weekly">Weekly digest</option>
-                </select>
-              </label>
-              <label>Quiet hours start
-                <input type="time" value={timeInput(preferences.quietStart)}
-                  onChange={(event) => setPreferences((current) => ({ ...current, quietStart: event.target.value || null }))} />
-              </label>
-              <label>Quiet hours end
-                <input type="time" value={timeInput(preferences.quietEnd)}
-                  onChange={(event) => setPreferences((current) => ({ ...current, quietEnd: event.target.value || null }))} />
-              </label>
-              <label>Timezone
-                <input maxLength={80} value={preferences.timezone}
-                  onChange={(event) => setPreferences((current) => ({ ...current, timezone: event.target.value }))} />
-              </label>
-              <label>Digest delivery time
-                <input type="time" value={timeInput(preferences.digestTime)}
-                  onChange={(event) => setPreferences((current) => ({ ...current, digestTime: event.target.value || "09:00" }))} />
-              </label>
-              <label>Minimum cost change to notify (%)
-                <input type="number" min={1} max={100} step={1}
-                  value={preferences.financialThresholdPercent}
-                  onChange={(event) => setPreferences((current) => ({
-                    ...current, financialThresholdPercent: Number(event.target.value),
-                  }))} />
-              </label>
+            {feedback && <p role="status">{feedback}</p>}
+            <div className="delivery-actions">
+              <button className="button" type="submit" disabled={busy || !draft || invalidHours}>Save preferences</button>
+              {draft && <button type="button" disabled={busy} onClick={() => {
+                setDraft(undefined);
+                setFeedback("Changes discarded.");
+              }}>Discard</button>}
             </div>
-            <p className="notification-push-note">
-              Push delivery is currently unavailable.
-            </p>
-            <button className="button" type="submit" disabled={busy}>
-              {busy ? "Saving…" : "Save preferences"}
-            </button>
           </form>
         </details>
 

@@ -176,7 +176,17 @@ try {
       assert.ok(read.y + read.height < kriby.y);
     }
     const preferences = page.getByText("Delivery and alert preferences", { exact:true });
-    await preferences.click();
+    await page.getByRole("button", { name:"Settings", exact:true }).click();
+    assert.ok(await preferences.evaluate(el => el === document.activeElement));
+    await page.getByText("Alert categories (1)").click();
+    const email = page.getByLabel("Send email notifications");
+    await email.check();
+    await page.getByLabel("Email frequency").selectOption("daily");
+    await page.getByLabel("Digest delivery time").waitFor();
+    await page.getByRole("button", { name:"Discard", exact:true }).click();
+    assert.ok(!await email.isChecked());
+    const scan = await new AxeBuilder({page}).include("#delivery-settings").analyze();
+    assert.deepEqual(scan.violations.map(v => [v.id,v.nodes.map(n => n.target)]), []);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await preferences.click();
   }

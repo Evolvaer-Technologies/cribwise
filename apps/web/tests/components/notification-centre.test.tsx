@@ -103,3 +103,67 @@ it("filters the timeline without marking other categories or changing delivery p
     expect(screen.getByText("Rent changed")).toBeTruthy();
     expect(rpc.mock.calls.some(([name]) => name === "set_cribwise_notification_preferences")).toBe(false);
 });
+
+it("preserves an email draft while reading updates and discards it without saving", async () => {
+    rpc.mockImplementation(async (name: string, args?: { p_id?: string }) => {
+        if (name === "mark_cribwise_monitor_alert_read" && args?.p_id) readIds.add(args.p_id);
+        return response(name);
+    });
+    render(<NotificationCentre />);
+    fireEvent.click(await screen.findByText("Delivery and alert preferences"));
+    const email = screen.getByLabelText("Send email notifications") as HTMLInputElement;
+    expect(screen.queryByLabelText("Digest delivery time")).toBeNull();
+    fireEvent.click(email);
+    fireEvent.change(screen.getByLabelText("Digest delivery time"), { target:{ value:"08:30" } });
+    fireEvent.click(screen.getByText("Mark all read"));
+    await screen.findByText("0 unread");
+    expect(email.checked).toBe(true);
+    expect((screen.getByLabelText("Digest delivery time") as HTMLInputElement).value).toBe("08:30");
+    fireEvent.click(screen.getByText("Discard"));
+    expect(email.checked).toBe(false);
+    expect(rpc.mock.calls.some(([name]) => name === "set_cribwise_notification_preferences")).toBe(false);
+});
+
+it("validates quiet hours and keeps an overnight schedule available after a network failure", async () => {
+    rpc.mockImplementation(async (name: string) => {
+        if (name === "set_cribwise_notification_preferences") throw Error("Offline");
+        return response(name);
+    });
+    render(<NotificationCentre />);
+    fireEvent.click(await screen.findByText("Delivery and alert preferences"));
+    const save = screen.getByText("Save preferences") as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText("Quiet hours start"), { target:{ value:"22:00" } });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Quiet hours end"), { target:{ value:"22:00" } });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Quiet hours end"), { target:{ value:"07:00" } });
+    fireEvent.click(save);
+    await screen.findByText(/Could not confirm the save/);
+    expect(save.disabled).toBe(false);
+    expect(rpc).toHaveBeenCalledWith("set_cribwise_notification_preferences", expect.objectContaining({
+        p_quiet_start:"22:00:00", p_quiet_end:"07:00:00", p_email_enabled:false,
+    }));
+});
+
+it("only updates the saved category count after the service confirms the preference", async () => {
+    let saved = false;
+    rpc.mockImplementation(async (name: string) => {
+        if (name === "set_cribwise_notification_preferences") saved = true;
+        if (saved && ["set_cribwise_notification_preferences", "get_cribwise_notification_preferences"].includes(name)) {
+            return { data:{ ...response("get_cribwise_notification_preferences").data, categories:["listing"] }, error:null };
+        }
+        return response(name);
+    });
+    render(<NotificationCentre />);
+    fireEvent.click(await screen.findByText("Delivery and alert preferences"));
+    fireEvent.click(screen.getByText("Alert categories (2)"));
+    fireEvent.click(screen.getByRole("checkbox", { name:"Evidence updates" }));
+    expect(screen.getByText("2/9")).toBeTruthy();
+    fireEvent.click(screen.getByText("Save preferences"));
+    await screen.findByText("Notification preferences saved.");
+    expect(screen.getByText("1/9")).toBeTruthy();
+    expect(screen.queryByText("Discard")).toBeNull();
+    expect(rpc).toHaveBeenCalledWith("set_cribwise_notification_preferences", expect.objectContaining({
+        p_categories:["listing"],
+    }));
+});
