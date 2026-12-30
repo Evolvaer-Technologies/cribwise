@@ -82,12 +82,16 @@ export function Timeline({
       clearTimeout(timer);
     };
   }, [key, repo, version, pages, attempt, onModerator]);
+  const parents = new Map(items
+    .filter(entry => query.tab === "Thread" && entry.postId === query.id && !entry.parentId && entry.state === "published")
+    .map(entry => [entry.id, entry.author]));
   return (
     <section aria-label={query.tab === "Thread" ? "Replies" : "Questions"}>
       {items.map((item) => (
         <Contribution
           key={item.id}
           item={item}
+          parentAuthor={item.parentId ? parents.get(item.parentId) : undefined}
           controls={controls}
           moderator={canModerate && !query.groupId}
         />
@@ -111,10 +115,12 @@ export function Timeline({
 
 function Contribution({
   item,
+  parentAuthor,
   controls,
   moderator,
 }: {
   item: Entry;
+  parentAuthor?: string;
   controls: Controls;
   moderator: boolean;
 }) {
@@ -179,7 +185,7 @@ function Contribution({
     }
   }
   return (
-    <article className="question" id={"question-" + id}>
+    <article className="question" data-nested={!!item.parentId} tabIndex={-1} id={"question-" + id}>
       <span className="initial" data-anonymous={item.author === "Anonymous"}>
         <Icon name="My posts" />
       </span>
@@ -208,13 +214,13 @@ function Contribution({
             {item.category} · {item.state}
           </small>
         </header>
-        {item.postId && (
-          <small>
-            {item.parentId
-              ? "Reply to comment " + item.parentId.slice(0, 8)
-              : "Comment " + id.slice(0, 8)}
-          </small>
-        )}
+        {item.parentId && (parentAuthor ? (
+          <button type="button" className="reply-parent" onClick={() => {
+            document.getElementById("question-" + item.parentId)?.focus();
+          }}>
+            <span aria-hidden="true">↰</span> Reply to {parentAuthor}
+          </button>
+        ) : <small>Reply to a comment</small>)}
         {editing ? (
           <form
             onSubmit={async (e) => {
@@ -268,6 +274,7 @@ function Contribution({
           <div className="question-actions">
             {!item.parentId && (!item.postId || signedIn) && (
               <ReplyToggle
+                unsent={!!reply.trim()}
                 count={item.postId ? undefined : item.replies}
                 open={open}
                 toggle={() => setOpen(!open)}

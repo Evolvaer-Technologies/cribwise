@@ -1808,11 +1808,13 @@ test("mobile example replies survive collapse and stay within their thread", asy
   const toggle = thread.getByRole("button", { name: "14 replies" });
   await toggle.click();
   await expect(field).toBeHidden();
+  await expect(toggle).toHaveAccessibleDescription("Unsent reply");
   await toggle.click();
   await expect(field).toHaveValue("What about move-in costs?");
   await thread.getByRole("button", { name: "Reply", exact: true }).click();
   await expect(field).toHaveValue("");
   await expect(thread.getByRole("button", { name: "15 replies" })).toBeVisible();
+  await expect(thread.getByText("Unsent reply")).toHaveCount(0);
   await expect(thread.getByText("What about move-in costs?", { exact: false })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

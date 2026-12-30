@@ -301,3 +301,19 @@ test("live retry replaces the failure with the empty feed and focuses the compos
   expect(document.activeElement).toBe(screen.getByLabelText("Your post"));
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+test("thread navigation uses only loaded published parents and keeps IDs out of the conversation", async () => {
+  const user = userEvent.setup();
+  const parent = { ...item, id: second, postId: id, author: "Renter", body: "Check the windows" };
+  const nested = { ...parent, id: "00000000-0000-4000-8000-000000000003", parentId: second, body: "Thanks" };
+  const other = { ...nested, id: "00000000-0000-4000-8000-000000000004", parentId: "00000000-0000-4000-8000-000000000005" };
+  rpc.mockImplementation((_, { p_query }) =>
+    request(page(p_query.tab === "Thread" ? [parent, nested, other] : [{ ...item, replies: 3 }])));
+  render(<PersistentFeed />);
+  await user.click(await screen.findByRole("button", { name: "3 replies" }));
+  await user.click(await screen.findByRole("button", { name: "Reply to Renter" }));
+  expect(document.activeElement).toBe(screen.getByText(parent.body).closest("article"));
+  expect(screen.getByText("Reply to a comment")).toBeTruthy();
+  expect(screen.queryByText(/00000000/)).toBeNull();
+  expect(rpc.mock.calls.every(([name]) => name === "cribwise_community_read")).toBe(true);
+});

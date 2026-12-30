@@ -1,18 +1,23 @@
 import { useId } from "react";
 import { Icon } from "./post-media";
 
-export function ReplyToggle({ count, open, toggle }: {
+export function ReplyToggle({ count, open, toggle, unsent }: {
   count?: number;
+  unsent: boolean;
   open: boolean;
   toggle: () => void;
 }) {
+  const hint = useId();
   const label = count === undefined ? "Reply to comment" : count + (count === 1 ? " reply" : " replies");
   const action = open ? "Hide " + label : count === 0 ? "Reply · 0 replies" : label;
   return (
-    <button className="reply-toggle" aria-expanded={open} aria-label={action} onClick={toggle}>
+    <>
+    <button aria-describedby={!open && unsent ? hint : undefined} className="reply-toggle" aria-expanded={open} aria-label={action} onClick={toggle}>
       <Icon name="Unanswered" />
       {open ? "Hide" : count ? label : "Reply"}
     </button>
+    {!open && unsent && <small id={hint} className="reply-unsent">Unsent reply</small>}
+    </>
   );
 }
 

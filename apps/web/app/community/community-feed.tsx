@@ -42,7 +42,7 @@ function QuestionCard({ question: q, update }: { question: Question; update: (ch
       </div> : null}
       {q.id === 2 && <Image src="/houses/0.png" alt="Oak House exterior" width={720} height={420} sizes="(max-width:600px) 85vw, 560px" />}
       <div className="question-actions">
-        <ReplyToggle count={answers} open={open} toggle={() => setOpen(!open)} />
+        <ReplyToggle unsent={!!reply.trim()} count={answers} open={open} toggle={() => setOpen(!open)} />
         <button aria-pressed={!!q.liked} aria-label={`Like, ${q.votes} likes`}
           onClick={() => update({ liked: !q.liked, votes: q.votes + (q.liked ? -1 : 1) })}><Icon name="Like" /> {q.votes}</button>
         <button aria-label="Save post" aria-pressed={!!q.bookmarked} onClick={() => update({ bookmarked: !q.bookmarked })}><Icon name="Saved" /></button>
