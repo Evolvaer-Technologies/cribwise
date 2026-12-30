@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import { database } from "./database.mjs";
+import { database, sql } from "./database.mjs";
 
 test("contributor Storage bucket retains versions and delete markers", {
   timeout: 60000,
@@ -13,6 +13,33 @@ test("contributor Storage bucket retains versions and delete markers", {
   const bucket = await admin.query("select versioning_status from storage.buckets where id=$1",[bucketName]);
   assert.deepEqual(bucket.rows,[{versioning_status:"ENABLED"}]);
   assert.ok(process.env.API_URL && process.env.SERVICE_ROLE_KEY,"Local Supabase Storage API credentials are required");
+  await admin.query(`
+    drop policy "community attachment read" on storage.objects;
+    create policy "community attachment read" on storage.objects for select to authenticated
+      using(bucket_id in ('community-property-photos','community-supporting-documents')
+        and (owner_id=(select auth.uid()::text)
+          or exists(select from kw_community.members m
+            where m.account=(select auth.uid()) and m.moderator)));
+    drop policy "contributor verification read" on storage.objects;
+    create policy "contributor verification read" on storage.objects for select to authenticated
+      using((bucket_id = 'contributor-verification'::text) AND
+        ((owner_id = ( SELECT (auth.uid())::text AS uid)) OR
+        ((COALESCE(((NULLIF(current_setting('request.jwt.claims'::text, true), ''::text))::jsonb ->> 'role'::text), ''::text) = 'authenticated'::text)
+        AND (COALESCE(((NULLIF(current_setting('request.jwt.claims'::text, true), ''::text))::jsonb ->> 'aal'::text), ''::text) = 'aal2'::text)
+        AND (COALESCE(((NULLIF(current_setting('request.jwt.claims'::text, true), ''::text))::jsonb ->> 'is_anonymous'::text), ''::text) = 'false'::text)
+        AND (EXISTS ( SELECT FROM jsonb_array_elements(COALESCE(((NULLIF(current_setting('request.jwt.claims'::text, true), ''::text))::jsonb -> 'amr'::text), '[]'::jsonb)) m(value)
+          WHERE (((m.value ->> 'method'::text) = 'totp'::text)
+            AND ((((m.value ->> 'timestamp'::text))::numeric >= (EXTRACT(epoch FROM clock_timestamp()) - (600)::numeric))
+              AND (((m.value ->> 'timestamp'::text))::numeric <= EXTRACT(epoch FROM clock_timestamp()))))))
+        AND (EXISTS ( SELECT FROM cribwise_admin.permissions p
+          WHERE ((p.account = auth.uid()) AND (p.capability = 'review'::text)
+            AND (p.expires_at > clock_timestamp())))))));
+    drop function public.cribwise_is_community_moderator();
+    drop function public.cribwise_can_review_contributor_documents();
+  `);
+  await admin.query(sql("../recovery/105_storage_forward_repair.sql"));
+  const repaired = await admin.query("select versioning_status from storage.buckets where id=$1",[bucketName]);
+  assert.deepEqual(repaired.rows,[{versioning_status:"ENABLED"}]);
 
   const client = createClient(process.env.API_URL,process.env.SERVICE_ROLE_KEY,{
     auth:{persistSession:false,autoRefreshToken:false},

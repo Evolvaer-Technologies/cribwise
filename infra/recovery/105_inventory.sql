@@ -17,7 +17,8 @@ with routines as (
       'cribwise_set_contributor_role','cribwise_contributor_profile',
       'cribwise_request_contributor_role','cribwise_request_contributor_verification',
       'cribwise_verified_listing_ids','cribwise_admin_contributor_verification',
-      'cribwise_admin_contributor_role'))
+      'cribwise_admin_contributor_role','cribwise_can_review_contributor_documents',
+      'cribwise_is_community_moderator'))
     or (n.nspname='kw_community' and p.proname in (
       'cribwise_community_read_v104','capture_signup_contributor_role',
       'guard_contributor_document_reference','contributor_documents_block_deletion',
@@ -92,5 +93,8 @@ select pg_catalog.jsonb_build_object(
       'allowed_mime_types',b.allowed_mime_types,
       'versioning_status',to_jsonb(b)->'versioning_status'
     ) from storage.buckets b where b.id='contributor-verification'
-  ),'null'::jsonb)
+  ),'null'::jsonb),
+  'contributor_bucket_has_objects',coalesce((
+    select exists(select from storage.objects where bucket_id='contributor-verification')
+  ),false)
 ) as inventory;

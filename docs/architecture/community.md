@@ -38,11 +38,27 @@ collects relevant schema definitions, grants, triggers and Storage policies with
 reading user rows or Storage object names. Review its output for sensitive
 environment-specific information before sharing. Its row counts are estimates,
 not proof that tables are empty; it does not inspect migration-history entries,
-bucket settings, object versions or backups. The inventory is a diagnostic only,
-not a permission to apply migration 105. Both fresh and recovered partial-state
+Storage object versions or backups. The inventory is a diagnostic only, not a
+permission to apply migration 105. Both fresh and recovered partial-state
 paths have been rehearsed against a disposable Supabase CLI stack. This does not
 verify the current production schema, bucket settings, object versions, backup or
 recovery procedure. Confirm those separately before any production change.
+
+The latest production inventory supplied during reconciliation shows all three
+contributor tables and the verification bucket already exist. The bucket is
+private but has `versioning_status = DISABLED`; the production read policies still
+use direct table lookups instead of the tested security-definer helpers. The
+community reader and role-setter signatures also differ from the narrowly
+supported interrupted state. Do not rerun migration 105: it is designed to stop
+on this state. No verified production backup/recovery point was available, and
+the inventory did not establish whether the bucket contains objects.
+[The guarded forward-repair rehearsal](../../infra/recovery/105_storage_forward_repair.sql)
+only updates the existing bucket configuration and replaces those two known
+read policies. It refuses unexpected definitions and refuses to enable versioning
+if objects already exist. It was rehearsed locally, not applied in production.
+First establish backup and recovery, confirm the object's retention state and
+provider compatibility, then rerun the expanded read-only inventory before any
+separately authorized production repair.
 
 The houses feed treats a failed or invalid verified-listing lookup as unknown,
 not as evidence that no listings are verified. It keeps published homes visible,
