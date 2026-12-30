@@ -1,5 +1,6 @@
 "use client";
 
+import { RetryListings } from "../retry-listings";
 import { useFlatDemo } from "../flat-demo";
 import { useLibrary } from "../library";
 
@@ -47,6 +48,16 @@ export function SavedList({ feed }: { feed: Feed }) {
           </Link>
         ))}
       </div>
+      {feed.mode === "unavailable" && <section className="saved-examples">
+        <p role="status">Saved home listings are temporarily unavailable.</p>
+        <RetryListings />
+      </section>}
+      {ready && feed.mode === "published" && !house.length && !comparisons.length &&
+        <section className="saved-examples">
+          <h2>Start your collection</h2>
+          <p>Save a home or finish a comparison to find it here.</p>
+          <Link href="/houses">Browse homes →</Link>
+        </section>}
       <section className="saved-examples">
         <h2>Examples</h2>
         <p>Saved for this visit only.</p>

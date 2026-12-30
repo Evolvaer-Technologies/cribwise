@@ -1,6 +1,7 @@
 "use client";
 
 import { GrowthContext } from "../growth-context";
+import { RetryListings } from "../retry-listings";
 import Link from "next/link";
 import { CompareHero } from "./compare-hero";
 import type { Feed } from "../../lib/server/listings";
@@ -20,6 +21,7 @@ export function Selection({ ids, feed, enabled }: { enabled: boolean; ids: strin
       </div>
       <div className="compare-actions">
         <Link className="cw-pill blue" href={feed.mode === "sample" ? "/houses?sample=1" : "/houses"}>{houses.length >= 2 ? "Edit selection" : "Browse homes"} →</Link>
+        {feed.mode === "unavailable" && <RetryListings />}
         <Link href="/create">Compare my homes</Link>
       </div>
     </CompareHero>

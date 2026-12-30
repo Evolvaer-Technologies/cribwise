@@ -18,6 +18,7 @@ import { evaluateHardConstraints, evaluateWeightedPreferences } from "../../lib/
 import type { Feed } from "../../lib/server/listings";
 
 import Image from "next/image";
+import { RetryListings } from "../retry-listings";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -393,7 +394,8 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
             <circle cx="109" cy="61" r="18" fill="#e8f0ff" stroke="#12121b" strokeWidth="6" />
             <path d="m123 75 15 15" stroke="#12121b" strokeWidth="7" strokeLinecap="round" />
           </svg>
-          <p>{feed.mode === "unavailable" ? "Listings are temporarily unavailable." : !catalog.length ? "No homes have been published yet." : onlySaved ? "No saved homes match." : "Try a different area or a higher rent limit."}</p>
+          <p role="status">{feed.mode === "unavailable" ? "Listings are temporarily unavailable." : !catalog.length ? "No homes have been published yet." : onlySaved ? "No saved homes match." : "Try a different area or a higher rent limit."}</p>
+          {feed.mode === "unavailable" && <RetryListings />}
           <p><Link href="/create">Compare your own listings →</Link></p>
           {!!catalog.length && <button className="cw-pill dark" onClick={reset}>Show all houses</button>}
         </div>}

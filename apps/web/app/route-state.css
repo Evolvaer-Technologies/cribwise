@@ -1,0 +1,38 @@
+.landing .route-state {
+  display:grid;
+  justify-items:center;
+  text-align:center;
+  max-width:40rem;
+  gap:.8rem;
+  margin:clamp(1rem,6vh,4rem) auto 10rem;
+  padding:clamp(1.4rem,5vw,3.5rem) 1rem;
+  background:light-dark(#eef1ff,#202339);
+  border-radius:1.5rem;
+}
+.route-state svg { width:min(60%,13rem); margin-bottom:.6rem }
+.route-state h1 { font-size:clamp(1.65rem,4vw,2.4rem); line-height:1.15 }
+.route-state .cw-kicker,.route-actions a:not(.cw-pill) { color:var(--accent); font-weight:700 }
+.route-state h1 + p { color:var(--muted); max-width:34ch }
+.route-actions { display:flex; align-items:center; justify-content:center; gap:.5rem 1.5rem; flex-wrap:wrap; margin-top:.6rem }
+.route-actions a { display:inline-flex; align-items:center; min-height:44px }
+.route-state [role=status] { font:700 1.15rem Poppins,sans-serif }
+.route-progress {
+  height:.5rem;
+  margin-top:1rem;
+  background:var(--card);
+  border-radius:1rem;
+  overflow:hidden;
+}
+.route-progress::before {
+  content:"";
+  display:block;
+  width:40%;
+  height:100%;
+  background:var(--accent);
+  border-radius:inherit;
+  animation:route-pulse 1s ease-in-out infinite alternate;
+}
+@keyframes route-pulse { to { transform:translateX(150%) } }
+@media(prefers-reduced-motion:reduce) {
+  .route-progress::before { animation:none; margin:auto }
+}

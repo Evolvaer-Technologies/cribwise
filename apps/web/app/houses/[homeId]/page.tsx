@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { RetryListings } from "../../retry-listings";
 import Link from "next/link";
 import { SiteFooter } from "../../site-frame";
 import { homesDirectory, homesEnabled } from "../../../lib/server/homes";
@@ -29,7 +30,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ homeI
           ← Back to Homes
         </Link>
         {feed?.mode === "unavailable" ? (
-          <p role="alert">Listing details are temporarily unavailable.</p>
+          <div><p role="alert">Listing details are temporarily unavailable.</p><RetryListings /></div>
         ) : (
           <PassportView key={homeId} homeId={homeId} listing={listing} entry={entry} />
         )}

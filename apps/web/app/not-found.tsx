@@ -1,11 +1,5 @@
-import Link from "next/link";
+import { RouteState } from "./route-state";
 
 export default function NotFound() {
-  return (
-    <section className="content">
-      <h1>Page unavailable</h1>
-      <p>Check the link or return to Kribwise.</p>
-      <Link className="button" href="/">Back to home</Link>
-    </section>
-  );
+  return <RouteState state="missing" title="Page unavailable" />;
 }

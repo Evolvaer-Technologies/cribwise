@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { RouteState } from "../route-state";
 import { PartnerServices } from "../partners/services";
 import { homesDirectory, homesEnabled } from "../../lib/server/homes";
 import { SiteFooter } from "../site-frame";
@@ -11,11 +13,15 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Browse homes to rent" };
 
-export default async function Houses({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string; sample?: string }>;
-}) {
+type HousesProps = { searchParams: Promise<{ q?: string; sample?: string }> };
+
+export default function Houses(props: HousesProps) {
+  return <Suspense fallback={<RouteState state="loading" title="Loading homes…" />}>
+    <Catalogue {...props} />
+  </Suspense>;
+}
+
+async function Catalogue({ searchParams }: HousesProps) {
   const { q, sample } = await searchParams;
   const where = typeof q === "string" ? q.trim() : "";
   const feed = sample === "1" ? { mode: "sample" as const, listings: [] } : await loadListings();

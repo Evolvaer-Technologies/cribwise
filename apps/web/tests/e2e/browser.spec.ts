@@ -2948,3 +2948,38 @@ for (const [width, colorScheme] of [[320, "dark"], [1280, "light"]] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+test("route recovery keeps missing pages private and navigable", async ({ page }) => {
+  for (const [width, colorScheme] of [[320, "dark"], [1280, "light"]] as const) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    const response = await page.goto("/houses/unknown-private-id");
+    expect(response?.status()).toBe(404);
+    const state = page.locator(".route-state");
+    await expect(state.getByRole("heading", { name: "Page unavailable" })).toBeVisible();
+    await expect(state).not.toContainText("unknown-private-id");
+    await expect(state.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
+    const { violations } = await new AxeBuilder({ page }).include(".route-state").analyze();
+    expect(violations.map(v => v.id)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
+test("catalogue recovery retries the current route without substituting examples", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  for (const path of ["/houses?q=Example", "/compare?homes=missing", "/saved"]) {
+    await page.goto(path);
+    const retry = page.getByRole("button", { name: "Retry listings" });
+    const refresh = page.waitForRequest(request => request.headers().rsc === "1" &&
+      new URL(request.url()).pathname === path.split("?")[0]);
+    await retry.click();
+    await refresh;
+    await expect(retry).toBeEnabled();
+    expect(new URL(page.url()).search).toBe(new URL(path, page.url()).search);
+    await expect(page.locator(".sample-photos")).toHaveCount(0);
+  }
+  await page.goto("/houses?sample=1&q=zzznomatch");
+  await expect(page.getByRole("button", { name: "Retry listings" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Show all houses" }).click();
+  await expect(page.locator(".sample-photos").first()).toBeVisible();
+});
