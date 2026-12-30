@@ -172,12 +172,35 @@
 .describe-dialog h2 { font-size:1.2rem }
 .describe-dialog p { margin:1rem 0; color:var(--muted); line-height:1.55 }
 .describe-dialog button { min-height:44px; font-weight:600 }
-.describe-dialog dl {
-  display:grid; grid-template-columns:auto minmax(0,1fr); gap:.8rem;
-  padding:1rem; background:var(--paper); border-radius:1rem; margin-bottom:1rem;
+.describe-dialog .kriby-reply,.describe-dialog .description-quote {
+  padding:.8rem; border-radius:1.1rem 1.1rem 1.1rem .25rem;
+  background:light-dark(#eef1ff,#242c4b); color:var(--copy); font-size:.93rem;
 }
-.describe-dialog dl:empty { display:none }
-.describe-dialog dd { margin:0; font-weight:600; text-align:right; overflow-wrap:anywhere }
+.describe-dialog .kriby-reply { display:flex; align-items:start; gap:.55rem }
+.kriby-reply b { color:var(--accent); font-size:1.2rem; line-height:1.2 }
+.describe-dialog .description-quote {
+  margin-left:auto; width:fit-content; max-width:92%; max-height:7rem; overflow:auto;
+  overflow-wrap:anywhere; white-space:pre-wrap; background:#304ffe; color:white;
+  border-radius:1.1rem 1.1rem .25rem 1.1rem;
+}
+.description-examples { margin-bottom:.65rem; font-size:.9rem }
+.description-examples summary { padding:.7rem 0; color:var(--accent); cursor:pointer; font-weight:600 }
+.description-examples q { display:block; margin-bottom:.5rem; color:var(--muted) }
+.description-preview {
+  display:grid; gap:.6rem; margin-bottom:1rem;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));
+}
+.description-preview label {
+  display:grid; grid-template-columns:1.2rem minmax(0,1fr); gap:.35rem .5rem;
+  align-items:center; border:1px solid var(--line); border-radius:1rem; padding:.8rem;
+  cursor:pointer; font-size:.85rem;
+}
+.description-preview label:has(:checked) {
+  border-color:var(--accent); background:light-dark(#f4f6ff,#242c4b);
+}
+.description-preview input { width:1.2rem; height:1.2rem; accent-color:#304ffe }
+.description-preview strong { grid-column:2; font:600 1.05rem Poppins,sans-serif; overflow-wrap:anywhere }
+.describe-dialog > button:disabled { opacity:.55; cursor:default }
 .describe-dialog > .cw-pill { width:100% }
 
 .cw-builder .build-choices {

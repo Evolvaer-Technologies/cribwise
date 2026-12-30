@@ -1119,6 +1119,25 @@ test("Kriby reviews a quick listing before adding it and clears it on close", as
   await expect(description).toHaveValue("");
 });
 
+test("Kriby requires a name and keeps the description editable before applying", async ({ page }) => {
+  await page.goto("/create");
+  await page.getByRole("button", { name: "Describe with Kriby" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Home A with Kriby" });
+  const description = "River flat, £250 deposit";
+  await dialog.getByRole("textbox").fill(description);
+  await dialog.getByText("Check details").click();
+  await dialog.getByRole("checkbox", { name: /Name/ }).uncheck();
+  await expect(dialog.getByText("Use these details")).toBeDisabled();
+  await dialog.getByText("Edit description").click();
+  await expect(dialog.getByRole("textbox")).toHaveValue(description);
+  await dialog.getByText("Check details").click();
+  await dialog.getByText("Use these details").click();
+  await expect(page.getByPlaceholder("Accommodation name").first()).toHaveValue("River flat");
+  await page.getByPlaceholder("Accommodation name").last().fill("Oak");
+  await page.getByRole("button", { name: /Continue to costs/ }).click();
+  await expect(page.getByLabel("Deposit (£)").first()).toHaveValue("250");
+});
+
 test("Create fills only reviewed blanks and keeps the description out of draft recovery", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/create");
@@ -1130,15 +1149,20 @@ test("Create fills only reviewed blanks and keeps the description out of draft r
   const launch = page.getByRole("button", { name: "Describe with Kriby" }).first();
   await launch.click();
   const dialog = page.getByRole("dialog", { name: "Home A with Kriby" });
+  await dialog.getByText("See examples").click();
+  await expect(dialog.getByRole("textbox")).toHaveValue("");
   await dialog.getByRole("textbox").fill("Private phrase, £125 per week for 40 weeks, £250 deposit");
   await dialog.getByText("Check details").click();
-  await expect(dialog.getByText("£125")).toBeVisible();
+  await expect(dialog.getByText("£125", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("checkbox", { name: /Name/ })).toHaveCount(0);
+  await dialog.getByRole("checkbox", { name: /Deposit/ }).uncheck();
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await dialog.getByText("Use these details").click();
   await expect(homes.first()).toHaveValue("Keep this name");
   await page.getByRole("button", { name: /Continue to costs/ }).click();
   await expect(page.getByLabel("Weekly rent (£)").first()).toHaveValue("125");
   await expect(page.getByLabel("Contract length (weeks)").first()).toHaveValue("40");
-  await expect(page.getByLabel("Deposit (£)").first()).toHaveValue("250");
+  await expect(page.getByLabel("Deposit (£)").first()).toHaveValue("");
   await expect(page.getByLabel("Weekly rent (£)").last()).toHaveValue("");
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain("Private phrase");
 });
