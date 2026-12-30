@@ -101,3 +101,23 @@
 .sample-amount div { flex:0 0 100%; background:var(--line); border-radius:1rem }
 .sample-amount i { display:block; height:.7rem; border-radius:inherit; background:var(--blue) }
 .sample-amount:nth-child(2) i { background:var(--pink) }
+
+html:has(.sample-share[open]) { overflow:hidden }
+.sample-share {
+  width:min(30rem,94vw); max-width:100%; max-height:90dvh; margin:auto;
+  border:0; border-radius:1.5rem; padding:0; background:var(--card); color:var(--copy);
+}
+.sample-share::backdrop { background:#12121bae }
+.sample-share > div { display:grid; gap:.85rem; padding:1.2rem; padding-bottom:max(1.2rem,env(safe-area-inset-bottom)) }
+.sample-share header { display:flex; justify-content:space-between; align-items:center }
+.sample-share header h2 { margin:0; font:700 1.25rem Poppins,sans-serif }
+.sample-share header button { width:44px; height:44px; border-radius:50%; background:var(--subtle); font-size:1.5rem }
+.share-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; font-weight:600 }
+.share-pair img { display:block; width:100%; height:auto; aspect-ratio:1.5; object-fit:cover; border-radius:.85rem; margin-bottom:.4rem }
+.sample-share p { margin:0; color:var(--muted) }
+.sample-share .share-actions button { flex:1 0 auto }
+.sample-share [role=status] { min-height:1.25em; font-size:.9rem; color:var(--muted) }
+.sample-share input { width:100%; min-width:0; font-size:1rem; padding:.7rem; border-radius:.7rem; background:var(--subtle); color:var(--copy) }
+@media(max-width:600px) {
+  .sample-share { width:100%; margin:auto 0 0; border-radius:1.4rem 1.4rem 0 0 }
+}

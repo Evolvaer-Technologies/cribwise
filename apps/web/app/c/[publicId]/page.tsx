@@ -110,7 +110,8 @@ export default async function ComparisonPage({ params }: { params: Promise<{ pub
           <h1>{comparison.title}</h1>
           <p>Two fictional homes with illustrative photos.</p>
         </div>
-        <ShareComparison title={comparison.title} publicId={comparison.publicId} />
+        <ShareComparison title={comparison.title} publicId={comparison.publicId}
+          homes={comparison.options.map(option => ({ name: option.displayName, photo: option.gallery?.[0]?.url }))} />
       </div>
       <div className="sample-pair">
         {comparison.options.map(option => <OptionCard key={option.side} option={option} />)}

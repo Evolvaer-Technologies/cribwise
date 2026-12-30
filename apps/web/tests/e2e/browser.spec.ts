@@ -2676,3 +2676,41 @@ test("comparison gallery swipes, selects thumbnails and restores focus on mobile
   await page.keyboard.press("Escape");
   await expect(open).toBeFocused();
 });
+
+test("sample share sheet previews only the public link and handles blocked copying", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: async (data: ShareData) => {
+      document.body.dataset.shared = JSON.stringify(data);
+      throw new DOMException("Cancelled", "AbortError");
+    } });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text: string) => {
+      document.body.dataset.copied = text;
+      throw new Error("Blocked");
+    } } });
+  });
+  await page.goto("/c/demo?source=private#vote");
+  const vote = page.locator("#vote");
+  await vote.getByRole("radio", { name: /Juniper House/ }).check();
+  await vote.getByRole("radio", { name: "Price" }).check();
+  await vote.getByRole("textbox").fill("Private comment");
+  await vote.getByRole("button", { name: "Record my choice" }).click();
+  const open = page.getByRole("button", { name: "Share", exact: true });
+  await open.click();
+  const sheet = page.getByRole("dialog", { name: "Share example" });
+  const url = new URL("/c/demo", page.url()).href;
+  await expect(sheet.getByLabel("Public example link")).toHaveValue(url);
+  await expect(sheet).toContainText("Alder Court");
+  await expect(sheet).not.toContainText("Private comment");
+  await sheet.getByRole("button", { name: /Share via device/ }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-shared", JSON.stringify({
+    title: "Which home would you choose? | Kribwise", url,
+  }));
+  await expect(sheet.getByRole("status")).toBeEmpty();
+  await sheet.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-copied", url);
+  await expect(sheet.getByRole("status")).toContainText("Copy unavailable");
+  expect(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+});
