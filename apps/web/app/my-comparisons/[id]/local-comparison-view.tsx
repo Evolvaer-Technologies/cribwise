@@ -735,6 +735,7 @@ const metrics = ["Weekly rent", "Contract rent", "Deposit", "Journey"] as const;
 
 function TradeoffChart({ options, destination }: { options: LocalOption[]; destination: string }) {
   const [metric, setMetric] = useState<typeof metrics[number]>("Weekly rent");
+  const [reference, setReference] = useState(0);
   const journey = metric === "Journey";
   const amounts = options.map(home => {
     if (journey) return home.commuteMinutes;
@@ -751,12 +752,20 @@ function TradeoffChart({ options, destination }: { options: LocalOption[]; desti
       {metrics.map(label => <button type="button" key={label} aria-pressed={metric === label}
         onClick={() => setMetric(label)}>{label}</button>)}
     </div>
+    <label className="tradeoff-reference">Reference home
+      <select value={reference} onChange={event => setReference(Number(event.target.value))}>
+        {options.map((home, index) => <option key={index} value={index}>{optionSide(index)} · {home.name}</option>)}
+      </select>
+    </label>
     <div aria-live="polite" aria-atomic="true">
       <ul>
         {options.map((home, index) => {
           const value = amounts[index];
           const side = optionSide(index);
-          return <li key={side}>
+          const base = amounts[reference];
+          const delta = value == null || base == null ? null : value - base;
+          const differentTerms = metric === "Contract rent" && home.contractWeeks !== options[reference].contractWeeks;
+          return <li key={side} data-reference={index === reference}>
             <span>{side} · {home.name}
               {metric === "Contract rent" && home.contractWeeks !== null && <small> · {home.contractWeeks} weeks</small>}
               {journey && value !== null && <small> · {home.commuteMode === "unknown" ? "Mode unknown" : home.commuteMode}</small>}
@@ -765,6 +774,14 @@ function TradeoffChart({ options, destination }: { options: LocalOption[]; desti
             {value !== null && max !== null && max > 0 && <span aria-hidden="true" className="tradeoff-track">
               <i style={{ width: value / max * 100 + "%" }} />
             </span>}
+            <div className="tradeoff-footer">
+              {index === reference ? <small>Reference</small>
+                : delta === null ? <small>Gap unavailable</small>
+                : differentTerms ? <small>Different lengths</small>
+                : <small data-lower={delta < 0}>{delta === 0 ? "Same" :
+                  format(Math.abs(delta)) + (journey ? delta < 0 ? " shorter" : " longer" : delta < 0 ? " less" : " more")}</small>}
+              <a href={`#decision-home-${side}`} aria-label={`Review choice ${side} · ${home.name}`}>Review ↓</a>
+            </div>
           </li>;
         })}
       </ul>
@@ -796,7 +813,10 @@ function FactSummary({ options, destination }: { options: LocalOption[]; destina
 
   return (
     <section className="summary-panel" aria-labelledby="draft-summary-title">
-      <h2 id="draft-summary-title" className="sr-only">Comparison summary</h2>
+      <div className="summary-review">
+        <h2 id="draft-summary-title">Comparison summary</h2>
+        <span>{options.filter(home => home.reviewedByUser).length} of {options.length} reviewed</span>
+      </div>
       <dl className="rent-highlights">
         <RentHighlight options={options} />
         <RentHighlight options={options} contract />
@@ -1013,11 +1033,11 @@ export function LocalComparisonView({ id }: { id: string }) {
           {comparison.options.map((home, index) => {
             const side = optionSide(index);
             const active = selected === side;
-            return <button key={side} type="button" aria-pressed={active} disabled={library.busy}
+            return <button key={side} id={`decision-home-${side}`} type="button" aria-pressed={active} disabled={library.busy}
               onClick={() => { setSelected(side); setDecisionMessage(""); }}>
               <span className="choice-top">
                 <span className="choice-letter">{side}</span>
-                {active ? <strong>✓ Selected</strong> : saved?.side === side ? <strong>Saved</strong> :
+                {active ? <strong>{saved?.side === side ? "✓ Saved" : "✓ Selected"}</strong> : saved?.side === side ? <strong>Saved</strong> :
                   <span className="choice-ring" aria-hidden="true" />}
               </span>
               <strong className="choice-name">{home.name}</strong>

@@ -1200,10 +1200,13 @@ test("saved results compare rent periods and handle a longer incomplete shortlis
   await expect(summary).toContainText("Tie · Town flat · Park flat");
   const chart = summary.getByRole("region", { name: "Compare by measure" });
   await expect(chart).toContainText("£5.00 difference");
+  await chart.getByLabel("Reference home").selectOption("1");
+  await expect(chart.getByRole("listitem").first()).toContainText("£5.00 less");
   await chart.getByRole("button", { name: "Contract rent" }).click();
   await expect(chart).toContainText("£6,120.00");
   await expect(chart).toContainText("£5,500.00");
   await expect(chart).not.toContainText("difference");
+  await expect(chart.getByRole("listitem").first()).toContainText("Different lengths");
   await expect(chart.locator(".tradeoff-track")).toHaveCount(2);
   await chart.getByRole("button", { name: "Deposit" }).click();
   await expect(chart.getByText("Unknown")).toHaveCount(3);
@@ -1255,7 +1258,8 @@ test("mobile choice separates saved decisions from edits and confirms clearing",
   await page.getByLabel("Weekly rent (£)").first().fill("125");
   await page.getByRole("button", { name: "Skip journey and go to review" }).click();
   await page.getByRole("button", { name: "Create comparison" }).click();
-  await page.getByRole("link", { name: "Your choice" }).click();
+  await page.getByRole("link", { name: "Review choice A · Town flat" }).click();
+  await expect(page.locator("#decision-home-A")).toBeFocused();
   const panel = page.getByRole("region", { name: "Make your decision" });
   const save = panel.getByRole("button", { name: "Save decision" });
   await expect(save).toBeDisabled();
