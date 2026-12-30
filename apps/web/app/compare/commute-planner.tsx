@@ -122,20 +122,19 @@ function LegFields({
           Copy outbound mode and minutes
         </button>
       )}
-      <label>
-        Travel mode
-        <select
-          value={l.mode}
-          onChange={(e) => change({ ...leg(), mode: e.target.value as Mode, minutes: l.minutes })}
-        >
-          <option value="">Choose a mode</option>
-          {Object.entries(modes).map(([key, text]) => (
-            <option key={key} value={key}>
-              {text}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="travel-modes" role="group" aria-label="Travel mode">
+        {(Object.keys(modes) as (keyof typeof modes)[]).map(mode =>
+          <button key={mode} type="button" aria-pressed={l.mode === mode}
+            onClick={() => {
+              if (mode !== l.mode) change({ ...leg(), mode, minutes: l.minutes });
+            }}>
+            <span><ModeIcons mode={mode} /></span>
+            {modes[mode]}
+          </button>
+        )}
+      </div>
+      {l.mode && <button className="clear-mode" type="button"
+        onClick={() => change({ ...leg(), minutes: l.minutes })}>Clear mode and charges</button>}
       {field("minutes", "Door-to-door minutes")}
       {transit(l) && (
         <>
@@ -149,9 +148,9 @@ function LegFields({
             Covered by monthly pass
           </label>
           {!l.covered && field("fare", "Single fare (£)")}
-          {field("wait", label === "Outbound" ? "Maximum early arrival (min)" : "Maximum wait (min)")}
-          <details>
-            <summary>Departure times by day</summary>
+          <details className="travel-advanced">
+            <summary>Departure times by day · {label === "Outbound" ? "Early arrival" : "Wait"} {l.wait ? l.wait + " min" : "unknown"}</summary>
+            {field("wait", label === "Outbound" ? "Maximum early arrival (min)" : "Maximum wait (min)")}
             <p>
               Enter start times for the complete journey, such as 08:00, 08:30. Enter <code>-</code> for
               no service. Blank means unknown.
@@ -172,7 +171,7 @@ function LegFields({
         </>
       )}
       {drive(l) && field("fuel", "Fuel (£)")}
-      <details>
+      <details className="travel-advanced">
         <summary>Optional charges per journey</summary>
         {field("parking", "Parking (£)")}
         {field("toll", "Tolls (£)")}
@@ -194,20 +193,24 @@ const transportIcons = {
   transit: "M5 18V5q0-3 7-3t7 3v13H5ZM5 11h14M9 15h.1m5.9 0h.1M8 18l-2 4m10-4 2 4",
 };
 
+function ModeIcons({ mode }: { mode: Mode }) {
+  const icons = mode === "mixed" ? ["walk", "transit"] as const
+    : mode === "parkRide" ? ["drive", "transit"] as const : mode ? [mode] : [];
+  return <>{icons.map(icon => <svg key={icon} aria-hidden="true" viewBox="0 0 24 24"
+    width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={transportIcons[icon]} />
+  </svg>)}</>;
+}
+
 function RoutePreview({ route, start, end }: Pick<Visit, "start" | "end"> & { route: Visit["routes"][number] }) {
   return <div className="commute-route" aria-label="Journey preview" role="group">
     {(["outbound", "return"] as const).map(direction => {
       const { mode, minutes } = route[direction];
-      const icons = mode === "mixed" ? ["walk", "transit"] as const
-        : mode === "parkRide" ? ["drive", "transit"] as const : mode ? [mode] : [];
       return <div key={direction}>
         <span className="leg-heading">{direction === "outbound" ? "Outbound →" : "← Return"}</span>
         <span className="leg-target">{direction === "outbound" ? `Arrive by ${start || "—"}`
           : `Leave from ${end || "—"}${start && end && end < start ? " (+1 day)" : ""}`}</span>
-        <strong>{icons.map(icon => <svg key={icon} aria-hidden="true" viewBox="0 0 24 24"
-          width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d={transportIcons[icon]} />
-        </svg>)}{minutes && /^\d+$/.test(minutes) ? minutes + " min" : "—"}</strong>
+        <strong><ModeIcons mode={mode} />{minutes && /^\d+$/.test(minutes) ? minutes + " min" : "—"}</strong>
         <small>{mode ? modes[mode] : "Choose mode"}</small>
       </div>;
     })}
@@ -405,11 +408,12 @@ function Planner({
                 <input type="time" value={v.end} onChange={(e) => update(i, { end: e.target.value })} />
               </label>
             </div>
-            <div className="kw-days">
+            <div className="kw-days" role="group" aria-label="Travel days">
               {days.map((name, d) => (
                 <label key={name}>
                   <input
                     type="checkbox"
+                    aria-label={name}
                     checked={v.days.includes(d + 1)}
                     onChange={(e) =>
                       update(i, {
@@ -419,7 +423,7 @@ function Planner({
                       })
                     }
                   />
-                  {name}
+                  {name.slice(0, 3)}
                 </label>
               ))}
             </div>
