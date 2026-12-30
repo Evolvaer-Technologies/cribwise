@@ -2648,3 +2648,31 @@ test("mobile sample compares rent periods and keeps votes temporary", async ({ p
   await expect(summary.locator(".sample-amount strong")).toHaveText(["Unknown", "Unknown"]);
   await expect(summary.locator(".sample-amount i")).toHaveCount(0);
 });
+
+test("comparison gallery swipes, selects thumbnails and restores focus on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/c/demo");
+  const home = page.getByRole("article", { name: "Juniper House" });
+  const open = home.locator(".gallery-open");
+  function gesture(el: Element, { dx, dy }: { dx: number; dy: number }) {
+    const point = (x: number, y: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+    el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [point(100, 100)] }));
+    el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, changedTouches: [point(100 + dx, 100 + dy)] }));
+  }
+  await open.evaluate(gesture, { dx: -50, dy: 90 });
+  await expect(home.locator("figcaption")).toHaveText("1 / 2");
+  await open.evaluate(gesture, { dx: -75, dy: 5 });
+  await expect(home.locator("figcaption")).toHaveText("2 / 2");
+  await open.click();
+  const viewer = page.getByRole("dialog", { name: "Photo gallery" });
+  await expect(viewer).toBeVisible();
+  expect(await viewer.evaluate(el => el.clientHeight === innerHeight && el.scrollWidth <= el.clientWidth)).toBe(true);
+  await viewer.locator(":scope > img").evaluate(gesture, { dx: 90, dy: 0 });
+  await expect(viewer.getByRole("button", { name: /^Show photo 1/ })).toHaveAttribute("aria-pressed", "true");
+  await viewer.getByRole("button", { name: /^Show photo 2/ }).click();
+  await expect(viewer.getByText(/2 of 2/)).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.getByText(/1 of 2/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+});

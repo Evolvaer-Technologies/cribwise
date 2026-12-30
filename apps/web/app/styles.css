@@ -2566,3 +2566,28 @@ input[type=range] {
   text-align: center;
   overflow-wrap: anywhere
 }
+@media screen {
+  html:has(.gallery-dialog[open]) { overflow:hidden }
+  .gallery .gallery-open,.gallery-dialog > img { touch-action:pan-y pinch-zoom }
+  .gallery .gallery-thumbnails {
+    display:flex; overflow-x:auto; scroll-snap-type:x proximity; max-width:100%;
+  }
+  .gallery .gallery-thumbnails button { flex:none; scroll-snap-align:center; min-width:44px; min-height:44px }
+  .gallery .gallery-dialog[open] {
+    display:grid; grid-template-rows:auto minmax(0,1fr) auto auto;
+    width:100%; max-width:none; height:100vh; height:100dvh; max-height:none;
+    margin:0; border:0; border-radius:0; box-sizing:border-box;
+    padding:max(.75rem,env(safe-area-inset-top)) max(.75rem,env(safe-area-inset-right))
+      max(.75rem,env(safe-area-inset-bottom)) max(.75rem,env(safe-area-inset-left));
+    background:#12121b; color:white;
+  }
+  .gallery-dialog[open] > img { width:100%; height:100%; max-height:none; min-height:0; object-fit:contain }
+  .gallery-dialog[open] > * { min-width:0 }
+  .gallery-dialog-header span { overflow-wrap:anywhere }
+  .gallery-dialog[open] button { color:white; background:#252536; border-color:#727286 }
+  .gallery-dialog[open] .gallery-thumbnails { margin:.5rem auto 0; padding:.25rem; width:fit-content }
+  .gallery-dialog[open] .gallery-thumbnails button { padding:0; border:2px solid transparent }
+  .gallery-dialog[open] .gallery-thumbnails button[aria-pressed=true] { border-color:#ffda51 }
+  .gallery-dialog[open] .gallery-dialog-controls { margin-top:.5rem; gap:.5rem }
+  .gallery-dialog[open] .gallery-dialog-controls button { flex:1; padding:.4rem; font-size:.9rem }
+}
