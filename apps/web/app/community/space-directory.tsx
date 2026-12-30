@@ -16,6 +16,30 @@ import {
 import { PersistentFeed } from "./persistent-feed";
 import preview from "./preview.json";
 
+const quickFilters = [
+  ["city", "Cities"], ["district", "Districts"],
+  ["neighbourhood", "Neighbourhoods"], ["topic", "Topics"],
+] as const;
+
+function RelatedSpaces({ item, rows }: { item: Space; rows: Space[] }) {
+  const topic = item.kind === "topic";
+  const parent = rows.find(row => row.slug === item.parent);
+  if (!topic && !parent) return null;
+  const related = rows.filter(row => row.slug !== item.slug && (topic
+    ? row.kind === "topic"
+    : row.parent === item.parent && row.kind !== "topic")).slice(0, 3);
+  if (!related.length) return null;
+  return <section className="space-related">
+    <h2 id="related-spaces">{topic ? "More housing topics" : `Also in ${parent?.name}`}</h2>
+    <nav aria-labelledby="related-spaces">
+      {related.map(row => <Link key={row.slug} href={`/community/${row.slug}`}>
+        <span>{row.name}<small>{kinds[row.kind]}</small></span>
+        <span aria-hidden="true">→</span>
+      </Link>)}
+    </nav>
+  </section>;
+}
+
 function Path({ item, rows }: { item: Space; rows: Space[] }) {
   return (
     <div className="space-path">
@@ -126,7 +150,8 @@ export function SpaceDirectory({ route }: { route: string }) {
   const item = rows?.find((s) => s.slug === route);
   const list = rows ?? [];
   const mine = list.filter((s) => s.following || s.joined);
-  const matches = discover(list, search, kind);
+  const searched = discover(list, search, "");
+  const matches = kind ? searched.filter(row => row.kind === kind) : searched;
   const results = manage
     ? matches.filter((s) => membership === "all" ? s.following || s.joined : s[membership])
     : matches;
@@ -251,10 +276,10 @@ export function SpaceDirectory({ route }: { route: string }) {
                 </div>
                 {directory && (
                   <div className="space-shortcuts" role="group" aria-label="Quick filters">
-                    {(["neighbourhood", "city", "topic"] as const).map((id) => (
+                    {quickFilters.map(([id, label]) => (
                       <button key={id} aria-pressed={kind === id}
                         onClick={() => setKind(kind === id ? "" : id)}>
-                        {id === "neighbourhood" ? "Neighbourhoods" : id === "city" ? "Cities" : "Topics"}
+                        {label} <span>{searched.filter(row => row.kind === id).length}</span>
                       </button>
                     ))}
                   </div>
@@ -315,6 +340,7 @@ export function SpaceDirectory({ route }: { route: string }) {
                     </p>
                   </section>
                 )}
+                {!nested && <RelatedSpaces item={item} rows={list} />}
                 {nested && (
                   <details className="space-areas" open={!repo}>
                     <summary>Explore {children.length} {children.length === 1 ? "area" : "areas"} in {item.name}</summary>

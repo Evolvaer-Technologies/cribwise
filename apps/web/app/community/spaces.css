@@ -251,3 +251,28 @@
   .my-spaces .space-search select { margin:0; min-width:0 }
   .my-spaces-empty a { width:100%; justify-content:center; text-align:center }
 }
+
+.directory .space-shortcuts button {
+  display:flex; align-items:center; justify-content:space-between; gap:.45rem;
+}
+.directory .space-shortcuts button span {
+  display:grid; place-items:center; min-width:1.6rem; min-height:1.6rem;
+  padding-inline:.25rem; border-radius:1rem; font-variant-numeric:tabular-nums;
+  background:color-mix(in srgb,currentColor 10%,transparent);
+}
+.space-related h2 { font:600 1.05rem Poppins,sans-serif; margin:0 0 .65rem }
+.spaces .space-related nav {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.6rem;
+}
+.spaces .space-related a {
+  display:flex; align-items:center; justify-content:space-between; gap:.6rem; height:100%;
+  padding:.7rem 1rem; border-radius:1rem; background:var(--soft); text-decoration:none;
+  font-weight:600; overflow-wrap:anywhere;
+}
+.space-related small { display:block; color:var(--kw-muted); font-size:.8rem; font-weight:400 }
+.space-related a > span:last-child { font-size:1.25rem }
+.spaces .space-related a:is(:hover,:focus-visible) { outline:2px solid currentColor }
+@media (max-width:520px) {
+  .directory .space-shortcuts { display:grid; grid-template-columns:1.2fr 1fr; gap:.45rem }
+  .directory .space-shortcuts button { padding:.4rem .6rem; gap:.2rem; overflow-wrap:anywhere }
+}
