@@ -2,7 +2,7 @@
 
 import { ShareLink } from "./share-link";
 
-import { weeklyTotal } from "@evolvaer/client/pricing";
+import { rankCosts, weeklyTotal } from "@evolvaer/client/pricing";
 import { VoteMeter } from "./vote-meter";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
@@ -184,7 +184,10 @@ export function GroupBoard() {
   const shortlist = [1, 0, ...houses.slice(2).map((_, i) => i + 2)];
   const topVotes = Math.max(...counts);
   const leaders = houses.filter((_, i) => counts[i] === topVotes);
-  const cheapest = Math.min(...houses.map(total));
+  const [period, setPeriod] = useState<"weekly" | "contract">("contract");
+  const cost = period === "weekly" ? weeklyTotal : total;
+  const cheapest = rankCosts(houses, period)?.lowest;
+  const highest = Math.max(...houses.map(cost));
   const highlight = choice ?? houses.indexOf(leaders[0]);
 
   async function copyDemo() {
@@ -281,18 +284,29 @@ export function GroupBoard() {
               <span>{choice === null ? "See leading home" : "Sam’s pick"}</span>
               <strong>{houses[highlight].name} ↓</strong>
             </a>
-            <ul>{shortlist.map(i => {
+            <div className="shortlist-period" role="group" aria-label="Compare costs per person">
+              <strong>Cost per person</strong>
+              <div>
+                {(["weekly", "contract"] as const).map(value =>
+                  <button key={value} type="button" aria-pressed={period === value}
+                    onClick={() => setPeriod(value)}>{value === "weekly" ? "Weekly" : "Contract"}</button>)}
+              </div>
+            </div>
+            <ul data-period={period}>{shortlist.map(i => {
               const house = houses[i];
               const photo = examples.indexOf(house);
+              const amount = cost(house);
+              const gap = cheapest === undefined ? null : Math.round(amount * 100) - Math.round(cheapest * 100);
+              const bestLabel = period === "weekly" ? "Lowest weekly cost" : "Lowest contract total";
               const supporters = people.flatMap((name, member) =>
                 votes[member] === i ? [{ name, member }] : [],
               );
               return <li id={"group-home-" + i} tabIndex={-1} key={i} data-selected={choice === i}>
-                <Link href="/compare" aria-label={`Compare ${house.name}${photo < 0 ? " · Added to this session" : ""}${total(house) === cheapest ? " · Lowest total" : ""}`}>
+                <Link href="/compare" aria-label={`Compare ${house.name}${photo < 0 ? " · Added to this session" : ""}${gap === 0 ? " · " + bestLabel : ""}`}>
                   <div className="flat-picture">
                     {photo >= 0 ? <Image src={`/houses/${photo}.png`} alt="" width={720} height={420}
-                      sizes="(max-width: 650px) 88vw, 260px" /> : <span>Added this session</span>}
-                    {total(house) === cheapest && <b>Lowest contract total</b>}
+                      sizes="(max-width: 650px) 88vw, 320px" /> : <span>Added this session</span>}
+                    {gap === 0 && <b>{bestLabel}</b>}
                   </div>
                 </Link>
                 <div className="flat-details">
@@ -307,12 +321,15 @@ export function GroupBoard() {
                     <div><strong className="display">{money(weeklyTotal(house))}/wk</strong>Rent + bills</div>
                     <div><strong className="display">{money(total(house))}</strong>{house.weeks} weeks</div>
                   </div>
-                  <small>Per person</small>
+                  {gap !== null && <div className="shortlist-gap" data-best={gap === 0}>
+                    <span aria-hidden="true"><i style={{ width: highest > 0 ? amount / highest * 100 + "%" : "0%" }} /></span>
+                    {gap === 0 ? "Lowest price" : `+${money(gap / 100)}`} · {period === "weekly" ? "per week" : "full contract"}
+                  </div>}
                 </div>
                 <div className="flat-vote">
                   <div className="flat-support">
                     <VoteMeter count={counts[i]} members={people.length}
-                      label={counts[i] + (counts[i] === 1 ? " vote" : " votes")} />
+                      label={`${counts[i]} of ${people.length} votes`} />
                     {supporters.length > 0 && <div className="shortlist-voters">
                       <span aria-hidden="true">{supporters.map(({ name, member }) =>
                         <b key={member} className={colours[member]}>{name[0]}</b>

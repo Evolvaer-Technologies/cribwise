@@ -289,6 +289,16 @@ try {
     await demo.getByText("Oak House").waitFor();
     await demo.getByText("Try voting as Sam").click();
     await page.getByRole("button", { name: "Remove Sam’s vote for Oak House" }).waitFor();
+    const costs = page.getByRole("group", { name: "Compare costs per person" });
+    const oak = page.locator("#group-home-0");
+    await oak.getByText("+£818 · full contract").waitFor();
+    await costs.getByRole("button", { name: "Weekly" }).click();
+    await oak.getByText("+£7 · per week").waitFor();
+    await page.locator("#group-home-2").getByText("Lowest weekly cost").waitFor();
+    assert.equal(await oak.getAttribute("data-selected"), "true");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await costs.getByRole("button", { name: "Contract" }).click();
+    await page.locator("#group-home-1").getByText("Lowest contract total").waitFor();
     await demo.getByText("Undo Sam’s vote").click();
     await page.getByRole("button", { name: "Vote for Oak House as Sam" }).waitFor();
     await demo.getByRole("button", { name: "Previous example home" }).click();
