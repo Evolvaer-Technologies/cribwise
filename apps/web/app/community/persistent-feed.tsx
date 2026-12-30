@@ -17,6 +17,7 @@ import {
 } from "../../lib/community";
 import type { FeedScope } from "../../lib/community-spaces";
 import { Icon } from "./post-media";
+import { MyImpact } from "./contributor";
 import { Composer } from "./composer";
 import { Timeline } from "./timeline";
 
@@ -57,7 +58,7 @@ export function PersistentFeed({ scope }: { scope?: FeedScope } = {}) {
   if (!profile || !repo) return <p role="status">Loading community…</p>;
   return (
     <Feed
-      key={group?.id ?? "public"}
+      key={JSON.stringify([user, group?.id])}
       scope={scope}
       repo={repo}
       signedIn={!!user}
@@ -135,6 +136,7 @@ function Feed(
     <div className="community-grid live-feed">
       <FeedHeader scoped={!!scope} context={group ? "Private group · " + group.name : "Public discussions"}>
         <Link href="/community/following">Following</Link>
+        {signedIn && !groupId && !scope && <MyImpact repo={repo} />}
         <Link href="/community?sample=1">Try examples</Link>
         {signedIn && !groupId && !scope && <Link href="/notifications">Moderation notices and appeals</Link>}
       </FeedHeader>

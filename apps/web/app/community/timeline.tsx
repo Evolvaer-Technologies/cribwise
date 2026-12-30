@@ -1,4 +1,5 @@
 "use client";
+import { Contributor } from "./contributor";
 import { ReplyForm, ReplyToggle } from "./reply-form";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -191,16 +192,8 @@ function Contribution({
       </span>
       <div>
         <header>
-          <strong>
-            {item.author}
-            {item.mine ? " (you)" : ""}
-          </strong>
-          {item.contributorRole && item.contributorRole !== "renter" && (
-            <span className="contributor-role">
-              {item.contributorRole === "landlord" ? "Landlord" : "Agent"}
-              {item.contributorVerified ? " · Verified" : ""}
-            </span>
-          )}
+          <Contributor author={item.author} mine={item.mine}
+            contributorRole={item.contributorRole} contributorVerified={item.contributorVerified} />
           <small>
             <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString("en-GB")}</time>
             {revision > 1 && <> · Updated {new Date(item.updatedAt).toLocaleString("en-GB")}</>}

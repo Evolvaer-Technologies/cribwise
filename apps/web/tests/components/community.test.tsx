@@ -317,3 +317,59 @@ test("thread navigation uses only loaded published parents and keeps IDs out of 
   expect(screen.queryByText(/00000000/)).toBeNull();
   expect(rpc.mock.calls.every(([name]) => name === "cribwise_community_read")).toBe(true);
 });
+
+test("alias previews show role verification without looking up other accounts", async () => {
+  session.userId = null;
+  rpc.mockImplementation(() => request(page([
+    item, { ...item, id: second, author: "Renter Maple", contributorRole: "agent", contributorVerified: true },
+  ])));
+  const user = userEvent.setup();
+  render(<PersistentFeed />);
+  const preview = await screen.findByRole("button", { name: "Renter Maple" });
+  expect(screen.queryByRole("button", { name: /Anonymous/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "My impact" })).toBeNull();
+  await user.click(preview);
+  expect(screen.getByText("Agent · Verified role")).toBeTruthy();
+  expect(screen.getByText(/Role checks/)).toBeTruthy();
+  await user.click(preview);
+  expect(preview.getAttribute("aria-expanded")).toBe("false");
+  expect(rpc.mock.calls.every(([, args]) => args.p_query.tab === "Latest")).toBe(true);
+});
+
+test("impact is requested privately on demand and cleared when the account changes", async () => {
+  const user = userEvent.setup();
+  const counts = { useful_reactions: 12, accepted_observations: 3, user_reported_usefulness: 7,
+    missing_information_answered: 0, updated_at: at };
+  rpc.mockImplementation((_, { p_query }) => request(p_query.tab === "Impact" ?
+    { data: counts, error: null } : page([item])));
+  const view = render(<PersistentFeed />);
+  await screen.findByText(item.body);
+  expect(rpc.mock.calls.some(([, args]) => args.p_query.tab === "Impact")).toBe(false);
+  await user.click(screen.getByRole("button", { name: "My impact" }));
+  expect(await screen.findByText("Only visible to you")).toBeTruthy();
+  expect(screen.getByText("Helpful reactions").nextElementSibling?.textContent).toBe("12");
+  expect(screen.getByText("Accepted observations").nextElementSibling?.textContent).toBe("3");
+  expect(screen.getByText("Positive usefulness reports").nextElementSibling?.textContent).toBe("7");
+  expect(rpc).toHaveBeenCalledWith("cribwise_community_read", { p_query: { tab: "Impact" } });
+  session.userId = second;
+  view.rerender(<PersistentFeed />);
+  expect(screen.queryByText("Helpful reactions")).toBeNull();
+  expect(screen.getByRole("button", { name: "My impact" }).getAttribute("aria-expanded")).toBe("false");
+  await user.click(await screen.findByRole("button", { name: "Household" }));
+  expect(screen.queryByRole("button", { name: "My impact" })).toBeNull();
+});
+
+test("invalid impact data stays unavailable until a valid zero response", async () => {
+  const user = userEvent.setup();
+  let ready = false;
+  rpc.mockImplementation((_, { p_query }) => request(p_query.tab === "Impact" ?
+    { data: ready ? { useful_reactions: 0, accepted_observations: 0, user_reported_usefulness: 0,
+      missing_information_answered: 0, updated_at: at } : {}, error: null } : page([item])));
+  render(<PersistentFeed />);
+  await user.click(screen.getByRole("button", { name: "My impact" }));
+  expect(await screen.findByText(/Impact unavailable/)).toBeTruthy();
+  expect(screen.queryByText("Helpful reactions")).toBeNull();
+  ready = true;
+  await user.click(screen.getByRole("button", { name: "Retry" }));
+  expect(await screen.findByText("No impact recorded yet.")).toBeTruthy();
+});
