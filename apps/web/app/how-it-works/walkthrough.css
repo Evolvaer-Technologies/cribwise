@@ -83,3 +83,25 @@
   .walk-actions > a { justify-content:center; width:100% }
   .walk-actions small { text-align:center }
 }
+
+.walk-jumps,.walk-controls { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem }
+.walk-jumps a,.walk-controls button {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding:.5rem .9rem;
+  border-radius:2rem;
+  background:var(--card);
+  color:var(--accent);
+  font-weight:600;
+  font-size:.9rem;
+}
+.walk-controls { margin-top:1rem; justify-content:space-between; gap:.35rem }
+.walk-controls button { border:1px solid var(--border) }
+.walk-controls button:last-child { background:var(--blue); color:white }
+.walk-controls button:disabled { color:var(--muted); cursor:default }
+.walk-controls span { font-weight:600; font-variant-numeric:tabular-nums }
+.walkthrough :is(#steps-title,#cost-example) { scroll-margin-top:6rem }
+@media(max-width:400px) {
+  .walk-controls button,.walk-jumps a { padding-inline:.65rem; font-size:.84rem }
+}

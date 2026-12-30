@@ -92,5 +92,12 @@ export function WalkSteps() {
         <Link href={step.href}>{step.label} →</Link>
       </div>
     </div>
+    <div className="walk-controls">
+      <button disabled={index === 0} onClick={() => setIndex(index - 1)}>← Previous</button>
+      <span aria-hidden="true">{index + 1} / {steps.length}</span>
+      <button onClick={() => setIndex((index + 1) % steps.length)}>
+        {index === steps.length - 1 ? "Start over" : "Next step →"}
+      </button>
+    </div>
   </>;
 }

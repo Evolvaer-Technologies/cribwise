@@ -21,15 +21,19 @@ export default function HowItWorks() {
           <p className="cw-kicker">How it works</p>
           <h1>Two homes.<br />One decision.</h1>
           <p>Compare rent, bills and travel time before you choose.</p>
+          <nav className="walk-jumps" aria-label="Explore the guide">
+            <a href="#steps-title">Four steps ↓</a>
+            <a href="#cost-example">Cost example ↓</a>
+          </nav>
           <GuideActions />
         </div>
       </div>
     </section>
     <section className="cw-wrap walk-steps" aria-labelledby="steps-title">
-      <h2 id="steps-title">From shortlist to decision</h2>
+      <h2 id="steps-title" tabIndex={-1}>From shortlist to decision</h2>
       <WalkSteps />
     </section>
-    <section className="walk-example" id="cost-example" aria-labelledby="cost-title">
+    <section className="walk-example" id="cost-example" tabIndex={-1} aria-labelledby="cost-title">
       <div className="cw-wrap">
         <div>
           <p className="cw-kicker">Try an example</p>

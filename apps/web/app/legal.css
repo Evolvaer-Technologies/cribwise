@@ -1,21 +1,81 @@
-.cw-legal { --body-size:1rem; --logo-size:1.25rem; --button-size:.875rem; --caption-size:.875rem }
+.cw-legal {
+  --wash:light-dark(#eef1ff,#303654);
+  --body-size:1rem;
+  overflow-wrap:anywhere;
+}
 .cw-legal .cw-wrap { max-width:68rem }
-.cw-legal .cw-header { font-size:.875rem }
-.legal-intro { padding-block:clamp(2rem,5vw,4rem) }
-.legal-intro .cw-kicker { margin-bottom:1rem }
-.legal-intro h1 { font-size:clamp(2rem,4vw,2.5rem) }
-.legal-intro h1+p { margin:1rem 0 0; max-width:42rem; color:var(--muted); line-height:1.6 }
-.legal-grid { display:grid; grid-template-columns:15rem minmax(0,43rem); gap:clamp(2rem,7vw,7rem); padding-block:3rem; align-items:start }
-.legal-grid nav { display:grid; gap:.75rem; font-size:.9375rem; position:sticky; top:2rem }
-.legal-grid nav strong { margin-bottom:.35rem }
-.legal-grid nav .cw-pill { margin-top:.65rem; justify-self:start }
-.legal-grid article section+section { border-top:1px solid var(--border); margin-top:2rem; padding-top:2rem }
-.legal-grid h2 { font-size:1.375rem; scroll-margin-top:2rem; line-height:1.2 }
-.legal-grid h2:target { color:var(--accent) }
-.legal-grid article p { margin:1rem 0 0; color:var(--muted); line-height:1.7; overflow-wrap:anywhere }
+.legal-intro {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 22%;
+  align-items:center;
+  gap:1.5rem;
+  margin-top:1rem;
+  padding:clamp(1.25rem,4vw,3rem);
+  border-radius:1.5rem;
+  background:var(--blue);
+  color:white;
+}
+.legal-intro .cw-kicker { margin-bottom:.8rem; color:white }
+.legal-intro h1 { font-size:clamp(1.9rem,4vw,3rem); line-height:1.1 }
+.legal-intro h1+p { margin:1rem 0 0; max-width:42rem; line-height:1.6 }
+.legal-grid {
+  display:grid;
+  grid-template-columns:16rem minmax(0,1fr);
+  gap:clamp(1.5rem,5vw,4rem);
+  padding-block:2rem 6rem;
+  align-items:start;
+}
+.legal-grid nav {
+  font-size:.93rem;
+  position:sticky;
+  top:6rem;
+  max-height:calc(100dvh - 8rem);
+  overflow:auto;
+  background:var(--wash);
+  border-radius:1.2rem;
+  padding:1rem;
+}
+.legal-grid nav details { display:none }
+.legal-grid nav ol { list-style:none; margin:.5rem 0; padding:0 }
+.legal-grid nav a,.legal-grid article .legal-back {
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  gap:.6rem;
+}
+.legal-grid nav span { font-weight:700; color:var(--accent) }
+.legal-grid nav .legal-switch { color:var(--accent); font-weight:600; border-top:1px solid var(--border) }
+.legal-grid h2,.legal-grid nav { scroll-margin-top:6rem }
+.legal-grid h2 { display:flex; align-items:center; gap:.7rem; font-size:1.35rem; line-height:1.25 }
+.legal-grid h2 span {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:2.5rem;
+  height:2.5rem;
+  border-radius:.85rem;
+  background:var(--wash);
+  color:var(--accent);
+  font-size:1rem;
+}
+.legal-grid h2:target span { background:var(--yellow); color:#12121b }
+.legal-grid article section+section { border-top:1px solid var(--border); margin-top:1.5rem; padding-top:1.5rem }
+.legal-grid article p { margin:1rem 0 0; color:var(--muted); line-height:1.7 }
 .legal-grid article a { color:var(--accent); text-decoration:underline; text-underline-offset:.18em }
+.legal-grid article .legal-back { display:none }
+.legal-grid summary { cursor:pointer; font-weight:600; min-height:44px; padding-block:.65rem }
+.legal-grid article details { background:var(--wash); padding:.5rem 1rem; border-radius:1rem; margin-top:1rem }
+.legal-grid article :is(select,button) { max-width:100%; min-height:44px; margin:.5rem 0; padding:.6rem; border-radius:.65rem }
+.legal-grid article select { display:block; color:var(--copy); background:var(--card) }
+.legal-grid article button { color:white; background:var(--blue) }
 @media(max-width:850px) {
-  .legal-grid { grid-template-columns:100%; padding-block:2rem }
-  .legal-grid nav { position:static; gap:.25rem }
-  .legal-grid nav a { display:flex; align-items:center; min-height:44px }
+  .legal-grid { grid-template-columns:minmax(0,1fr); padding-top:1rem }
+  .legal-grid nav { position:static; max-height:none; padding:.45rem 1rem }
+  .legal-grid nav > :is(strong,ol) { display:none }
+  .legal-grid nav details { display:block }
+  .legal-grid article .legal-back { display:inline-flex; font-weight:600; font-size:.9rem; margin-top:.6rem }
+  .legal-grid h2 { font-size:1.2rem }
+  .legal-intro { display:block; position:relative }
+  .legal-intro svg { position:absolute; right:1rem; top:1rem; width:3.5rem }
+  .legal-intro .cw-kicker { padding-right:4rem; min-height:3rem }
 }

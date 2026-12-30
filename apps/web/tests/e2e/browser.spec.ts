@@ -2902,3 +2902,49 @@ for (const [width, colorScheme] of [[320, "dark"], [1280, "light"]] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+for (const [width, colorScheme] of [[320, "dark"], [1280, "light"]] as const) {
+  test(`policy navigation preserves section links at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.goto("/privacy");
+    for (const [id, title] of [["rights", "Your rights and choices"], ["changes", "Changes and leaving"]]) {
+      const contents = page.getByRole("navigation", { name: "On this page" });
+      if (width === 320) await contents.locator("summary").press("Enter");
+      await contents.getByRole("link", { name: title }).press("Enter");
+      const heading = page.locator("#" + id);
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const { violations } = await new AxeBuilder({ page }).include(".cw-legal").analyze();
+      expect(violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+      if (width === 320) {
+        await heading.locator("..").getByRole("link", { name: /Back to contents/ }).click();
+        await expect(contents).toBeFocused();
+      }
+      if (id === "rights") {
+        await contents.getByRole("link", { name: /Terms of service/ }).click();
+        await expect(page.getByRole("heading", { level: 1, name: "Terms of service" })).toBeVisible();
+      }
+    }
+  });
+
+  test(`walkthrough navigation supports keyboard review at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.goto("/how-it-works");
+    await page.getByRole("link", { name: /Four steps/ }).click();
+    await expect(page.locator("#steps-title")).toBeFocused();
+    const controls = page.locator(".walk-controls");
+    await controls.getByText(/Next step/).press("Enter");
+    await expect(page.getByRole("heading", { name: "Check the details" })).toBeVisible();
+    await controls.getByText(/Previous/).click();
+    await expect(page.getByRole("heading", { name: "Add your homes" })).toBeVisible();
+    await page.getByRole("button", { name: /4.*Choose/ }).click();
+    await controls.getByText("Start over").click();
+    await expect(controls.getByText(/Previous/)).toBeDisabled();
+    const { violations } = await new AxeBuilder({ page }).include(".walkthrough").analyze();
+    expect(violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
