@@ -81,6 +81,34 @@ function initial(h: Home) {
     basis: h.perPerson ? "person" : "",
   };
 }
+function SavingsProjection({ covered, target }: { covered: number; target: number }) {
+  const [months, setMonths] = useState(6);
+  return <section className="savings-preview" aria-label="Savings projection">
+    <div className="savings-heading">
+      <strong>Savings projection</strong>
+      <div role="group" aria-label="Projection period">
+        {[3, 6, 12].map(period => <button key={period} type="button"
+          aria-pressed={months === period} onClick={() => setMonths(period)}>
+          {period} months
+        </button>)}
+      </div>
+    </div>
+    <div className="savings-figures">
+      <span>Within budget <b>{format(covered * months)}</b></span>
+      <span>Goal <b>{format(target * months)}</b></span>
+    </div>
+    <div className="savings-bars" aria-hidden="true">
+      {Array.from({ length: months }, (_, i) => <div key={i}>
+        <div style={{ height: (i + 1) * 100 / months + "%" }}>
+          <span style={{ height: covered * 100 / target + "%" }} />
+        </div>
+      </div>)}
+    </div>
+    <div className="savings-axis"><span>Month 1</span><span>Month {months}</span></div>
+    <small>Assumes the same budget each month, with no interest.</small>
+  </section>;
+}
+
 function Calculator({ homes }: { homes: Home[] }) {
   const [index, select] = useState(0);
   const [rows, set] = useState(() => homes.map(initial));
@@ -103,13 +131,16 @@ function Calculator({ homes }: { homes: Home[] }) {
       onChange={event => update(field, String(Math.round(event.target.valueAsNumber)))} />;
   }
   const zeroLabels: Partial<Record<Field, string>> = {
+    other: "No other housing costs",
+    commitments: "No commitments",
+    goal: "No savings goal",
     advance: "£0 due for rent",
     deposit: "£0 due for deposit",
     upfront: "£0 due for other costs",
   };
   function inputs(keys: Field[]) {
     return <div className="finance-fields">{keys.map(field => (
-      <div key={field}>
+      <div key={field} className="finance-entry">
         <label>
           {fields[field]} (£)
           <input autoComplete="off" inputMode="decimal" value={row[field]}
@@ -120,7 +151,7 @@ function Calculator({ homes }: { homes: Home[] }) {
             onClick={event => {
               event.currentTarget.parentElement?.querySelector("input")?.focus();
               update(field, "0");
-            }}>£0 due</button>
+            }}>{field === "other" || field === "commitments" || field === "goal" ? "Set £0" : "£0 due"}</button>
         )}
         {slider(field)}
       </div>
@@ -226,6 +257,8 @@ function Calculator({ homes }: { homes: Home[] }) {
               </div>
             )}
           </div>
+          {target !== undefined && target > 0 && covered !== null &&
+            <SavingsProjection covered={covered} target={target} />}
           {comparison.differences.map((d) =>
             d.monthlyMinor === null || d.annualMinor === null ? null : (
               <p key={d.id}>

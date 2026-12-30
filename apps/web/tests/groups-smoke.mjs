@@ -325,7 +325,7 @@ try {
     await demo.getByText("The Mill").waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   }
-  const planner = page.locator(".kw-contributions");
+  const planner = page.locator(".household-plan");
   await planner.locator(":scope > summary").click();
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 800 });

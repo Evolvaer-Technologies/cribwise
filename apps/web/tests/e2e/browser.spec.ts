@@ -484,7 +484,7 @@ for (const [path, weekly] of [["/compare", "284"], ["/budget", "284"], ["/groups
   test("private weekly contributions on " + path, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(path);
-    const planner = page.locator(".kw-contributions");
+    const planner = page.locator(".household-plan");
     await planner.locator(":scope > summary").click();
     await expect(planner.getByRole("status")).toContainText("Household total · £" + weekly + ".00");
     const breakdown = planner.getByRole("group", { name: "You weekly breakdown" });
@@ -2115,6 +2115,12 @@ test("mobile affordability sliders update savings and clear private inputs", asy
   await planner.getByLabel("Monthly commitments").fill("400");
   await planner.getByLabel("Monthly savings").fill("300");
   await expect(planner).toContainText("£184.67 of £300.00");
+  const projection = planner.getByRole("region", { name: "Savings projection" });
+  for (const [months, amount] of [[3, "£554.01"], [6, "£1,108.02"], [12, "£2,216.04"]] as const) {
+    await projection.getByRole("button", { name: months + " months" }).click();
+    await expect(projection).toContainText(amount);
+    expect(await projection.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  }
   const slider = planner.getByRole("slider", { name: "Adjust savings goal" });
   await slider.press("Home");
   await expect(planner.getByLabel("Monthly savings")).toHaveValue("0");
