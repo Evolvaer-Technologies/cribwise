@@ -281,6 +281,20 @@ try {
   assert.deepEqual((await accepted).postDataJSON(), { p_token: user.id });
   await page.getByText("You joined the group.").waitFor();
   assert.equal(page.url(), origin + "/groups?private=1");
+  await page.goto(origin + "/groups");
+  const demo = page.getByRole("region", { name: "Example vote as Sam" });
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await demo.getByRole("button", { name: "Next example home" }).click();
+    await demo.getByText("Oak House").waitFor();
+    await demo.getByText("Try voting as Sam").click();
+    await page.getByRole("button", { name: "Remove Sam’s vote for Oak House" }).waitFor();
+    await demo.getByText("Undo Sam’s vote").click();
+    await page.getByRole("button", { name: "Vote for Oak House as Sam" }).waitFor();
+    await demo.getByRole("button", { name: "Previous example home" }).click();
+    await demo.getByText("The Mill").waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

@@ -9,7 +9,7 @@ import { ExplanationPanel } from "../intelligence/explanation-panel";
 import { ContributionPlanner } from "../contribution-planner";
 
 import Image from "next/image";
-import { GroupHero } from "./group-hero";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { examples, money, people, total, useFlatDemo } from "../flat-demo";
@@ -197,13 +197,48 @@ export function GroupBoard() {
     }
   }
 
+  const [slide, setSlide] = useState(0);
+  const index = shortlist[slide % shortlist.length];
+  const home = houses[index];
+  const photo = examples.indexOf(home);
+
   return <>
-    <GroupHero label="Housemate group" title="Flat 4B"
-      description={`${people.length} housemates · ${houses.length} homes · Example votes and chat`}>
-      <div className="flat-actions">
-        <Link className="cw-pill blue" href="/groups?private=1">My private groups →</Link>
+    <section className="cw-wrap flat-cover" aria-label="Housemate group example">
+      <div className="household-demo">
+        <Image src="/landing/moving-day.webp" width={960} height={540} alt=""
+          sizes="(max-width: 1400px) 92vw, 1248px" preload />
+        <div className="demo-intro">
+          <p className="cw-kicker">Housemate group</p>
+          <h1>Find a home <em>together.</em></h1>
+          <p>Shortlist homes, chat and vote with your housemates.</p>
+          <div className="flat-actions">
+            <Link className="cw-pill blue" href="/groups?private=1">My private groups →</Link>
+            <a href="#shortlist">See shortlist ↓</a>
+          </div>
+        </div>
+        <section className="demo-ballot" aria-label="Example vote as Sam">
+          <strong>Flat 4B · Example</strong>
+          <div className="demo-photo">
+            {photo >= 0 ? <Image src={`/houses/${photo}.png`} width={560} height={300} sizes="320px" alt="" />
+              : <span>Added this session</span>}
+            <button type="button" aria-label="Previous example home"
+              onClick={() => setSlide((indexInList) => (indexInList + shortlist.length - 1) % shortlist.length)}>←</button>
+            <button type="button" aria-label="Next example home"
+              onClick={() => setSlide((indexInList) => (indexInList + 1) % shortlist.length)}>→</button>
+          </div>
+          <div className="demo-caption" aria-live="polite">
+            <strong>{home.name}</strong>
+            <small>{money(weeklyTotal(home))}/wk per person with bills</small>
+            <VoteMeter count={counts[index]} members={people.length}
+              label={`${counts[index]} of ${people.length} votes`} />
+          </div>
+          <button type="button" className="cw-pill blue" aria-pressed={choice === index}
+            onClick={() => setChoice(choice === index ? null : index)}>
+            {choice === index ? "Undo Sam’s vote" : "Try voting as Sam"}
+          </button>
+        </section>
       </div>
-    </GroupHero>
+    </section>
     <nav className="cw-wrap flat-jumps" aria-label="Group sections">
       {sections.map(([id, label, path]) => (
         <a key={id} href={"#" + id} onClick={() => setChatOpen(id === "chat")}>

@@ -1327,3 +1327,52 @@
   font-size:.8rem; font-weight:500;
 }
 .group-activity span { background:var(--card); border-radius:2rem; padding:.35rem .55rem }
+
+.household-demo {
+  position:relative; isolation:isolate; overflow:hidden; border-radius:1.5rem;
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(16rem,20rem);
+  align-items:center; gap:2rem; padding:clamp(1.5rem,4vw,4rem);
+  color:white; background:#12121b;
+}
+.household-demo>img,.household-demo::before {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2;
+}
+.household-demo::before {
+  content:""; z-index:-1; background:linear-gradient(90deg,#101125f5,#12121b99 56%,#12121b40);
+}
+.demo-intro .cw-kicker,.demo-intro em { color:#ffda51; font-style:normal }
+.flat .demo-intro h1 { font-size:clamp(2.15rem,4.8vw,4.5rem); line-height:1.04; letter-spacing:-.05em }
+.demo-intro em { display:block }
+.demo-intro h1+p { max-width:23rem; margin:1rem 0 1.4rem; line-height:1.5 }
+.demo-intro .flat-actions a { color:white }
+.demo-ballot {
+  display:grid; gap:.65rem; padding:1rem; background:var(--card); color:var(--copy);
+  border-radius:1.25rem; box-shadow:0 14px 36px #12121b35; min-width:0;
+}
+.demo-ballot>strong { font-size:.8rem; color:var(--accent) }
+.demo-photo {
+  position:relative; display:flex; align-items:center; justify-content:space-between;
+  isolation:isolate; height:8rem; border-radius:.85rem; overflow:hidden; background:var(--paper);
+}
+.demo-photo img,.demo-photo>span {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-1;
+  display:grid; place-items:center; font-size:.78rem;
+}
+.demo-photo button {
+  width:44px; height:44px; border:0; border-radius:50%; margin:.35rem;
+  background:white; color:#12121b; font-size:1.2rem; cursor:pointer;
+}
+.demo-caption { display:grid; gap:.2rem; font-size:.9rem }
+.demo-caption strong { font:600 1.1rem Poppins,sans-serif }
+.demo-caption small { color:var(--muted) }
+.demo-ballot .cw-pill { width:100%; min-height:44px; justify-content:center }
+.demo-ballot .cw-pill[aria-pressed=true] { background:#137151; color:white }
+@media(max-width:720px) {
+  .household-demo { grid-template-columns:minmax(0,1fr); gap:.8rem; padding:1rem }
+  .household-demo>img { height:60%; object-position:60% 30% }
+  .household-demo::before { background:linear-gradient(180deg,#12121b88,#12121bc9 36%,#12121b 60%) }
+  .demo-intro h1+p { margin:.6rem 0 }
+  .demo-intro .flat-actions { gap:.2rem .75rem }
+  .demo-ballot { padding:.8rem }
+  .demo-photo { height:6rem }
+}
