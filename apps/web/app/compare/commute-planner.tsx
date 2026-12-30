@@ -240,19 +240,23 @@ function project(visits: Visit[], index: number, pass: string): CommuteEstimate 
   }
 }
 
-const measures = ["Monthly cost", "Annual cost", "Annual time"] as const;
+const measures = ["Monthly cost", "Annual cost", "Weekly time", "Annual time"] as const;
 
-function CommuteChart({ homes, estimates }: { homes: Home[]; estimates: (CommuteEstimate | null)[] }) {
+function CommuteChart({ homes, estimates, visits }: { visits: Visit[]; homes: Home[]; estimates: (CommuteEstimate | null)[] }) {
   const [measure, setMeasure] = useState<typeof measures[number]>("Monthly cost");
+  const weekly = measure === "Weekly time";
+  const time = weekly || measure === "Annual time";
   const values = estimates.map(result => {
     if (!result || result.availability !== "available") return null;
-    if (measure === "Annual time") return result.annualTravelMinutes;
+    if (time) {
+      const minutes = result.annualTravelMinutes;
+      return weekly && minutes !== null ? Math.round(minutes / 52) : minutes;
+    }
     return (measure === "Monthly cost" ? result.monthly : result.annual)?.minorUnits ?? null;
   });
   const known = values.filter((value): value is number => value !== null);
   const max = Math.max(0, ...known);
   const min = known.length > 1 ? Math.min(...known) : null;
-  const time = measure === "Annual time";
   const display = (value: number) => time
     ? Math.floor(value / 60) + "h " + value % 60 + "m"
     : pounds({ currency: "GBP", minorUnits: value });
@@ -264,6 +268,7 @@ function CommuteChart({ homes, estimates }: { homes: Home[]; estimates: (Commute
       {measures.map(label => <button type="button" key={label} aria-pressed={measure === label}
         onClick={() => setMeasure(label)}>{label}</button>)}
     </div>
+    {weekly && <p>Weekly average over 52 weeks, rounded to the nearest minute. Waiting time is separate.</p>}
     <ul aria-live="polite">
       {homes.map((home, i) => {
         const value = values[i];
@@ -276,6 +281,21 @@ function CommuteChart({ homes, estimates }: { homes: Home[]; estimates: (Commute
           {value !== null && max > 0 && <span aria-hidden="true" className="commute-track">
             <i style={{ width: value / max * 100 + "%" }} />
           </span>}
+          {weekly && value !== null && visits.map((visit, destination) => {
+            const route = visit.routes[i];
+            if (!Number(visit.weeks) || !route.outbound.mode || !route.return.mode) return null;
+            return <div key={destination} className="commute-legs">
+              <b>{visits.length > 1 && `Destination ${destination + 1} · `}{visit.days.length} {visit.days.length === 1 ? "day" : "days"}/week · {visit.weeks} weeks</b>
+              {(["outbound", "return"] as const).map(direction => {
+                const leg = route[direction];
+                return leg.mode && <span key={direction}>
+                  <ModeIcons mode={leg.mode} />
+                  <span>{direction === "outbound" ? "Out" : "Back"} · {modes[leg.mode]}</span>
+                  <b>{leg.minutes} min</b>
+                </span>;
+              })}
+            </div>;
+          })}
           {difference !== null && <small>
             {min === max ? "Same estimate" : difference === 0
               ? time ? "Least travel time" : "Lowest cost"
@@ -466,7 +486,7 @@ function Planner({
       <p>
         One return trip per selected day, including connections. Estimates assume weekly service, year-round passes and only the charges you enter.
       </p>
-      <CommuteChart homes={homes} estimates={estimates} />
+      <CommuteChart homes={homes} estimates={estimates} visits={visits} />
       <div className="kw-grid" aria-live="polite">
         {homes.map((h, i) => (
           <Result key={i} name={h.name} visits={visits} index={i} result={estimates[i]} onEstimate={onEstimate} />

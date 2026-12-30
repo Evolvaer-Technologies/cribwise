@@ -598,6 +598,10 @@ test("private shift-aware commute comparison on mobile", async ({page})=>{
  const chart = planner.getByRole("region", { name: "Travel comparison" });
  await expect(chart.getByRole("listitem").first()).toContainText("Unavailable");
  await expect(chart.getByRole("listitem").first().locator("i")).toHaveCount(0);
+ await chart.getByRole("button", { name: "Weekly time" }).click();
+ await expect(chart.getByRole("listitem").first()).toContainText("Unavailable");
+ await expect(chart.locator(".commute-legs")).toHaveCount(0);
+ await chart.getByRole("button", { name: "Monthly cost" }).click();
  await returning.getByLabel("Tuesday").fill("06:40");
  await expect(planner.getByText("Oak House · available")).toBeVisible();
  await expect(planner.getByText(/Monthly £13.00 · Annual £156.00/)).toBeVisible();
@@ -616,6 +620,16 @@ test("private shift-aware commute comparison on mobile", async ({page})=>{
  await returning.getByLabel("Door-to-door minutes").fill("15");
  await expect(chart.getByRole("listitem").nth(1)).toContainText("Least travel time");
  await expect(chart.getByRole("listitem").first()).toContainText("+13h 0m vs shortest");
+ await chart.getByRole("button", { name: "Weekly time" }).click();
+ const first = chart.getByRole("listitem").first();
+ await expect(first).toContainText("0h 45m");
+ await expect(first).toContainText("Out · Cycling");
+ await expect(first).toContainText("Back · Public transport");
+ await expect(first).toContainText("+0h 15m vs shortest");
+ await planner.getByLabel("Travel weeks per year").fill("26");
+ await expect(first).toContainText("0h 23m");
+ expect(await planner.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+ await planner.getByLabel("Travel weeks per year").fill("52");
  await chart.getByRole("button", { name: "Monthly cost" }).click();
  await expect(chart.getByRole("listitem").first()).toContainText("+£13.00 vs lowest");
  await expect(chart.getByRole("listitem").nth(1)).toContainText("Lowest cost");
