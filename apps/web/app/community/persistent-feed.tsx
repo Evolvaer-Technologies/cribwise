@@ -143,7 +143,7 @@ function Feed(
       <FeedSearch search={search} onSearch={setSearch} topic={category} onTopic={setCategory} topics={categories} />
       <nav className="feed-tabs" aria-label="Community feeds">
         {tabs.map((tab) =>
-          tab === "Moderation" && (!moderator || groupId || scope) ? null : (
+          tab === "Moderation" && (!signedIn || !moderator || groupId || scope) ? null : (
             <button key={tab} aria-pressed={tab === filter} onClick={() => select(tab)}>
               {tab !== "Moderation" && <Icon name={tab} />}
               {tab}

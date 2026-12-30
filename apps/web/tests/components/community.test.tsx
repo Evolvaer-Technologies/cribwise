@@ -373,3 +373,37 @@ test("invalid impact data stays unavailable until a valid zero response", async 
   await user.click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByText("No impact recorded yet.")).toBeTruthy();
 });
+
+test.each([true, false])("report submission with confirmed response %s", async confirmed => {
+  const user = userEvent.setup();
+  rpc.mockImplementation((name) => request(name === "cribwise_community_write"
+    ? confirmed ? {data: id, error: null} : {data: null, error: {message: "internal detail"}}
+    : page([item])));
+  render(<PersistentFeed />);
+  const trigger = await screen.findByRole("button", { name: "Report post" });
+  const dialog = trigger.parentElement!.querySelector("dialog")!;
+  dialog.showModal = () => { dialog.open = true; };
+  await user.click(trigger);
+  await user.selectOptions(screen.getByLabelText("Report category"), "personal_information");
+  const reason = screen.getByLabelText("Reason for review");
+  await user.type(reason, "  ");
+  const submit = screen.getByRole("button", { name: "Submit report" }) as HTMLButtonElement;
+  expect(submit.disabled).toBe(true);
+  await user.type(reason, "Address exposed");
+  await user.dblClick(submit);
+  await waitFor(() => expect(dialog.textContent).toContain(confirmed ? "Report submitted" : "Report unconfirmed"));
+  const writes = rpc.mock.calls.filter(([name]) => name === "cribwise_community_write");
+  expect(writes).toHaveLength(1);
+  expect(writes[0][1].p_action).toMatchObject({
+    op:"report", id, category:"personal_information", reason:"Address exposed", expectedUser:session.userId,
+  });
+  expect(screen.queryByText(/internal detail/)).toBeNull();
+});
+
+test("guests cannot report or use moderation controls", async () => {
+  session.userId = null;
+  rpc.mockImplementation(() => request({ data: { ...page([item]).data, moderator: true }, error:null }));
+  render(<PersistentFeed />);
+  await screen.findByText(item.body);
+  expect(screen.queryByRole("button", { name: /Report post|Moderation|Hide|Remove/ })).toBeNull();
+});

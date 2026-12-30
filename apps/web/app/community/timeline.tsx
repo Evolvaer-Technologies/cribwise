@@ -3,7 +3,7 @@ import { Contributor } from "./contributor";
 import { ReplyForm, ReplyToggle } from "./reply-form";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { reportCategories } from "@/lib/report-categories";
+import { ReportDialog } from "./report-dialog";
 import type { Query, Entry, Revision } from "../../lib/community";
 import type { Controls } from "./persistent-feed";
 import { Icon, PhotoTile } from "./post-media";
@@ -299,24 +299,7 @@ function Contribution({
           </div>
         )}
         <div className="community-controls">
-          {signedIn && published && (
-            <details>
-              <summary>Report</summary>
-              <form onSubmit={async event=>{
-                event.preventDefault();
-                const form=event.currentTarget;
-                const data=new FormData(form);
-                const category=reportCategories.find(c=>c===data.get("category"));
-                if(category && await save({op:"report",id,category,reason:String(data.get("reason"))})) form.reset();
-              }}>
-                <label>Report category <select name="category" defaultValue="other">
-                  {reportCategories.map(c=><option key={c} value={c}>{c.replaceAll("_"," ")}</option>)}
-                </select></label>
-                <label>Reason for review <input name="reason" required maxLength={600}/></label>
-                <button disabled={busy}>Submit report</button>
-              </form>
-            </details>
-          )}
+          {signedIn && published && <ReportDialog id={id} reply={!!item.postId} save={save} busy={busy} />}
           {own && (
             <>
               <button
@@ -359,7 +342,7 @@ function Contribution({
               </button>
             </>
           )}
-          {moderator && state !== "draft" && (
+          {signedIn && moderator && state !== "draft" && (
             <>
               {item.structured && published && (
                 <button disabled={busy} onClick={() => save({ op:"approve", id, revision })}>

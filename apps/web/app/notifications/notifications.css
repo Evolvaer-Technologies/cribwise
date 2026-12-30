@@ -131,3 +131,17 @@
 @media(max-width:760px) {
   .notification-actions :is(a,button) { scroll-margin-bottom:10rem }
 }
+
+.inbox .moderation-notices {
+  background:var(--card); color:var(--copy); padding:.9rem 1rem; margin-block:1rem;
+  border-radius:1rem; border:1px solid var(--line); overflow-wrap:anywhere;
+}
+.moderation-notices summary { cursor:pointer; padding-block:.7rem; min-height:44px; font-weight:600 }
+.moderation-notices article { padding-block:.85rem; border-top:1px solid var(--line) }
+.moderation-notices h3 { font:600 1rem Poppins,sans-serif; text-transform:capitalize }
+.moderation-notices :is(form,label) { display:grid; gap:.6rem; margin-top:.65rem }
+.moderation-notices textarea {
+  min-width:0; font-size:1rem; background:var(--paper); border:1px solid var(--line);
+  padding:.75rem; border-radius:.75rem;
+}
+.moderation-notices .appeal-state { background:var(--wash); border-radius:.7rem; padding:.7rem }
