@@ -332,3 +332,29 @@
 @media (max-width:600px) {
   .result-header .comparison-jumps a { flex-direction:column; gap:.3rem; min-height:64px }
 }
+
+@media screen {
+  .home-card-heading {
+    display:flex; align-items:center; justify-content:space-between;
+    gap:.5rem; flex-wrap:wrap; margin-bottom:.75rem;
+  }
+  .home-card-heading h2 { margin:0; font:700 1.15rem Poppins,sans-serif }
+  .home-card-heading button {
+    min-height:44px; padding:.5rem .9rem; border-radius:2rem; font-weight:600;
+    color:var(--brand); background:var(--subtle);
+  }
+  .result-home .result-no-photo {
+    flex-direction:column; gap:.35rem; padding:1rem;
+    background:light-dark(#edf0ff,#242d50);
+  }
+  .result-no-photo svg { width:100%; max-width:20rem; height:auto }
+  .result-home-facts [data-state=unknown] {
+    background:transparent; outline:1px dashed var(--secondary); outline-offset:-1px;
+  }
+  .result-home-facts [data-state=included] {
+    background:light-dark(#ddf7ed,#143b34); color:light-dark(#105f46,#a9f9d7);
+  }
+  .result-home-facts [data-state=included] dd::before { content:"✓ "; }
+  .result-home .result-more { padding:.5rem .8rem; background:var(--subtle); border-radius:.85rem }
+}
+@media print { .home-card-heading button { display:none } }

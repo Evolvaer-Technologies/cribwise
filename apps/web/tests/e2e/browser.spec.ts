@@ -1307,6 +1307,8 @@ test("saved results compare rent periods and handle a longer incomplete shortlis
   }
   await page.getByLabel("Contract length (weeks)").first().fill("51");
   await page.getByLabel("Contract length (weeks)").nth(1).fill("44");
+  await page.getByText("Deposit and bills").first().click();
+  await page.getByRole("button", { name: "None", exact: true }).first().click();
   await page.getByRole("button", { name: "Skip journey and go to review" }).click();
   await page.getByRole("button", { name: "Create comparison" }).click();
   const summary = page.getByRole("region", { name: "Comparison summary" });
@@ -1336,6 +1338,12 @@ test("saved results compare rent periods and handle a longer incomplete shortlis
   await expect(page.locator(".sidebar-facts li").first()).toContainText("Places3");
   const card = page.getByRole("article", { name: "Town flat", exact: true });
   await expect(card.getByText("No photo added")).toBeVisible();
+  await expect(card.locator('[data-state="known"]').filter({ hasText: "Bills" })).toContainText("Excluded");
+  await expect(card.locator('[data-state="unknown"]').filter({ hasText: "Internet" })).toContainText("Not provided");
+  await page.getByRole("button", { name: "Expand all", exact: true }).click();
+  await expect(page.locator("#result-cards .result-extra:visible")).toHaveCount(3);
+  expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await page.getByRole("button", { name: "Collapse all", exact: true }).click();
   await expect(card.getByText("Rent for contract")).toBeHidden();
   await card.getByRole("button", { name: "More details" }).click();
   await expect(card.getByText("£6,120.00")).toBeVisible();

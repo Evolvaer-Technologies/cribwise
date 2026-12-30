@@ -43,10 +43,31 @@ import { TenancyDocumentAssistant } from "../../intelligence/tenancy-document-as
 const pounds = (amount: number) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 2 }).format(amount);
 
-function OptionDetails({ option, side, destination, onReviewChange }: {
+function HomeCards({ options, destination, changeReview }: {
+  options: LocalOption[]; destination: string; changeReview: (index: number, reviewed: boolean) => void;
+}) {
+  const [open, setOpen] = useState<boolean[]>([]);
+  const allOpen = options.every((_, index) => open[index]);
+  return <>
+    <div className="home-card-heading">
+      <h2>Home details</h2>
+      <button type="button" aria-controls="result-cards" onClick={() => setOpen(options.map(() => !allOpen))}>
+        {allOpen ? "Collapse all" : "Expand all"}
+      </button>
+    </div>
+    <div className="comparison" id="result-cards">
+      {options.map((option, index) =>
+        <OptionDetails key={index} option={option} side={optionSide(index)} destination={destination}
+          expanded={!!open[index]} toggle={() => setOpen(current => options.map((_, i) => i === index ? !current[i] : !!current[i]))}
+          onReviewChange={reviewed => changeReview(index, reviewed)} />)}
+    </div>
+  </>;
+}
+
+function OptionDetails({ option, side, destination, onReviewChange, expanded, toggle }: {
+  expanded: boolean; toggle: () => void;
   option: LocalOption; side: string; destination: string; onReviewChange: (reviewed: boolean) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const rent = option.weeklyRent === null ? "Not provided" : pounds(option.weeklyRent) + " per week";
   const totalRent = contractRent(option);
   const bills = option.bills === "unknown" ? "Not provided" : option.bills === "partial" ? "Partially included" : option.bills === "included" ? "Included" : "Excluded";
@@ -63,13 +84,16 @@ function OptionDetails({ option, side, destination, onReviewChange }: {
       {option.images?.length ? <PhotoGallery photos={option.images.map((url, index) => ({
         url, alt: `${option.name} listing photo ${index + 1}`, caption: option.name,
       }))} /> : <div className="result-no-photo">
-        <svg aria-hidden="true" viewBox="0 0 100 64" width="84" height="54">
+        <svg aria-hidden="true" viewBox="-60 -12 220 80" width="220" height="80">
+          <path d="M-60 42Q-26 15 22 42T160 27V68H-60Z" fill="currentColor" opacity=".12"/>
+          <path d="M-48 59V23h26v36m127 0V13h29v46" fill="currentColor" opacity=".2"/>
+          <path d="M-41 31h12m-12 9h12m141-18h15m-15 9h15" stroke="white" strokeWidth="4"/>
           <circle cx="73" cy="21" r="18" fill="var(--yellow)" />
           <path d="M4 59V33l21-16 21 16v26Z" fill="var(--pink)" />
           <path d="M31 59V27L60 5l29 22v32Z" fill="var(--blue)" />
           <path d="M13 39h9v20h-9zm31-7h10v11H44zm20 0h10v11H64z" fill="white" />
         </svg>
-        No photo added
+        <span>No photo added</span>
       </div>}
       <h2 id={`result-home-${side}`}>{option.name}</h2>
       <p className="result-area">{option.area || "Area not provided"}</p>
@@ -79,7 +103,8 @@ function OptionDetails({ option, side, destination, onReviewChange }: {
           ["Deposit", option.deposit === null ? "Not provided" : pounds(option.deposit), "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"],
           ["Bills", bills, "M14 2 4 14h7l-1 8 10-12h-7z"],
           ["Internet", internet, "M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-4 8 0M12 20v-.5"],
-        ].map(([label, value, path]) => <div key={label}>
+        ].map(([label, value, path]) => <div key={label}
+          data-state={value === "Not provided" ? "unknown" : value === "Included" ? "included" : "known"}>
           <dt><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={path} />
@@ -88,7 +113,7 @@ function OptionDetails({ option, side, destination, onReviewChange }: {
         </div>)}
       </dl>
       <button className="result-more" type="button" aria-expanded={expanded}
-        aria-controls={`result-extra-${side}`} onClick={() => setExpanded(!expanded)}>
+        aria-controls={`result-extra-${side}`} onClick={toggle}>
         {expanded ? "Hide details" : "More details"} <span aria-hidden="true">{expanded ? "−" : "+"}</span>
       </button>
       <div className="result-extra" id={`result-extra-${side}`}>
@@ -1020,11 +1045,7 @@ export function LocalComparisonView({ id }: { id: string }) {
         <ComparisonTable comparison={comparison} />
         {comparison.options.length > 2 && <p>Scroll sideways to compare more homes.</p>}
       </div>
-      <div className="comparison">
-        {comparison.options.map((option, index) =>
-          <OptionDetails key={index} option={option} side={optionSide(index)} destination={comparison.destination}
-            onReviewChange={reviewed => changeReview(index, reviewed)} />)}
-      </div>
+      <HomeCards key={comparison.id} options={comparison.options} destination={comparison.destination} changeReview={changeReview} />
       {reviewMessage && <p role="status">{reviewMessage}</p>}
       <ExplanationPanel area="compare" comparisonId={signedIn ? comparison.id : undefined} basis="Your saved rent, contract length and bills entries. Extra costs are separate." />
       {signedIn && <TenancyDocumentAssistant />}
