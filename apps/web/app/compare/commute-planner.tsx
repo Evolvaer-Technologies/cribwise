@@ -194,14 +194,16 @@ const transportIcons = {
   transit: "M5 18V5q0-3 7-3t7 3v13H5ZM5 11h14M9 15h.1m5.9 0h.1M8 18l-2 4m10-4 2 4",
 };
 
-function RoutePreview({ route }: { route: Visit["routes"][number] }) {
+function RoutePreview({ route, start, end }: Pick<Visit, "start" | "end"> & { route: Visit["routes"][number] }) {
   return <div className="commute-route" aria-label="Journey preview" role="group">
     {(["outbound", "return"] as const).map(direction => {
       const { mode, minutes } = route[direction];
       const icons = mode === "mixed" ? ["walk", "transit"] as const
         : mode === "parkRide" ? ["drive", "transit"] as const : mode ? [mode] : [];
       return <div key={direction}>
-        <span>{direction === "outbound" ? "Outbound →" : "← Return"}</span>
+        <span className="leg-heading">{direction === "outbound" ? "Outbound →" : "← Return"}</span>
+        <span className="leg-target">{direction === "outbound" ? `Arrive by ${start || "—"}`
+          : `Leave from ${end || "—"}${start && end && end < start ? " (+1 day)" : ""}`}</span>
         <strong>{icons.map(icon => <svg key={icon} aria-hidden="true" viewBox="0 0 24 24"
           width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d={transportIcons[icon]} />
@@ -244,10 +246,17 @@ function CommuteChart({ homes, estimates }: { homes: Home[]; estimates: (Commute
     if (measure === "Annual time") return result.annualTravelMinutes;
     return (measure === "Monthly cost" ? result.monthly : result.annual)?.minorUnits ?? null;
   });
-  const max = Math.max(0, ...values.filter((value): value is number => value !== null));
+  const known = values.filter((value): value is number => value !== null);
+  const max = Math.max(0, ...known);
+  const min = known.length > 1 ? Math.min(...known) : null;
+  const time = measure === "Annual time";
+  const display = (value: number) => time
+    ? Math.floor(value / 60) + "h " + value % 60 + "m"
+    : pounds({ currency: "GBP", minorUnits: value });
   return <section className="commute-chart" aria-label="Travel comparison">
     <h3>Estimated travel</h3>
-    <p>Based on your entries. Check actual services before deciding.</p>
+    <p>Estimates from your entries. Check actual services before deciding.</p>
+    {known.length < homes.length && <p>{known.length} of {homes.length} homes with estimates for this view.</p>}
     <div role="group" aria-label="Travel measure">
       {measures.map(label => <button type="button" key={label} aria-pressed={measure === label}
         onClick={() => setMeasure(label)}>{label}</button>)}
@@ -256,14 +265,19 @@ function CommuteChart({ homes, estimates }: { homes: Home[]; estimates: (Commute
       {homes.map((home, i) => {
         const value = values[i];
         const status = estimates[i]?.availability;
-        return <li key={i}>
+        const difference = min !== null && value !== null ? value - min : null;
+        return <li key={i} data-best={difference === 0 && max !== min}>
           <span>{home.name}</span>
           <strong>{value === null ? (status === "unavailable" ? "Unavailable" : "Unknown")
-            : measure === "Annual time" ? Math.floor(value / 60) + "h " + value % 60 + "m"
-            : pounds({ currency: "GBP", minorUnits: value })}</strong>
+            : display(value)}</strong>
           {value !== null && max > 0 && <span aria-hidden="true" className="commute-track">
             <i style={{ width: value / max * 100 + "%" }} />
           </span>}
+          {difference !== null && <small>
+            {min === max ? "Same estimate" : difference === 0
+              ? time ? "Least travel time" : "Lowest cost"
+              : `+${display(difference)} vs ${time ? "shortest" : "lowest"}`}
+          </small>}
         </li>;
       })}
     </ul>
@@ -410,7 +424,7 @@ function Planner({
               ))}
             </div>
           </details>
-          <RoutePreview route={v.routes[index]} />
+          <RoutePreview route={v.routes[index]} start={v.start} end={v.end} />
           <div className="kw-grid">
             {(["outbound", "return"] as const).map((dir) => (
               <LegFields

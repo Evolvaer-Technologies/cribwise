@@ -522,6 +522,7 @@ test("private shift-aware commute comparison on mobile", async ({page})=>{
  await returning.getByLabel("Transfers").fill("1");
  await returning.getByLabel("Single fare").fill("3.00");
  await expect(planner.getByText(/return next day · unknown/)).toBeVisible();
+ await expect(planner.getByText("Leave from 06:23 (+1 day)", { exact:true })).toBeVisible();
  await returning.locator("summary").first().click();
  await returning.getByLabel("Monday").fill("06:40");
  await returning.getByLabel("Tuesday").fill("-");
@@ -537,9 +538,19 @@ test("private shift-aware commute comparison on mobile", async ({page})=>{
  await expect(chart.getByRole("listitem").first()).toContainText("£156.00");
  await chart.getByRole("button", { name: "Annual time" }).click();
  await expect(chart.getByRole("listitem").first()).toContainText("39h 0m");
+ await expect(chart.getByText("Least travel time")).toHaveCount(0);
  await planner.getByLabel("Editing journeys for").selectOption("1");
  await expect(returning.getByLabel("Travel mode")).toHaveValue("");
  await expect(planner.getByLabel("Arrive by")).toHaveValue("22:17");
+ await outbound.getByLabel("Travel mode").selectOption("walk");
+ await outbound.getByLabel("Door-to-door minutes").fill("15");
+ await returning.getByLabel("Travel mode").selectOption("walk");
+ await returning.getByLabel("Door-to-door minutes").fill("15");
+ await expect(chart.getByRole("listitem").nth(1)).toContainText("Least travel time");
+ await expect(chart.getByRole("listitem").first()).toContainText("+13h 0m vs shortest");
+ await chart.getByRole("button", { name: "Monthly cost" }).click();
+ await expect(chart.getByRole("listitem").first()).toContainText("+£13.00 vs lowest");
+ await expect(chart.getByRole("listitem").nth(1)).toContainText("Lowest cost");
  expect(await planner.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
  expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain("22:17");
  await planner.locator("summary").first().click();

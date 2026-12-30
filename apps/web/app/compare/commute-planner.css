@@ -28,7 +28,26 @@
   background:light-dark(#ddf7ed,#143b34);
   color:light-dark(#105f46,#abffdb);
 }
-.commute-route strong { display:flex; align-items:center; gap:.3rem; flex-wrap:wrap }
+.commute-route strong {
+  display:flex; align-items:center; gap:.35rem; flex-wrap:wrap;
+  font:600 1.12rem Poppins,sans-serif; font-variant-numeric:tabular-nums;
+}
+.commute-route .leg-heading { font-weight:700 }
+.commute-route .leg-target {
+  position:relative; padding:.45rem 0 .45rem .8rem; margin-left:.25rem;
+  border-left:2px solid currentColor; font-variant-numeric:tabular-nums;
+}
+.leg-target::before,.leg-target::after {
+  content:""; position:absolute; left:-.3rem; width:.5rem; height:.5rem;
+  border-radius:50%; background:currentColor;
+}
+.leg-target::before { top:0 }
+.leg-target::after { bottom:0 }
+@media(max-width:420px) {
+  .kw-commute .commute-route { grid-template-columns:minmax(0,1fr) }
+  .commute-route > div { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center }
+  .commute-route .leg-target { grid-row:2; grid-column:1 }
+}
 .commute-route span,.commute-route small { font-size:.83rem }
 .kw-commute .commute-chart {
   padding:clamp(.7rem,2vw,1.4rem);
@@ -60,10 +79,17 @@
   display:grid;
   grid-template-columns:minmax(0,1fr) auto;
   gap:.4rem;
-  margin-top:1rem;
+  margin-top:.75rem;
+  padding:.8rem; border-radius:1rem; border:1px solid var(--kw-line);
   font-variant-numeric:tabular-nums;
 }
 .commute-track { grid-column:1/-1; background:var(--kw-line); border-radius:1rem }
 .commute-track i { display:block; height:.7rem; background:var(--kw-link); border-radius:inherit }
 .commute-chart li:nth-child(even) i { background:var(--pink) }
 .kw-commute :is(input,select,button,summary) { scroll-margin-bottom:10rem }
+
+.commute-chart li small { grid-column:1/-1; color:var(--kw-muted); font-size:.82rem }
+.commute-chart li[data-best=true] { background:light-dark(#edfbf5,#143b34) }
+.commute-chart li[data-best=true] small { color:light-dark(#106447,#94edd0); font-weight:600 }
+.commute-chart li[data-best=true] i { background:#219c70 }
+.commute-chart li strong { text-align:right }
