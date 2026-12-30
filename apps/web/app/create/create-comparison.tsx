@@ -79,17 +79,42 @@ const journeyModes = [
 
 const pounds = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
 
-function RentSummary({ weeklyRent, contractWeeks }: OptionInput) {
-  const weeks = Number(contractWeeks);
+function rentPennies(weeklyRent: string) {
   const rent = Number(weeklyRent);
   const pennies = Math.round(rent * 100);
-  const knownRent = weeklyRent !== "" && rent >= 0 && pennies / 100 === rent && Number.isSafeInteger(pennies * 104);
+  return weeklyRent !== "" && rent >= 0 && pennies / 100 === rent && Number.isSafeInteger(pennies * 104)
+    ? pennies : null;
+}
+
+function WeeklyRent({ value, change }: { value: string; change: (value: string) => void }) {
+  const pennies = rentPennies(value);
+  function adjust(delta: number) {
+    const next = pennies === null ? null : pennies + delta;
+    return <button type="button" aria-label={delta < 0 ? "Reduce weekly rent by £5" : "Increase weekly rent by £5"}
+      disabled={next === null || next < 0 || !Number.isSafeInteger(next * 104)}
+      onClick={() => next !== null && change((next / 100).toFixed(2))}>
+      {delta < 0 ? "−£5" : "+£5"}
+    </button>;
+  }
+  return <div className="rent-adjust">
+    {adjust(-500)}
+    <label>Weekly rent (£)<input type="number" inputMode="decimal" min="0" step="0.01"
+      value={value} onChange={event => change(event.target.value)} placeholder="Unknown" /></label>
+    {adjust(500)}
+  </div>;
+}
+
+function RentSummary({ weeklyRent, contractWeeks, bills }: OptionInput) {
+  const weeks = Number(contractWeeks);
+  const rent = Number(weeklyRent);
+  const knownRent = rentPennies(weeklyRent) !== null;
   const knownWeeks = Number.isInteger(weeks) && weeks > 0 && weeks <= 104;
   return <div className="rent-total" role="status">
     <span>Contract rent</span>
     {knownRent && knownWeeks ? <>
       <strong>{pounds.format(total({ rent, bills: 0, weeks }))}</strong>
-      <small>{pounds.format(rent)} × {weeks} {weeks === 1 ? "week" : "weeks"} · Rent only</small>
+      <small>{pounds.format(rent)} × {weeks} {weeks === 1 ? "week" : "weeks"}</small>
+      <small>{{ unknown: "Bills unknown", included: "Bills included", partial: "Some bills extra", excluded: "Bills extra" }[bills]} · Deposit separate</small>
     </> : <small>{!knownRent && !knownWeeks ? "Add rent and weeks to see the total"
       : !knownRent ? "Enter weekly rent to see the total" : "Enter 1 to 104 weeks to see the total"}</small>}
   </div>;
@@ -598,7 +623,7 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
               </details>
               </>}
               {step === 1 && <>
-              <label>Weekly rent (£)<input type="number" inputMode="decimal" min="0" step="0.01" value={option.weeklyRent} onChange={(event) => updateOption(index, "weeklyRent", event.target.value)} placeholder="Not provided" /></label>
+              <WeeklyRent value={option.weeklyRent} change={value => updateOption(index, "weeklyRent", value)} />
               <label>Contract length (weeks)<input type="number" inputMode="numeric" min="1" max="104" step="1" value={option.contractWeeks} onChange={(event) => updateOption(index, "contractWeeks", event.target.value)} placeholder="Not provided" /></label>
               <div className="build-choices" role="group" aria-label="Contract shortcuts">
                 {["44", "51", "52"].map(weeks => <button key={weeks} type="button"
@@ -611,14 +636,14 @@ function Builder({ initial, restart }: { initial?: LocalComparison; restart: () 
               <details className="build-photos" open={!!(option.deposit || option.bills !== "unknown") || undefined}>
                 <summary>Deposit and bills</summary>
                 <label>Deposit (£)<input type="number" inputMode="decimal" min="0" step="0.01" value={option.deposit} onChange={(event) => updateOption(index, "deposit", event.target.value)} placeholder="Not provided" /></label>
-                <label>Bills
-                  <select value={option.bills} onChange={(event) => updateOption(index, "bills", event.target.value)}>
-                    <option value="unknown">Not provided</option>
-                    <option value="included">Included</option>
-                    <option value="excluded">Excluded</option>
-                    <option value="partial">Partially included</option>
-                  </select>
-                </label>
+                <div role="group" aria-label="Bills included in rent">
+                  <p>Bills included?</p>
+                  <div className="build-choices build-modes">
+                    {Object.entries({ included: "All", partial: "Some", excluded: "None", unknown: "Not sure" }).map(([value, label]) =>
+                      <button type="button" key={value} aria-pressed={option.bills === value}
+                        onClick={() => updateOption(index, "bills", value)}>{label}</button>)}
+                  </div>
+                </div>
               </details>
               <details className="build-photos" open={!!(option.internet !== "unknown" || option.roomType) || undefined}>
                 <summary>Internet and room type</summary>

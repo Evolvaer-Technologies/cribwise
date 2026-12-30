@@ -356,3 +356,20 @@
 .listing-preview dt { font-size:.8rem; color:var(--muted) }
 .listing-preview dd { font-weight:700; margin:5px 0 0; font-size:.9rem }
 .listing-preview mark { background:#ffda51; color:#12121b; border-radius:6px; padding:2px 5px; font-size:.8rem }
+
+.cw-builder .rent-adjust {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:end; gap:.4rem;
+}
+.cw-builder .rent-adjust label { text-align:center; min-width:0 }
+.cw-builder .rent-adjust input {
+  min-width:0; height:48px; padding-inline:.2rem; text-align:center;
+  font:600 1.05rem Poppins,sans-serif; appearance:textfield;
+}
+.rent-adjust input::-webkit-inner-spin-button { appearance:none }
+.rent-adjust button {
+  min-width:46px; height:48px; border-radius:.85rem;
+  color:var(--accent); background:light-dark(#edf0ff,#262e51); font-weight:700;
+}
+.rent-adjust button:disabled { color:var(--muted); background:var(--paper); cursor:default }
+.rent-adjust button:enabled:hover { color:white; background:var(--blue) }

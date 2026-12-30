@@ -1193,7 +1193,16 @@ test("mobile builder keeps custom rent and journey choices across steps", async 
   const preset = home.getByRole("button", { name: "44 weeks" });
   await preset.click();
   await expect(summary).not.toContainText("£");
+  await expect(home.getByRole("button", { name: "Increase weekly rent by £5" })).toBeDisabled();
   await home.getByLabel("Weekly rent (£)").fill("120.25");
+  const increase = home.getByRole("button", { name: "Increase weekly rent by £5" });
+  await expect(summary).toContainText("£5,291.00");
+  await increase.click();
+  await expect(summary).toContainText("£5,511.00");
+  await home.getByRole("button", { name: "Reduce weekly rent by £5" }).click();
+  await home.getByText("Deposit and bills").click();
+  await home.getByRole("button", { name: "Some", exact: true }).click();
+  await expect(summary).toContainText("Some bills extra");
   await expect(summary).toContainText("£5,291.00");
   await preset.click();
   await expect(weeks).toHaveValue("");
