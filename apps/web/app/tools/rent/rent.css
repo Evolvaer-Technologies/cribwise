@@ -1,0 +1,83 @@
+.landing .rent-tool {
+  --wash:light-dark(#eef1ff,#303654);
+  max-width:64rem;
+  padding-block:1rem 5rem;
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+.rent-hero {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  padding:clamp(1.25rem,4vw,3rem);
+  background:var(--ink);
+  color:white;
+  border-radius:1.5rem;
+}
+.rent-hero img { object-fit:cover; z-index:-2 }
+.rent-hero::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(100deg,#12121bf5,#12121bc9 60%,#12121b40);
+}
+.rent-hero .cw-kicker { color:var(--yellow) }
+.rent-hero h1 { max-width:17ch; font-size:clamp(1.8rem,4vw,3rem); line-height:1.12; margin:.6rem 0 }
+.rent-grid,.rent-lengths,.rent-totals { display:grid; gap:1rem; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.rent-grid { grid-template-columns:minmax(0,4fr) minmax(0,5fr); margin:1rem 0 }
+.rent-grid section,.rent-tool details {
+  border:1px solid var(--border);
+  border-radius:1.35rem;
+  background:var(--card);
+  padding:clamp(1rem,2.5vw,1.5rem);
+}
+.rent-row,.rent-links { display:flex; align-items:center; justify-content:space-between; gap:.4rem; flex-wrap:wrap }
+.rent-inputs h2 { font-size:1.2rem }
+.rent-inputs label { display:flex; flex-direction:column; justify-content:end; gap:.4rem; margin-top:.95rem; font-size:.9rem; font-weight:600 }
+.rent-inputs input {
+  width:100%;
+  min-width:0;
+  min-height:48px;
+  background:var(--wash);
+  color:var(--copy);
+  padding:.7rem;
+  font:600 1.1rem Inter,sans-serif;
+  border-radius:.9rem;
+}
+.rent-inputs > label input { font:700 1.6rem Poppins,sans-serif }
+.rent-inputs button,.rent-tool summary,.rent-links a {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  color:var(--accent);
+  cursor:pointer;
+  font-weight:600;
+}
+.rent-inputs button { font-size:.9rem }
+.rent-inputs .rent-swap { margin-top:.7rem; gap:.45rem }
+.rent-swap span { font-size:1.45rem }
+.rent-inputs [role=alert] { margin-top:.5rem; font-weight:600 }
+.rent-grid .rent-results { padding:0; overflow:hidden }
+.rent-totals { padding:1.15rem; background:var(--blue); color:white; font-size:.9rem }
+.rent-totals strong { display:block; font:700 clamp(1.15rem,2.4vw,1.75rem) Poppins,sans-serif }
+.rent-chart,.rent-results > p { margin:1.15rem }
+.rent-chart figcaption,.rent-chart p { font-weight:600 }
+.rent-chart > div { margin-block:.85rem }
+.rent-track { margin-top:.4rem; background:var(--wash); border-radius:2rem }
+.rent-track span { display:block; height:.85rem; border-radius:inherit; background:var(--blue) }
+.rent-chart > div + div .rent-track span { background:#219c70 }
+.rent-results output { display:block; margin:1rem; padding:.85rem; background:var(--wash); border-radius:1rem }
+.rent-tool details { padding-block:.55rem; margin-bottom:1rem }
+.rent-tool summary { display:list-item; padding:.6rem 0 }
+.rent-tool details p { margin:.6rem 0; color:var(--muted) }
+.rent-links { justify-content:start; gap:1rem; margin-top:1rem }
+@media(max-width:760px) {
+  .rent-grid { grid-template-columns:minmax(0,1fr) }
+  .rent-hero::before { background:#12121bc9 }
+  .rent-hero p { font-size:.9rem }
+  .rent-inputs label { margin-top:.5rem }
+  .rent-inputs .rent-swap { margin-top:.3rem }
+  .rent-totals { gap:.6rem; padding:1rem; font-size:.8rem }
+  .rent-totals div { display:flex; flex-direction:column; justify-content:space-between }
+}

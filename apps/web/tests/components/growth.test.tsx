@@ -62,3 +62,20 @@ it("keeps calculator values local and floors the break-even weekly price",()=>{
   expect(screen.getByText("£4,400.44")).toBeTruthy();
   expect(rpc).not.toHaveBeenCalled();
 });
+
+it("keeps invalid and sub-penny rent limits distinct from a zero cost", () => {
+  render(<Calculators />);
+  const rent = screen.getByLabelText("Weekly rent (£)");
+  const weeks = screen.getByLabelText("Contract weeks");
+  fireEvent.change(rent, { target: { value: "0.001" } });
+  expect(screen.queryByRole("figure")).toBeNull();
+  expect(screen.queryByText(/£0.00/)).toBeNull();
+  fireEvent.change(rent, { target: { value: "0.01" } });
+  fireEvent.change(weeks, { target: { value: "1" } });
+  expect(screen.getByText(/Even £0.01 per week/)).toBeTruthy();
+  fireEvent.change(weeks, { target: { value: "52" } });
+  expect(screen.getByText("Both contracts cost the same.")).toBeTruthy();
+  fireEvent.change(weeks, { target: { value: "1.5" } });
+  expect(screen.queryByRole("figure")).toBeNull();
+  expect(screen.getByText("£0.04")).toBeTruthy();
+});

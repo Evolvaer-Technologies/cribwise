@@ -2881,3 +2881,24 @@ for (const [width, colorScheme] of [[320, "dark"], [1280, "light"]] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+for (const [width, colorScheme] of [[320, "dark"], [1280, "light"]] as const) {
+  test(`rent calculator compares paid weeks at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/tools/rent");
+    const tool = page.locator(".rent-tool");
+    await expect(tool.getByText("The alternative costs £1,200.00 more.")).toBeVisible();
+    await tool.getByRole("button", { name: "Swap lengths" }).press("Enter");
+    await expect(tool.getByText("The alternative costs £1,200.00 less.")).toBeVisible();
+    await tool.getByLabel("Alternative weeks").fill("105");
+    await expect(tool.getByRole("alert")).toBeVisible();
+    await expect(tool.getByRole("figure")).toHaveCount(0);
+    await tool.getByRole("button", { name: "Reset example" }).click();
+    await expect(tool.getByText(/£126.92 weekly/)).toBeVisible();
+    await tool.getByText("How the numbers work").click();
+    const { violations } = await new AxeBuilder({ page }).include(".rent-tool").analyze();
+    expect(violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
