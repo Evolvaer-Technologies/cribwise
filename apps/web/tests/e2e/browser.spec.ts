@@ -60,6 +60,16 @@ test("guest manual creation and editing keep the same comparison", async ({ page
   await page.getByRole("button", { name: "Save current snapshot" }).click();
   await expect(page.getByText("Historical snapshot saved to this private comparison.")).toBeVisible();
   await expect(page.getByText(/Historical ·/)).toBeVisible();
+  await page.locator(".back-dashboard").click();
+  const cards = page.locator(".shortlist-rows");
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.getByRole("button", { name: "Weekly rent", exact: true }).click();
+    await expect(cards).toContainText("+£14 per week");
+    await page.getByRole("button", { name: "Contract rent", exact: true }).click();
+    await expect(cards).toContainText("+£1,610 over the contract");
+    expect(await cards.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  }
 });
 
 test("public example and missing AI use local comparisons", async ({ page }) => {
@@ -1302,12 +1312,18 @@ test("mobile dashboard combines search with decisions and confirms removal", asy
   await page.getByText("Skip journey and go to review").click();
   await page.getByRole("button", { name: "Create comparison" }).click();
   await page.locator(".decision-choices button").first().click();
+  await page.getByLabel(/Why this home/).fill("Near the station");
   await page.getByRole("button", { name: "Save decision" }).click();
   await page.locator(".back-dashboard").click();
   const dashboard = page.locator(".shortlist-dashboard");
   await expect(dashboard.getByText("Chosen · Oak House")).toBeVisible();
   await expect(dashboard.locator('[data-chosen="true"]')).toContainText("Oak House");
   await expect(dashboard.locator(".shortlist-track")).toHaveCount(1);
+  await expect(dashboard.getByText("Lowest rent")).toHaveCount(0);
+  await expect(dashboard.getByText("Near the station")).toBeHidden();
+  await dashboard.getByText("Why I chose this home").click();
+  await expect(dashboard.getByText("Near the station")).toBeVisible();
+  await dashboard.getByText("Why I chose this home").click();
   await dashboard.getByRole("button", { name: "Contract rent" }).click();
   await expect(dashboard.getByRole("button", { name: "Contract rent" })).toHaveAttribute("aria-pressed", "true");
   await dashboard.getByRole("button", { name: "Weekly rent" }).click();

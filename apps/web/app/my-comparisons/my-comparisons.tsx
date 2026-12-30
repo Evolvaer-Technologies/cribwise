@@ -23,7 +23,9 @@ function HomeRows({ options, decision }: Pick<LocalComparison, "options" | "deci
   const [contract, setContract] = useState(false);
   const [photos, setPhotos] = useState(false);
   const amounts = options.map(home => contract ? contractRent(home) : home.weeklyRent);
-  const highest = Math.max(...amounts.filter((n): n is number => n !== null));
+  const known = amounts.filter((n): n is number => n !== null).map(value => Math.round(value * 100));
+  const highest = Math.max(0, ...known);
+  const lowest = known.length === options.length && known.length > 1 ? Math.min(...known) : null;
   const hasPhotos = options.some(home => home.images?.some(url => url.startsWith("https://")));
   return <>
     <div className="shortlist-switch" role="group" aria-label="Compare rent">
@@ -36,20 +38,31 @@ function HomeRows({ options, decision }: Pick<LocalComparison, "options" | "deci
       {options.map((home, index) => {
         const side = optionSide(index);
         const amount = amounts[index];
+        const minor = amount === null ? null : Math.round(amount * 100);
+        const gap = minor === null || lowest === null ? null : minor - lowest;
         const photo = photos && home.images?.find(url => url.startsWith("https://"));
         return <div key={side} data-chosen={decision?.side === side}>
           <dt>
             {photo && <PreviewPhoto key={photo} src={photo} name={home.name} />}
             <b>{side}</b>{home.name}
-            {decision?.side === side && <span aria-label="Chosen">✓</span>}
+            {decision?.side === side && <span aria-label="Chosen">✓ Chosen</span>}
           </dt>
-          <dd>
+          <dd className="saved-home-facts">
+            {home.area && <span>{home.area}</span>}
+            <span>{{ included: "Bills included", excluded: "Bills extra", partial: "Some bills included", unknown: "Bills unknown" }[home.bills]}</span>
+            {home.commuteMinutes !== null && <span>{home.commuteMinutes} min commute</span>}
+          </dd>
+          <dd className="saved-rent">
             <strong>{amount === null ? "Rent unknown" : currency.format(amount) + (contract ? "" : "/week")}</strong>
             <span>{home.contractWeeks === null ? "Length unknown" : home.contractWeeks + (home.contractWeeks === 1 ? " week" : " weeks")}</span>
+            {minor !== null && highest > 0 && <span className="shortlist-track" aria-hidden="true">
+              <i style={{ width: minor / highest * 100 + "%" }} />
+            </span>}
+            {gap !== null && <small data-lowest={gap === 0}>
+              {highest === lowest ? "Same rent" : gap === 0 ? "Lowest rent" :
+                `+${currency.format(gap / 100)} ${contract ? "over the contract" : "per week"}`}
+            </small>}
           </dd>
-          {amount !== null && highest > 0 && <span className="shortlist-track" aria-hidden="true">
-            <i style={{ width: amount / highest * 100 + "%" }} />
-          </span>}
         </div>;
       })}
     </dl>
@@ -243,6 +256,10 @@ export function MyComparisons() {
             </div>
             <h2><Link href={`/my-comparisons/${comparison.id}`}>{comparison.title} →</Link></h2>
             <HomeRows options={comparison.options} decision={comparison.decision} />
+            {comparison.decision?.note && <details className="saved-reason">
+              <summary>Why I chose this home</summary>
+              <p>{comparison.decision.note}</p>
+            </details>}
             <div className="draft-actions">
               <Link className="open-shortlist" href={`/my-comparisons/${comparison.id}`}>Open comparison</Link>
               <Link href={`/my-comparisons/${comparison.id}/edit`}>Edit</Link>
