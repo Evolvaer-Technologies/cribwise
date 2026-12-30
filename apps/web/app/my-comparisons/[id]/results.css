@@ -358,3 +358,27 @@
   .result-home .result-more { padding:.5rem .8rem; background:var(--subtle); border-radius:.85rem }
 }
 @media print { .home-card-heading button { display:none } }
+
+.rent-planner .bill-adjust {
+  display:grid; grid-template-columns:44px minmax(0,1fr) 44px;
+  gap:.35rem; margin:.4rem 0;
+}
+.bill-adjust button {
+  border-radius:.8rem; color:var(--brand); background:var(--surface);
+  font-weight:600; min-height:46px;
+}
+.bill-adjust button:disabled { opacity:.5; cursor:default }
+.bill-adjust button:enabled:hover { color:white; background:var(--blue) }
+.rent-planner .bill-adjust input { text-align:center; padding-inline:.25rem }
+.limit-overview { margin-top:1rem; font-size:.94rem }
+.limit-homes {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  gap:.5rem; margin-top:.6rem;
+}
+.limit-homes span {
+  padding:.65rem .8rem; border-radius:.85rem; font-size:.88rem;
+  background:light-dark(#ddf7ed,#143b34); color:light-dark(#105f46,#abffdb);
+}
+.limit-homes b { display:block; margin-bottom:.2rem }
+.limit-homes [data-fit="Over"] { background:light-dark(#ffe4ef,#50243c); color:light-dark(#85234c,#ffc2db) }
+.limit-homes [data-fit="Unknown"] { color:var(--secondary); background:var(--subtle); border:1px dashed currentColor }

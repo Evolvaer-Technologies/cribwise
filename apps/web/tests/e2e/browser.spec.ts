@@ -1362,10 +1362,29 @@ test("saved results compare rent periods and handle a longer incomplete shortlis
   await expect(tradeoffs).not.toContainText("Different lengths");
   const planner = page.getByRole("region", { name: "Rent and bills estimate" });
   await planner.getByLabel(/Weekly limit including bills/).fill("130");
-  await planner.getByLabel(/Extra bills per week/).first().fill("10.25");
+  const overview = planner.getByRole("status");
+  await expect(overview.locator("[data-fit]")).toHaveText([
+    /Town flat.*Unknown/, /Hill flat.*Unknown/, /Park flat.*Unknown/,
+  ]);
+  const increase = planner.getByRole("button", { name: "Increase bills for Town flat by £1" });
+  const decrease = planner.getByRole("button", { name: "Decrease bills for Town flat by £1" });
+  await expect(increase).toBeDisabled();
+  const bills = planner.getByLabel(/Extra bills per week/).first();
+  await bills.fill("0");
+  await expect(decrease).toBeDisabled();
+  await expect(overview).toContainText("1 of 3 within");
+  await bills.fill("10");
+  await expect(overview).toContainText("At limit");
+  await bills.fill("9.25");
+  await increase.click();
+  await expect(bills).toHaveValue("10.25");
+  await expect(overview).toContainText("0 of 3 within");
   await expect(planner).toContainText("£0.25 over your weekly limit");
   await planner.getByRole("button", { name: "Full contract" }).click();
   await expect(planner).toContainText("£6,642.75 over 51 weeks");
+  await decrease.click();
+  await expect(overview).toContainText("1 of 3 within");
+  await expect(planner).toContainText("£0.75 under your weekly limit");
   await expect(planner.locator(".rent-stack")).toHaveCount(1);
   expect(await planner.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });

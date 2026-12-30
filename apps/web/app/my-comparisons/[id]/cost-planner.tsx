@@ -3,6 +3,7 @@ import { optionSide, type LocalOption } from "../../../lib/local-comparisons";
 import { parsePence } from "../../../lib/parse-pence";
 
 const currency = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+const moneyInput = (minor: number) => (minor / 100).toFixed(2);
 const money = (minor: number) => currency.format(minor / 100);
 
 export function CostPlanner({ options }: { options: LocalOption[] }) {
@@ -19,6 +20,9 @@ export function CostPlanner({ options }: { options: LocalOption[] }) {
     const amount = weekly === null || weeks === null ? null : weekly * weeks;
     return { home, rent, bills, weekly, amount, weeks };
   });
+  function updateBills(index: number, value: string) {
+    setWeeklyBills(current => current.map((entry, i) => i === index ? value : entry));
+  }
   const amounts = estimates.flatMap(item => item.amount === null ? [] : [item.amount]);
   const maximum = Math.max(0, ...amounts);
   const sameTerm = options.every(home => home.contractWeeks === options[0].contractWeeks);
@@ -27,11 +31,22 @@ export function CostPlanner({ options }: { options: LocalOption[] }) {
   return <section className="cost-planner rent-planner" aria-labelledby="cost-planner-title">
     <p className="eyebrow">Plan your budget</p>
     <h2 id="cost-planner-title">Rent and bills estimate</h2>
-    <p>Try different bills and a weekly limit. These figures stay on this page.</p>
+    <p>Try different bills here. Your saved costs stay unchanged.</p>
     <label>Weekly limit including bills (£, optional)
       <input inputMode="decimal" value={limit} placeholder="No limit" onChange={event => setLimit(event.target.value)} />
     </label>
     {limit.trim() && budget === null && <p role="alert">Enter a non-negative limit with up to two decimal places.</p>}
+    {budget !== null && <div className="limit-overview" role="status">
+      <strong>{estimates.filter(({ weekly }) => weekly !== null && weekly <= budget).length} of {options.length} within your weekly limit</strong>
+      <div className="limit-homes">
+        {estimates.map(({ home, weekly }, index) => {
+          const state = weekly === null ? "Unknown" : weekly > budget ? "Over" : weekly === budget ? "At limit" : "Under";
+          return <span key={index} data-fit={state}>
+            <b>{optionSide(index)} · {home.name}</b>{state}
+          </span>;
+        })}
+      </div>
+    </div>}
     <div className="rent-period" role="group" aria-label="Estimate period">
       <button aria-pressed={!contract} onClick={() => setContract(false)}>Weekly</button>
       <button aria-pressed={contract} onClick={() => setContract(true)}>Full contract</button>
@@ -43,13 +58,18 @@ export function CostPlanner({ options }: { options: LocalOption[] }) {
           <p>{home.bills === "included" ? "Bills included · enter extras only" :
             home.bills === "unknown" ? "Bills arrangement unknown" :
             home.bills === "partial" ? "Some bills included" : "Bills excluded"}</p>
-          <label>Extra bills per week (£)
-            <input inputMode="decimal" value={weeklyBills[index]} placeholder={home.bills === "included" ? "0" : "Enter an estimate"}
-              onChange={event => {
-                const value = event.target.value;
-                setWeeklyBills(current => current.map((entry, i) => i === index ? value : entry));
-              }} />
-          </label>
+          <label htmlFor={`extra-bills-${index}`}>Extra bills per week (£)<span className="sr-only"> for {home.name}</span></label>
+          <div className="bill-adjust">
+            <button type="button" aria-label={`Decrease bills for ${home.name} by £1`}
+              disabled={bills === null || bills < 100}
+              onClick={() => bills !== null && updateBills(index, moneyInput(bills - 100))}>−£1</button>
+            <input id={`extra-bills-${index}`} inputMode="decimal" value={weeklyBills[index]}
+              placeholder={home.bills === "included" ? "0" : "Unknown"}
+              onChange={event => updateBills(index, event.target.value)} />
+            <button type="button" aria-label={`Increase bills for ${home.name} by £1`}
+              disabled={bills === null || parsePence(moneyInput(bills + 100)) === null}
+              onClick={() => bills !== null && updateBills(index, moneyInput(bills + 100))}>+£1</button>
+          </div>
           {weeklyBills[index].trim() && bills === null && <p role="alert">Enter £0 or more with up to two decimal places.</p>}
           <div aria-live="polite">
             {amount !== null && weeks !== null && rent !== null && bills !== null ? <>
