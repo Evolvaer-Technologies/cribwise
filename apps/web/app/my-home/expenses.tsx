@@ -32,7 +32,7 @@ function MonthDates({ home, items, month }: { home: PrivateResidence; items: Liv
   </section>;
 }
 
-export function Expenses({ home, revision }: { home: PrivateResidence; revision: number }) {
+export function Expenses({ home, revision, headingRef }: { headingRef: React.Ref<HTMLHeadingElement>; home: PrivateResidence; revision: number }) {
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const [items, setItems] = useState<LivingExpense[]>();
   const [notice, setNotice] = useState("");
@@ -72,7 +72,7 @@ export function Expenses({ home, revision }: { home: PrivateResidence; revision:
   const due = mine.reduce((n,s) => n + s.amountMinor, 0);
   const paid = mine.reduce((n,s) => n + recorded(s), 0);
   return <section>
-    <div className="living-month"><h2>My expenses</h2>
+    <div className="living-month"><h2 ref={headingRef} tabIndex={-1}>My expenses</h2>
     <label>Expense month <input type="month" value={month} onChange={e => {
       setItems(undefined); setMonth(e.target.value); setNotice("");
     }} /></label></div>

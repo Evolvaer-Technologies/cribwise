@@ -57,6 +57,7 @@ it("keeps proposed amounts outside member totals and withholds owner controls", 
   expect(screen.queryByRole("link", { name: /Supplies/ })).toBeNull();
   expect(screen.queryByRole("img", { name: /recorded of/ })).toBeNull();
   expect(screen.queryByText("Add expense")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Documents|Tenancy/ })).toBeNull();
   expect(screen.queryByText("Vault contents")).toBeNull();
   expect(screen.queryByText("Record contribution")).toBeNull();
   fireEvent.click(screen.getByText("Agree to share"));
@@ -96,4 +97,14 @@ it("shows only outstanding personal shares and owner dates for the selected mont
   await screen.findByText("No expenses this month.");
   expect(screen.queryByText("Renewal")).toBeNull();
   expect(screen.queryByText("25%")).toBeNull();
+});
+
+it("retries a failed household lookup before offering the empty state", async () => {
+  rpc.mockResolvedValueOnce({ error: true }).mockResolvedValueOnce({ data: [] });
+  render(<MyHome />);
+  const retry = await screen.findByRole("button", { name: "Retry loading homes" });
+  expect(screen.queryByText("Set up your household")).toBeNull();
+  fireEvent.click(retry);
+  await screen.findByText("Set up your household");
+  expect(screen.queryByRole("group", { name: "Household shortcuts" })).toBeNull();
 });

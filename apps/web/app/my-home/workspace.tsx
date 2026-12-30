@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { privateResidence, type PrivateResidence } from "@evolvaer/contracts";
 import { supabase } from "@/lib/supabase-browser";
 import { useAccount } from "../account-session";
@@ -14,17 +14,23 @@ export function MyHome() {
   const [homes, setHomes] = useState<PrivateResidence[]>([]);
   const [selected, setSelected] = useState("");
   const [notice, setNotice] = useState("Loading homes…");
+  const [failed, setFailed] = useState(false);
   const [revision, setRevision] = useState(0);
   const reload = useCallback((id: string) => {
     setSelected(id);
     setRevision(n => n + 1);
   }, []);
   useEffect(() => {
-    if (!profile?.userId || !supabase) return;
+    if (!profile?.userId) return;
+    if (!supabase) {
+      setNotice("Homes unavailable.");
+      return;
+    }
     let current = true;
     void supabase.rpc("list_cribwise_residences").then(({ data, error }) => {
       if (!current) return;
       const result = privateResidence.array().safeParse(data);
+      setFailed(!!error || !result.success);
       setHomes(!error && result.success ? result.data : []);
       setNotice(error || !result.success ? "Homes unavailable. Please retry." : "");
     });
@@ -48,6 +54,11 @@ export function MyHome() {
       <Link href="/notifications">Reminders</Link>
     </div>
     <p role="status">{notice}</p>
+    {failed && <button onClick={() => {
+      setFailed(false);
+      setNotice("Loading homes…");
+      setRevision(n => n + 1);
+    }}>Retry loading homes</button>}
     {home && <Household key={home.id + (home.closedAt ?? "")} home={home} reload={reload} revision={revision} />}
     {!home && !notice && <h2>Set up your household</h2>}
     <div className="living-setup">
@@ -77,6 +88,10 @@ export function MyHome() {
 }
 
 function Household({ home, reload, revision }: { home: PrivateResidence; reload: (id: string) => void; revision: number }) {
+  const expenses = useRef<HTMLHeadingElement>(null);
+  const members = useRef<HTMLDetailsElement>(null);
+  const tenancy = useRef<HTMLDetailsElement>(null);
+  const vault = useRef<HTMLDetailsElement>(null);
   const owner = home.role === "owner";
   const [token, setToken] = useState("");
   const [notice, setNotice] = useState("");
@@ -95,8 +110,31 @@ function Household({ home, reload, revision }: { home: PrivateResidence; reload:
   return <>
     {home.closedAt && <p>Closed on {home.closedAt.slice(0,10)} · Private archive</p>}
     <p role="status">{notice}</p>
-    <Expenses key={home.id} home={home} revision={revision} />
-    <details className="living-panel">
+    <div className="home-shortcuts" role="group" aria-label="Household shortcuts">
+      {[
+        { label: "Expenses", target: expenses, colour: "#ffda51", path: "M5 3h14v18l-3-2-4 2-4-2-3 2z M9 8h6 M9 13h4" },
+        { label: "Members", target: members, colour: "#ff79a8", path: "M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M1 20a7 6 0 0 1 14 0 M16 5a3 3 0 0 1 0 6 M17 14q5 0 5 6" },
+        ...(owner ? [
+          { label: "Tenancy", target: tenancy, colour: "#97e6c7", path: "M3 6h18v15H3z M7 3v6 M17 3v6 M3 11h18 M9 16l2 2 4-4" },
+          { label: "Documents", target: vault, colour: "#b9c5ff", path: "M2 5h8l3 3h9v12H2z M2 11h20" },
+        ] : []),
+      ].map(({ label, target, colour, path }) =>
+        <button key={label} onClick={() => {
+          const node = target.current;
+          if (!node) return;
+          if (node instanceof HTMLDetailsElement) node.open = true;
+          (node.querySelector("summary") ?? node).focus({ preventScroll: true });
+          node.scrollIntoView({ block: "start" });
+        }}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" style={{ background: colour }}>
+            <path d={path} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+          </svg>
+          {label}
+        </button>
+      )}
+    </div>
+    <Expenses headingRef={expenses} key={home.id} home={home} revision={revision} />
+    <details ref={members} className="living-panel">
       <summary>Household members ({home.members.length})</summary>
       {home.members.map(m => <p key={m.id}>{m.name} {m.id === home.memberId && "(you)"}
         {(owner ? m.id !== home.memberId : m.id === home.memberId) &&
@@ -119,11 +157,11 @@ function Household({ home, reload, revision }: { home: PrivateResidence; reload:
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }}>Download my home records (JSON)</button>
     {owner && <>
-      <details className="living-panel">
+      <details ref={tenancy} className="living-panel">
         <summary>Private tenancy · {home.tenancy?.start} – {home.tenancy?.end ?? "open-ended"}</summary>
         {!home.closedAt && <TenancyForm home={home} saved={reload} />}
       </details>
-      <details className="living-panel">
+      <details ref={vault} className="living-panel">
         <summary>Private document vault</summary>
         <TenancyDocumentAssistant readOnly={!!home.closedAt} residenceId={home.id} />
       </details>

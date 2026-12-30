@@ -58,6 +58,14 @@ try {
       refresh_token: "synthetic", expires_at: Math.floor(Date.now()/1000)+3600, token_type: "bearer" }));
   }, user);
   await page.goto(origin + "/my-home");
+  await page.setViewportSize({ width:320, height:740 });
+  await page.getByRole("button", { name:"Members", exact:true }).focus();
+  await page.keyboard.press("Enter");
+  assert.ok(await page.evaluate(() => document.activeElement.closest("details")?.open));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByRole("button", { name:"Expenses", exact:true }).click();
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), "My expenses");
+  await page.setViewportSize({ width:390, height:844 });
   await page.getByText("Add expense", { exact:true }).focus();
   await page.keyboard.press("Enter");
   await page.getByLabel("Item", { exact:true }).fill("Rent");
@@ -89,7 +97,7 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.emulateMedia({ colorScheme:"light" });
   await page.setViewportSize({ width:1280, height:850 });
-  await page.getByText("Private document vault", { exact:true }).click();
+  await page.getByRole("button", { name:"Documents", exact:true }).click();
   await page.getByText("No private documents uploaded.").waitFor();
   await page.goto(origin + "/notifications");
   await page.getByRole("button", { name:"1 unread" }).click();
