@@ -559,8 +559,29 @@ for (const [path, weekly] of [["/compare", "284"], ["/budget", "284"], ["/groups
     await expect(breakdown).toBeVisible();
     expect(await breakdown.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
     if (path === "/compare") {
+      await expect(breakdown.locator(".member-ring")).toContainText("50%");
+      const picker = planner.getByLabel("View breakdown for");
+      await planner.getByRole("button", { name: "Add one person" }).click();
+      await picker.selectOption("2");
+      const third = planner.getByRole("group", { name: "Person 3 weekly breakdown" });
+      await expect(third).toContainText("33.3%");
+      await expect(third).toContainText("Rent £142.00");
+      await expect(breakdown).toHaveCount(0);
+      await planner.getByRole("button", { name: "Remove one person" }).click();
+      await expect(picker).toHaveValue("");
+      await expect(breakdown).toBeVisible();
+      const rent = planner.getByLabel("Weekly rent (£)", { exact: true });
+      await rent.fill("0");
+      await expect(planner.locator(".member-ring")).toHaveCount(0);
+      await rent.fill("142");
       await expect(planner.getByLabel("Share rent by")).toBeHidden();
       await planner.getByText(/Customise shares/).click();
+      await planner.getByLabel("Share rent by").selectOption("percentage");
+      await planner.getByRole("button", { name: "60 / 40" }).click();
+      await picker.selectOption("1");
+      await expect(planner.getByRole("group", { name: "Person 2 weekly breakdown" })).toContainText("£113.60");
+      await planner.getByRole("button", { name: "My share" }).click();
+      await expect(breakdown).toContainText("£170.40");
     }
     await planner.getByLabel("Share rent by").selectOption("income");
     await planner.getByLabel("Monthly income (£)").first().fill("7345.21");

@@ -114,12 +114,16 @@
 }
 .rent-slider button[aria-pressed=true] { background:#304ffe; color:white }
 .household-plan.kw-contributions [role=status] strong.split-total { color:white }
-.member-share > span {
-  display:grid; place-items:center; flex:none; border-radius:50%; width:2.3rem; height:2.3rem;
-  background:#ffda51; color:#12121b; font-weight:700;
+.household-plan .split-picker {
+  grid-template-columns:auto minmax(0,1fr); align-items:center; font-size:.9rem;
 }
-.split-card:nth-child(3n) .member-share > span { background:#ff79a8 }
-.split-card:first-child .member-share > span { background:#304ffe; color:white }
+.member-ring {
+  display:grid; place-items:center; flex:none; width:4.25rem; height:4.25rem;
+  font-size:.8rem; font-weight:700; font-variant-numeric:tabular-nums;
+}
+.member-ring > * { grid-area:1/1 }
+.member-ring svg { width:100%; fill:none; stroke:var(--kw-line); stroke-width:6; transform:rotate(-90deg) }
+.member-ring circle:last-child { stroke:var(--kw-link) }
 .split-card .split-key { display:grid; gap:.55rem }
 .split-card .split-key span { display:flex; align-items:center; flex-wrap:wrap }
 .split-card .split-key { font-variant-numeric:tabular-nums; font-weight:500 }

@@ -40,9 +40,10 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
   const [rows, setRows] = useState(() => Array.from({ length: Math.max(1, size) }, blank));
   const [method, setMethod] = useState<Method>("equal");
   const [billRule, setBillRule] = useState("equal");
-  const [mineOnly, setMineOnly] = useState(false);
+  const [member, setMember] = useState<number | null>(null);
   const maxPeople = Math.max(20, size);
   function resizeHousehold(n: number) {
+    if (member !== null && member >= n) setMember(null);
     setRows(Array.from({ length: n }, (_, i) => rows[i] ?? blank()));
     setBillRule("equal");
   }
@@ -304,9 +305,16 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
         </details>
       ) : options}
       <div className="split-view" role="group" aria-label="Weekly breakdown view">
-        <button type="button" aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>Everyone</button>
-        <button type="button" aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>My share</button>
+        <button type="button" aria-pressed={member === null} onClick={() => setMember(null)}>Everyone</button>
+        <button type="button" aria-pressed={member === 0} onClick={() => setMember(0)}>My share</button>
       </div>
+      {rows.length > 1 && <label className="split-picker">
+        View breakdown for
+        <select value={member ?? ""} onChange={event => setMember(event.target.value === "" ? null : Number(event.target.value))}>
+          <option value="">Everyone</option>
+          {rows.map((_, i) => <option key={i} value={i}>{who(i)}</option>)}
+        </select>
+      </label>}
       <div role="status" className="kw-stack">
         {result ? (
           <>
@@ -321,7 +329,9 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
               </>}
             </div>
             <div className="split-cards">
-              {result.contributions.slice(0, mineOnly ? 1 : undefined).map((c, i) => {
+              {result.contributions.map((c, i) => {
+                if (member !== null && member !== i) return null;
+                const percent = result.total.minorUnits > 0 ? 100 * c.amount.minorUnits / result.total.minorUnits : null;
                 const share = (expense: number) =>
                   result.lines.find(line => line.expenseId === identifier(expense))
                     ?.shares.find(item => item.memberId === c.memberId)?.amount ?? moneyFromMinor("GBP", BigInt(0));
@@ -333,7 +343,13 @@ function Scenario({ home, size = 2, weeklyLimit, guided }: Omit<Props, "homes"> 
                 return (
                   <div className="split-card" key={c.memberId} role="group" aria-label={who(i) + " weekly breakdown"}>
                     <div className="member-share">
-                      <span aria-hidden="true">{i + 1}</span>
+                      {percent !== null && <div className="member-ring">
+                        <svg aria-hidden="true" viewBox="0 0 64 64">
+                          <circle cx="32" cy="32" r="28" />
+                          <circle cx="32" cy="32" r="28" pathLength="100" strokeDasharray={`${percent} 100`} />
+                        </svg>
+                        <span>{Number(percent.toFixed(1))}%<span className="sr-only"> of household total</span></span>
+                      </div>}
                       <strong>{who(i)} · {pounds(c.amount)} per week</strong>
                     </div>
                     <div className="split-meter" aria-hidden="true">
