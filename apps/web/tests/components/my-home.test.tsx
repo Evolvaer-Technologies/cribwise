@@ -13,7 +13,7 @@ vi.mock("@/app/intelligence/tenancy-document-assistant", () => ({
 }));
 const id = "10000000-0000-4000-8000-000000000001";
 const memberId = "10000000-0000-4000-8000-000000000002";
-const home = { name: "Elm", id, currency: "GBP", memberId, role: "owner",
+const home = { name: "Elm", id, currency: "GBP" as const, memberId, role: "owner" as const,
   tenancy: { start: "2027-01-01", end: null, renewal: null }, members: [{ id: memberId, name: "Sam" }] };
 afterEach(() => { cleanup(); rpc.mockReset(); });
 
@@ -107,4 +107,37 @@ it("retries a failed household lookup before offering the empty state", async ()
   fireEvent.click(retry);
   await screen.findByText("Set up your household");
   expect(screen.queryByRole("group", { name: "Household shortcuts" })).toBeNull();
+});
+
+it("keeps invalid renewal dates local and allows a corrected owner update", async () => {
+  const saved = vi.fn();
+  rpc.mockResolvedValue({ data: null });
+  render(<TenancyForm home={home} saved={saved} />);
+  const optional = screen.getByText("End and renewal dates (optional)");
+  fireEvent.click(optional);
+  fireEvent.change(screen.getByLabelText("End date (optional)"), { target: { value:"2027-06-01" } });
+  const renewal = screen.getByLabelText("Renewal date (optional)");
+  fireEvent.change(renewal, { target:{ value:"2027-07-01" } });
+  fireEvent.click(optional);
+  fireEvent.click(screen.getByText("Save dates"));
+  expect(rpc).not.toHaveBeenCalled();
+  expect(optional.closest("details")?.open).toBe(true);
+  fireEvent.change(renewal, { target:{ value:"2027-05-01" } });
+  fireEvent.click(screen.getByText("Save dates"));
+  await waitFor(() => expect(saved).toHaveBeenCalledWith(id));
+  expect(rpc).toHaveBeenCalledWith("update_cribwise_tenancy", {
+    p_home:id, p_start:"2027-01-01", p_end:"2027-06-01", p_renewal:"2027-05-01",
+  });
+});
+
+it("shows saved milestones in order without editing an archive", async () => {
+  const archived = { ...home, closedAt:"2027-06-02T00:00:00Z",
+    tenancy:{ ...home.tenancy, renewal:"2027-05-01", end:"2027-06-01" } };
+  rpc.mockImplementation(async name => ({ data:name === "list_cribwise_residences" ? [archived] : [] }));
+  render(<MyHome />);
+  const track = await screen.findByLabelText("Saved tenancy dates");
+  expect(Array.from(track.querySelectorAll("time"), t => t.dateTime)).toEqual([
+    "2027-01-01", "2027-05-01", "2027-06-01",
+  ]);
+  expect(screen.queryByText("Save dates")).toBeNull();
 });

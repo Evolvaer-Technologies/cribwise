@@ -59,6 +59,11 @@ try {
   }, user);
   await page.goto(origin + "/my-home");
   await page.setViewportSize({ width:320, height:740 });
+  await page.getByRole("button", { name:"Tenancy", exact:true }).click();
+  await page.getByRole("list", { name:"Saved tenancy dates" }).getByText("Open-ended").waitFor();
+  await page.getByText("End and renewal dates (optional)", { exact:true }).first().click();
+  await page.getByLabel("End date (optional)", { exact:true }).first().waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.getByRole("button", { name:"Members", exact:true }).focus();
   await page.keyboard.press("Enter");
   assert.ok(await page.evaluate(() => document.activeElement.closest("details")?.open));

@@ -5,7 +5,7 @@ import { privateResidence, type PrivateResidence } from "@evolvaer/contracts";
 import { supabase } from "@/lib/supabase-browser";
 import { useAccount } from "../account-session";
 import { TenancyDocumentAssistant } from "../intelligence/tenancy-document-assistant";
-import { TenancyForm } from "./residence";
+import { TenancyForm, TenancyTimeline } from "./residence";
 import { PostMove } from "./post-move";
 import { Expenses } from "./expenses";
 
@@ -158,8 +158,9 @@ function Household({ home, reload, revision }: { home: PrivateResidence; reload:
     }}>Download my home records (JSON)</button>
     {owner && <>
       <details ref={tenancy} className="living-panel">
-        <summary>Private tenancy · {home.tenancy?.start} – {home.tenancy?.end ?? "open-ended"}</summary>
-        {!home.closedAt && <TenancyForm home={home} saved={reload} />}
+        <summary>Private tenancy</summary>
+        <TenancyTimeline home={home} />
+        {!home.closedAt && <TenancyForm key={JSON.stringify(home.tenancy)} home={home} saved={reload} />}
       </details>
       <details ref={vault} className="living-panel">
         <summary>Private document vault</summary>
