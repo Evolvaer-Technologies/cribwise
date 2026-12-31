@@ -195,3 +195,6 @@ Snapshot 8bfefde plus local planning inputs. See [audit and command results](../
 | RG-13 | R2 | Deferred | 044 and 095 adjacent only. RG-03–12. Isolation, races, failure, recovery and release rehearsal |
 
 **Totals** — In progress 46, Blocked 32, Deferred 64, Verified 5, Ready 1. These classifications confer no release approval.
+# Phase 05 · Dynamic Property Details
+
+The existing Property Passport now exposes an isolated, feature-flagged Pulse preview under `NEXT_PUBLIC_PULSE_PROPERTY_PREVIEW=fixture`. Example statuses are linked to existing demo listing IDs, remain explicitly temporary, and do not modify durable rent, availability or property history. The details page retains seen/unseen state in session storage, supports media and position restoration, and continues to expose Save, Compare and existing passport evidence when no status exists. No public publication, status persistence, media upload or property identity resolution was added.

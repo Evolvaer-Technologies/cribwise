@@ -2324,6 +2324,27 @@ test("mobile Homes removes individual filters without clearing unfinished edits"
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("property Pulse updates open without replacing durable passport information", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/houses/demo-oak");
+  const pulse = page.locator("#pp-pulse");
+  await pulse.getByText("Active Pulse updates", { exact: true }).click();
+  await expect(pulse).toContainText("2 example updates");
+  await expect(pulse).toContainText("Temporary example content");
+  await pulse.getByRole("button", { name: "Open General update" }).click();
+  const viewer = page.getByRole("dialog", { name: "Property Pulse update" });
+  await expect(viewer).toContainText("The kitchen has been refreshed");
+  await expect(viewer).toContainText("Synthetic Pulse");
+  await expect(viewer).toContainText("Verified example agent");
+  await viewer.getByRole("button", { name: "Close update" }).click();
+  await expect(viewer).toBeHidden();
+  await pulse.getByText("Active Pulse updates", { exact: true }).click();
+  await page.goto("/houses/demo-maple");
+  await expect(page.getByText("Oak House", { exact: false })).toHaveCount(0);
+  await expect(page.locator("#pp-pulse")).toContainText("No active updates");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("passport switches gallery photos and separates the full rental term from the deposit", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/houses/demo-mill");

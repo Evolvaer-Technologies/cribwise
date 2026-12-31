@@ -17,6 +17,7 @@ import { InterfaceState } from "../intelligence/state";
 import { useAccount } from "../account-session";
 import { supabase } from "../../lib/supabase-browser";
 import { communityRepository } from "../../lib/community";
+import { PropertyPulse } from "./property-pulse";
 
 const sectionIcons = {
   Transport: "M5 17h14V6c0-4-14-4-14 0v11Zm0-6h14M8 14h1m6 0h1M8 17l-3 4m11-4 3 4",
@@ -522,6 +523,30 @@ export function PassportView({
         <HomeGallery demo={demo} photos={entry?.photos} />
       </div>
       <PassportToolbar home={home} />
+      <PropertyPulse
+        home={home}
+        propertyKey={demo ? (home?.id ?? homeId) : (listing?.id ?? entry?.listingId ?? id ?? homeId)}
+        propertyId={id}
+        account={profile?.userId ?? null}
+      />
+      <section className="pp-provenance" aria-label="Property information provenance">
+        <div>
+          <strong>{demo ? "Example publisher" : home?.origin === "published_listing" ? "Advertiser source" : "Property source"}</strong>
+          <span>{demo ? "Illustrative agent" : home?.source ?? "Canonical property record"}</span>
+        </div>
+        <div>
+          <strong>Verification</strong>
+          <span>{demo ? "Synthetic · unverified" : home?.verifiedContributor ? "Contributor verified" : "Not independently verified"}</span>
+        </div>
+        <div>
+          <strong>Identity</strong>
+          <span>{id ? "Canonical property record" : "External or example listing"}</span>
+        </div>
+        <div>
+          <strong>Freshness</strong>
+          <span>{data ? "Public passport loaded" : id ? "Freshness could not be confirmed" : "Illustrative only"}</span>
+        </div>
+      </section>
       {id && !data && (
         <InterfaceState
           state={data === null ? "unavailable" : "loading"}
@@ -564,7 +589,16 @@ export function PassportView({
               {data ? (
                 <Records id={data.identity.id} section={section} />
               ) : (
-                <p>Information unavailable</p>
+                <>
+                  {section === "history" && demo && (
+                    <ol className="pp-history" aria-label="Example property history">
+                      <li><strong>Advertised rent example</strong><span>{home?.rent ?? "Unknown"} GBP per week</span><small>Historical listing observation · unverified</small></li>
+                      <li><strong>Availability example</strong><span>Availability unconfirmed</span><small>Temporary fixture · no current availability claim</small></li>
+                    </ol>
+                  )}
+                  {section === "history" && !demo && <p>Past observations do not establish current rent or availability.</p>}
+                  <p>{section === "history" ? "Durable history unavailable." : "Supporting evidence unavailable."}</p>
+                </>
               )}
             </Panel>
           ))}

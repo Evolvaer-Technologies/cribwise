@@ -55,3 +55,27 @@ export interface PulseService {
   publish(input:PulseRequest, scenario:"success"|"failure"|"report"|"restrict"): PulseRecord[];
   manage(id:string, action:PulseAction): PulseRecord[];
 }
+
+export const publicPulseState = ["active","expired","withdrawn","restricted","unavailable"] as const;
+export type PublicPulseState = typeof publicPulseState[number];
+export const publicPulseStatus = z.strictObject({
+  id:z.uuid(),
+  listingId:z.string().min(1).max(160),
+  propertyId:z.string().min(1).max(160).nullable(),
+  state:z.enum(publicPulseState),
+  category:z.enum(Object.keys(pulseCategories) as [PulseCategory]),
+  detail:z.string().trim().min(1).max(140),
+  caption:z.string().trim().min(1).max(500),
+  tags:z.string().max(120),
+  publishedAt:z.iso.datetime(),
+  expiresAt:z.iso.datetime(),
+  publisher:z.strictObject({
+    id:z.string().min(1).max(160),
+    label:z.string().min(1).max(160),
+    role:z.enum(["landlord","agent"]),
+    verification:z.enum(["verified","pending","unverified","revoked"]),
+  }),
+  media:z.array(pulseMedia).max(pulseLimits.items),
+  synthetic:z.literal(true),
+});
+export type PublicPulseStatus = z.infer<typeof publicPulseStatus>;

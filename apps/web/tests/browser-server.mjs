@@ -20,6 +20,7 @@ const env = {
     propertyId: "00000000-0000-4000-8000-000000000401",
     label: "Synthetic archive", address: "32 Fixture Road", postcode: "ZZ1 1ZZ",
   }]),
+  NEXT_PUBLIC_PULSE_PROPERTY_PREVIEW: "fixture",
 };
 if (process.env.KW_FINANCE_SMOKE === "1") env.NEXT_PUBLIC_TRUE_COST_ENABLED = "true";
 if (process.argv.includes("--area-smoke")) Object.assign(env, {
@@ -37,6 +38,7 @@ if (process.argv.includes("--api-smoke")) Object.assign(env, {
 if (process.argv.includes("--living-smoke")) Object.assign(env, {
   NEXT_PUBLIC_LIVING_ENABLED: "true",
   NEXT_PUBLIC_PULSE_STUDIO: "fixture",
+  NEXT_PUBLIC_PULSE_PROPERTY_PREVIEW: "fixture",
   NEXT_PUBLIC_INTENT_PREVIEW: "fixture",
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:34822",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-only",
