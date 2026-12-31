@@ -1,11 +1,18 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { KribyGuide } from "./kriby-guide";
+import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
-import { ComparisonInsight, type Focus } from "./compare/comparison-insight";
+import type { Focus } from "./compare/comparison-insight";
 import type { House } from "./flat-demo";
 import "./kriby.css";
+
+const loading = () => <p role="status">Loading Kriby…</p>;
+const KribyGuide = dynamic(() => import("./kriby-guide").then(m => m.KribyGuide), { loading });
+const ComparisonInsight = dynamic(
+  () => import("./compare/comparison-insight").then(m => m.ComparisonInsight),
+  { loading },
+);
 
 // The homepage supplies the active pair from its cost preview.
 export function SiteKriby() {

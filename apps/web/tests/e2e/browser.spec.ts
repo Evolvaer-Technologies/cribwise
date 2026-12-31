@@ -1632,13 +1632,13 @@ test("saved homes compare weekly costs and link to the matching cards", async ({
 test("mobile Homes filters samples and keeps the tray clear of Kriby", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/houses?sample=1");
-  await expect(page.getByLabel("Describe the home you’re looking for")).toBeHidden();
-  await page.getByText("Describe what you need").click();
-  await expect(page.getByLabel("Describe the home you’re looking for")).toBeVisible();
-  await page.getByText("Describe what you need").click();
-  const grid = page.locator(".feed-grid");
+  await expect(page.getByRole("main").getByLabel("Describe the home you’re looking for")).toBeHidden();
+  await page.getByRole("main").getByText("Describe what you need").click();
+  await expect(page.getByRole("main").getByLabel("Describe the home you’re looking for")).toBeVisible();
+  await page.getByRole("main").getByText("Describe what you need").click();
+  const grid = page.getByRole("main").locator(".feed-grid");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
-  await page.getByLabel("Max rent (£/wk)").fill("130");
+  await page.getByRole("spinbutton", { name: "Max rent (£/wk)" }).fill("130");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(grid.getByText("Oak House", { exact: true })).toHaveCount(0);
   await expect(grid.getByText("The Mill", { exact: true })).toBeVisible();
@@ -3078,5 +3078,22 @@ for (const [width, colorScheme] of [[375, "dark"], [1280, "light"]] as const) {
     expect(violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
     await page.keyboard.press("Escape");
     await expect(launch).toBeFocused();
+  });
+}
+
+for (const path of ["/", "/compare", "/houses?sample=1"]) {
+  test(`mobile script measurement on ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    await expect(page.getByRole("button", { name: "Ask Kriby" })).toBeVisible();
+    const bytes = await page.evaluate(() => {
+      const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+      return (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+        .filter(entry => entry.startTime <= navigation.loadEventEnd &&
+          /^\/_next\/static\/.*\.js$/.test(new URL(entry.name).pathname))
+        .reduce((sum, entry) => sum + entry.decodedBodySize, 0);
+    });
+    expect(bytes).toBeGreaterThan(0);
+    console.log(path, bytes, "decoded JS bytes through load");
   });
 }

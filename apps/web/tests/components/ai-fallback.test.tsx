@@ -58,7 +58,7 @@ test("routine questions use local explanations without an AI request", async () 
   await user.click(screen.getByText("Ask a follow-up question"));
   await user.type(screen.getByLabelText(/What would you like/), "Which homes include bills?");
   await user.click(screen.getByRole("button", { name: "Ask Kriby" }));
-  expect(screen.getByText("Bills included at Oak House")).toBeTruthy();
+  expect(await screen.findByText("Bills included at Oak House")).toBeTruthy();
   await user.click(screen.getByText("Detailed explanation"));
   expect(screen.getByText(/The rent includes bills/).textContent).toContain("published listing (bills)");
   expect(send).not.toHaveBeenCalled();
