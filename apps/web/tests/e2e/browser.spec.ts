@@ -2324,6 +2324,23 @@ test("mobile Homes removes individual filters without clearing unfinished edits"
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("Pulse discovery feed groups updates and opens an accessible viewer", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/pulse");
+  await expect(page.getByRole("heading", { name: "Property updates" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "For you" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("article").filter({ hasText: "Oak House" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Open Oak House" }).click();
+  const viewer = page.getByRole("dialog", { name: "Oak House Pulse viewer" });
+  await expect(viewer).toContainText("Property walkthrough");
+  await expect(viewer).toContainText("A refreshed kitchen");
+  await viewer.getByRole("button", { name: "Close Pulse viewer" }).click();
+  await expect(viewer).toBeHidden();
+  await page.getByRole("tab", { name: "Price" }).click();
+  await expect(page.getByText("The Mill", { exact: true }).first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("property Pulse updates open without replacing durable passport information", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/houses/demo-oak");

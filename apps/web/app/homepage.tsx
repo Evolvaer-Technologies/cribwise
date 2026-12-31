@@ -14,6 +14,7 @@ import { money, people, total, useFlatDemo } from "./flat-demo";
 import { SiteFooter } from "./site-frame";
 import Image from "next/image";
 import Link from "next/link";
+import { PulseDiscoveryCarousel } from "./pulse-discovery";
 
 
 const listingSites = ["Rightmove", "SpareRoom", "Amber", "StuRents", "OpenRent"] as const;
@@ -206,6 +207,7 @@ export function Homepage({ feed, assistantEnabled }: { feed: Feed; assistantEnab
     </section>
     {!signedIn && <p className="rental-note">Compare free as a guest. <Link href="/login">Sign in</Link> to save or export.</p>}
     <RecentComparison />
+    <div className="cw-wrap"><PulseDiscoveryCarousel /></div>
     <section className="cw-wrap home-paths" aria-labelledby="explore-heading">
       <h2 id="explore-heading" className="sr-only">Explore Kribwise</h2>
       <HomeCards items={paths} />

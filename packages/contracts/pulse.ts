@@ -104,3 +104,34 @@ export interface PropertyWatchService {
   mute(propertyKey:string):PropertyWatch[];
   unwatch(propertyKey:string):PropertyWatch[];
 }
+
+export const pulseDiscoveryFilter = ["for-you","saved","price","availability","viewing"] as const;
+export type PulseDiscoveryFilter = typeof pulseDiscoveryFilter[number];
+export const pulseMatchingExplanation = z.strictObject({
+  intentionId:z.string().nullable(),
+  intentionName:z.string().nullable(),
+  matched:z.array(z.string()).max(30),
+  preferred:z.array(z.string()).max(30),
+  unmatched:z.array(z.string()).max(30),
+  unknown:z.array(z.string()).max(30),
+  budget:z.enum(["suitable","unknown","over"]),
+  location:z.enum(["suitable","unknown","unmatched"]),
+  availability:z.enum(["suitable","unknown","unavailable"]),
+  commute:z.enum(["available","unknown","unavailable"]),
+});
+export type PulseMatchingExplanation = z.infer<typeof pulseMatchingExplanation>;
+export const pulsePropertyGroup = z.strictObject({
+  propertyKey:z.string().min(1).max(160),
+  propertyId:z.string().nullable(),
+  listingId:z.string().min(1).max(160),
+  statuses:z.array(publicPulseStatus).min(1).max(pulseLimits.items),
+  explanation:pulseMatchingExplanation,
+  unseen:z.number().int().min(0).max(pulseLimits.items),
+  updatedAt:z.iso.datetime(),
+});
+export type PulsePropertyGroup = z.infer<typeof pulsePropertyGroup>;
+export const pulseDiscoveryFeedback = z.enum([
+  "too_expensive","wrong_location","insufficient_bedrooms","wrong_property_type",
+  "unsuitable_availability","already_seen","not_interested_update","not_interested_property","misleading",
+]);
+export type PulseDiscoveryFeedback = z.infer<typeof pulseDiscoveryFeedback>;

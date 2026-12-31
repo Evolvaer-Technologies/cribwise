@@ -22,6 +22,7 @@ const env = {
   }]),
   NEXT_PUBLIC_PULSE_PROPERTY_PREVIEW: "fixture",
   NEXT_PUBLIC_PROPERTY_WATCHING_PREVIEW: "fixture",
+  NEXT_PUBLIC_PULSE_DISCOVERY: "fixture",
 };
 if (process.env.KW_FINANCE_SMOKE === "1") env.NEXT_PUBLIC_TRUE_COST_ENABLED = "true";
 if (process.argv.includes("--area-smoke")) Object.assign(env, {

@@ -202,3 +202,7 @@ The existing Property Passport now exposes an isolated, feature-flagged Pulse pr
 # Phase 06 · Saved Properties, Watching and Collaborative Decisions
 
 A separate `NEXT_PUBLIC_PROPERTY_WATCHING_PREVIEW=fixture` preview adds account-scoped mock watching controls to Property Passport, Saved-property update indicators, dynamic comparison change context and fixture notification cards. Saved and watched identities remain separate. Group snapshots and votes are not modified. Existing live notification RPCs and Supabase library/group writes remain unchanged. No persistent watch table, notification worker or live status delivery was introduced.
+
+# Retroactive Phase 04 · Pulse Discovery
+
+The repository now includes a fixture-only Pulse Discovery homepage carousel and dedicated `/pulse` feed behind `NEXT_PUBLIC_PULSE_DISCOVERY=fixture`. The frontend uses deterministic grouping and strict-before-ranking intent matching, explains matched and unknown requirements, restores seen-state and viewer position in tab storage, and provides direct saved/comparison, share, hide, feedback and report controls. It reuses existing property cards, catalog IDs, intent contracts, library state and the Property Passport. No production recommendation, media upload, analytics or publishing infrastructure was added.
