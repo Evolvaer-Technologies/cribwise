@@ -34,6 +34,8 @@ try {
     id: String(i), created_by: memberId, comparison_id: "comparison", body,
     created_at: i === 0 ? "2025-12-29T12:00:00Z" : "2026-01-01T12:00:00Z",
   }));
+  let accountRole = "renter";
+  const professionalGroupRequests = [];
   let failPost = true;
   const discussionDeletes = [];
   let failVoteRefresh = false;
@@ -43,6 +45,10 @@ try {
     if (url.origin === origin) return route.continue();
     if (url.origin !== "http://127.0.0.1:34822") return route.abort();
     const path = url.pathname;
+    if (accountRole !== "renter" && /group/i.test(path)) professionalGroupRequests.push(path);
+    if (path.endsWith("/cribwise_contributor_profile")) return route.fulfill({
+      json: { role: accountRole, verificationStatus: "unverified", roleRequest: null },
+    });
     if (failVoteRefresh && path.endsWith("/cribwise_group_votes") && req.method() === "GET") {
       failVoteRefresh = false;
       return route.fulfill({ status: 403, json: { message: "Synthetic read failure" } });
@@ -101,6 +107,49 @@ try {
     localStorage.setItem("sb-127-auth-token", JSON.stringify({ user: account, access_token: "synthetic",
       refresh_token: "synthetic", expires_at: Math.floor(Date.now()/1000)+3600, token_type: "bearer" }));
   }, user);
+  for (const role of ["landlord", "agent"]) {
+    accountRole = role;
+    await page.goto(origin + "/onboarding?step=3");
+    await page.getByRole("heading", { name: "Where would you like to start?" }).waitFor();
+    assert.match(await page.locator(".professional-hero").innerText(), role === "agent" ? /agent/i : /landlord/i);
+    assert.equal(await page.locator('a[href^="/groups"], .setup-create').count(), 0);
+    await page.getByRole("link", { name: /Skip to home/ }).click();
+    await page.getByRole("link", { name: /Review verification/ }).waitFor();
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 812 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.equal(await page.locator('a[href^="/groups"]').count(), 0);
+    }
+    if (process.env.KW_ROLE_SCREENSHOT && role === "landlord") {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.waitForLoadState("networkidle");
+      await page.screenshot({ path: process.env.KW_ROLE_SCREENSHOT });
+    }
+    await page.getByRole("link", { name: /Review verification/ }).click();
+    await page.locator("#verification-title").waitFor();
+    assert.equal(await page.locator('a[href^="/groups"], .profile-grid').count(), 0);
+    await page.goto(origin + "/groups?invite=" + user.id);
+    await page.waitForURL(origin + "/");
+    await page.locator(".professional-hero").waitFor();
+    await page.goto(origin + "/compare");
+    await page.locator(".compare-hero").first().waitFor();
+    assert.equal(await page.locator("#votes, .household-plan").count(), 0);
+    await page.goto(origin + "/community");
+    await page.getByRole("textbox", { name: "Your post" }).waitFor();
+    assert.equal(await page.locator('.room-switch, a[href^="/groups"]').count(), 0);
+    await page.goto(origin + "/community?sample=1");
+    await page.locator("#ask").waitFor();
+    assert.equal(await page.locator(".room-preview, .room-picker").count(), 0);
+  }
+  accountRole = "unknown";
+  await page.goto(origin + "/groups?private=1");
+  await page.getByText(/couldn’t load your account role/).waitFor();
+  assert.deepEqual(professionalGroupRequests, []);
+  accountRole = "renter";
+  await page.goto(origin + "/onboarding");
+  await page.getByRole("link", { name: /^Discover Find homes/ }).waitFor();
+  console.log("Professional onboarding, navigation, profile, invitations and renter fallback checks passed.");
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin + "/groups?private=1#private-budget");
   const search = page.getByRole("searchbox", { name: "Find a group" });
   await search.fill("second");

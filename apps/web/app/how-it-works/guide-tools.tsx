@@ -1,5 +1,6 @@
 "use client";
 
+import { useExperience } from "../account/role";
 import Image from "next/image";
 import { weeklyTotal } from "@evolvaer/client/pricing";
 import Link from "next/link";
@@ -73,7 +74,10 @@ const steps = [
 
 export function WalkSteps() {
   const [index, setIndex] = useState(0);
-  const step = steps[index];
+  const renter = useExperience() === "renter";
+  const step = !renter && steps[index].href === "/groups"
+    ? { ...steps[index], text: "Explore current rental listings.", href: "/houses", label: "Browse listings" }
+    : steps[index];
   return <>
     <div className="walk-path" role="group" aria-label="Comparison steps">
       {steps.map(({ short }, i) => (

@@ -25,7 +25,8 @@ afterEach(() => {
 });
 
 test.each([
-  { role: "agent", invite: "household+invite", destination: "/groups?invite=household%2Binvite" },
+  { role: "renter", invite: "household+invite", destination: "/groups?invite=household%2Binvite" },
+  { role: "agent", invite: "household+invite", destination: "/onboarding" },
   { role: "landlord", invite: null, destination: "/onboarding" },
 ])("saves $role before redirecting an OAuth signup", async ({ role, invite, destination }) => {
   sessionStorage.setItem("cribwise-oauth", JSON.stringify({ login: false, invite, contributorRole: role }));

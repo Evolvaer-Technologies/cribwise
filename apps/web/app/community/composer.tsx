@@ -1,4 +1,5 @@
 "use client";
+import { useExperience } from "../account/role";
 import Link from "next/link";
 import { VoiceInput } from "./voice-input";
 import { useEffect, useRef, useState } from "react";
@@ -50,6 +51,7 @@ export function Composer({
   groupError?: boolean;
   selectGroup: (g?: Group) => void;
 }) {
+  const renter = useExperience() === "renter";
   const [listening, setListening] = useState(false);
   const [draftId, setDraftId] = useState(0);
   const [more, setMore] = useState(false);
@@ -116,7 +118,7 @@ export function Composer({
 
   return (
     <>
-      {!space && (
+      {renter && !space && (
         <section className="room-switch" aria-label="Group rooms">
           <div className="room-heading">
             <h2>Group rooms</h2>
@@ -166,7 +168,7 @@ export function Composer({
             onChange={(e) => setAnonymous(e.target.value === "anonymous")}
           >
             <option value="anonymous">Anonymous</option>
-            <option value="alias">Renter alias</option>
+            <option value="alias">{renter ? "Renter alias" : "Public alias"}</option>
           </select>
           <select
             aria-label="Audience" disabled={listening}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useExperience } from "./account/role";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -12,6 +13,7 @@ const links = {
   community: ["/community", "Community", "M5 4h14q2 0 2 2v10q0 2-2 2h-9l-6 4v-4q-1 0-1-2V6q0-2 2-2M8 9h8m-8 4h5"],
   budget: ["/budget", "Budget", "M4 5h14v4M4 5a2 2 0 0 0 0 4h17v12H4a2 2 0 0 1-2-2V7m19 6h-6v4h6"],
   living: ["/my-home", "My Home", "M3 10 12 3l9 7v11H3zM9 21v-8h6v8"],
+  alerts: ["/notifications", "Alerts", "M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zM10 20h4"],
   profile: ["/profile", "Profile", "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0"],
 } as const;
 
@@ -19,7 +21,10 @@ export function MobileNav() {
   const path = usePathname();
   const { profile } = useAccount();
   const { home, homes, compare, community, budget, living } = links;
-  const destinations = profile?.userId
+  const role = useExperience();
+  const destinations = profile?.userId && role !== "renter"
+    ? [home, homes, community, links.alerts, links.profile]
+    : profile?.userId
     ? [homes, compare, community, process.env.NEXT_PUBLIC_LIVING_ENABLED === "true" ? living : budget, links.profile]
     : [home, homes, compare, community, budget];
   if (["/login", "/signup", "/auth/return", "/onboarding"].includes(path)) return null;

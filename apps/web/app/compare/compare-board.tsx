@@ -1,5 +1,6 @@
 "use client";
 
+import { useExperience } from "../account/role";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
 import { CommutePlanner } from "./commute-planner";
@@ -52,6 +53,7 @@ export function CompareBoard() {
   }, []);
   useEffect(() => setCommuteResults([]), [houses]);
   const [adding, setAdding] = useState(false);
+  const renter = useExperience() === "renter";
   const vote = useRef<HTMLDialogElement>(null);
   const voted = votes.filter(v => v !== null).length;
   const highest = Math.max(...counts);
@@ -68,13 +70,14 @@ export function CompareBoard() {
         <Link href="/my-comparisons">Saved comparisons</Link>
       </div>
     </CompareHero>
-    <HouseBreakdown enabled={false} houses={houses} favourite={favourite}
+    <HouseBreakdown enabled={false} houses={houses} favourite={renter ? favourite : null}
       onCommuteEstimate={reportCommuteEstimate}>
       <button onClick={() => setAdding(true)}>+ Add a listing</button>
       {(extras || choice !== null) && <button onClick={reset}>Reset selection</button>}
-      <a className="group-progress" href="#votes">Votes ({voted}/{votes.length}) ↓</a>
+      {renter && <a className="group-progress" href="#votes">Votes ({voted}/{votes.length}) ↓</a>}
     </HouseBreakdown>
     <HousingProfileMatches houses={houses} commuteResults={commuteResults} />
+    {renter && <>
     <section className="cream" id="votes">
       <div className="cw-wrap vote-board">
         <div>
@@ -111,7 +114,7 @@ export function CompareBoard() {
         <span>{money(total(h))} over the contract</span>
       </button>)}
       <button onClick={() => vote.current?.close()}>Cancel</button>
-    </dialog>
+    </dialog></>}
     {adding && <ListingEntry onAdd={house => setHouses([...houses, house])} onClose={() => setAdding(false)} />}
   </>;
 }
@@ -362,6 +365,7 @@ export function HouseBreakdown({
 }) {
   const { activeProfile } = useHousingProfiles();
   const [view, setView] = useState<typeof views[number]>("Bar chart");
+  const renter = useExperience() === "renter";
   const [weekly, setWeekly] = useState(false);
   const [focus, setFocus] = useState<Focus>("contract");
   const [expanded, setExpanded] = useState(false);
@@ -459,7 +463,7 @@ export function HouseBreakdown({
         <CommutePlanner homes={houses.map(h=>({name:h.name}))}
           onEstimate={onCommuteEstimate}
           destinations={activeProfile?.destinationPreferences ?? []} />
-        <ContributionPlanner guided homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
+        {renter && <ContributionPlanner guided homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />}
       </section>
       <ExplanationPanel area="compare" weeklyCosts={houses.map(weeklyTotal)} basis={houses.map(h => h.name + " · " + money(cost(h)) + (weekly ? " per week" : " over the contract")).join(" / ")} />
     </div>

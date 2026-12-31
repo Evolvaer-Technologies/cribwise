@@ -1,5 +1,6 @@
 import { SiteKriby } from "./kriby";
 import { MobileNav } from "./mobile-nav";
+import { ExperiencePage, ExperienceProvider } from "./account/experience";
 import { SessionProvider } from "./account-session";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -27,10 +28,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <a className="skip" href="#main">Skip to content</a>
         <SessionProvider>
-          <MastheadNavigation />
-          <main className="shell" id="main" tabIndex={-1}>{children}</main>
-          <MobileNav />
-          <SiteKriby />
+          <ExperienceProvider>
+            <MastheadNavigation />
+            <main className="shell" id="main" tabIndex={-1}><ExperiencePage>{children}</ExperiencePage></main>
+            <MobileNav />
+            <SiteKriby />
+          </ExperienceProvider>
         </SessionProvider>
       </body>
     </html>

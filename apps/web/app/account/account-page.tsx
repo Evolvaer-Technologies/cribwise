@@ -20,8 +20,8 @@ export function AccountPage({ login, invite }: { login: boolean; invite?: string
       <AccountForm key={login ? "login" : "signup"} login={login} destination={destination}>
         <div className="signup-heading">
           <h1 id="signup-title">{login ? "Welcome back" : "Create your account"}</h1>
-          {invitation ? <p>{login ? "Log in" : "Sign up"} to accept your group invitation.</p>
-            : <p className="signup-intro">{login ? "Pick up where you left off with your shortlist." : "Save homes and compare costs for free."}</p>}
+          {invitation ? <p>{login ? "Log in" : "Sign up"} to review your invitation.</p>
+            : <p className="signup-intro">{login ? "Pick up where you left off with your shortlist." : "Choose the role that fits you."}</p>}
         </div>
         {login ? <nav aria-label="Account access">
           <Link scroll={false} href={accountUrl(true, invite)} aria-current="page">Log in</Link>

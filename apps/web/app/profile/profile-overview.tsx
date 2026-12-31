@@ -1,5 +1,6 @@
 "use client";
 
+import { useExperience } from "../account/role";
 import { PartnerPrivacy } from "../partners/services";
 import Image from "next/image";
 import Link from "next/link";
@@ -50,9 +51,11 @@ export function ProfileOverview({ editBudget }: { editBudget: boolean }) {
 }
 
 function Overview({ profile, editBudget }: { profile: Profile; editBudget: boolean }) {
+  const role = useExperience();
+  const renter = role === "renter";
   const { activeProfile } = useHousingProfiles();
   const trigger = useRef<HTMLButtonElement>(null);
-  const [editing, setEditing] = useState<Section | null>(editBudget ? "budget" : null);
+  const [editing, setEditing] = useState<Section | null>(renter && editBudget ? "budget" : null);
   const [notice, setNotice] = useState("");
   const [verification, setVerification] = useState<ContributorProfile>();
   const [contributorError, setContributorError] = useState(false);
@@ -72,7 +75,10 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
   const [deleteEmail, setDeleteEmail] = useState("");
   const [deletionStatus, setDeletionStatus] = useState("");
   const prefs = profile.preferences ?? defaults;
-  const name = prefs.name || "Renter";
+  const name = prefs.name || (renter ? "Renter" : role === "agent" ? "Property agent" : role === "landlord" ? "Landlord" : "My account");
+  useEffect(() => {
+    if (verification && location.hash === "#verification-title") document.getElementById("verification-title")?.scrollIntoView();
+  }, [verification]);
   const areas = activeProfile?.preferredAreas ?? profile.preferredAreas;
   const budget = activeProfile ? activeProfile.weeklyBudget : prefs.budget;
   const values = {
@@ -102,7 +108,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
         {!profile.userId && <p>Changes last for this visit. <Link href="/login">Log in</Link></p>}
       </div>
     </section>
-    {activeProfile && <section className="profile-plan" aria-label="Active housing profile">
+    {renter && activeProfile && <section className="profile-plan" aria-label="Active housing profile">
       <div>
         <span>Active housing profile</span>
         <strong>{activeProfile.name}</strong>
@@ -171,6 +177,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
         {verificationStatus && <p role="status">{verificationStatus}</p>}
       </section>
     )}
+    {renter && <>
     <div className="profile-heading">
       <h2>Preferences</h2>
       <a href="#housing-profiles-title">Housing profiles ↓</a>
@@ -190,19 +197,22 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
         <ul>{values[section].map((value, index) => <li key={index}>{value}</li>)}</ul>
       </section>)}
     </div>
+    </>}
     <div className="profile-links">
+      {renter ? <>
       <Link className="cw-pill blue" href="/compare">Compare homes →</Link>
       <Link href="/houses">Browse houses</Link>
       <Link href={profile.userId ? "/groups?private=1" : "/groups"}>{profile.userId ? "Private groups" : "Groups"}</Link>
       {profile.userId && process.env.NEXT_PUBLIC_LIVING_ENABLED === "true" && <Link href="/my-home">My Home</Link>}
       <Link href="/saved">Saved</Link>
+      </> : <Link href="/">Back to workspace</Link>}
       {profile.userId && <Link href="/notifications">Notifications</Link>}
       {profile.userId && <Link href="/developers">Developer portal</Link>}
       {profile.userId && process.env.NEXT_PUBLIC_RELOCATION_ENABLED === "true" &&
         <Link href="/relocation">Relocation</Link>}
     </div>
     {profile.userId && <PartnerPrivacy />}
-    <HousingProfileManager />
+    {renter && <HousingProfileManager />}
     {profile.userId && (
       <section className="profile-account-lifecycle" aria-labelledby="account-lifecycle-title">
         <h2 id="account-lifecycle-title">Account deletion</h2>

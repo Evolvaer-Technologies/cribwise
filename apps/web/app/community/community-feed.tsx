@@ -1,4 +1,5 @@
 "use client";
+import { useExperience } from "../account/role";
 import { ReplyForm, ReplyToggle } from "./reply-form";
 import { VoiceInput } from "./voice-input";
 
@@ -70,6 +71,7 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
   const [filter, setFilter] = useState("Latest");
   const [search, setSearch] = useState("");
   const [topic, setTopic] = useState("");
+  const renter = useExperience() === "renter";
   const [audience, setAudience] = useState("Everyone");
   const [selected, setSelected] = useState<string[]>([]);
   const { anonymous: defaultAnonymous } = useFlatDemo();
@@ -156,9 +158,9 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
   return <>
     <div className="community-grid">
       <FeedHeader context="Example · Posts, votes and replies stay in this tab.">
-        <button className="room-preview" disabled={listening} onClick={() => picker.current?.showModal()}>
+        {renter && <button className="room-preview" disabled={listening} onClick={() => picker.current?.showModal()}>
           Group rooms · Preview
-        </button>
+        </button>}
         {live && <a href="/community">Back to community</a>}
       </FeedHeader>
       <FeedSearch search={search} onSearch={setSearch} topic={topic} onTopic={setTopic} topics={topics} />
@@ -177,7 +179,7 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
                 <option>Anonymous</option><option>{name}</option>
               </select>
               <select aria-label="Audience" disabled={listening} value={audience} onChange={e => e.target.value === "Rooms" ? picker.current?.showModal() : setAudience(e.target.value)}>
-                {audiences.map(label => <option key={label} value={label}>{label === "My group" ? "Flat 4B" : label}</option>)}
+                {(renter ? audiences : ["Everyone"]).map(label => <option key={label} value={label}>{label === "My group" ? "Flat 4B" : label}</option>)}
               </select>
             </div>
             <textarea ref={input} aria-label="Your post" readOnly={listening} maxLength={600} value={text}
@@ -236,7 +238,7 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
         <ExplanationPanel area="community" basis="This feed contains example posts, votes and replies." />
       </aside>
     </div>
-    <dialog className="room-picker" onClose={event => event.currentTarget.querySelector("form")?.reset()} ref={picker} aria-labelledby="room-title">
+    {renter && <dialog className="room-picker" onClose={event => event.currentTarget.querySelector("form")?.reset()} ref={picker} aria-labelledby="room-title">
       <h2 id="room-title">Group rooms</h2>
       <p>Pick one or more example rooms for your post. Nothing is shared outside this tab.</p>
       <form key={selected.join()} onSubmit={event => {
@@ -249,6 +251,6 @@ export function CommunityFeed({live = false}: {live?:boolean} = {}) {
         <button className="cw-pill blue">Apply</button>
         <button type="button" onClick={() => picker.current?.close()}>Cancel</button>
       </form>
-    </dialog>
+    </dialog>}
   </>;
 }

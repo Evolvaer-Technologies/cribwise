@@ -1,0 +1,28 @@
+.professional { padding-block:1rem 6rem; color:var(--copy) }
+.professional-hero { position:relative; isolation:isolate; overflow:hidden; border-radius:1.75rem; background:#12121b; color:white }
+.professional-hero img { object-fit:cover; z-index:-2 }
+.professional-hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#12121bfa 10%,#12121bc9 52%,#12121b12) }
+.professional-hero>div { padding:clamp(1.5rem,5vw,5rem) }
+.professional-hero .cw-kicker { color:var(--yellow) }
+.professional-hero h1 { max-width:15ch; font:700 clamp(2rem,5vw,4.75rem)/1.07 Poppins,sans-serif; letter-spacing:-.05em; margin:1rem 0 1.6rem; overflow-wrap:anywhere }
+.professional-hero .cw-pill { color:#12121b; background:var(--yellow) }
+.professional nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin:1.25rem 0 }
+.professional nav a { display:flex; align-items:center; gap:.85rem; background:var(--card); padding:1rem; border-radius:1.25rem; min-height:7rem; color:var(--muted); font-size:.9rem }
+.professional nav img { width:24%; aspect-ratio:1; object-fit:cover; border-radius:.85rem }
+.professional nav strong { display:block; color:var(--copy); font-size:1.1rem; margin-bottom:.25rem }
+.professional nav b { margin-left:auto; color:var(--accent); font-size:1.4rem }
+.professional nav a:is(:hover,:focus-visible) { outline:3px solid var(--accent) }
+@media(max-width:1050px) {
+  .professional nav { grid-template-columns:1fr }
+  .professional nav img { max-width:6rem }
+  .professional-hero::before { background:#12121bb8 }
+  .professional nav a { padding:.75rem; gap:.65rem }
+}
+
+.professional .professional-summary { color:white; margin:0 0 1.5rem; max-width:38ch }
+.professional[data-welcome=true] .professional-hero { background:var(--card); color:var(--copy) }
+.professional[data-welcome=true] .professional-hero::before { display:none }
+.professional[data-welcome=true] .cw-kicker { color:var(--accent) }
+.professional[data-welcome=true] .professional-hero>div { padding:1.5rem; text-align:center }
+.professional[data-welcome=true] h1 { margin:1rem auto; font-size:clamp(1.8rem,4vw,3.5rem); max-width:22ch }
+.professional[data-welcome=true] .cw-pill { background:var(--blue); color:white }

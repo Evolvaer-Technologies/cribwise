@@ -1,3 +1,4 @@
+import { useExperience } from "./account/role";
 import Link from "next/link";
 
 const destinations = [
@@ -22,6 +23,14 @@ const memberDestinations = [
 export type Destination = typeof destinations[number][0] | typeof memberDestinations[number][0];
 
 export function PrimaryLinks({ active, signedIn }: { active?: Destination; signedIn: boolean }) {
+  const role = useExperience();
+  if (signedIn && role !== "renter") return <>
+    <Link href="/">Home</Link>
+    <Link href="/houses">Listings</Link>
+    <Link href="/community">Community</Link>
+    <Link href="/notifications">Notifications</Link>
+    <Link href="/profile">Profile</Link>
+  </>;
   const links = signedIn
     ? [...destinations, ...memberDestinations.filter(([key]) =>
         key !== "living" || process.env.NEXT_PUBLIC_LIVING_ENABLED === "true")]

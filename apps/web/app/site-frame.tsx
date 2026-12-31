@@ -1,5 +1,6 @@
 "use client";
 
+import { useExperience } from "./account/role";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAccount } from "./account-session";
@@ -76,14 +77,14 @@ export function SiteHeader({ active }: { active?: Destination }) {
 }
 
 export function SiteFooter() {
+  const renter = useExperience() === "renter";
   const { profile } = useAccount();
   return (
     <footer><div className="cw-wrap"><div><Brand /><p>Home, figured out.</p></div>
       <Link href="/how-it-works">How it works</Link>
       {profile?.userId && <>
         <Link href="/profile">Preferences</Link>
-        <Link href="/my-comparisons">My comparisons</Link>
-        <Link href="/saved">Saved</Link>
+        {renter && <><Link href="/my-comparisons">My comparisons</Link><Link href="/saved">Saved</Link></>}
       </>}
       <Link href="/privacy">Privacy policy</Link>
       <Link href="/terms">Terms of service</Link>

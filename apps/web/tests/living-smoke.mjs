@@ -79,6 +79,7 @@ try {
         observed_at:"2026-12-15T00:00:00+00:00", low:75000, high:95000 }],
       evaluations:[{ id:user.id, month:"2027-01-01", forecast:home.id, actual:82000 }],
     } });
+    if (path.endsWith("/cribwise_contributor_profile")) return route.fulfill({ json: { role: "renter", verificationStatus: "unverified", roleRequest: null } });
     if (path.endsWith("/cribwise_living_choices")) return route.fulfill({ json:{ released:false,research:null,pilot:null } });
     return route.fulfill({ json: path.endsWith("/auth/v1/user") ? user :
       path.endsWith("/list_cribwise_residences") ? [home] : [] });

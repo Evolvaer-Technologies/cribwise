@@ -65,7 +65,8 @@ export default function AuthReturn() {
         }
         sessionStorage.removeItem("cribwise-oauth");
         sessionStorage.removeItem("cribwise-contributor-role");
-        router.replace(query ? "/groups" + query : flow.login ? "/groups?private=1" : "/onboarding");
+        const invited = query && (flow.login || flow.contributorRole === "renter");
+        router.replace(invited ? "/groups" + query : flow.login ? "/groups?private=1" : "/onboarding");
       } catch {
         if (active) {
           sessionStorage.removeItem("cribwise-oauth");

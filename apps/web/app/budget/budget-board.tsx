@@ -1,5 +1,6 @@
 "use client";
 
+import { useExperience } from "../account/role";
 import { parsePence } from "../../lib/parse-pence";
 import { convertPeriod } from "@evolvaer/contracts";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
@@ -269,6 +270,7 @@ function revealPlanner(id: string) {
 }
 
 function BudgetShortcuts() {
+  const renter = useExperience() === "renter";
   useEffect(() => {
     const followHash = () => revealPlanner(window.location.hash.slice(1));
     followHash();
@@ -277,7 +279,7 @@ function BudgetShortcuts() {
   }, []);
 
   return <nav className="budget-shortcuts" aria-label="Budget tools">
-    {shortcuts.map(({ id, label, icon }) => (
+    {shortcuts.filter(item => renter || item.id !== "split").map(({ id, label, icon }) => (
       <a key={id} href={`#${id}`} onClick={event => {
         if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) revealPlanner(id);
       }}>
@@ -292,6 +294,7 @@ function BudgetShortcuts() {
 }
 
 export function BudgetBoard() {
+  const renter = useExperience() === "renter";
   const { hideBudget: hidden, budgets, houses } = useFlatDemo();
   const { activeProfile, updateProfile } = useHousingProfiles();
   const [budgetOverride, setBudgetOverride] = useState<number | null>(null);
@@ -394,7 +397,7 @@ export function BudgetBoard() {
           }
         }}>Keep budget</button>
         {status && <p role={status.startsWith("Couldn’t") ? "alert" : "status"}>{status}</p>}
-        <Link href="/profile?edit=budget">Edit profile budget</Link>
+        {renter && <Link href="/profile?edit=budget">Edit profile budget</Link>}
       </section>
       <section className="budget-fit" id="budget-results" tabIndex={-1}>
         <h2 aria-live="polite">{fits} of {houses.length} homes within budget</h2>
@@ -455,10 +458,10 @@ export function BudgetBoard() {
       </section>
     </div>
     <ExplanationPanel area="budget" weeklyCosts={houses.map(h => weeklyCost(h) / 100)} basis={`Housing limit of ${money(budget)} per week. ${fits} of ${houses.length} example homes fit this limit.`} />
-    <ContributionPlanner plannerId="split" weeklyLimit={budget} homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />
+    {renter && <ContributionPlanner plannerId="split" weeklyLimit={budget} homes={houses.map(h => ({ name: h.name, rent: h.rent, bills: h.bills, perPerson: true }))} />}
     <div className="budget-grid budget-details">
       <SpendingChart limit={limit} key={activeProfile?.id ?? "guest"} houses={houses} index={index} select={setIndex} monthly={monthly} />
-      <section className="budget-limits" id="housemate-limits" aria-label="Example housemate limits">
+      {renter && <section className="budget-limits" id="housemate-limits" aria-label="Example housemate limits">
         <h2>Can we all afford it?</h2>
         <p>Example housemates · Separate from your personal budget</p>
         <select aria-label="Home for housemate limits" value={houses.indexOf(selected)}
@@ -508,7 +511,7 @@ export function BudgetBoard() {
           })}
         </div>
         <Link href="/groups">Vote with your group →</Link>
-      </section>
+      </section>}
     </div>
   </div>;
 }

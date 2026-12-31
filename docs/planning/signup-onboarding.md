@@ -8,7 +8,19 @@ These checkpoints organise existing scope under PRD-01, PRD-02 (S1, KW-101–108
 
 At 7964f55, `apps/web/app/account/account-page.tsx` selects onboarding for signup, private Groups for login and Groups for invitations. `account/account-form.tsx` handles role selection, email confirmation and configured social providers. `auth/return/page.tsx` handles OAuth and recovery. Guest selections do not transfer. `onboarding/setup.tsx` takes everyone through areas, weekly budget, group and privacy before Profile. The optional housing label is on the areas step. `onboarding/preferences.ts` defaults to £130 and accepts £80–£500 per week. Existing step links must keep working.
 
-## Proposed first visit
+## Role-specific journeys · SO-1 through SO-5 amendment
+
+The existing contributor profile RPC selects the signed-in experience. The signup selection alone cannot grant verification or listing authority. The public homepage remains available to guests.
+
+| Recorded role | Welcome | Signed-in homepage | Groups |
+| --- | --- | --- | --- |
+| Renter or resident | Existing Discover, Community and Living choices | Existing comparison and rental tools | Existing invitations, voting and private rooms |
+| Landlord | Verify a listing, explore local discussions or browse listings | Landlord workspace with verification, local questions, listings and notifications | No group actions. Direct visits return home. |
+| Property agent | Same professional tools with representation-specific wording | Agent workspace | Same as landlord |
+
+The professional experience uses existing listing and verification services. It does not create a property management system. Missing or malformed role responses show a retry state on role-dependent entry pages. Frontend routing changes do not revoke database memberships or enforce a new server policy. Check membership rules separately before release. A role change approved in another session may require a reload.
+
+## Renter first visit
 
 Create account → verify if required → choose a goal → optional relevant questions → review privacy → open the chosen tool. Keep guest browsing available. One goal starts the journey and users can switch later. Never infer a contributor role from a goal.
 
@@ -20,7 +32,7 @@ Create account → verify if required → choose a goal → optional relevant qu
 | Compare shortcut | Start from a listing or enter manually | Add a home at /create or open an existing comparison when available |
 | Groups shortcut | Create or join a private group | Open /groups without automatically joining |
 
-A valid invitation takes priority and requires explicit acceptance. Preserve recovery links. Returning users should resume their requested internal destination or last chosen experience when available. Offer unfinished setup without forcing it. Use a safe fallback when no destination is known. Preserve existing login behaviour until the routing change is approved.
+For renters, a valid invitation takes priority and requires explicit acceptance. Preserve recovery links. Returning users should resume their requested internal destination or last chosen experience when available. Offer unfinished setup without forcing it. Use a safe fallback when no destination is known. Preserve existing login behaviour until the routing change is approved.
 
 ## Delivery checklist
 
@@ -36,7 +48,7 @@ A valid invitation takes priority and requires explicit acceptance. Preserve rec
 ## Decisions before implementation
 
 - Recommended first pass keeps the existing contributor role selector. Deferring it requires a verified way to capture landlord and agent disclosures before posting.
-- Use a skippable goal picker. Keep advanced housing preferences and optional Kriby voice guidance for later. No new dashboard or housemate marketplace in this pass.
+- Use a skippable goal picker. Keep advanced housing preferences and optional Kriby voice guidance for later. Professional accounts have their own homepage. No housemate marketplace in this pass.
 - Prefer flexible weekly or monthly amounts and an explicit unknown option. Until the data contract supports them, retain validated weekly entry only where applicable. Skipping must bypass budget writes, including the current £130 default. Never treat unknown as zero.
 - Keep the guest loss warning until explicit import is safe. Later require preview, account confirmation, duplicate protection and discard controls. Never silently move guest data into an account.
 
@@ -71,3 +83,7 @@ Web typecheck, 837 Vitest cases and nine Chromium checks passed. Reviewed Commun
 Commit subject `SO-5 Preview privacy choices and open Homes after Discover setup`. Review shows the active profile, areas, budget, identity preview and sample-group visibility. Real group sharing remains separate. Discover opens Homes after both existing writes succeed. The other goals retain SO-4 routing. Writes remain separate, so the review reports partial success if preferences save but the housing profile fails.
 
 Web typecheck and 837 Vitest tests passed. Two initial Chromium checks flagged the same light-theme contrast issue. After correcting it, all ten targeted checks passed, including guest reload, edit and cancel, anonymous preview, budget visibility, keyboard access and simulated storage failure. Reviewed mobile screenshots. Live account writes and concurrency remain staging checks.
+
+## Role-specific regression evidence
+
+Commit subject `SO-1–SO-5 Personalise onboarding and home by role and keep Groups renter-only in the UI`. Type checking, 838 web tests and 31 targeted Chromium checks passed. The synthetic Groups smoke covered both professional roles, public posting controls, unavailable role handling, invite redirects and all renter tabs at 320, 390 and 1280 pixels. The Living smoke passed. Reviewed the 375px landlord homepage. No live account, backend authorisation or production verification was performed. SO-6 remains open.

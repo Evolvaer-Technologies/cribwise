@@ -3124,7 +3124,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     for (const provider of ["Apple", "Facebook"]) {
       await expect(panel.getByRole("button", { name: new RegExp(provider + ".*Coming soon") })).toBeDisabled();
     }
-    const role = panel.getByRole("combobox", { name: "Community role" });
+    const role = panel.getByRole("combobox", { name: "Sign up as" });
     await role.selectOption("agent");
     for (const width of [320, 390, 1280]) {
       await page.setViewportSize({ width, height: 812 });

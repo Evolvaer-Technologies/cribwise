@@ -58,7 +58,7 @@ test("Facebook stays disabled when the provider is unavailable", async () => {
 test("OAuth initiation failure clears pending signup details", async () => {
   signInWithOAuth.mockResolvedValue({ error: { message: "Provider unavailable" } });
   showForm(false, true);
-  await userEvent.selectOptions(screen.getByLabelText("Community role"), "agent");
+  await userEvent.selectOptions(screen.getByLabelText("Sign up as"), "agent");
   await userEvent.click(await screen.findByRole("button", { name: "Facebook" }));
   expect((await screen.findByRole("alert")).textContent).toContain("Provider unavailable");
   expect(sessionStorage.getItem("cribwise-oauth")).toBeNull();
@@ -104,7 +104,7 @@ test("email signup redirects immediately when Supabase creates a session", async
   });
   showForm(false, false);
 
-  await userEvent.selectOptions(screen.getByLabelText("Community role"), "landlord");
+  await userEvent.selectOptions(screen.getByLabelText("Sign up as"), "landlord");
   await userEvent.type(await screen.findByLabelText("Email address"), "renter@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "valid-password");
   await userEvent.type(screen.getByLabelText("Confirm password"), "valid-password");
@@ -114,19 +114,19 @@ test("email signup redirects immediately when Supabase creates a session", async
     email: "renter@example.com",
     password: "valid-password",
     options: {
-      emailRedirectTo: location.origin + "/groups?invite=sample",
+      emailRedirectTo: location.origin + "/onboarding",
       data: { cribwise_contributor_role: "landlord" },
     },
   });
   expect(rpc).toHaveBeenCalledWith("cribwise_set_contributor_role", { p_role: "landlord", p_expected_account: "account-1" });
-  expect(replace).toHaveBeenCalledWith("/groups?invite=sample");
+  expect(replace).toHaveBeenCalledWith("/onboarding");
 });
 
 test("email signup shows confirmation when Supabase requires email verification", async () => {
   signUp.mockResolvedValue({ data: { session: null }, error: null });
   showForm(false, false);
 
-  await userEvent.selectOptions(screen.getByLabelText("Community role"), "agent");
+  await userEvent.selectOptions(screen.getByLabelText("Sign up as"), "agent");
   await userEvent.type(await screen.findByLabelText("Email address"), "renter@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "valid-password");
   await userEvent.type(screen.getByLabelText("Confirm password"), "valid-password");
@@ -136,7 +136,7 @@ test("email signup shows confirmation when Supabase requires email verification"
   expect(screen.getByText("renter@example.com")).toBeTruthy();
   expect(signUp).toHaveBeenCalledWith(expect.objectContaining({
     options: {
-      emailRedirectTo: location.origin + "/groups?invite=sample",
+      emailRedirectTo: location.origin + "/onboarding",
       data: { cribwise_contributor_role: "agent" },
     },
   }));
@@ -149,7 +149,7 @@ test("signup reports role confirmation failure without retrying account creation
   rpc.mockResolvedValue({ data: null, error: { message: "unavailable" } });
   showForm(false, false);
 
-  await userEvent.selectOptions(screen.getByLabelText("Community role"), "landlord");
+  await userEvent.selectOptions(screen.getByLabelText("Sign up as"), "landlord");
   await userEvent.type(await screen.findByLabelText("Email address"), "renter@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "valid-password");
   await userEvent.type(screen.getByLabelText("Confirm password"), "valid-password");
@@ -177,7 +177,7 @@ test("password recovery sends a reset link for the submitted email", async () =>
 test("signup places the community role before providers and keeps upcoming options visible", async () => {
   showForm(false, false);
   const google = await screen.findByRole("button", { name: "Google" });
-  const role = screen.getByRole("combobox", { name: "Community role" });
+  const role = screen.getByRole("combobox", { name: "Sign up as" });
   expect(role.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getByRole("button", { name: /Facebook.*Coming soon/ }).hasAttribute("disabled")).toBe(true);
   expect(screen.getByRole("button", { name: "Apple" })).toBeTruthy();

@@ -24,6 +24,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
   const router = useRouter();
   const [busy, setBusy] = useState<Provider | "email" | null>(null);
   const [contributorRole, setContributorRole] = useState<"renter" | "landlord" | "agent">("renter");
+  const target = !login && contributorRole !== "renter" ? "/onboarding" : destination;
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState("");
 
@@ -44,7 +45,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
     try {
       const result = await supabase.auth.resend({
         type: "signup", email: confirmation,
-        options: { emailRedirectTo: location.origin + destination },
+        options: { emailRedirectTo: location.origin + target },
       });
       if (result.error) throw result.error;
       setResent(true);
@@ -86,7 +87,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
     setError("");
     setBusy(provider);
     try {
-      const invite = new URL(destination, location.origin).searchParams.get("invite");
+      const invite = new URL(target, location.origin).searchParams.get("invite");
       sessionStorage.setItem("cribwise-oauth", JSON.stringify({ login, invite, contributorRole }));
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
@@ -134,7 +135,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
         : await supabase.auth.signUp({
             ...credentials,
             options: {
-              emailRedirectTo: window.location.origin + destination,
+              emailRedirectTo: window.location.origin + target,
               data: { cribwise_contributor_role: contributorRole },
             },
           });
@@ -149,7 +150,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
             return;
           }
         }
-        router.replace(destination);
+        router.replace(target);
       }
       else if (!login) {
         setCooldown(60);
@@ -174,7 +175,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
       </svg>
       <div role="status">
         <h1 id="signup-title" tabIndex={-1} ref={focusHeading}>Check your inbox</h1>
-        <p>Open the confirmation link sent to <strong>{confirmation}</strong> to {destination.startsWith("/groups?") ? "review your group invitation" : "set up your profile"}.</p>
+        <p>Open the confirmation link sent to <strong>{confirmation}</strong> to {target.startsWith("/groups?") ? "review your group invitation" : "set up your profile"}.</p>
         {resent && <p>New link requested. Check your inbox again.</p>}
       </div>
       <p>Can’t find it? Check your spam or junk folder.</p>
@@ -185,7 +186,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
       <button type="button" disabled={resending} onClick={() => {
         setConfirmation(""); setError(""); setResent(false); setCooldown(0); setVisible(false);
       }}>Use another email</button>
-      <Link href={destination.startsWith("/groups?") ? destination.replace("/groups?", "/login?") : "/login"}>Already verified? Log in</Link>
+      <Link href={target.startsWith("/groups?") ? target.replace("/groups?", "/login?") : "/login"}>Already verified? Log in</Link>
     </div>
   );
 
@@ -207,7 +208,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
       ) : children}
       <form onInput={() => setMismatch(false)} onSubmit={submit} method="post" aria-busy={busy !== null}>
         {!login && !recovery && (
-          <label className="signup-role">Community role
+          <label className="signup-role">Sign up as
             <select disabled={!!busy} name="contributorRole" value={contributorRole}
               onChange={event => setContributorRole(event.target.value as "renter" | "landlord" | "agent")}>
               <option value="renter">Renter or resident</option>
@@ -216,6 +217,10 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
             </select>
           </label>
         )}
+        {!login && !recovery && contributorRole !== "renter" && <p role="status">
+          {target !== destination ? "Group invitations are for renters. " : ""}
+          {contributorRole === "agent" ? "Agent" : "Landlord"} setup includes listing verification and local discussions.
+        </p>}
         {!recovery && displayed.length > 0 && <div className="provider-buttons">
           {displayed.map(provider =>
             <button key={provider} type="button" disabled={!!busy || !enabled?.[provider]} onClick={() => connect(provider)}>

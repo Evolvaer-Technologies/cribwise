@@ -1,5 +1,6 @@
 "use client";
 
+import { useExperience } from "../account/role";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAccount } from "../account-session";
@@ -31,6 +32,7 @@ export type Controls = Scope & {
 
 export function PersistentFeed({ scope }: { scope?: FeedScope } = {}) {
   const { profile } = useAccount();
+  const renter = useExperience() === "renter";
   const user = profile?.userId ?? null;
   const repo = useMemo(() => supabase && communityRepository(supabase, user), [user]);
   const [groups, setGroups] = useState<Group[]>([]);
@@ -41,7 +43,7 @@ export function PersistentFeed({ scope }: { scope?: FeedScope } = {}) {
     if (/^#question-\d+$/.test(location.hash)) location.replace("/community?sample=1" + location.hash);
   }, []);
   useEffect(() => {
-    if (!repo || !user || scope) return;
+    if (!renter || !repo || !user || scope) return;
     let active = true;
     repo
       .groups()
@@ -54,7 +56,7 @@ export function PersistentFeed({ scope }: { scope?: FeedScope } = {}) {
     return () => {
       active = false;
     };
-  }, [repo, user, scope]);
+  }, [repo, user, scope, renter]);
   if (!profile || !repo) return <p role="status">Loading community…</p>;
   return (
     <Feed
@@ -80,6 +82,7 @@ function Feed(
   },
 ) {
   const { repo, groupId, signedIn, groups, selectGroup, scope } = props;
+  const renter = useExperience() === "renter";
   const canPost = signedIn && (!scope || !!scope.space?.joined);
 
   const [filter, setFilter] = useState<Query["tab"]>("Latest");
@@ -232,8 +235,8 @@ function Feed(
         <details>
           <summary>How posting works</summary>
           <p>
-            Everyone can read public discussions. A group room is visible only to current members.
-            Switching rooms clears unsaved text.
+            Everyone can read public discussions.
+            {renter && " A group room is visible only to current members. Switching rooms clears unsaved text."}
           </p>
           <p>
             Anonymous hides your public alias. Your account still owns the contribution. Choose a draft
