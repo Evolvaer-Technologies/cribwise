@@ -1,3 +1,11 @@
+# Next frontend review · Housing intention management
+
+After [SO-6](signup-onboarding.md#so-6--professional-frontend-completion-report), inspect the existing housing profile manager, app/housing-profiles.tsx, lib/housing-preferences.ts, packages/contracts/housing-search.ts and migrations 033–034. Reuse active profiles and consent settings. Document any unsupported fields before proposing a typed adapter. Preserve existing writes. Keep fixtures inside isolated tests or an explicitly labelled preview.
+
+Acceptance requires private account-scoped editing and cancellation, unknown budgets distinct from zero, working recommendation opt-out and keyboard-accessible mobile and desktop layouts. Test profile switches, failed saves, expiry, denied access, disabled features and unchanged Discover and Compare behaviour. No Pulse distribution, database changes or live integrations in this frontend step.
+
+The existing security work below remains a separate release gate for the backend phase.
+
 # S1-02 · Close the disposable Supabase evidence gap
 
 **Proposed next task only. Await approval.** R0, technical founder with independent security reviewer. Continue the [existing validation](../audits/S1-02.md) for PRD-01–06 and 55–58. Allow 4–8 hours inside the foundation estimate if evidence is available.

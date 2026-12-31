@@ -1,6 +1,6 @@
 # Professional portfolio · Checkpoint 3
 
-Reviewed main at `a0f10e4`. The [professional homepage portfolio](../specifications/professional-experience.md#checkpoint-3--read-only-portfolio) is complete for local read-only use. SO-6 release validation is open. [Pulse readiness](../specifications/pulse-readiness.md) documents the repository audit, permission gaps and proposed implementation sequence. Pulse remains design-only. Production approval remains on hold.
+Reviewed main at `a0f10e4`. The [professional homepage portfolio](../specifications/professional-experience.md#checkpoint-3--read-only-portfolio) is complete for local read-only use. [SO-6 frontend validation](../planning/signup-onboarding.md#so-6--professional-frontend-completion-report) passed locally with 865 web tests, 19 targeted Chromium cases and the synthetic account-switching smoke. The evidence below records the earlier portfolio checkpoint. [Pulse readiness](../specifications/pulse-readiness.md) documents the repository audit, permission gaps and proposed implementation sequence. Pulse remains design-only. Production approval remains on hold.
 
 ### Files changed
 
@@ -15,7 +15,7 @@ Reviewed main at `a0f10e4`. The [professional homepage portfolio](../specificati
 - From apps/web, `node tests/groups-smoke.mjs` passed with an isolated Next production build and intercepted synthetic Chromium sessions. Covered landlord duplicate names, agent empty and post-request states, missing records, search, filtering, unknown role, renter fallback and Groups. Checked layouts at 320, 390 and 1280 pixels and scoped axe checks at 320 dark and 1280 light. The fixture logged server catalogue 503s without a live backend. Card lookup used intercepted browser responses and Passport navigation was checked by link target.
 - Component tests cover all four claim states, failure, retry, loading and disabled Passport fallback. Integration tests check exact-ID query constraints. Role fixtures change between navigations. No live account switching, hosted RLS, provider data, production deployment or full cross-browser run was verified.
 
-Next run SO-6 with session changes and revocation. Before opening writes, validate migrations 002 and 105–106 in isolation and close the first-claim concurrency gap. Managed changes, private enquiries and Pulse publishing remain blocked.
+Next review housing intention management. Hosted session changes and revocation remain staging checks. Before opening writes, validate migrations 002 and 105–106 in isolation and close the first-claim concurrency gap. Managed changes, private enquiries and Pulse publishing remain blocked.
 
 ---
 

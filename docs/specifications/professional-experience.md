@@ -1,6 +1,6 @@
 # Landlord and property agent experience
 
-**Read-only portfolio complete locally · Release validation pending**
+**Read-only portfolio complete locally · SO-6 local frontend checks passed · Staging pending**
 
 Give landlords a clear way to check the homes they let and agents a way to work on listings they represent. Keep rental search independent. The [master PRD](../master/Kribwise_PRODUCT_REQUIREMENTS_v2.0.md) excludes acting as a letting agent, handling funds, executing tenancy agreements and guaranteeing availability. Native publication and private enquiries need an explicit scope decision.
 
@@ -78,7 +78,7 @@ These are planning checkpoints within the existing rollout. Reuse the linked req
 | [x] | 3. Read-only portfolio | After 1 and authorised listing lookup. Cover multiple offers, duplicate addresses, missing records and account changes. No management controls without permission. |
 | [ ] | 4. Managed changes | Blocked. Requires approved product scope, authority and revision contracts, PRD-25 moderation, PRD-55 audit and source rights. |
 | [ ] | 5. Private enquiries | Blocked. Requires approved scope and independent participant authorisation. Reuse CE-07 moderation and CE-09 / RI-10 / PRD-68 notifications. Does not require direct property editing. |
-| [ ] | 6. Release validation | Run SO-6 for the approved frontend slice. Keep deferred capabilities disabled. Test staging permissions independently before any protected capability launches. |
+| [x] | 6. Local frontend validation | [SO-6 evidence](../planning/signup-onboarding.md#so-6--professional-frontend-completion-report) covers the approved frontend slice. Keep deferred capabilities disabled. Test staging permissions independently before any protected capability launches. |
 
 ## Approval and verification
 

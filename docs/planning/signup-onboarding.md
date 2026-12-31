@@ -1,6 +1,6 @@
 # Signup and onboarding tracker
 
-**SO-5 complete · 5 of 6 · Next checkpoint SO-6 awaiting approval**
+**SO-6 complete locally · 6 of 6 frontend checkpoints · Staging gates remain open**
 
 These checkpoints organise existing scope under PRD-01, PRD-02 (S1, KW-101–108 and KW-301–312), PRD-37, PRD-40 and LE-02. Keep existing backlog IDs and the separate S1-02 security gate. Update one row per approved step with commit, checks and outstanding issues. Check a box only after its exit criteria pass.
 
@@ -10,7 +10,7 @@ At 7964f55, `apps/web/app/account/account-page.tsx` selects onboarding for signu
 
 ## Role-specific journeys · SO-1 through SO-5 amendment
 
-See the [professional experience specification and delivery tracker](../specifications/professional-experience.md) for the proposed dashboard, verification, portfolio and enquiry journeys. SO-6 remains open.
+See the [professional experience specification and delivery tracker](../specifications/professional-experience.md) for the proposed dashboard, verification, portfolio and enquiry journeys. See the SO-6 results below.
 
 The existing contributor profile RPC selects the signed-in experience. The signup selection alone cannot grant verification or listing authority. The public homepage remains available to guests.
 
@@ -45,7 +45,7 @@ For renters, a valid invitation takes priority and requires explicit acceptance.
 | [x] | SO-3 · Goal picker | Three primary cards plus Compare and Groups shortcuts. Support keyboard, back and skip. Skip goes to Homes without writing preferences. Preserve old onboarding URLs. |
 | [x] | SO-4 · Relevant questions | Reuse area picker, budget controls and group tools. Show only the chosen path. Allow editing and skipping without inventing answers or overwriting saved values. Hide unsupported inputs until persistence is available. |
 | [x] | SO-5 · Privacy and handoff | Preview exactly what will be saved. Anonymous posting and private budget by default for new profiles. Preserve prior choices. No automatic sharing, memberships or marketing consent. Test all destinations, save failures and disabled Living. |
-| [ ] | SO-6 · Regression and sign-off | Run typecheck, web tests and isolated Chromium journeys including 320px, desktop, both themes, keyboard and axe. Check guest, new, returning, invited and switched accounts. Record evidence and separate any staging-only checks. |
+| [x] | SO-6 · Regression and sign-off | Run typecheck, web tests and isolated Chromium journeys including 320px, desktop, both themes, keyboard and axe. Check guest, new, returning, invited and switched accounts. Record evidence and separate any staging-only checks. |
 
 ## Decisions before implementation
 
@@ -88,4 +88,32 @@ Web typecheck and 837 Vitest tests passed. Two initial Chromium checks flagged t
 
 ## Role-specific regression evidence
 
-Commit subject `SO-1–SO-5 Personalise onboarding and home by role and keep Groups renter-only in the UI`. Type checking, 838 web tests and 31 targeted Chromium checks passed. The synthetic Groups smoke covered both professional roles, public posting controls, unavailable role handling, invite redirects and all renter tabs at 320, 390 and 1280 pixels. The Living smoke passed. Reviewed the 375px landlord homepage. No live account, backend authorisation or production verification was performed. SO-6 remains open.
+Commit subject `SO-1–SO-5 Personalise onboarding and home by role and keep Groups renter-only in the UI`. Type checking, 838 web tests and 31 targeted Chromium checks passed. The synthetic Groups smoke covered both professional roles, public posting controls, unavailable role handling, invite redirects and all renter tabs at 320, 390 and 1280 pixels. The Living smoke passed. Reviewed the 375px landlord homepage. No live account, backend authorisation or production verification was performed. See the SO-6 results below.
+
+## SO-6 · Professional frontend completion report
+
+Commit subject `SO-6 Validate account transitions and distinguish expired and denied workspaces`. Inspected main at `8fe34c4`. The existing read-only portfolio already covered both roles, four claim states, missing properties, catalogue retry, search, filtering and Passport links. The existing claim panel handles empty and malformed history separately. Retain those components and responsive tokens. Availability remains unconfirmed without a trusted current offer signal.
+
+### Changes and reuse
+
+- Web app/account/contributor-reader.ts defines the typed reader over the existing Supabase client, contributor profile RPC and validated claim projection. Check the session account before and after the read. Ignore cancelled results. Renter responses omit the dashboard. Account verification remains independent of claim state.
+- Web app/account/experience.tsx and role.ts distinguish 401 expiry, 403 denial and service failures on role-dependent entry pages. Reuse the login, public Homes and retry paths. SessionScope remounts on an account change, clearing portfolio filters. No claim details enter persistent browser storage through the reader.
+- Web tests/components/contributor-reader.test.ts and tests/groups-smoke.mjs use test-only mocks and synthetic sessions. No fixture branch exists in the production reader. Documentation changes cover this tracker, master/IMPLEMENTATION_STATUS.md, specifications/professional-experience.md and planning/NEXT_TASK.md.
+
+### Evidence
+
+| Local command | Observed result |
+| --- | --- |
+| `npm run typecheck` | Passed web route generation and TypeScript. |
+| `npm test` | 865 passed across 117 files, including mocked new-account signup, all verification states, stale responses, missing claims, portfolio failures and existing renter tests. Node emitted experimental localStorage warnings. |
+| From apps/web, `npm run test:e2e -- --grep 'signup\|onboarding\|password recovery\|goal questions\|unknown budget\|privacy previews\|keyboard entry\|page accessibility\|Join free'` | 19 targeted Chromium cases passed. Guest review at 320 and 1280px, both signup themes, invitation controls, keyboard, privacy, save failure, recovery and axe checks. |
+| From apps/web, `node tests/groups-smoke.mjs` | Isolated production build and Chromium passed. Synthetic returning accounts, professional onboarding, claims, invite redirects, agent submission, unknown role, 401, 403 and renter Groups at 320, 390 and 1280px. A simulated second tab switched landlord → agent → renter without a reload. The previous filter and verified claim disappeared. |
+| `git diff --check` | Passed. |
+
+The isolated server logged catalogue 503s with no live catalogue configured. Browser data was intercepted. This signs off the local web slice only. Full browser regression, native devices, live email and OAuth, real switch and revocation events, concurrent submissions and hosted permissions remain separate checks.
+
+### Deferred dependencies and next step
+
+No database, API, storage, AI or publishing changes. Migrations 002 and 105–106 remain dependencies. The frontend session check cannot authorise a write. Require atomic claim preconditions, replay protection, listing-specific authority, member revocation checks and participant permissions before protected workflows. An external role review can still require a reload. Keep editing, private enquiries and publication disabled. See [Pulse readiness](../specifications/pulse-readiness.md) for media, retention, moderation, AI and distribution requirements.
+
+Next review the housing intention frontend against existing profiles and preferences. Then follow the approved sequence through isolated publishing UI, feed, viewer, Passport, saves and comparison, sharing and monitoring, analytics, responsive consolidation, regression and freeze. No Pulse implementation is included. Rollback restores the prior role reader and generic failure handling without data changes.

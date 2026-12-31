@@ -5,9 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAccount } from "../account-session";
 import { supabase } from "../../lib/supabase-browser";
 import { Experience, RefreshContributor, useExperience, type Role } from "./role";
-import { contributorProfile } from "../profile/contributor-role";
+import Link from "next/link";
 import { ProfessionalHome } from "./professional-home";
-import { claimHistory } from "./claim-summary";
+import { readContributor, type AccessFailure } from "./contributor-reader";
 import type { DashboardData } from "./claim-panel";
 
 const Dashboard = createContext<DashboardData | null>(null);
@@ -19,33 +19,18 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
   const path = usePathname();
   const authenticating = ["/auth/return", "/signup", "/login"].includes(path);
 
-  const [result, setResult] = useState<{ account: string; role: Role | "unavailable"; dashboard: DashboardData | null }>();
+  const [result, setResult] = useState<{ account: string; role: Role | AccessFailure; dashboard: DashboardData | null }>();
   const [revision, setRevision] = useState(0);
   useEffect(() => {
-    const client = supabase;
-    if (!account || authenticating || !client) return;
+    if (!account || authenticating) { setResult(undefined); return; }
     let current = true;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
-    const read = async () => {
-      let role: Role | "unavailable" = "unavailable";
-      let dashboard: DashboardData | null = null;
-      try {
-        const response = await client.rpc("cribwise_contributor_profile").abortSignal(controller.signal);
-        const contributor = !response.error && contributorProfile(response.data);
-        if (contributor) {
-          role = contributor.role;
-          if (role !== "renter") {
-            const history = claimHistory(response.data);
-            dashboard = { verification: contributor.verificationStatus,
-              claims: history?.claims ?? null, records: history?.records ?? [] };
-          }
-        }
-      } catch { /* Keep role-dependent actions unavailable. */ }
-      clearTimeout(timeout);
-      if (current && account) setResult({ account, role, dashboard });
-    };
-    void read();
+    void readContributor(account, controller.signal)
+      .catch(() => ({ role: "unavailable" as const, dashboard: null }))
+      .then(response => {
+        if (current) setResult({ account, ...response });
+      }).finally(() => clearTimeout(timeout));
     return () => { current = false; clearTimeout(timeout); controller.abort(); };
   }, [account, authenticating, revision]);
   const role = !profile && supabase ? "pending" : !account ? "renter" :
@@ -68,7 +53,14 @@ export function ExperiencePage({ children, passports }: { children: ReactNode; p
     if (professional && path === "/groups") router.replace("/");
   }, [professional, path, router]);
   if (path === "/profile" && role === "pending") return <p role="status">Loading profile…</p>;
-  if (!["/", "/groups", "/onboarding", "/community"].includes(path)) return children;
+  if (!["/", "/groups", "/onboarding", "/community", "/profile"].includes(path)) return children;
+  if (role === "expired" || role === "denied") return <div className="cw-wrap">
+    <p role="alert">{role === "expired" ? "Your session has expired. Sign in again." :
+      "You don’t have access to this workspace."}</p>
+    {role === "expired" ? <Link className="cw-pill blue" href="/login">Sign in again</Link> :
+      <Link className="cw-pill blue" href="/houses">Browse homes</Link>}
+  </div>;
+  if (path === "/profile") return children;
   if (!profile && path === "/") return children;
   if (role === "pending") return <p role="status">Loading Kribwise…</p>;
   if (role === "unavailable") return <div className="cw-wrap">

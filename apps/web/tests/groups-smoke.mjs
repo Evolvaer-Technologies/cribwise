@@ -37,6 +37,7 @@ try {
     created_at: i === 0 ? "2025-12-29T12:00:00Z" : "2026-01-01T12:00:00Z",
   }));
   let accountRole = "renter";
+  let accessError = 0;
   const requests = [];
   const offer = { id: memberId, name: "Fixture Court", area: "Chester", weeks: 44, beds: 2,
     move: "Sep 2027", source: "OpenRent", published: true, listing_url: "https://example.invalid/flat" };
@@ -60,6 +61,9 @@ try {
       requests.push(req.postDataJSON());
       return route.fulfill({ json: { role: "agent", verificationStatus: "pending", roleRequest: null,
         claims: [{ listingId: memberId, status: "pending", reviewedAt: null }] } });
+    }
+    if (accessError && path.endsWith("/cribwise_contributor_profile")) {
+      return route.fulfill({ status: accessError, json: { message: "Synthetic access failure" } });
     }
     if (path.endsWith("/cribwise_contributor_profile")) return route.fulfill({
       json: { role: accountRole, verificationStatus: accountRole === "landlord" ? "verified" : "unverified", roleRequest: null,
@@ -228,6 +232,39 @@ try {
     assert.equal(await page.locator(".room-preview, .room-picker").count(), 0);
   }
   await page.emulateMedia({ colorScheme: "dark" });
+  // Simulate another tab replacing the active session without reloading this page.
+  async function switchAccount(id, role) {
+    accountRole = role;
+    await page.evaluate(id => {
+      const key = "sb-127-auth-token";
+      const session = JSON.parse(localStorage.getItem(key));
+      session.user.id = id;
+      session.access_token = "synthetic-" + id;
+      localStorage.setItem(key, JSON.stringify(session));
+      const channel = new BroadcastChannel(key);
+      channel.postMessage({ event: "SIGNED_IN", session });
+      channel.close();
+    }, id);
+  }
+  accountRole = "landlord";
+  await page.goto(origin + "/");
+  const portfolio = page.locator(".portfolio");
+  await portfolio.getByText("My listings").waitFor();
+  await portfolio.getByRole("searchbox").fill("private filter");
+  await switchAccount(memberId, "agent");
+  await portfolio.getByText("Represented listings").waitFor();
+  assert.equal(await portfolio.getByRole("searchbox").inputValue(), "");
+  assert.equal(await portfolio.getByText("Claim · verified").count(), 0);
+  await switchAccount(user.id, "renter");
+  await portfolio.waitFor({ state: "detached" });
+  await page.locator('.mobile-nav a[href="/compare"]').waitFor({ state: "attached" });
+  for (const [status, text] of [[401, "Your session has expired"], [403, "You don’t have access"]]) {
+    accessError = status;
+    await page.goto(origin + "/");
+    await page.getByText(text).waitFor();
+    assert.equal(await page.locator(".professional").count(), 0);
+  }
+  accessError = 0;
   accountRole = "unknown";
   await page.goto(origin + "/groups?private=1");
   await page.getByText(/couldn’t load your account role/).waitFor();
