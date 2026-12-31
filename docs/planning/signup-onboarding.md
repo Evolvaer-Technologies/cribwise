@@ -1,6 +1,6 @@
 # Signup and onboarding tracker
 
-**SO-4 complete · 4 of 6 · Next checkpoint SO-5 awaiting approval**
+**SO-5 complete · 5 of 6 · Next checkpoint SO-6 awaiting approval**
 
 These checkpoints organise existing scope under PRD-01, PRD-02 (S1, KW-101–108 and KW-301–312), PRD-37, PRD-40 and LE-02. Keep existing backlog IDs and the separate S1-02 security gate. Update one row per approved step with commit, checks and outstanding issues. Check a box only after its exit criteria pass.
 
@@ -30,7 +30,7 @@ A valid invitation takes priority and requires explicit acceptance. Preserve rec
 | [x] | SO-2 · Verification and return | Show clear waiting, retry and error states. Test immediate signup, email link, OAuth cancellation, invitation, returning login and password reset separately. Reject external redirect targets. |
 | [x] | SO-3 · Goal picker | Three primary cards plus Compare and Groups shortcuts. Support keyboard, back and skip. Skip goes to Homes without writing preferences. Preserve old onboarding URLs. |
 | [x] | SO-4 · Relevant questions | Reuse area picker, budget controls and group tools. Show only the chosen path. Allow editing and skipping without inventing answers or overwriting saved values. Hide unsupported inputs until persistence is available. |
-| [ ] | SO-5 · Privacy and handoff | Preview exactly what will be saved. Anonymous posting and private budget by default for new profiles. Preserve prior choices. No automatic sharing, memberships or marketing consent. Test all destinations, save failures and disabled Living. |
+| [x] | SO-5 · Privacy and handoff | Preview exactly what will be saved. Anonymous posting and private budget by default for new profiles. Preserve prior choices. No automatic sharing, memberships or marketing consent. Test all destinations, save failures and disabled Living. |
 | [ ] | SO-6 · Regression and sign-off | Run typecheck, web tests and isolated Chromium journeys including 320px, desktop, both themes, keyboard and axe. Check guest, new, returning, invited and switched accounts. Record evidence and separate any staging-only checks. |
 
 ## Decisions before implementation
@@ -65,3 +65,9 @@ Web typecheck, 830 Vitest cases and seven Chromium checks passed. Reviewed mobil
 Commit subject `SO-4 Tailor onboarding actions by goal and allow browsing without a budget`. Community, Compare, Groups and enabled Living each offer a single optional question with photo links to supported tools. No answers are persisted by these links. Unknown goals or disabled Living return to the picker. Discover retains area and label editing. New users start with an empty amount. Browsing without saving discards the draft, including area edits. Saving still requires a supported weekly amount. Monthly entry, new move-date fields and persistent goals remain deferred.
 
 Web typecheck, 837 Vitest cases and nine Chromium checks passed. Reviewed Community at 320px in dark mode. Living links were checked in component tests with both flag values. Browser tests used guest fixtures.
+
+## SO-5 verification
+
+Commit subject `SO-5 Preview privacy choices and open Homes after Discover setup`. Review shows the active profile, areas, budget, identity preview and sample-group visibility. Real group sharing remains separate. Discover opens Homes after both existing writes succeed. The other goals retain SO-4 routing. Writes remain separate, so the review reports partial success if preferences save but the housing profile fails.
+
+Web typecheck and 837 Vitest tests passed. Two initial Chromium checks flagged the same light-theme contrast issue. After correcting it, all ten targeted checks passed, including guest reload, edit and cancel, anonymous preview, budget visibility, keyboard access and simulated storage failure. Reviewed mobile screenshots. Live account writes and concurrency remain staging checks.

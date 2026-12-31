@@ -2849,8 +2849,22 @@ for (const [width, colorScheme] of [[320, "dark"], [1280, "light"]] as const) {
     await expect(button(/Edit budget/)).toContainText("£160 per week");
     await expect(button(/Stay anonymous/)).toHaveAttribute("aria-pressed", "true");
     await expect(button("Only me")).toHaveAttribute("aria-pressed", "true");
-    await button("Save and view profile").click();
-    await expect(page).toHaveURL(/\/profile$/);
+    const preview = page.locator(".setup-preview");
+    await page.getByLabel("Display name (optional)").fill("Maya");
+    await expect(preview).not.toContainText("Maya");
+    await button("Show my name").click();
+    await expect(preview).toContainText("Maya");
+    await button("Stay anonymous").click();
+    await button("Sample group").click();
+    await expect(preview.locator("dl div").filter({ hasText: "Budget in sample group" }).locator("dd")).toHaveText("Visible");
+    await expect(preview.locator("dl div").filter({ hasText: "Budget in Community" }).locator("dd")).toHaveText("Hidden");
+    await expect(preview).not.toContainText("160");
+    await button("Only me").click();
+    await button("Save and explore Homes").click();
+    await expect(page).toHaveURL(/\/houses$/);
+    await page.goto("/onboarding?step=4");
+    await expect(button(/Edit budget/)).toContainText("£160 per week");
+    await expect(button(/Edit areas/)).toContainText("Hulme");
     expect(findings).toEqual([]);
   });
 }
@@ -3164,7 +3178,7 @@ test("goal questions support keyboard navigation, back and skip without budget p
 test("skipping an unknown budget leaves guest preferences unchanged", async ({ page }) => {
   await page.goto("/onboarding?step=4");
   const setup = page.locator(".setup");
-  await expect(setup.getByRole("button", { name: "Save and view profile" })).toBeDisabled();
+  await expect(setup.getByRole("button", { name: "Save and explore Homes" })).toBeDisabled();
   await setup.getByRole("button", { name: /Edit budget/ }).click();
   await setup.getByRole("spinbutton").fill("225");
   await setup.getByRole("button", { name: "Cancel" }).click();
@@ -3176,4 +3190,25 @@ test("skipping an unknown budget leaves guest preferences unchanged", async ({ p
   await setup.getByRole("link", { name: /Browse without saving/ }).click();
   await expect(page).toHaveURL(/\/houses$/);
   expect(await profiles()).toEqual(before);
+});
+
+test("onboarding keeps the review open if the housing profile cannot be saved", async ({ page }) => {
+  await page.goto("/onboarding?step=4");
+  const setup = page.locator(".setup");
+  await setup.getByRole("button", { name: /Edit budget/ }).click();
+  await setup.getByRole("spinbutton").fill("175");
+  await setup.getByRole("button", { name: "Return to review" }).click();
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "cribwise-housing-profiles-v1") throw new Error("Storage unavailable");
+      return write.call(this, key, value);
+    };
+  });
+  const save = setup.getByRole("button", { name: "Save and explore Homes" });
+  await save.click();
+  await expect(setup.getByRole("alert")).toContainText("housing profile didn’t save");
+  await expect(save).toBeEnabled();
+  await expect(setup.getByRole("button", { name: /Edit budget/ })).toContainText("£175");
+  await expect(page).toHaveURL(/onboarding\?step=4$/);
 });

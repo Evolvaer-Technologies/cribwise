@@ -172,7 +172,7 @@ main.shell:has(.setup) { width:100% }
 .setup-preview>div { margin-bottom:0 }
 .setup[data-step="3"] { --intro:#12121b }
 @media(max-width:800px) {
-  .setup .setup-progress { margin-top:1rem }
+  .setup .setup-progress { margin-top:1.7rem }
   .setup-intro { padding:1rem 5% }
   .setup-intro h1 { margin:.8rem 0 .35rem }
   .setup-intro>p { font-size:.95rem }
@@ -185,7 +185,7 @@ main.shell:has(.setup) { width:100% }
   .setup-identities strong { margin:.3em 0; font-size:1.1rem }
 }
 
-body:has(.setup-welcome) > .cw-header { display:none }
+body:has(.setup) > .cw-header { display:none }
 .setup.setup-welcome { display:block; padding:1rem 5vw 7rem }
 .welcome-inner { max-width:65rem; margin:auto; text-align:center }
 .welcome-top,.welcome-top a,.welcome-tools,.welcome-tools a { display:flex; align-items:center; gap:.5rem }
@@ -233,3 +233,26 @@ body:has(.setup-welcome) > .cw-header { display:none }
 @media (min-width:721px) {
   .welcome-goals:has(> a:nth-child(2):last-child) { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:45rem; margin-inline:auto }
 }
+
+.setup-audience { margin:1.2rem 0 0; padding-top:.65rem; border-top:1px solid #454960 }
+.setup-audience div,.setup-summary { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:.35rem }
+.setup-audience dt { color:inherit }
+.setup-audience div { border:0; padding:.3rem 0; color:#d2d4df; font-size:.86rem }
+.setup-audience dd { margin:0; color:var(--yellow); font-weight:700 }
+.setup-summary { margin-bottom:.65rem; overflow-wrap:anywhere }
+.setup-summary small { color:var(--secondary) }
+.setup-review button+button { border-top:1px solid var(--subtle) }
+.setup[data-step="4"] .setup-content>label { margin:1rem 0; font-size:.92rem }
+.setup[data-step="4"] .setup-content>p:not([role]) { margin:.65rem 0; color:var(--secondary); font-size:.88rem }
+.setup[data-step="4"] .setup-identities { gap:.65rem; margin-top:.6rem }
+.setup[data-step="4"] .setup-identities button {
+  display:flex; align-items:center; gap:.6rem; padding:.75rem 2rem .75rem .75rem;
+  border-radius:1rem; border:2px solid transparent;
+}
+.setup[data-step="4"] .setup-identities strong { font-size:.95rem; margin:0 }
+.setup[data-step="4"] .setup-identities b { font-size:1rem }
+.setup[data-step="4"] .setup-identities button[aria-pressed=true] { border-color:var(--blue) }
+.setup[data-step="4"] .setup-identities button[aria-pressed=true]::after { top:50%; transform:translateY(-50%); right:.5rem; padding:.14rem .35rem; font-size:.84rem }
+.setup[data-step="4"] .setup-actions { margin-top:1.1rem }
+.setup[data-step="4"] .setup-actions button { white-space:normal; padding-inline:.5rem }
+.setup-next { background:var(--field); padding:.8rem; border-radius:.9rem }
