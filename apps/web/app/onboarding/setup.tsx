@@ -66,7 +66,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
       setAmount(String(profile.budget));
       setReviewDraft(undefined);
       setStep(4);
-    } else if (step === 1) router.push("/");
+    } else if (step === 1) router.replace("/onboarding");
     else setStep(step - 1);
   }
 

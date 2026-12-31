@@ -2821,6 +2821,9 @@ for (const [width, colorScheme] of [[320, "dark"], [1280, "light"]] as const) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
     await page.goto("/onboarding");
+    const discover = page.getByRole("link", { name: /^Discover Find homes/ });
+    await discover.focus();
+    await page.keyboard.press("Enter");
     await checkStep("Areas");
     await page.getByText("Manchester & Salford suggestions").click();
     await button("Hulme").click();
@@ -3122,3 +3125,21 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect((await new AxeBuilder({ page }).include(".signup-panel").analyze()).violations).toEqual([]);
   });
 }
+
+test("onboarding offers shortcuts, a gated Living fallback and a skip without setup", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/onboarding?step=1");
+  await page.locator(".setup").getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  const welcome = page.locator(".welcome-inner");
+  await expect(page.locator("body > .cw-header")).toBeHidden();
+  await expect(welcome.getByRole("link", { name: /^Community/ })).toHaveAttribute("href", "/community");
+  await expect(welcome.getByRole("link", { name: /Living My Home is unavailable/ })).toHaveAttribute("href", "/profile");
+  await expect(welcome.getByRole("link", { name: "Compare homes" })).toHaveAttribute("href", "/create");
+  await expect(welcome.getByRole("link", { name: "Groups" })).toHaveAttribute("href", "/groups");
+  const profiles = () => page.evaluate(() => sessionStorage.getItem("cribwise-housing-profiles-v1"));
+  const before = await profiles();
+  await welcome.getByRole("link", { name: "Skip to Homes" }).click();
+  await expect(page).toHaveURL(/\/houses$/);
+  expect(await profiles()).toEqual(before);
+});

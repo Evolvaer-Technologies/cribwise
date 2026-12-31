@@ -1,6 +1,6 @@
 # Signup and onboarding tracker
 
-**SO-2 complete · 2 of 6 · Next checkpoint SO-3 awaiting approval**
+**SO-3 complete · 3 of 6 · Next checkpoint SO-4 awaiting approval**
 
 These checkpoints organise existing scope under PRD-01, PRD-02 (S1, KW-101–108 and KW-301–312), PRD-37, PRD-40 and LE-02. Keep existing backlog IDs and the separate S1-02 security gate. Update one row per approved step with commit, checks and outstanding issues. Check a box only after its exit criteria pass.
 
@@ -28,7 +28,7 @@ A valid invitation takes priority and requires explicit acceptance. Preserve rec
 | --- | --- | --- |
 | [x] | SO-1 · Signup | Simplify mobile layout and copy. Retain role choice, enabled providers, email, password confirmation, terms, guest warning and login switch. Keep the role choice reachable before OAuth. Check validation and unavailable providers. |
 | [x] | SO-2 · Verification and return | Show clear waiting, retry and error states. Test immediate signup, email link, OAuth cancellation, invitation, returning login and password reset separately. Reject external redirect targets. |
-| [ ] | SO-3 · Goal picker | Three primary cards plus Compare and Groups shortcuts. Support keyboard, back and skip. Skip goes to Homes without writing preferences. Preserve old onboarding URLs. |
+| [x] | SO-3 · Goal picker | Three primary cards plus Compare and Groups shortcuts. Support keyboard, back and skip. Skip goes to Homes without writing preferences. Preserve old onboarding URLs. |
 | [ ] | SO-4 · Relevant questions | Reuse area picker, budget controls and group tools. Show only the chosen path. Allow editing and skipping without inventing answers or overwriting saved values. Hide unsupported inputs until persistence is available. |
 | [ ] | SO-5 · Privacy and handoff | Preview exactly what will be saved. Anonymous posting and private budget by default for new profiles. Preserve prior choices. No automatic sharing, memberships or marketing consent. Test all destinations, save failures and disabled Living. |
 | [ ] | SO-6 · Regression and sign-off | Run typecheck, web tests and isolated Chromium journeys including 320px, desktop, both themes, keyboard and axe. Check guest, new, returning, invited and switched accounts. Record evidence and separate any staging-only checks. |
@@ -53,3 +53,9 @@ Commit subject `SO-1 Simplify mobile signup and prioritise community role select
 Commit subject `SO-2 Improve signup confirmation and keep Apple and Facebook visible`. Apple and Facebook stay visible on signup with a disabled Coming soon state until configured. The inbox view supports email correction, invite-aware login and manual resend after a 60-second UI cooldown. Provider-side limits still apply. Cancelled OAuth returns users to the appropriate local retry link. Existing login, invitation, onboarding and password recovery destinations remain in place.
 
 Web typecheck, 828 Vitest cases and 12 Chromium checks passed. Supabase calls were mocked for confirmation and resend tests. Live email delivery, callback configuration and actual provider authorisation remain staging checks.
+
+## SO-3 verification
+
+Commit subject `SO-3 Add a responsive onboarding welcome and goal picker`. Discover opens the numbered setup. Community, Living, Compare and Groups link directly to existing routes pending SO-4. Disabled Living points to Profile with an explanation. No goal is stored. Skip opens Homes without submitting the profile. Numbered links still work and Back from Areas returns to the picker.
+
+Web typecheck, 830 Vitest cases and seven Chromium checks passed. Reviewed mobile screenshots and removed a duplicate header. Component tests cover both Living states. Browser tests use the disabled Living fixture.
