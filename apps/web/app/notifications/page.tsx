@@ -2,6 +2,7 @@ import { SiteFooter } from "../site-frame";
 import { Decisions } from "../community/decisions";
 import { NotificationCentre } from "./notification-centre";
 import "./notifications.css";
+import { PropertyWatchPreview } from "../property-watching";
 
 export const metadata = { title: "Notifications", robots: { index: false, follow: false } };
 
@@ -21,6 +22,7 @@ export default function NotificationsPage() {
         </svg>
       </header>
       <Decisions />
+      <PropertyWatchPreview />
       <NotificationCentre />
     </div>
     <SiteFooter />

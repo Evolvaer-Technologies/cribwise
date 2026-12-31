@@ -18,6 +18,7 @@ import { useAccount } from "../account-session";
 import { supabase } from "../../lib/supabase-browser";
 import { communityRepository } from "../../lib/community";
 import { PropertyPulse } from "./property-pulse";
+import { PropertyWatchControls } from "../property-watching";
 
 const sectionIcons = {
   Transport: "M5 17h14V6c0-4-14-4-14 0v11Zm0-6h14M8 14h1m6 0h1M8 17l-3 4m11-4 3 4",
@@ -528,6 +529,12 @@ export function PassportView({
         propertyKey={demo ? (home?.id ?? homeId) : (listing?.id ?? entry?.listingId ?? id ?? homeId)}
         propertyId={id}
         account={profile?.userId ?? null}
+      />
+      <PropertyWatchControls
+        account={profile?.userId ?? null}
+        propertyKey={demo ? (home?.id ?? homeId) : (listing?.id ?? entry?.listingId ?? id ?? homeId)}
+        listingId={listing?.id ?? homeId}
+        propertyId={id ?? null}
       />
       <section className="pp-provenance" aria-label="Property information provenance">
         <div>

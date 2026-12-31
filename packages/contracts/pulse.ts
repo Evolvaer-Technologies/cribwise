@@ -79,3 +79,28 @@ export const publicPulseStatus = z.strictObject({
   synthetic:z.literal(true),
 });
 export type PublicPulseStatus = z.infer<typeof publicPulseStatus>;
+
+export const propertyWatchCategory = ["price","availability","viewing","pulse","significant"] as const;
+export type PropertyWatchCategory = typeof propertyWatchCategory[number];
+export const propertyWatchPreferences = z.strictObject({
+  categories:z.array(z.enum(propertyWatchCategory)).max(propertyWatchCategory.length),
+  frequency:z.enum(["immediate","daily","weekly"]),
+  muted:z.boolean(),
+});
+export type PropertyWatchPreferences = z.infer<typeof propertyWatchPreferences>;
+export const propertyWatch = z.strictObject({
+  propertyKey:z.string().min(1).max(160),
+  propertyId:z.string().nullable(),
+  listingId:z.string().min(1).max(160),
+  preferences:propertyWatchPreferences,
+  watchedAt:z.iso.datetime(),
+});
+export type PropertyWatch = z.infer<typeof propertyWatch>;
+export interface PropertyWatchService {
+  list():PropertyWatch[];
+  get(propertyKey:string):PropertyWatch|null;
+  watch(propertyKey:string,listingId:string,propertyId:string|null,preferences?:PropertyWatchPreferences):PropertyWatch[];
+  update(propertyKey:string,preferences:PropertyWatchPreferences):PropertyWatch[];
+  mute(propertyKey:string):PropertyWatch[];
+  unwatch(propertyKey:string):PropertyWatch[];
+}

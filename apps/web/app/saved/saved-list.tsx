@@ -11,6 +11,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { catalog as samples } from "../houses/catalog";
 import { sampleComparisons } from "../../lib/demo-comparison";
+import { useEffect, useState } from "react";
+import { useAccount } from "../account-session";
+import { propertyPulseAdapter } from "../houses/property-pulse";
+import { mockWatchService, propertyWatchingEnabled } from "../property-watching";
 
 export function SavedList({ feed }: { feed: Feed }) {
   const catalog = feed.listings;
@@ -20,6 +24,36 @@ export function SavedList({ feed }: { feed: Feed }) {
   const houseCount = catalog.filter(item => house.includes(item.id)).length;
   const demoCount = samples.filter(item => marks.house.includes(item.id)).length;
   const items = sampleComparisons.filter((comparison) => ids.includes(comparison.publicId));
+  const { profile } = useAccount();
+  const [watchFilter, setWatchFilter] = useState<"all" | "updates" | "watched">("all");
+  const [unseen, setUnseen] = useState<Record<string, number>>({});
+  const [watchedKeys, setWatchedKeys] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const pulse = propertyPulseAdapter(sessionStorage);
+    const account = profile?.userId ?? null;
+    const keys = [
+      ...marks.house,
+      ...house,
+    ];
+    const unique = [...new Set(keys)];
+    const counts: Record<string, number> = {};
+    unique.forEach((key) => {
+      const statuses = pulse.forProperty(key, account).filter((row) => row.state === "active");
+      counts[key] = statuses.filter((_, index) => !pulse.seen(key, account, statuses.map((row) => row.id))[index]).length;
+    });
+    setUnseen(counts);
+    if (propertyWatchingEnabled) {
+      setWatchedKeys(mockWatchService(account, sessionStorage).list().map((row) => row.propertyKey));
+    }
+  }, [feed, house, marks.house, profile?.userId]);
+
+  const savedExampleHomes = samples.filter((item) => marks.house.includes(item.id));
+  const visibleExamples = savedExampleHomes.filter((item) =>
+    watchFilter === "all" ||
+    (watchFilter === "updates" && (unseen[item.id] ?? 0) > 0) ||
+    (watchFilter === "watched" && watchedKeys.includes(item.id)));
 
   const collections = [
     { title: "Saved homes", href: "/houses?saved=1", photo: "plan-houses",
@@ -60,6 +94,30 @@ export function SavedList({ feed }: { feed: Feed }) {
           <p>Save a home or finish a comparison to find it here.</p>
           <Link href="/houses">Browse homes →</Link>
         </section>}
+      {propertyWatchingEnabled && demoCount > 0 && (
+        <section className="saved-property-intelligence" aria-label="Saved property updates">
+        <h2>Saved property updates</h2>
+        <div className="saved-property-controls" role="group" aria-label="Filter saved property updates">
+          {([
+            ["all", "All"],
+            ["updates", "Unseen updates"],
+            ["watched", "Watched"],
+          ] as const).map(([value, label]) =>
+            <button type="button" key={value} aria-pressed={watchFilter === value}
+              onClick={() => setWatchFilter(value)}>{label}</button>)}
+        </div>
+        {visibleExamples.map((item) => (
+          <article key={item.id}>
+            <Link href={`/houses/demo-${item.id}`}>
+              <strong>{item.name}</strong>
+              <span>{unseen[item.id] ? `${unseen[item.id]} unseen update${unseen[item.id] === 1 ? "" : "s"}` : "No unseen updates"}</span>
+            </Link>
+            {watchedKeys.includes(item.id) && <small>Watching</small>}
+          </article>
+        ))}
+        {!visibleExamples.length && <p role="status">No saved homes match this filter.</p>}
+        </section>
+      )}
       <section className="saved-examples">
         <h2>Examples</h2>
         <p>Saved for this visit only.</p>

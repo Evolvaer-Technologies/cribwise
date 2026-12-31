@@ -20,6 +20,7 @@ import { supabase } from "../../lib/supabase-browser";
 import { type LocalOption } from "../../lib/local-comparisons";
 import { PhotoGallery } from "../c/[publicId]/photo-gallery";
 import { HouseholdDecisionPanel } from "./household-decision-panel";
+import { PropertyChangePreview } from "../property-watching";
 
 type Group = { id: string; name: string; owner_id: string };
 type GroupMember = { user_id: string; role: "owner" | "member"; joined_at: string };
@@ -658,6 +659,12 @@ export function GroupsClient({ invite }: { invite?: string }) {
                 </div>
                 </div>
                 <div hidden={tabs.active !== "Homes"}>
+                {comparisons.slice(0, 2).map((comparison) =>
+                  <div key={comparison.id} className="cw-wrap">
+                    <PropertyChangePreview propertyKey={comparison.option_a.displayName.toLowerCase().includes("oak") ? "oak" :
+                      comparison.option_b.displayName.toLowerCase().includes("oak") ? "oak" : "maple"}
+                      title={comparison.title} />
+                  </div>)}
                 <section className="group-form group-builder" id="add-comparison" aria-label="Add a comparison">
                   <h3>Add a comparison</h3>
                   {localDrafts.length > 0 && (

@@ -198,3 +198,7 @@ Snapshot 8bfefde plus local planning inputs. See [audit and command results](../
 # Phase 05 · Dynamic Property Details
 
 The existing Property Passport now exposes an isolated, feature-flagged Pulse preview under `NEXT_PUBLIC_PULSE_PROPERTY_PREVIEW=fixture`. Example statuses are linked to existing demo listing IDs, remain explicitly temporary, and do not modify durable rent, availability or property history. The details page retains seen/unseen state in session storage, supports media and position restoration, and continues to expose Save, Compare and existing passport evidence when no status exists. No public publication, status persistence, media upload or property identity resolution was added.
+
+# Phase 06 · Saved Properties, Watching and Collaborative Decisions
+
+A separate `NEXT_PUBLIC_PROPERTY_WATCHING_PREVIEW=fixture` preview adds account-scoped mock watching controls to Property Passport, Saved-property update indicators, dynamic comparison change context and fixture notification cards. Saved and watched identities remain separate. Group snapshots and votes are not modified. Existing live notification RPCs and Supabase library/group writes remain unchanged. No persistent watch table, notification worker or live status delivery was introduced.

@@ -2338,6 +2338,14 @@ test("property Pulse updates open without replacing durable passport information
   await expect(viewer).toContainText("Verified example agent");
   await viewer.getByRole("button", { name: "Close update" }).click();
   await expect(viewer).toBeHidden();
+  await page.getByRole("button", { name: "Watch this property" }).click();
+  await expect(page.getByText("Watching this property", { exact: true })).toBeVisible();
+  await page.getByLabel("Notification frequency").selectOption("weekly");
+  await page.getByRole("button", { name: "Mute", exact: true }).click();
+  await expect(page.getByText("Watching is muted. Preferences are retained.")).toBeVisible();
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await page.getByRole("button", { name: "Unwatch", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Watch this property" })).toBeVisible();
   await pulse.getByText("Active Pulse updates", { exact: true }).click();
   await page.goto("/houses/demo-maple");
   await expect(page.getByText("Oak House", { exact: false })).toHaveCount(0);
