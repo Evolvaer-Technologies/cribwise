@@ -1,0 +1,45 @@
+# Signup and onboarding tracker
+
+**Planning complete · Implementation awaiting approval · Next checkpoint SO-1**
+
+These checkpoints organise existing scope under PRD-01, PRD-02 (S1, KW-101–108 and KW-301–312), PRD-37, PRD-40 and LE-02. Keep existing backlog IDs and the separate S1-02 security gate. Update one row per approved step with commit, checks and outstanding issues. Check a box only after its exit criteria pass.
+
+## Starting point
+
+At 7964f55, `apps/web/app/account/account-page.tsx` selects onboarding for signup, private Groups for login and Groups for invitations. `account/account-form.tsx` handles role selection, email confirmation and configured social providers. `auth/return/page.tsx` handles OAuth and recovery. Guest selections do not transfer. `onboarding/setup.tsx` takes everyone through areas, weekly budget, group and privacy before Profile. The optional housing label is on the areas step. `onboarding/preferences.ts` defaults to £130 and accepts £80–£500 per week. Existing step links must keep working.
+
+## Proposed first visit
+
+Create account → verify if required → choose a goal → optional relevant questions → review privacy → open the chosen tool. Keep guest browsing available. One goal starts the journey and users can switch later. Never infer a contributor role from a goal.
+
+| Goal | Ask only what helps | First useful action |
+| --- | --- | --- |
+| Discover | Up to five areas, budget if known, optional moving window and essentials | Explore homes at /houses |
+| Community | Optional area or topic and posting identity | Browse /community without automatically posting or following |
+| Living | Offer private setup or skip, with no address required here | Open /my-home when enabled, otherwise explain availability and offer /profile |
+| Compare shortcut | Start from a listing or enter manually | Add a home at /create or open an existing comparison when available |
+| Groups shortcut | Create or join a private group | Open /groups without automatically joining |
+
+A valid invitation takes priority and requires explicit acceptance. Preserve recovery links. Returning users should resume their requested internal destination or last chosen experience when available. Offer unfinished setup without forcing it. Use a safe fallback when no destination is known. Preserve existing login behaviour until the routing change is approved.
+
+## Delivery checklist
+
+| Done | Checkpoint | Exit criteria |
+| --- | --- | --- |
+| [ ] | SO-1 · Signup | Simplify mobile layout and copy. Retain role choice, enabled providers, email, password confirmation, terms, guest warning and login switch. Keep the role choice reachable before OAuth. Check validation and unavailable providers. |
+| [ ] | SO-2 · Verification and return | Show clear waiting, retry and error states. Test immediate signup, email link, OAuth cancellation, invitation, returning login and password reset separately. Reject external redirect targets. |
+| [ ] | SO-3 · Goal picker | Three primary cards plus Compare and Groups shortcuts. Support keyboard, back and skip. Skip goes to Homes without writing preferences. Preserve old onboarding URLs. |
+| [ ] | SO-4 · Relevant questions | Reuse area picker, budget controls and group tools. Show only the chosen path. Allow editing and skipping without inventing answers or overwriting saved values. Hide unsupported inputs until persistence is available. |
+| [ ] | SO-5 · Privacy and handoff | Preview exactly what will be saved. Anonymous posting and private budget by default for new profiles. Preserve prior choices. No automatic sharing, memberships or marketing consent. Test all destinations, save failures and disabled Living. |
+| [ ] | SO-6 · Regression and sign-off | Run typecheck, web tests and isolated Chromium journeys including 320px, desktop, both themes, keyboard and axe. Check guest, new, returning, invited and switched accounts. Record evidence and separate any staging-only checks. |
+
+## Decisions before implementation
+
+- Recommended first pass keeps the existing contributor role selector. Deferring it requires a verified way to capture landlord and agent disclosures before posting.
+- Use a skippable goal picker. Keep advanced housing preferences and optional Kriby voice guidance for later. No new dashboard or housemate marketplace in this pass.
+- Prefer flexible weekly or monthly amounts and an explicit unknown option. Until the data contract supports them, retain validated weekly entry only where applicable. Skipping must bypass budget writes, including the current £130 default. Never treat unknown as zero.
+- Keep the guest loss warning until explicit import is safe. Later require preview, account confirmation, duplicate protection and discard controls. Never silently move guest data into an account.
+
+## Integration gates
+
+Separate frontend previews from verified persistence. Gate durable resume, cross-device routing, guest import, expanded budget periods and new preference fields on account-scoped storage and staging tests. Verify email links across browsers, OAuth setup, session changes, invite expiry and revoked membership in an authorised environment. Clear transient private answers on sign-out or account change. Avoid private data in URLs and analytics. Keep the existing flow available for rollback until the replacement passes its checks.
