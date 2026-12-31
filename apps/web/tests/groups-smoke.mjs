@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { setTimeout as pause } from "node:timers/promises";
+import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "@playwright/test";
 
 const origin = "http://127.0.0.1:34821";
@@ -22,7 +23,8 @@ try {
   for (let i=0; i<600 && !ready && server.exitCode===null; i++) await pause(200);
   assert.ok(ready, "Next did not start");
   browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
+  const page = await context.newPage();
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -47,7 +49,11 @@ try {
     const path = url.pathname;
     if (accountRole !== "renter" && /group/i.test(path)) professionalGroupRequests.push(path);
     if (path.endsWith("/cribwise_contributor_profile")) return route.fulfill({
-      json: { role: accountRole, verificationStatus: "unverified", roleRequest: null },
+      json: { role: accountRole, verificationStatus: accountRole === "landlord" ? "verified" : "unverified", roleRequest: null,
+        claims: accountRole === "landlord" ? [
+          { listingId: user.id, status: "pending", reviewedAt: null },
+          { listingId: memberId, status: "verified", reviewedAt: "2026-01-01T00:00:00Z" },
+        ] : [] },
     });
     if (failVoteRefresh && path.endsWith("/cribwise_group_votes") && req.method() === "GET") {
       failVoteRefresh = false;
@@ -114,18 +120,37 @@ try {
     assert.match(await page.locator(".professional-hero").innerText(), role === "agent" ? /agent/i : /landlord/i);
     assert.equal(await page.locator('a[href^="/groups"], .setup-create').count(), 0);
     await page.getByRole("link", { name: /Skip to home/ }).click();
-    await page.getByRole("link", { name: /Review verification/ }).waitFor();
+    const verificationLink = page.getByRole("link", { name: role === "landlord" ? /Review request/ : /Review verification/ });
+    await verificationLink.waitFor();
+    const panel = page.locator(".claim-panel");
+    if (role === "landlord") {
+      await panel.getByRole("link", { name: /Review request/ }).waitFor();
+      assert.equal(await panel.locator('li[data-state="verified"] strong').innerText(), "1");
+      assert.equal(await panel.locator('li[data-state="pending"] strong').innerText(), "1");
+      await panel.locator("summary").press("Enter");
+      await panel.getByText(/authority is unavailable/).waitFor();
+      await panel.locator("summary").press("Enter");
+    } else {
+      await panel.getByRole("link", { name: /Find a listing/ }).waitFor();
+      assert.equal(await panel.locator(".claim-chart").count(), 0);
+    }
     for (const width of [320, 390, 1280]) {
       await page.setViewportSize({ width, height: 812 });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.equal(await page.locator('a[href^="/groups"]').count(), 0);
+      if (width !== 390) {
+        await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
+        const report = await new AxeBuilder({ page }).include(".professional").analyze();
+        assert.deepEqual(report.violations.map(v => [v.id, v.nodes.map(n => n.target)]), []);
+      }
     }
     if (process.env.KW_ROLE_SCREENSHOT && role === "landlord") {
       await page.setViewportSize({ width: 375, height: 812 });
+      await page.locator(".professional-hero h1").click();
       await page.waitForLoadState("networkidle");
       await page.screenshot({ path: process.env.KW_ROLE_SCREENSHOT });
     }
-    await page.getByRole("link", { name: /Review verification/ }).click();
+    await verificationLink.click();
     await page.locator("#verification-title").waitFor();
     assert.equal(await page.locator('a[href^="/groups"], .profile-grid').count(), 0);
     await page.goto(origin + "/groups?invite=" + user.id);
@@ -141,6 +166,7 @@ try {
     await page.locator("#ask").waitFor();
     assert.equal(await page.locator(".room-preview, .room-picker").count(), 0);
   }
+  await page.emulateMedia({ colorScheme: "dark" });
   accountRole = "unknown";
   await page.goto(origin + "/groups?private=1");
   await page.getByText(/couldn’t load your account role/).waitFor();

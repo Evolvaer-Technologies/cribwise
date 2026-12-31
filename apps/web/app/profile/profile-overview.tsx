@@ -1,6 +1,6 @@
 "use client";
 
-import { useExperience } from "../account/role";
+import { useExperience, useRefreshContributor } from "../account/role";
 import { PartnerPrivacy } from "../partners/services";
 import Image from "next/image";
 import Link from "next/link";
@@ -52,6 +52,7 @@ export function ProfileOverview({ editBudget }: { editBudget: boolean }) {
 
 function Overview({ profile, editBudget }: { profile: Profile; editBudget: boolean }) {
   const role = useExperience();
+  const refreshContributor = useRefreshContributor();
   const renter = role === "renter";
   const { activeProfile } = useHousingProfiles();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -151,6 +152,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
               setVerificationStatus("Unable to submit verification. Please try again.");
             } else {
               setVerification(result);
+              refreshContributor();
               setVerificationStatus("Verification request submitted.");
             }
           }}>

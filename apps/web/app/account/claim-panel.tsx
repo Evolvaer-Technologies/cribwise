@@ -1,0 +1,49 @@
+import Link from "next/link";
+import type { ContributorProfile } from "../profile/contributor-role";
+import { claimStates, type ClaimSummary } from "./claim-summary";
+
+export type DashboardData = {
+  verification: ContributorProfile["verificationStatus"];
+  claims: ClaimSummary | null;
+};
+
+const labels = {
+  unverified: "Not verified", pending: "Pending", verified: "Verified", rejected: "Rejected", revoked: "Revoked",
+};
+
+export function ClaimPanel({ verification, claims }: DashboardData) {
+  const attention = verification === "revoked" || verification === "rejected" ||
+    !!claims?.rejected || !!claims?.revoked;
+  const pending = verification === "pending" || !!claims?.pending;
+  const start = !attention && !pending && claims?.total === 0;
+  return <section className="claim-panel" aria-labelledby="claims-title">
+    <div className="claim-account">
+      <span>Account verification</span>
+      <strong data-state={verification}>{labels[verification]}</strong>
+    </div>
+    <h2 id="claims-title">Listing claims</h2>
+    {!claims ? <div>
+      <p role="status">Claim totals are unavailable.</p>
+      <button type="button" className="cw-pill blue" onClick={() => location.reload()}>Retry</button>
+    </div> : <>
+      {claims.total ? <>
+        <div className="claim-chart" aria-hidden="true">
+          {claimStates.map(state => claims[state] > 0 &&
+            <span key={state} data-state={state} style={{ flex: claims[state] }} />)}
+        </div>
+        <ul aria-label="Claims by review status">
+          {claimStates.map(state => <li key={state} data-state={state}>
+            {labels[state]} <strong>{claims[state]}</strong>
+          </li>)}
+        </ul>
+        <details>
+          <summary>What does verification cover?</summary>
+          <p>Each claim is reviewed separately. Listing management authority is unavailable here.</p>
+        </details>
+      </> : <p>No claims yet. Find a published listing to get started.</p>}
+      <Link href={start ? "/houses" : "/profile#verification-title"} className="cw-pill blue">
+        {attention ? "Check verification" : pending ? "Review request" : start ? "Find a listing" : "Account details"} →
+      </Link>
+    </>}
+  </section>;
+}

@@ -26,3 +26,51 @@
 .professional[data-welcome=true] .professional-hero>div { padding:1.5rem; text-align:center }
 .professional[data-welcome=true] h1 { margin:1rem auto; font-size:clamp(1.8rem,4vw,3.5rem); max-width:22ch }
 .professional[data-welcome=true] .cw-pill { background:var(--blue); color:white }
+
+.professional[data-welcome=false] .professional-overview {
+  display:grid; grid-template-columns:minmax(0,1.45fr) minmax(22rem,1fr); gap:1rem;
+}
+.professional[data-welcome=false] .professional-hero { display:flex; align-items:center }
+.professional[data-welcome=false] .professional-hero>div { padding:clamp(1.25rem,3vw,3rem) }
+.professional[data-welcome=false] .professional-hero h1 {
+  font-size:clamp(1.8rem,3.6vw,3.5rem); margin:.75rem 0 1rem;
+}
+.professional .claim-panel {
+  padding:clamp(1rem,2vw,1.75rem); background:var(--card); border-radius:1.75rem;
+  border:1px solid light-dark(#dfe3ef,#41445b); font-size:.94rem;
+}
+.claim-account,.claim-panel li { display:flex; align-items:center; gap:.5rem }
+.claim-account { flex-wrap:wrap; justify-content:space-between; padding-bottom:1rem; border-bottom:1px solid light-dark(#dfe3ef,#41445b) }
+.claim-account strong { border-radius:2rem; background:var(--paper); padding:.35rem .75rem; font-size:.88rem }
+.claim-panel [data-state=pending] { --signal:var(--yellow) }
+.claim-panel [data-state=verified] { --signal:#219c70 }
+.claim-panel [data-state=rejected] { --signal:var(--pink) }
+.claim-panel [data-state=revoked] { --signal:light-dark(#545a77,#abb6ff) }
+.claim-panel [data-state=unverified] { --signal:var(--muted) }
+.claim-account strong::before,.claim-panel li::before {
+  content:""; display:inline-block; width:.65rem; height:.65rem; border-radius:50%; background:var(--signal);
+}
+.claim-account strong::before { margin-right:.4rem }
+.professional .claim-panel h2 { font:700 1.5rem/1.25 Poppins,sans-serif; letter-spacing:-.035em; margin:1rem 0 .8rem }
+.claim-chart { display:flex; gap:3px; height:.85rem; border-radius:1rem; overflow:hidden }
+.claim-chart span { background:var(--signal) }
+.claim-panel ul { display:grid; grid-template-columns:1fr 1fr; gap:.65rem 1rem; margin:1rem 0 .25rem; padding:0 }
+.claim-panel li strong { margin-left:auto }
+.claim-panel details { margin-bottom:.6rem }
+.claim-panel summary { cursor:pointer; color:var(--accent); font-weight:600; padding-block:.8rem; min-height:44px }
+.professional .claim-panel p { color:var(--muted); margin-bottom:1rem }
+.professional .claim-panel .cw-pill { width:100%; min-height:46px }
+@media(max-width:900px) {
+  .professional[data-welcome=false] .professional-overview { grid-template-columns:100% }
+  .professional[data-welcome=false] .professional-hero h1 { font-size:clamp(1.6rem,6.5vw,2.4rem) }
+  .professional .claim-panel { font-size:.88rem }
+  .professional .professional-summary { display:none }
+}
+@media(max-width:360px) {
+  .claim-panel ul { column-gap:.65rem }
+  .claim-panel li { gap:.3rem; font-size:.82rem }
+}
+.professional[data-welcome=false] .professional-hero .cw-kicker {
+  display:inline-block; background:#12121b; color:var(--yellow);
+  padding:.4rem .75rem; border-radius:2rem; font-size:.76rem;
+}
