@@ -1,3 +1,4 @@
+import { Portfolio } from "./portfolio";
 import { ClaimPanel, type DashboardData } from "./claim-panel";
 import Image from "next/image";
 import Link from "next/link";
@@ -5,7 +6,7 @@ import { Kriby } from "../kriby";
 import { SiteFooter } from "../site-frame";
 import "./professional-home.css";
 
-export function ProfessionalHome({ role, setup, dashboard }: { dashboard: DashboardData; role: "landlord" | "agent"; setup: boolean }) {
+export function ProfessionalHome({ role, setup, dashboard, passports }: { passports: boolean; dashboard: DashboardData; role: "landlord" | "agent"; setup: boolean }) {
   const agent = role === "agent";
   const showVerification = !dashboard.claims;
   const actions = [
@@ -30,6 +31,7 @@ export function ProfessionalHome({ role, setup, dashboard }: { dashboard: Dashbo
         </section>
         {!setup && <ClaimPanel {...dashboard} />}
       </div>
+      {!setup && dashboard.records?.length ? <Portfolio records={dashboard.records} agent={agent} passports={passports} /> : null}
       <nav aria-label="Property tools">
         {(setup ? actions : [...actions.slice(1), { title: "Notifications", text: "Check your latest updates.", href: "/notifications", image: "moving-day" }]).map(action => <Link key={action.href} href={action.href} prefetch={false}>
           <Image src={`/landing/${action.image}.webp`} width={112} height={112} alt="" />

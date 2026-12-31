@@ -1,3 +1,4 @@
+import { homesEnabled } from "../lib/server/homes";
 import { SiteKriby } from "./kriby";
 import { MobileNav } from "./mobile-nav";
 import { ExperiencePage, ExperienceProvider } from "./account/experience";
@@ -30,7 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SessionProvider>
           <ExperienceProvider>
             <MastheadNavigation />
-            <main className="shell" id="main" tabIndex={-1}><ExperiencePage>{children}</ExperiencePage></main>
+            <main className="shell" id="main" tabIndex={-1}><ExperiencePage passports={homesEnabled()}>{children}</ExperiencePage></main>
             <MobileNav />
             <SiteKriby />
           </ExperienceProvider>

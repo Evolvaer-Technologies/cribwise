@@ -7,7 +7,7 @@ import { supabase } from "../../lib/supabase-browser";
 import { Experience, RefreshContributor, useExperience, type Role } from "./role";
 import { contributorProfile } from "../profile/contributor-role";
 import { ProfessionalHome } from "./professional-home";
-import { claimSummary } from "./claim-summary";
+import { claimHistory } from "./claim-summary";
 import type { DashboardData } from "./claim-panel";
 
 const Dashboard = createContext<DashboardData | null>(null);
@@ -35,9 +35,11 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
         const contributor = !response.error && contributorProfile(response.data);
         if (contributor) {
           role = contributor.role;
-          if (role !== "renter") dashboard = {
-            verification: contributor.verificationStatus, claims: claimSummary(response.data),
-          };
+          if (role !== "renter") {
+            const history = claimHistory(response.data);
+            dashboard = { verification: contributor.verificationStatus,
+              claims: history?.claims ?? null, records: history?.records ?? [] };
+          }
         }
       } catch { /* Keep role-dependent actions unavailable. */ }
       clearTimeout(timeout);
@@ -55,7 +57,7 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
   </Experience.Provider>;
 }
 
-export function ExperiencePage({ children }: { children: ReactNode }) {
+export function ExperiencePage({ children, passports }: { children: ReactNode; passports: boolean }) {
   const role = useExperience();
   const dashboard = useContext(Dashboard);
   const { profile } = useAccount();
@@ -75,7 +77,7 @@ export function ExperiencePage({ children }: { children: ReactNode }) {
   </div>;
   if (professional) {
     if (path === "/groups") return <p role="status">Opening your homepage…</p>;
-    if (dashboard && (path === "/" || path === "/onboarding")) return <ProfessionalHome dashboard={dashboard} role={role} setup={path === "/onboarding"} />;
+    if (dashboard && (path === "/" || path === "/onboarding")) return <ProfessionalHome key={profile?.userId + role} passports={passports} dashboard={dashboard} role={role} setup={path === "/onboarding"} />;
   }
   return children;
 }

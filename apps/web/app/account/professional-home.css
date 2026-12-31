@@ -42,11 +42,11 @@
 .claim-account,.claim-panel li { display:flex; align-items:center; gap:.5rem }
 .claim-account { flex-wrap:wrap; justify-content:space-between; padding-bottom:1rem; border-bottom:1px solid light-dark(#dfe3ef,#41445b) }
 .claim-account strong { border-radius:2rem; background:var(--paper); padding:.35rem .75rem; font-size:.88rem }
-.claim-panel [data-state=pending] { --signal:var(--yellow) }
-.claim-panel [data-state=verified] { --signal:#219c70 }
-.claim-panel [data-state=rejected] { --signal:var(--pink) }
-.claim-panel [data-state=revoked] { --signal:light-dark(#545a77,#abb6ff) }
-.claim-panel [data-state=unverified] { --signal:var(--muted) }
+:is(.claim-panel,.portfolio) [data-state=pending] { --signal:var(--yellow) }
+:is(.claim-panel,.portfolio) [data-state=verified] { --signal:#219c70 }
+:is(.claim-panel,.portfolio) [data-state=rejected] { --signal:var(--pink) }
+:is(.claim-panel,.portfolio) [data-state=revoked] { --signal:light-dark(#545a77,#abb6ff) }
+:is(.claim-panel,.portfolio) [data-state=unverified] { --signal:var(--muted) }
 .claim-account strong::before,.claim-panel li::before {
   content:""; display:inline-block; width:.65rem; height:.65rem; border-radius:50%; background:var(--signal);
 }
@@ -74,3 +74,20 @@
   display:inline-block; background:#12121b; color:var(--yellow);
   padding:.4rem .75rem; border-radius:2rem; font-size:.76rem;
 }
+
+.portfolio { margin-block:2rem; overflow-wrap:anywhere }
+.professional .portfolio h2 { font-size:clamp(1.45rem,3vw,2rem) }
+.portfolio p,.portfolio small,.portfolio article span { color:var(--muted); font-size:.92rem }
+.portfolio-tools,.portfolio-grid { display:grid; gap:.85rem; margin-block:1rem }
+.portfolio-tools { grid-template-columns:minmax(0,1fr) auto }
+.portfolio-tools :is(input,select),.portfolio article {
+  color:var(--copy); background:var(--card); border:1px solid light-dark(#dfe3ef,#41445b);
+  min-width:0; border-radius:1rem; padding:.85rem; font-size:1rem;
+}
+.portfolio-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)) }
+.portfolio article { display:flex; flex-direction:column; gap:.5rem; padding:1.2rem; border-radius:1.5rem }
+.portfolio article strong { align-self:flex-start; padding:.4rem .75rem; background:var(--paper); border-radius:2rem; font-size:.88rem }
+.portfolio article strong::before { content:""; display:inline-block; width:.65rem; height:.65rem; margin-right:.45rem; background:var(--signal); border-radius:50% }
+.portfolio article h3 { font-size:1.25rem }
+.portfolio article .cw-pill { margin-top:auto; min-height:44px }
+@media(max-width:540px) { .portfolio-tools { grid-template-columns:100% } }

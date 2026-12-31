@@ -20,7 +20,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ homeI
     (item) => homeId === (item.listingId ?? "property-" + item.propertyId),
   );
   if (!demo && !entry && !publishedId(homeId)) notFound();
-  const feed = publishedId(homeId) ? await loadListings() : null;
+  const feed = publishedId(homeId) ? await loadListings(homeId) : null;
   const listing = feed?.listings.find((item) => item.id === homeId);
   if (feed && feed.mode !== "unavailable" && !listing) notFound();
   return (

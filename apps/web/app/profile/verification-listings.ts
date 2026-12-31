@@ -22,13 +22,17 @@ export function supported(row: VerificationListing) {
     publicHttps(row.listing_url);
 }
 
-export async function publishedListings(id?: string) {
+export async function publishedListings(id?: string, batch?: { ids: string[]; signal: AbortSignal }) {
   if (!supabase || (id && !reference.test(id))) throw new Error("Catalogue unavailable");
   let query = supabase.from("cribwise_listings")
     .select("id,name,area,source,listing_url,beds,weeks,move,published").eq("published", true);
+  if (batch) {
+    if (!batch.ids.length || batch.ids.length > 40 || !batch.ids.every(value => reference.test(value))) throw new Error("Invalid batch");
+    query = query.in("id", batch.ids);
+  }
   if (id) query = query.eq("id", id);
   const { data, error } = await query.order("priority", { ascending: false }).order("id")
-    .limit(id ? 1 : 1000).abortSignal(AbortSignal.timeout(8000));
+    .limit(id ? 1 : 1000).abortSignal(batch?.signal ?? AbortSignal.timeout(8000));
   if (error || !Array.isArray(data)) throw new Error("Catalogue unavailable");
   return data.filter(supported);
 }

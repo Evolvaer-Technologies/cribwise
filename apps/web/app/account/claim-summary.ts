@@ -1,8 +1,11 @@
 export const claimStates = ["pending", "verified", "rejected", "revoked"] as const;
 export type ClaimSummary = Record<typeof claimStates[number], number> & { total: number };
 
-// Keep only complete counts. An unavailable or malformed response is never an empty portfolio.
-export function claimSummary(value: unknown): ClaimSummary | null {
+export type Claim = { listingId: string; status: typeof claimStates[number]; reviewedAt: string | null };
+
+// Keep only validated fields. An unavailable or malformed response is never an empty portfolio.
+export function claimHistory(value: unknown) {
+  const records: Claim[] = [];
   if (!value || typeof value !== "object" || !("claims" in value) || !Array.isArray(value.claims)) return null;
   const ids = new Set<string>();
   const counts = { total: value.claims.length, pending: 0, verified: 0, rejected: 0, revoked: 0 };
@@ -15,7 +18,12 @@ export function claimSummary(value: unknown): ClaimSummary | null {
       ids.has(listingId.toLowerCase()) ||
       (reviewedAt !== null && (typeof reviewedAt !== "string" || !Number.isFinite(Date.parse(reviewedAt))))) return null;
     ids.add(listingId.toLowerCase());
+    records.push({ listingId: listingId.toLowerCase(), status: state, reviewedAt });
     counts[state]++;
   }
-  return counts;
+  return { claims: counts, records };
+}
+
+export function claimSummary(value: unknown): ClaimSummary | null {
+  return claimHistory(value)?.claims ?? null;
 }

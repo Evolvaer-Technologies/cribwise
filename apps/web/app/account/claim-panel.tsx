@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { ContributorProfile } from "../profile/contributor-role";
-import { claimStates, type ClaimSummary } from "./claim-summary";
+import { claimStates, type Claim, type ClaimSummary } from "./claim-summary";
 
 export type DashboardData = {
   verification: ContributorProfile["verificationStatus"];
   claims: ClaimSummary | null;
+  records?: Claim[];
 };
 
 const labels = {

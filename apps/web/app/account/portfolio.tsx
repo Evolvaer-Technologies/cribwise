@@ -1,0 +1,78 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { publishedListings, type VerificationListing } from "../profile/verification-listings";
+import { claimStates, type Claim } from "./claim-summary";
+
+export function Portfolio({ records, agent, passports }: {
+  records: Claim[]; agent: boolean; passports: boolean;
+}) {
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("");
+  const [limit, setLimit] = useState(12);
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{
+    records: Claim[]; listings: Map<string, VerificationListing> | null;
+  }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
+    async function load() {
+      const listings = new Map<string, VerificationListing>();
+      for (let i = 0; i < records.length; i += 40) {
+        const ids = records.slice(i, i + 40).map(item => item.listingId);
+        const rows = await publishedListings(undefined, { ids, signal });
+        for (const row of rows) listings.set(row.id.toLowerCase(), row);
+      }
+      return listings;
+    }
+    void load().catch(() => null).then(listings => {
+      if (!controller.signal.aborted) setResult({ records, listings });
+    });
+    return () => controller.abort();
+  }, [records, attempt]);
+
+  const listings = result?.records === records ? result.listings : undefined;
+  const query = search.trim().toLowerCase();
+  const matches = records.filter(({ listingId, status }) => {
+    const row = listings?.get(listingId);
+    return (!filter || filter === status) &&
+      [listingId, row?.name, row?.area, row?.source].join(" ").toLowerCase().includes(query);
+  });
+  return <section className="portfolio" aria-labelledby="portfolio-title">
+    <h2 className="display" id="portfolio-title">{agent ? "Represented listings" : "My listings"}</h2>
+    <p>Read-only claim history · Management authority unavailable</p>
+    {listings === undefined && <p role="status">Loading public listings…</p>}
+    {listings === null && <div role="alert">Couldn’t load public listings.{" "}
+      <button className="cw-pill blue" onClick={() => { setResult(undefined); setAttempt(n => n + 1); }}>Retry listings</button>
+    </div>}
+    <div className="portfolio-tools">
+      <input type="search" aria-label="Search claims" placeholder="Name, area, source or reference"
+        value={search} onChange={e => { setSearch(e.target.value); setLimit(12); }} />
+      <select aria-label="Claim status" value={filter} onChange={e => { setFilter(e.target.value); setLimit(12); }}>
+        <option value="">All claims</option>
+        {claimStates.map(state => <option key={state} value={state}>{state[0].toUpperCase() + state.slice(1)}</option>)}
+      </select>
+    </div>
+    <p role="status">{matches.length ? `${matches.length} of ${records.length} claims` : "No matching claims"}</p>
+    <div className="portfolio-grid">
+      {matches.slice(0, limit).map(({ listingId, status, reviewedAt }) => {
+        const row = listings?.get(listingId);
+        return <article key={listingId}>
+          <strong data-state={status}>Claim · {status}</strong>
+          <h3 className="display">{row?.name ?? (listings ? "Listing unavailable" : "Listing reference")}</h3>
+          <span>Ref · {listingId.slice(-8)}</span>
+          {row && <><p>{row.area} · {row.beds} bed · {row.weeks} weeks</p>
+            <p>{row.source} · Listed move-in {row.move}</p></>}
+          <p>Availability unconfirmed</p>
+          {reviewedAt && <small>Reviewed {new Date(reviewedAt).toLocaleDateString("en-GB")}</small>}
+          {row && (passports
+            ? <Link className="cw-pill blue" prefetch={false} href={`/houses/${listingId}`}>Property Passport →</Link>
+            : <a className="cw-pill blue" href={row.listing_url} rel="noopener noreferrer" target="_blank">View on {row.source} ↗</a>)}
+        </article>;
+      })}
+    </div>
+    {matches.length > limit && <button className="cw-pill blue" onClick={() => setLimit(n => n + 12)}>Show more claims</button>}
+  </section>;
+}

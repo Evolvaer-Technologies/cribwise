@@ -66,6 +66,9 @@ try {
         claims: accountRole === "landlord" ? [
           { listingId: user.id, status: "pending", reviewedAt: null },
           { listingId: memberId, status: "verified", reviewedAt: "2026-01-01T00:00:00Z" },
+        ] : accountRole === "agent" && requests.length ? [
+          { listingId: memberId, status: "pending", reviewedAt: null },
+          { listingId: "30000000-0000-4000-8000-000000000003", status: "revoked", reviewedAt: null },
         ] : [] },
     });
     if (failVoteRefresh && path.endsWith("/cribwise_group_votes") && req.method() === "GET") {
@@ -137,6 +140,13 @@ try {
     await verificationLink.waitFor();
     const panel = page.locator(".claim-panel");
     if (role === "landlord") {
+      const portfolio = page.locator(".portfolio");
+      await portfolio.getByRole("heading", { name: "My listings" }).waitFor();
+      await portfolio.locator("article").first().getByText("Fixture Court").waitFor();
+      assert.equal(await portfolio.locator("article").count(), 2);
+      await portfolio.getByLabel("Claim status").selectOption("verified");
+      assert.equal(await portfolio.locator("a").getAttribute("href"), "/houses/" + memberId);
+      await portfolio.getByLabel("Claim status").selectOption("");
       await panel.getByRole("link", { name: /Review request/ }).waitFor();
       assert.equal(await panel.locator('li[data-state="verified"] strong').innerText(), "1");
       assert.equal(await panel.locator('li[data-state="pending"] strong').innerText(), "1");
@@ -144,6 +154,7 @@ try {
       await panel.getByText(/authority is unavailable/).waitFor();
       await panel.locator("summary").press("Enter");
     } else {
+      assert.equal(await page.locator(".portfolio").count(), 0);
       await panel.getByRole("link", { name: /Find a listing/ }).waitFor();
       assert.equal(await panel.locator(".claim-chart").count(), 0);
     }
@@ -196,6 +207,16 @@ try {
     await page.goto(origin + "/groups?invite=" + user.id);
     await page.waitForURL(origin + "/");
     await page.locator(".professional-hero").waitFor();
+    if (role === "agent") {
+      const cards = page.locator(".portfolio");
+      await cards.getByText("Represented listings").waitFor();
+      await cards.getByText("Listing unavailable").waitFor();
+      assert.equal(await cards.locator("article").count(), 2);
+      assert.equal(await cards.locator("a").count(), 1);
+      await cards.getByRole("searchbox").fill("00000003");
+      await cards.getByText("Claim · revoked").waitFor();
+      assert.equal(await cards.locator("a").count(), 0);
+    }
     await page.goto(origin + "/compare");
     await page.locator(".compare-hero").first().waitFor();
     assert.equal(await page.locator("#votes, .household-plan").count(), 0);
@@ -210,10 +231,15 @@ try {
   accountRole = "unknown";
   await page.goto(origin + "/groups?private=1");
   await page.getByText(/couldn’t load your account role/).waitFor();
+  assert.equal(await page.locator(".portfolio").count(), 0);
   assert.deepEqual(professionalGroupRequests, []);
   accountRole = "renter";
+  await page.goto(origin + "/");
+  await page.locator('.mobile-nav a[href="/compare"]').waitFor({ state: "attached" });
+  assert.equal(await page.locator(".professional, .portfolio").count(), 0);
   await page.goto(origin + "/onboarding");
   await page.getByRole("link", { name: /^Discover Find homes/ }).waitFor();
+  assert.equal(await page.locator(".portfolio").count(), 0);
   console.log("Professional onboarding, navigation, profile, invitations and renter fallback checks passed.");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin + "/groups?private=1#private-budget");

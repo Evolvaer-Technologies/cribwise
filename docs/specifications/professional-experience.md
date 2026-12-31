@@ -1,6 +1,6 @@
 # Landlord and property agent experience
 
-**Guided verification checkpoint complete · Read-only portfolio next, pending approval**
+**Read-only portfolio complete locally · Release validation pending**
 
 Give landlords a clear way to check the homes they let and agents a way to work on listings they represent. Keep rental search independent. The [master PRD](../master/Kribwise_PRODUCT_REQUIREMENTS_v2.0.md) excludes acting as a letting agent, handling funds, executing tenancy agreements and guaranteeing availability. Native publication and private enquiries need an explicit scope decision.
 
@@ -75,7 +75,7 @@ These are planning checkpoints within the existing rollout. Reuse the linked req
 | [x] | Role-specific entry | [SO-1 through SO-5](../planning/signup-onboarding.md), PRD-01/02. Existing frontend only. |
 | [x] | 1. Dashboard and claim summary | Validate the existing profile response, including account-scoped claims. Exercise all roles, empty, malformed, loading, pending, rejected and revoked states. No new backend. |
 | [x] | 2. Guided verification | After 1. Reuse PRD-07/09 listing evidence and PRD-55/56 review. Confirm eligible search and repeat-claim rules. Retain existing form if unsupported. |
-| [ ] | 3. Read-only portfolio | After 1 and authorised listing lookup. Cover multiple offers, duplicate addresses, missing records and account changes. No management controls without permission. |
+| [x] | 3. Read-only portfolio | After 1 and authorised listing lookup. Cover multiple offers, duplicate addresses, missing records and account changes. No management controls without permission. |
 | [ ] | 4. Managed changes | Blocked. Requires approved product scope, authority and revision contracts, PRD-25 moderation, PRD-55 audit and source rights. |
 | [ ] | 5. Private enquiries | Blocked. Requires approved scope and independent participant authorisation. Reuse CE-07 moderation and CE-09 / RI-10 / PRD-68 notifications. Does not require direct property editing. |
 | [ ] | 6. Release validation | Run SO-6 for the approved frontend slice. Keep deferred capabilities disabled. Test staging permissions independently before any protected capability launches. |
@@ -101,3 +101,11 @@ The evidence step accepts HTTPS links without embedded credentials, query string
 Migration 105 resets account verification and can overwrite existing claims on submission. Only unverified professional accounts with a confirmed empty claim list can use the form. The client checks the session and profile again before sending. Existing claims, unavailable history and reviewed accounts remain read-only. The client lock cannot guarantee atomicity across tabs or concurrent account changes. Before enabling subsequent claims or resubmissions, add server-side expected-account and state checks, idempotency and preservation of unrelated verification state. No database changes were made.
 
 Web typecheck and 850 Vitest cases passed. The isolated Chromium smoke exercised synthetic landlord and agent states, ambiguous listings, review before submission, the pending response, a 320px accessibility check and renter regression at three widths. Reviewed a mobile fixture screenshot. Production data, concurrent writes and live verification delivery were not tested.
+
+## Checkpoint 3 · Read-only portfolio
+
+After sign-in, open / as a landlord (My listings) or agent (Represented listings). A valid empty history stays in the existing claim panel. A failed profile read offers retry. Each validated claim keeps its own listing UUID, review status and optional review date in account-scoped memory. The component reads published listings in batches of 40 under a 15-second deadline and renders 12 matches at a time. Search covers name, area, source and reference. Status filtering works even if the catalogue fails. Missing or unsupported records keep their claim without a detail link.
+
+The Passport flag controls internal detail links. Exact published-ID reads avoid the public feed's first 1,000 result limit. With the flag off, cards link to the validated HTTPS source. Migration 002 supplies an advertised move month. Current rental availability remains unconfirmed. A listing claim cannot establish ownership or agency authority. No private contact or evidence is fetched by the portfolio.
+
+See [implementation status](../master/IMPLEMENTATION_STATUS.md) for the changed files and local tests and [Pulse readiness](pulse-readiness.md) for permission gaps, database dependencies and the proposed sequence. Roll back this slice by reverting the frontend and exact-ID lookup together. No data repair is required.

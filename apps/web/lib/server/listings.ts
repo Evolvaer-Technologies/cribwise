@@ -1,6 +1,6 @@
 import { observe } from "./operations";
 import { boundedJson } from "./ai/input";
-import { stagingId } from "../data-origin";
+import { publishedId, stagingId } from "../data-origin";
 import type { Listing } from "../../app/houses/catalog";
 
 export type Feed =
@@ -13,7 +13,8 @@ function publicLink(value: unknown) {
   if (url.protocol === "https:" && !url.username && !url.password) return url.href;
 }
 
-export async function loadListings(): Promise<Feed> {
+export async function loadListings(listingId?: string): Promise<Feed> {
+  if (listingId && !publishedId(listingId)) return { mode: "unavailable", listings: [] };
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url && !key) return { mode: "sample", listings: [] };
@@ -23,7 +24,8 @@ export async function loadListings(): Promise<Feed> {
     endpoint.searchParams.set("select", "id,name,area,rent,bills,weeks,deposit,commute,beds,garden,move,source,listing_url,image_url");
     endpoint.searchParams.set("published", "eq.true");
     endpoint.searchParams.set("order", "priority.desc,id.asc");
-    endpoint.searchParams.set("limit","1000");
+    if (listingId) endpoint.searchParams.set("id", "eq." + listingId);
+    endpoint.searchParams.set("limit", listingId ? "1" : "1000");
     const signal=AbortSignal.timeout(5000);
     const response = await fetch(endpoint, {
       headers: { apikey: key }, cache: "no-store", signal, redirect:"error"

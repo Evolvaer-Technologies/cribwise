@@ -1,3 +1,24 @@
+# Professional portfolio · Checkpoint 3
+
+Reviewed main at `a0f10e4`. The [professional homepage portfolio](../specifications/professional-experience.md#checkpoint-3--read-only-portfolio) is complete for local read-only use. SO-6 release validation is open. [Pulse readiness](../specifications/pulse-readiness.md) documents the repository audit, permission gaps and proposed implementation sequence. Pulse remains design-only. Production approval remains on hold.
+
+### Files changed
+
+- Under apps/web/app/account, claim-summary.ts validates and projects the profile response, claim-panel.tsx and experience.tsx carry account-scoped records, professional-home.tsx mounts portfolio.tsx and professional-home.css reuses dashboard states and semantic tokens.
+- Under apps/web, app/profile/verification-listings.ts reuses published catalogue validation, app/layout.tsx passes the Homes flag, and app/houses/[homeId]/page.tsx and lib/server/listings.ts support exact published details.
+- Under apps/web/tests, components/portfolio.test.tsx, integration/catalogue-origin.test.ts and groups-smoke.mjs exercise the new behaviour.
+- Documentation includes this status, specifications/professional-experience.md and specifications/pulse-readiness.md. No dependencies or migrations changed. The previous PDF describes the earlier snapshot.
+
+### Local verification
+
+- `npm run typecheck` passed. `npm test` passed 854 tests in 116 files. Node emitted experimental localStorage warnings.
+- From apps/web, `node tests/groups-smoke.mjs` passed with an isolated Next production build and intercepted synthetic Chromium sessions. Covered landlord duplicate names, agent empty and post-request states, missing records, search, filtering, unknown role, renter fallback and Groups. Checked layouts at 320, 390 and 1280 pixels and scoped axe checks at 320 dark and 1280 light. The fixture logged server catalogue 503s without a live backend. Card lookup used intercepted browser responses and Passport navigation was checked by link target.
+- Component tests cover all four claim states, failure, retry, loading and disabled Passport fallback. Integration tests check exact-ID query constraints. Role fixtures change between navigations. No live account switching, hosted RLS, provider data, production deployment or full cross-browser run was verified.
+
+Next run SO-6 with session changes and revocation. Before opening writes, validate migrations 002 and 105–106 in isolation and close the first-claim concurrency gap. Managed changes, private enquiries and Pulse publishing remain blocked.
+
+---
+
 # Implementation status · S1-01
 
 Snapshot 8bfefde plus local planning inputs. See [audit and command results](../audits/reconciliation.md), [traceability](TASK_TRACEABILITY.md) and [release gates](DEPENDENCY_MATRIX.md). Status covers the named scope, never production certification.

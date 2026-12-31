@@ -84,3 +84,15 @@ test.each([
   expect(feed.listings[0].verifiedContributor).toBeUndefined();
   expect(observe).toHaveBeenCalledWith("catalogue", 503);
 });
+
+test("passport lookup scopes the public feed to one validated ID", async () => {
+  configure();
+  const fetcher = vi.fn().mockResolvedValueOnce(Response.json([listing])).mockResolvedValueOnce(Response.json([]));
+  vi.stubGlobal("fetch", fetcher);
+  await loadListings("bad");
+  expect(fetcher).not.toHaveBeenCalled();
+  expect((await loadListings(listing.id)).listings[0].id).toBe(listing.id);
+  const query = new URL(fetcher.mock.calls[0][0]).searchParams;
+  expect(query.get("published")).toBe("eq.true");
+  expect(query.get("id")).toBe("eq." + listing.id);
+});
