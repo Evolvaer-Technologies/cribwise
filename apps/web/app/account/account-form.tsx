@@ -46,7 +46,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
   }, []);
 
   const choices = Object.keys(providers) as Provider[];
-  const displayed = choices.filter(provider => provider !== "google" || enabled?.[provider]);
+  const displayed = choices.filter(provider => (login && provider !== "google") || enabled?.[provider]);
 
   async function connect(provider: Provider) {
     if (!supabase || busy || !enabled?.[provider]) return;
@@ -82,6 +82,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
     const confirmPassword = fields.get("confirmPassword");
     if (!login && !recovery && (!confirmPassword || confirmPassword !== fields.get("password"))) {
       setMismatch(true);
+      event.currentTarget.querySelector<HTMLInputElement>("#confirm-password")?.focus();
       return;
     }
     setBusy("email");
@@ -154,7 +155,17 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
         </div>
       ) : children}
       <form onInput={() => setMismatch(false)} onSubmit={submit} method="post" aria-busy={busy !== null}>
-        {!recovery && <div className="provider-buttons">
+        {!login && !recovery && (
+          <label className="signup-role">Community role
+            <select disabled={!!busy} name="contributorRole" value={contributorRole}
+              onChange={event => setContributorRole(event.target.value as "renter" | "landlord" | "agent")}>
+              <option value="renter">Renter or resident</option>
+              <option value="landlord">Landlord</option>
+              <option value="agent">Property agent</option>
+            </select>
+          </label>
+        )}
+        {!recovery && displayed.length > 0 && <div className="provider-buttons">
           {displayed.map(provider =>
             <button key={provider} type="button" disabled={!!busy || !enabled?.[provider]} onClick={() => connect(provider)}>
               <ProviderIcon provider={provider} />
@@ -165,17 +176,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
             </button>
           )}
         </div>}
-        {!recovery && <div className="signup-or">or use email</div>}
-        {!login && !recovery && (
-          <label>Community role
-            <select name="contributorRole" value={contributorRole}
-              onChange={event => setContributorRole(event.target.value as "renter" | "landlord" | "agent")}>
-              <option value="renter">Renter or resident</option>
-              <option value="landlord">Landlord</option>
-              <option value="agent">Property agent</option>
-            </select>
-          </label>
-        )}
+        {!recovery && displayed.length > 0 && <div className="signup-or">or use email</div>}
         <label>Email address
           <input name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
         </label>

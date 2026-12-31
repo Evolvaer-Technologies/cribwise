@@ -3097,3 +3097,26 @@ for (const path of ["/", "/compare", "/houses?sample=1"]) {
     console.log(path, bytes, "decoded JS bytes through load");
   });
 }
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`signup keeps role, invitation and password controls in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/signup?invite=sample");
+    const panel = page.locator(".signup-panel");
+    await expect(panel.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login?invite=sample");
+    await expect(panel.getByText("or use email")).toHaveCount(0);
+    const role = panel.getByRole("combobox", { name: "Community role" });
+    await role.selectOption("agent");
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 812 });
+      await expect(role).toHaveValue("agent");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await expect(panel.getByRole("link", { name: "Privacy Policy" })).toBeVisible();
+    }
+    await panel.getByRole("button", { name: "Show confirmation" }).click();
+    await expect(panel.getByLabel("Confirm password", { exact: true })).toHaveAttribute("type", "text");
+    await expect(panel.getByLabel("Password", { exact: true })).toHaveAttribute("type", "password");
+    await expect(panel.getByRole("button", { name: "Create account" })).toBeDisabled();
+    expect((await new AxeBuilder({ page }).include(".signup-panel").analyze()).violations).toEqual([]);
+  });
+}

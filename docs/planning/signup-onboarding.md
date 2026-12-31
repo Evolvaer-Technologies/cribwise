@@ -1,6 +1,6 @@
 # Signup and onboarding tracker
 
-**Planning complete · Implementation awaiting approval · Next checkpoint SO-1**
+**SO-1 complete · 1 of 6 · Next checkpoint SO-2 awaiting approval**
 
 These checkpoints organise existing scope under PRD-01, PRD-02 (S1, KW-101–108 and KW-301–312), PRD-37, PRD-40 and LE-02. Keep existing backlog IDs and the separate S1-02 security gate. Update one row per approved step with commit, checks and outstanding issues. Check a box only after its exit criteria pass.
 
@@ -26,7 +26,7 @@ A valid invitation takes priority and requires explicit acceptance. Preserve rec
 
 | Done | Checkpoint | Exit criteria |
 | --- | --- | --- |
-| [ ] | SO-1 · Signup | Simplify mobile layout and copy. Retain role choice, enabled providers, email, password confirmation, terms, guest warning and login switch. Keep the role choice reachable before OAuth. Check validation and unavailable providers. |
+| [x] | SO-1 · Signup | Simplify mobile layout and copy. Retain role choice, enabled providers, email, password confirmation, terms, guest warning and login switch. Keep the role choice reachable before OAuth. Check validation and unavailable providers. |
 | [ ] | SO-2 · Verification and return | Show clear waiting, retry and error states. Test immediate signup, email link, OAuth cancellation, invitation, returning login and password reset separately. Reject external redirect targets. |
 | [ ] | SO-3 · Goal picker | Three primary cards plus Compare and Groups shortcuts. Support keyboard, back and skip. Skip goes to Homes without writing preferences. Preserve old onboarding URLs. |
 | [ ] | SO-4 · Relevant questions | Reuse area picker, budget controls and group tools. Show only the chosen path. Allow editing and skipping without inventing answers or overwriting saved values. Hide unsupported inputs until persistence is available. |
@@ -43,3 +43,7 @@ A valid invitation takes priority and requires explicit acceptance. Preserve rec
 ## Integration gates
 
 Separate frontend previews from verified persistence. Gate durable resume, cross-device routing, guest import, expanded budget periods and new preference fields on account-scoped storage and staging tests. Verify email links across browsers, OAuth setup, session changes, invite expiry and revoked membership in an authorised environment. Clear transient private answers on sign-out or account change. Avoid private data in URLs and analytics. Keep the existing flow available for rollback until the replacement passes its checks.
+
+## SO-1 verification
+
+Commit subject `SO-1 Simplify mobile signup and prioritise community role selection`. Web typecheck, 824 Vitest cases and eight targeted Chromium checks passed. Coverage includes the role before configured providers, email-only preview, invite retention, both themes, password visibility and recovery. The initial browser server timed out under sandbox loopback restrictions. The isolated local run passed with loopback access. Provider configuration and live signups remain staging checks. No schema or redirect changes.

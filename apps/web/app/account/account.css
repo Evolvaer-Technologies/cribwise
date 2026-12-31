@@ -108,3 +108,30 @@ main.shell:has(.signup) { display:grid; flex:1; width:100% }
   .signup-panel form > :is(.provider-buttons,.signup-or,button,p) { grid-column:1/-1 }
   .signup-panel input { font-size:.875rem; padding-left:.5rem }
 }
+
+/* Keep role selection ahead of every registration method. */
+.signup:has(.signup-switch) { --gap:clamp(.65rem,1.4svh,.95rem) }
+.signup-panel:has(.signup-switch) { width:min(90%,26rem); margin-top:0 }
+.signup-panel .signup-switch { margin-top:calc(-1 * var(--gap)); display:flex; align-items:center; gap:.4rem; flex-wrap:wrap }
+.signup-switch a { display:inline-flex; align-items:center; min-height:44px; font-weight:700 }
+.signup-panel .signup-role {
+  display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between;
+  gap:.25rem .65rem; padding:.3rem .4rem .3rem .85rem; margin-top:calc(-.5 * var(--gap));
+  background:var(--subtle); border-radius:1rem;
+}
+.signup-role select {
+  flex:1 0 10.5rem; max-width:100%; min-width:0; min-height:44px;
+  padding-inline:.55rem; background:var(--surface); color:var(--text);
+  border:1px solid var(--border); border-radius:.75rem; font:inherit; font-size:1rem;
+}
+.signup-panel:has(.signup-switch) :is(input,select,button,a):focus-visible {
+  outline:3px solid var(--brand); outline-offset:2px;
+}
+.signup-panel:has(.signup-switch) input[aria-invalid=true] { border-color:light-dark(#ae2042,#ffa4b7) }
+.signup-panel:has(.signup-switch) .provider-buttons button:only-child { flex-direction:row; gap:.5rem; font-size:1rem }
+@media(max-width:800px) and (orientation:portrait), (max-width:660px) {
+  .signup:has(.signup-switch) .signup-cover { min-height:clamp(4rem,12svh,7rem) }
+  .signup-panel:has(.signup-switch) { width:min(96%,26rem); align-self:start }
+  .signup-panel:has(.signup-switch) .signup-intro { display:none }
+  .signup-panel:has(.signup-switch) form:has(#confirm-password) { grid-template-columns:minmax(0,1fr) }
+}

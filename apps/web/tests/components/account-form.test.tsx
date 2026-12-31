@@ -171,3 +171,12 @@ test("password recovery sends a reset link for the submitted email", async () =>
   });
   expect(await screen.findByText(/If an account exists/)).toBeTruthy();
 });
+
+test("signup places the community role before enabled providers and omits disabled options", async () => {
+  showForm(false, false);
+  const google = await screen.findByRole("button", { name: "Google" });
+  const role = screen.getByRole("combobox", { name: "Community role" });
+  expect(role.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Facebook/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "Apple" })).toBeTruthy();
+});
