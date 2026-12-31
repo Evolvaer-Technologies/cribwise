@@ -1,0 +1,83 @@
+import { tmpdir } from "node:os";
+import assert from "node:assert/strict";
+import AxeBuilder from "@axe-core/playwright";
+
+export async function checkStudio(page,origin,role) {
+  await page.goto(origin+"/");
+  if (role==="landlord") {
+    await page.getByRole("button",{name:"Check Pulse eligibility"}).first().click();
+    const selection=page.getByRole("region",{name:"Portfolio selection"});
+    await selection.getByText(/Fixture Court/).waitFor();
+    await selection.getByText(/Live publishing disabled/).waitFor();
+  } else await page.getByRole("link",{name:/Create Pulse/}).click();
+  const studio=page.locator(".studio");
+  const button=name=>studio.getByRole("button",{name,exact:true});
+  await button("Select Oak House · Verified").waitFor();
+  assert.ok(await button("Claim pending").isDisabled());
+  assert.ok(await button("Permission revoked").isDisabled());
+  await studio.getByRole("searchbox").fill("Oak House");
+  assert.equal(await studio.getByRole("article").count(),1);
+  await button("Select Oak House · Verified").click();
+  await button("Use example photo").click();
+  await studio.getByLabel("Accessibility description").fill("Kitchen with cupboards");
+  await button("✦ Ask Kriby").click();
+  assert.equal(await studio.getByLabel("Caption").inputValue(),"");
+  await button("Apply suggestions and edit").click();
+  await studio.getByLabel("Caption").fill(role+" example");
+  if (role==="landlord") {
+    await studio.locator('input[type=file]').first().setInputFiles("public/houses/0.png");
+    await button("2 · photo").waitFor();
+    await studio.getByLabel("Accessibility description").fill("Street view");
+    await button("Earlier").click();
+    await button("Remove").click();
+    // Record only a fresh synthetic canvas. No user media, network or camera permission.
+    const sample=await page.context().browser().newPage({
+      viewport:{width:240,height:320},recordVideo:{dir:tmpdir(),size:{width:240,height:320}},
+    });
+    const clip=sample.video();
+    try {
+      await sample.setContent('<body style="background:#304ffe;color:white">Studio clip fixture</body>');
+      await sample.waitForTimeout(500);
+      await sample.close();
+      await studio.locator('input[type=file]').first().setInputFiles(await clip.path());
+      await button("2 · video").waitFor();
+      await studio.getByLabel("Mute video").uncheck();
+      await studio.getByLabel(/Trim start/).press("ArrowRight");
+      await studio.getByLabel(/Thumbnail/).press("ArrowRight");
+      await button("Set cover").click();
+      await button("Remove").click();
+    } finally {
+      await sample.close();
+      await clip.delete();
+    }
+    await page.context().setOffline(true);
+    await studio.getByText(/Offline · You can still save/).waitFor();
+    assert.ok(await button("Simulate publication").isDisabled());
+    await page.context().setOffline(false);
+    for (const width of [320,768,1280]) {
+      await page.setViewportSize({width,height:844});
+      await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), "Studio width "+width);
+      if(width!==768) {
+        const report=await new AxeBuilder({page}).include(".studio").analyze();
+        assert.deepEqual(report.violations.map(v=>[v.id,v.nodes.map(n=>[n.target,n.failureSummary])]),[]);
+      }
+    }
+  }
+  await button("Save draft").click();
+  await button("Edit draft").waitFor();
+  await page.reload();
+  await button("Edit draft").click();
+  assert.equal(await studio.getByLabel("Caption").inputValue(),role+" example");
+  await studio.getByLabel(/I have permission/).check();
+  await studio.getByLabel(/I checked/).check();
+  await button("Simulate publication").click();
+  await studio.getByText("published · General update").waitFor();
+  await button("Preview").click();
+  await button("Share").click();
+  await studio.getByText(/Nothing was sent/).waitFor();
+  page.once("dialog",d=>d.accept());
+  await button("Withdraw").click();
+  await studio.getByText("withdrawn · General update").waitFor();
+  console.log("Pulse Studio passed for "+role);
+}

@@ -1,5 +1,7 @@
 "use client";
 
+import { CheckPulse } from "../pulse-studio/selection";
+import { studioEnabled } from "../pulse-studio/service";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { publishedListings, type VerificationListing } from "../profile/verification-listings";
@@ -66,6 +68,7 @@ export function Portfolio({ records, agent, passports }: {
           {row && <><p>{row.area} · {row.beds} bed · {row.weeks} weeks</p>
             <p>{row.source} · Listed move-in {row.move}</p></>}
           <p>Availability unconfirmed</p>
+          {studioEnabled && <CheckPulse id={listingId}/>}
           {reviewedAt && <small>Reviewed {new Date(reviewedAt).toLocaleDateString("en-GB")}</small>}
           {row && (passports
             ? <Link className="cw-pill blue" prefetch={false} href={`/houses/${listingId}`}>Property Passport →</Link>

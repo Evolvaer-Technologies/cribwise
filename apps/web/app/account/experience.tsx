@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { StudioSelection } from "../pulse-studio/selection";
 import { usePathname, useRouter } from "next/navigation";
 import { useAccount } from "../account-session";
 import { supabase } from "../../lib/supabase-browser";
@@ -12,6 +13,8 @@ import type { DashboardData } from "./claim-panel";
 
 const Dashboard = createContext<DashboardData | null>(null);
 
+export function useProfessionalDashboard() { return useContext(Dashboard); }
+
 // Presentation only. The account-specific RPC supplies the recorded role, not proof of ownership.
 export function ExperienceProvider({ children }: { children: ReactNode }) {
   const { profile } = useAccount();
@@ -20,6 +23,7 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
   const authenticating = ["/auth/return", "/signup", "/login"].includes(path);
 
   const [result, setResult] = useState<{ account: string; role: Role | AccessFailure; dashboard: DashboardData | null }>();
+  const [selection,select]=useState<string>();
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     if (!account || authenticating) { setResult(undefined); return; }
@@ -37,7 +41,9 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
     result?.account === account ? result.role : "pending";
   return <Experience.Provider value={role}>
     <RefreshContributor.Provider value={() => setRevision(value => value + 1)}>
+      <StudioSelection.Provider value={{id:selection,select}}>
       <Dashboard.Provider value={result?.account === account ? result?.dashboard ?? null : null}>{children}</Dashboard.Provider>
+      </StudioSelection.Provider>
     </RefreshContributor.Provider>
   </Experience.Provider>;
 }

@@ -1,10 +1,14 @@
+# Phase 03 · Pulse Studio
+
+[Implementation report, file map, media limitations and verification](../specifications/pulse-studio.md). Landlords and agents can simulate publishing from example listings at `/pulse-studio` in development. Real claim shortcuts are read-only. Draft metadata stays in this tab. No public delivery, live targeting, production uploads, new AI inference or property writes. Production approval remains on hold. [Phase 04 proposal](../planning/NEXT_TASK.md) covers a separate renter preview.
+
 # Phase 02 · Housing intentions
 
 [Frontend report, changed files, evidence and backend requirements](../specifications/housing-intentions.md). Signed-in renter development preview at `/intentions`. Six-step planning, account-scoped tab storage, group owner proposals and explicit Discover filter handoff are available locally. Example opportunities and alert choices are illustrative. No live matching, publication, persistent intention service or native editor. Existing profiles and notifications are unchanged. Production approval remains on hold.
 
 # Professional portfolio · Checkpoint 3
 
-Reviewed main at `a0f10e4`. The [professional homepage portfolio](../specifications/professional-experience.md#checkpoint-3--read-only-portfolio) is complete for local read-only use. [SO-6 frontend validation](../planning/signup-onboarding.md#so-6--professional-frontend-completion-report) passed locally with 865 web tests, 19 targeted Chromium cases and the synthetic account-switching smoke. The evidence below records the earlier portfolio checkpoint. [Pulse readiness](../specifications/pulse-readiness.md) documents the repository audit, permission gaps and proposed implementation sequence. Pulse remains design-only. Production approval remains on hold.
+Reviewed main at `a0f10e4`. The [professional homepage portfolio](../specifications/professional-experience.md#checkpoint-3--read-only-portfolio) is complete for local read-only use. [SO-6 frontend validation](../planning/signup-onboarding.md#so-6--professional-frontend-completion-report) passed locally with 865 web tests, 19 targeted Chromium cases and the synthetic account-switching smoke. The evidence below records the earlier portfolio checkpoint. [Pulse readiness](../specifications/pulse-readiness.md) documents the repository audit, permission gaps and proposed implementation sequence. The professional preview is recorded above. Production approval remains on hold.
 
 ### Files changed
 

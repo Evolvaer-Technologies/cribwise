@@ -1,0 +1,57 @@
+import { z } from "zod";
+import type { HousingIntent } from "./housing-intent";
+
+export const pulseLimits = { items:5, seconds:60, height:720, days:7, active:3, daily:8, cooldownMinutes:30, bytes:64*1024*1024 };
+export const pulseCategories = {
+  "New availability": ["Available from", "date"],
+  "Property walkthrough": ["Rooms shown", "text"],
+  "Price reduction": ["Proposed weekly rent (£)", "number"],
+  "Viewing opportunity": ["Viewing deadline", "datetime-local"],
+  "Renovation update": ["Work completed", "text"],
+  "Property feature": ["Feature shown", "text"],
+  "Future availability": ["Expected move-in", "date"],
+  "Local area highlight": ["Nearby place", "text"],
+  "General update": ["Update headline", "text"],
+} as const;
+export type PulseCategory = keyof typeof pulseCategories;
+export const pulseStates = ["draft","processing","scheduled","published","failed","expired","withdrawn","restricted","archived"] as const;
+export type PulseState = typeof pulseStates[number];
+export type PulseEligibility = {
+  claim: "verified" | "pending" | "rejected" | "revoked" | "missing";
+  authority: "owner" | "agent" | "unknown" | "revoked";
+  availability: "available" | "occupied" | "unknown";
+};
+export type PulseAudience =
+  | {state:"example"; counts:Record<"strong"|"flexible"|"exploratory",number>; goal:HousingIntent["goal"]}
+  | {state:"insufficient"|"none"|"unavailable"};
+const asset = z.object({ id:z.string().max(64), alt:z.string().max(250), overlay:z.string().max(80) });
+export const pulseMedia = z.discriminatedUnion("kind", [
+  asset.extend({kind:z.literal("photo"), zoom:z.number().min(1).max(3), x:z.number().min(0).max(100), y:z.number().min(0).max(100)}),
+  asset.extend({kind:z.literal("video"), duration:z.number().positive(), start:z.number().nonnegative(),
+    end:z.number().positive(), muted:z.boolean(), poster:z.number().nonnegative()}),
+]);
+export type PulseMedia = z.infer<typeof pulseMedia>;
+export const pulseDraft = z.object({
+  id:z.uuid(), listingId:z.string(), category:z.enum(Object.keys(pulseCategories) as [PulseCategory]),
+  detail:z.string().max(140), caption:z.string().max(500), tags:z.string().max(120),
+  media:z.array(pulseMedia).max(pulseLimits.items), cover:z.string(), schedule:z.string(), until:z.string(),
+  copyOf:z.string().optional(),
+});
+export type PulseDraft = z.infer<typeof pulseDraft>;
+export const pulseRecord = pulseDraft.extend({
+  state:z.enum(pulseStates), created:z.number(), start:z.number(), expires:z.number(),
+  moderation:z.enum(["clear","reported","restricted","appealed"]),
+  reason:z.string(), history:z.array(z.object({state:z.enum(pulseStates), at:z.number()})),
+});
+export type PulseRecord = z.infer<typeof pulseRecord>;
+export type PulseChange = {kind:"temporary"} | {kind:"price"; weeklyMinor:number; confirmed:boolean}
+  | {kind:"availability"; date:string; confirmed:boolean};
+export type PulseRequest = { draft:PulseDraft; change:PulseChange; rights:boolean; reviewed:boolean };
+export type PulseError = { code:"permission"|"invalid"|"limit"|"storage"|"offline"; message:string };
+export type PulseAction = "withdraw"|"delete"|"archive"|"appeal";
+export interface PulseService {
+  list(): PulseRecord[];
+  save(draft:PulseDraft): PulseRecord[];
+  publish(input:PulseRequest, scenario:"success"|"failure"|"report"|"restrict"): PulseRecord[];
+  manage(id:string, action:PulseAction): PulseRecord[];
+}

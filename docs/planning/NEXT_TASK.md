@@ -1,10 +1,10 @@
-# Phase 03 proposal · Pulse publishing interface
+# Phase 04 proposal · Personalised Pulse feed
 
-Await approval. [Phase 02](../specifications/housing-intentions.md) supplies the intention contract. Review [professional authority boundaries and media planning](../specifications/pulse-readiness.md) before implementation.
+Await approval. Read the [intention contracts and consent notes](../specifications/housing-intentions.md), [Studio handoff](../specifications/pulse-studio.md) and [permission boundaries](../specifications/pulse-readiness.md).
 
-Design a disabled-by-default, isolated professional composer using synthetic eligible listings. Define typed draft and media lifecycle contracts before UI. Show media selection, caption, rights confirmation, review, seven-day expiry and clear permission errors. No upload, real publishing, public feed, private enquiries, production AI or schema changes. Do not infer authority from role, badge or claim. Never expose renter intentions.
+Design an additive, optional renter feed under a separate preview flag. Use a typed public projection and an isolated adapter with synthetic, eligible statuses. Keep professional drafts, private media, management history and account data out of the feed. Reuse the Studio preview presentation and existing property links. Show why an example fits with explicit unknowns. Honour opt-out. Preserve browsing with no intention, no follower or payment influence and no new live matching, publishing or storage infrastructure.
 
-Acceptance requires keyboard and mobile usability, explicit preview labelling, cancellation with media cleanup, offline handling, account changes, rejected or revoked authority and renter isolation. Test with isolated mocks and preserve the existing professional portfolio, search, comparison and group workflows. Live permission validation remains a separate backend release gate.
+Test disabled and unauthorised routes, account changes, privacy, empty, offline and unavailable states, multiple intentions, missing evidence, revocation, expiry, withdrawal, duplicate offers, property availability, keyboard, reduced motion and responsive layouts. Defer full-screen playback to Phase 05. Keep existing dashboard and renter regressions green.
 
 # S1-02 · Close the disposable Supabase evidence gap
 

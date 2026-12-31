@@ -1,3 +1,4 @@
+import { checkStudio } from "./pulse-smoke.mjs";
 // Private, synthetic browser session with intercepted Supabase calls.
 import { checkIntentions } from "./intentions-smoke.mjs";
 import assert from "node:assert/strict";
@@ -231,6 +232,7 @@ try {
     await page.goto(origin + "/community?sample=1");
     await page.locator("#ask").waitFor();
     assert.equal(await page.locator(".room-preview, .room-picker").count(), 0);
+    await checkStudio(page,origin,role);
   }
   await page.emulateMedia({ colorScheme: "dark" });
   // Simulate another tab replacing the active session without reloading this page.
@@ -540,6 +542,8 @@ try {
   await draft.press("Enter");
   await panel.getByRole("log").getByText("Compare bills?").waitFor();
   assert.equal(await draft.inputValue(), "");
+  await page.goto(origin+"/pulse-studio");
+  await page.getByText(/requires a landlord or agent/).waitFor();
   await checkIntentions(page, origin);
   assert.deepEqual(errors, []);
 } finally {

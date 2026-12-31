@@ -36,6 +36,7 @@ if (process.argv.includes("--api-smoke")) Object.assign(env, {
 });
 if (process.argv.includes("--living-smoke")) Object.assign(env, {
   NEXT_PUBLIC_LIVING_ENABLED: "true",
+  NEXT_PUBLIC_PULSE_STUDIO: "fixture",
   NEXT_PUBLIC_INTENT_PREVIEW: "fixture",
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:34822",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-only",

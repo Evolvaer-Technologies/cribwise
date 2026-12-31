@@ -1,3 +1,5 @@
+import { StudioSummary } from "../pulse-studio/dashboard";
+import { studioEnabled } from "../pulse-studio/service";
 import { Portfolio } from "./portfolio";
 import { ClaimPanel, type DashboardData } from "./claim-panel";
 import Image from "next/image";
@@ -31,6 +33,7 @@ export function ProfessionalHome({ role, setup, dashboard, passports }: { passpo
         </section>
         {!setup && <ClaimPanel {...dashboard} />}
       </div>
+      {!setup && studioEnabled && <StudioSummary role={role}/>}
       {!setup && dashboard.records?.length ? <Portfolio records={dashboard.records} agent={agent} passports={passports} /> : null}
       <nav aria-label="Property tools">
         {(setup ? actions : [...actions.slice(1), { title: "Notifications", text: "Check your latest updates.", href: "/notifications", image: "moving-day" }]).map(action => <Link key={action.href} href={action.href} prefetch={false}>
