@@ -1,0 +1,89 @@
+# Landlord and property agent experience
+
+**Proposed product and frontend specification · Baseline f82ab3e · Awaiting approval**
+
+Give landlords a clear way to check the homes they let and agents a way to work on listings they represent. Keep rental search independent. The [master PRD](../master/Kribwise_PRODUCT_REQUIREMENTS_v2.0.md) excludes acting as a letting agent, handling funds, executing tenancy agreements and guaranteeing availability. Native publication and private enquiries need an explicit scope decision.
+
+## What exists today
+
+| Evidence | Reuse and limits |
+| --- | --- |
+| `apps/web/app/account/experience.tsx`, `professional-home.tsx`, `role.ts` | The recorded contributor role selects the welcome, homepage and navigation. Professional visits to Groups redirect home. This is a UI rule. Existing memberships remain intact. |
+| `apps/web/app/profile/profile-overview.tsx`, `contributor-role.tsx` | Account status, staff-reviewed role changes and a verification request using a published listing UUID, HTTPS evidence URL and optional organisation details. Uploads are unavailable. The form currently disappears after account verification. |
+| `infra/migrations/105_contributor_roles.sql`, `106_contributor_document_cleanup.sql` | An account can have multiple listing claims. The profile RPC returns listing ID, claim status and review date. The web parser currently drops this list. The RPC does not supply per-account authority status. Cleanup infrastructure alone cannot enable uploads. |
+| `apps/web/lib/server/listings.ts` | Public listings and public verification badges. The verified IDs RPC checks publication, contributor, claim and authority together across accounts. It cannot establish which account controls a listing. |
+| `apps/web/app/community/persistent-feed.tsx`, `notifications/notification-centre.tsx`, `listing-message.tsx` | Reuse public discussions and notification patterns. ListingMessage parses a description. No private renter-to-professional enquiry delivery or professional publishing workflow was found in the inspected paths. |
+
+## Journeys and navigation
+
+| Surface | Landlord | Property agent |
+| --- | --- | --- |
+| Welcome | “Which home do you let?” Find a published listing, review evidence requirements or skip. | “Which listing do you represent?” Find a listing, identify the represented organisation when relevant, review mandate requirements or skip. |
+| Home | Show the next action for the user's own claims, then listing previews and local questions. | Show assigned listings, authority awaiting review and actions by listing. No inherited access from an agency name or email domain. |
+| Portfolio | “My listings” with a separate row for each unit or offer and its source. | “Represented listings” with an explicit scope per listing. Agency team tools stay deferred. |
+| Enquiries, if enabled | Respond only for an authorised listing and an assigned thread. | Respond only within the approved mandate. No automatic access to another agent’s conversations. |
+| Profile | Identity, claims, verification history, notifications, privacy and role review. | Same controls with professional affiliation and representation evidence where supported. |
+
+The public homepage and renter journeys stay unchanged. No household votes, shared budgets, roommate tools or Groups for either professional role. Use the recorded role for presentation and server permission checks for every private action. Preserve the existing login, recovery and invitation behaviour for renters.
+
+**Navigation proposal.** Keep Home, public Listings, Community, Alerts and Profile until portfolio access is supported. Then link the professional Listings tab to the portfolio with a separate Browse public listings action. Add Enquiries inside each listing and Alerts only after private delivery is enabled. Keep one account, one header and the existing floating Kriby. No confidential enquiry content enters Kriby.
+
+## Screen flows and acceptance criteria
+
+### A. Dashboard and onboarding
+
+- On mobile, show a short role label, one primary action, a compact verification summary and stacked photo cards. On desktop, use a wide hero and a row of tasks. Use Kribwise tokens, Poppins and Inter, both themes and labelled keyboard controls.
+- First visit offers Find a listing, Explore local questions and Skip to home. Skip creates no claim. Users can return to verification from Profile.
+- Returning users see the most actionable state first. Show Review request for pending, Review feedback for a rejection with available feedback, and Open listing for an accessible published record. Without a claim, offer Find a listing. With unavailable data, show Retry and keep public browsing available. Never infer zero from a failed request.
+- Only show counts derived from complete authorised data. No invented revenue, occupancy, lead statistics, unread badges or sample activity. Never suggest approval because a role was selected.
+
+### B. Verification and listing claims
+
+1. Search eligible published records by supported address or listing reference. Show the unit, offer, source and date so the user can disambiguate. If no match exists, offer retry or the existing support path. Do not create a canonical property or claim an approximate match automatically.
+2. Confirm the exact listing. Explain whether evidence should demonstrate ownership or authority to represent it. Retain the UUID internally. Reuse the current evidence form and validation. Do not ask for tenant records, public document links containing private data or unsupported uploads.
+3. Preview the submission privately. Submit once to the existing request flow. Keep pending requests read-only and refresh status after submission. On failure retain editable inputs in memory and offer a safe retry. No evidence in local storage, analytics, query strings or notification previews.
+4. Show separate status labels for account verification, listing claim and authority. Render missing authority as “Authority unavailable”. A verified account may still have an unverified listing. Verify support for subsequent claims before exposing another submission.
+5. Explain rejected or revoked status using authorised feedback only. Offer review or correction where supported. On withdrawal or loss of authority, remove protected actions, clear private views and recheck access on the server.
+
+| Signal | Recognised values | Permitted UI |
+| --- | --- | --- |
+| Contributor verification | unverified, pending, verified, rejected, revoked | Account progress only |
+| Listing claim | pending, verified, rejected, revoked | Claim history for the current account |
+| Authority | unverified, verified, revoked, unavailable | Display status only from an account-scoped source. Never derive write access from a badge. |
+| Offer availability | Source-provided state and timestamp, or unknown | Keep separate from publication and verification. A failed refresh cannot mark a property unavailable. |
+
+### C. Property management
+
+Start with a read-only claim list. Render one card per claim, with a thumbnail only when authorised, unit and listing reference, current claim state and last review date. A missing public record gets a neutral placeholder without a private address. Keep canonical properties, units, listings and offers distinct. Include loading, empty, partial, offline and revoked states.
+
+Future managed actions require server-returned permissions for that account and listing. Proposed changes to rent, availability, images or descriptions must preserve source, time, consent and revision. Show current and proposed values side by side. Use explicit confirmation, conflict detection and audit history. Store amounts in minor currency units with period, currency and scope. Never overwrite imported evidence or use an edit to boost ranking. Disable publication, withdrawal and direct edits until moderation, licensing, rollback and authority checks exist.
+
+### D. Private enquiries
+
+**Proposed, blocked by service and product approval.** Renter opens an eligible listing, sees the intended recipient and listing, drafts a question and explicitly sends it. No contact details, search history, affordability, group or My Home data are added automatically. Without a permitted recipient, retain the authorised source link where available. Never display a successful delivery without acknowledgement.
+
+- Recipient opens an assigned thread, replies or closes it. Distinguish sending, sent, failed and closed. An idempotent retry must not duplicate a message. No automated marketing, attachment uploads or applicant scoring in the pilot.
+- Authorise every read and write against participants, listing scope and current mandate. Reassignment never transfers historical messages automatically. On revocation stop delivery, clear previews and reject stale deep links.
+- Provide block, report, abuse limits, moderation escalation, retention and deletion rules before launch. Generic notifications link to an authenticated thread. No message bodies in previews, logs or analytics. Never reuse public Community posts or private household chat as a professional inbox.
+
+## Delivery tracker
+
+These are planning checkpoints within the existing rollout. Reuse the linked requirements. New service scope has no assigned KW identifier.
+
+| Done | Checkpoint | Dependency and exit gate |
+| --- | --- | --- |
+| [x] | Role-specific entry | [SO-1 through SO-5](../planning/signup-onboarding.md), PRD-01/02. Existing frontend only. |
+| [ ] | 1. Dashboard and claim summary | Validate the existing profile response, including account-scoped claims. Exercise all roles, empty, malformed, loading, pending, rejected and revoked states. No new backend. |
+| [ ] | 2. Guided verification | After 1. Reuse PRD-07/09 listing evidence and PRD-55/56 review. Confirm eligible search and repeat-claim rules. Retain existing form if unsupported. |
+| [ ] | 3. Read-only portfolio | After 1 and authorised listing lookup. Cover multiple offers, duplicate addresses, missing records and account changes. No management controls without permission. |
+| [ ] | 4. Managed changes | Blocked. Requires approved product scope, authority and revision contracts, PRD-25 moderation, PRD-55 audit and source rights. |
+| [ ] | 5. Private enquiries | Blocked. Requires approved scope and independent participant authorisation. Reuse CE-07 moderation and CE-09 / RI-10 / PRD-68 notifications. Does not require direct property editing. |
+| [ ] | 6. Release validation | Run SO-6 for the approved frontend slice. Keep deferred capabilities disabled. Test staging permissions independently before any protected capability launches. |
+
+## Approval and verification
+
+Recommended first cut covers checkpoints 1–3 where existing services permit. Confirm whether Kribwise will eventually accept first-party listings, host private enquiries and support multi-agent organisations. Keep those three decisions independent. Existing renters retain Groups. A separate backend decision is needed for prior group memberships after role changes.
+
+Test at 320, 390 and 1280 pixels in both themes, keyboard-only and with accessibility checks. Include invite links, direct URLs, account switching, stale responses, role changes, cross-account claim IDs, duplicate submissions, revoked authority and unavailable services. Confirm that renter rankings and private household information remain unaffected. For rollback, restore the current role-specific cards and existing verification form without deleting claims or changing membership.
+
+This is a static repository review. No new functionality, live services, migrations or production permissions were tested.

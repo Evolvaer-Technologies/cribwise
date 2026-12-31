@@ -10,6 +10,8 @@ At 7964f55, `apps/web/app/account/account-page.tsx` selects onboarding for signu
 
 ## Role-specific journeys · SO-1 through SO-5 amendment
 
+See the [professional experience specification and delivery tracker](../specifications/professional-experience.md) for the proposed dashboard, verification, portfolio and enquiry journeys. SO-6 remains open.
+
 The existing contributor profile RPC selects the signed-in experience. The signup selection alone cannot grant verification or listing authority. The public homepage remains available to guests.
 
 | Recorded role | Welcome | Signed-in homepage | Groups |
