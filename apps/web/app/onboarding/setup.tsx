@@ -34,12 +34,12 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
   const { savePreferences } = useAccount();
   const { activeProfile, createProfile, updateProfile } = useHousingProfiles();
   const [step, setStep] = useState(start);
-  const [reviewDraft, setReviewDraft] = useState<{ areas: Area[]; year: string }>();
+  const [reviewDraft, setReviewDraft] = useState<{ areas: Area[]; year: string; amount: string }>();
   const [selected, setSelected] = useState<Area[]>(saved.preferredAreas);
   const [draftArea, setDraftArea] = useState("");
   const [places, setPlaces] = useState<Place[]>(shortcuts);
   const [profile, setProfile] = useState({ ...defaults, ...saved.preferences });
-  const [amount, setAmount] = useState(String(profile.budget));
+  const [amount, setAmount] = useState(saved.preferences ? String(profile.budget) : "");
   const validAmount = Number.isInteger(Number(amount)) && Number(amount) >= minimum && Number(amount) <= maximum;
   const [groupReady, setGroupReady] = useState(false);
   const [error, setError] = useState("");
@@ -54,7 +54,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
   }, [step]);
 
   function edit(target: 1 | 2) {
-    setReviewDraft({ areas: selected, year: profile.year });
+    setReviewDraft({ areas: selected, year: profile.year, amount });
     setError("");
     setStep(target);
   }
@@ -63,7 +63,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
       setSelected(reviewDraft.areas);
       setDraftArea("");
       setProfile({ ...profile, year: reviewDraft.year });
-      setAmount(String(profile.budget));
+      setAmount(reviewDraft.amount);
       setReviewDraft(undefined);
       setStep(4);
     } else if (step === 1) router.replace("/onboarding");
@@ -83,7 +83,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
     if (reviewDraft) {
       setReviewDraft(undefined);
       setStep(4);
-    } else if (step === 4) void finish();
+    } else if (step === 4 && validAmount) void finish();
     else setStep(step + 1);
   }
 
@@ -180,20 +180,22 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
           <h2>Your weekly budget</h2>
           <label className="setup-amount">Rent and bills per person (£)
             <input type="number" inputMode="numeric" min={minimum} max={maximum} step={1} value={amount}
-              aria-invalid={!validAmount} onChange={e => setAmount(e.target.value)} />
+              placeholder="Weekly amount" aria-invalid={!!amount && !validAmount} onChange={e => setAmount(e.target.value)} />
           </label>
           <input type="range" aria-label="Weekly budget in pounds" min={minimum} max={maximum}
             value={validAmount ? amount : profile.budget} onChange={e => setAmount(e.target.value)} />
           <div><span>£{minimum}</span><span>£{maximum}</span></div>
-          {validAmount ? <p>Monthly estimate uses 52 weeks ÷ 12.</p>
+          {!amount ? <p>Choose a limit or browse without saving this setup.</p> : validAmount ? <p>Monthly estimate uses 52 weeks ÷ 12.</p>
             : <p role="alert">Enter a whole number from £{minimum} to £{maximum}.</p>}
+          {!reviewDraft && <Link className="setup-skip" href="/houses" prefetch={false}>Browse without saving →</Link>}
         </div>}
         <div hidden={step !== 3}><GroupStep busy={busy} setBusy={setBusy} onReady={() => setGroupReady(true)} /></div>
         {step === 4 && <>
           <section className="setup-review" aria-label="Review your search">
             <button disabled={busy} onClick={() => edit(1)}><span>{selected.join(" · ") || "All areas"}</span> Edit areas</button>
-            <button disabled={busy} onClick={() => edit(2)}><span>£{profile.budget} per week</span> Edit budget</button>
+            <button disabled={busy} onClick={() => edit(2)}><span>{validAmount ? "£" + profile.budget + " per week" : "No budget set"}</span> Edit budget</button>
           </section>
+          {!validAmount && <Link className="setup-skip" href="/houses" prefetch={false}>Browse without saving →</Link>}
           <fieldset><legend>Default for community posts</legend>
             <div className="setup-identities">
               {[false,true].map(anonymous => <button key={String(anonymous)} aria-pressed={anonymous === profile.anonymous}
@@ -217,7 +219,7 @@ function SetupForm({ start, saved }: { start: number; saved: Profile }) {
       </div>
       <div className="setup-actions">
         <button disabled={busy} onClick={back}>{reviewDraft ? "Cancel" : "Back"}</button>
-        <button disabled={busy || (step === 2 && !validAmount)} onClick={advance}>
+        <button disabled={busy || ((step === 2 || step === 4) && !validAmount)} onClick={advance}>
           {reviewDraft ? "Return to review" : step === 4 ? busy ? "Saving…" : "Save and view profile" : step === 3 && !groupReady ? "Skip for now" : "Continue"}
         </button>
       </div>

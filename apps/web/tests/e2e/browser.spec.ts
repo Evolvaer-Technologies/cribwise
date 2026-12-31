@@ -3133,13 +3133,47 @@ test("onboarding offers shortcuts, a gated Living fallback and a skip without se
   await expect(page).toHaveURL(/\/onboarding$/);
   const welcome = page.locator(".welcome-inner");
   await expect(page.locator("body > .cw-header")).toBeHidden();
-  await expect(welcome.getByRole("link", { name: /^Community/ })).toHaveAttribute("href", "/community");
+  await expect(welcome.getByRole("link", { name: /^Community/ })).toHaveAttribute("href", "/onboarding?goal=community");
   await expect(welcome.getByRole("link", { name: /Living My Home is unavailable/ })).toHaveAttribute("href", "/profile");
-  await expect(welcome.getByRole("link", { name: "Compare homes" })).toHaveAttribute("href", "/create");
-  await expect(welcome.getByRole("link", { name: "Groups" })).toHaveAttribute("href", "/groups");
+  await expect(welcome.getByRole("link", { name: "Compare homes" })).toHaveAttribute("href", "/onboarding?goal=compare");
+  await expect(welcome.getByRole("link", { name: "Groups" })).toHaveAttribute("href", "/onboarding?goal=groups");
   const profiles = () => page.evaluate(() => sessionStorage.getItem("cribwise-housing-profiles-v1"));
   const before = await profiles();
   await welcome.getByRole("link", { name: "Skip to Homes" }).click();
+  await expect(page).toHaveURL(/\/houses$/);
+  expect(await profiles()).toEqual(before);
+});
+
+test("goal questions support keyboard navigation, back and skip without budget prompts", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/onboarding");
+  const main = page.getByRole("main");
+  for (const [choice, target] of [[/^Community/, "/community"], [/^Groups/, "/groups?private=1"], [/^Compare homes/, "/create"]] as const) {
+    await main.getByRole("link", { name: choice }).focus();
+    await page.keyboard.press("Enter");
+    await expect(main.getByRole("link", { name: "Skip", exact: true })).toHaveAttribute("href", target);
+    await expect(main.getByRole("spinbutton")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await main.getByRole("link", { name: /Back/ }).click();
+  }
+  await main.getByRole("link", { name: /^Community/ }).click();
+  await main.getByRole("link", { name: /^Areas & topics/ }).click();
+  await expect(page).toHaveURL(/\/community\/discover$/);
+});
+
+test("skipping an unknown budget leaves guest preferences unchanged", async ({ page }) => {
+  await page.goto("/onboarding?step=4");
+  const setup = page.locator(".setup");
+  await expect(setup.getByRole("button", { name: "Save and view profile" })).toBeDisabled();
+  await setup.getByRole("button", { name: /Edit budget/ }).click();
+  await setup.getByRole("spinbutton").fill("225");
+  await setup.getByRole("button", { name: "Cancel" }).click();
+  await expect(setup.getByText("No budget set")).toBeVisible();
+  await page.goto("/onboarding?step=2");
+  await expect(setup.getByRole("spinbutton")).toHaveValue("");
+  const profiles = () => page.evaluate(() => sessionStorage.getItem("cribwise-housing-profiles-v1"));
+  const before = await profiles();
+  await setup.getByRole("link", { name: /Browse without saving/ }).click();
   await expect(page).toHaveURL(/\/houses$/);
   expect(await profiles()).toEqual(before);
 });
