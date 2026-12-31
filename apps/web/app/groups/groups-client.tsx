@@ -1,5 +1,6 @@
 "use client";
 
+import { IntentLink } from "../intentions/entry";
 import { GroupTabs, useGroupTab } from "./group-tabs";
 import { ShareLink } from "./share-link";
 
@@ -590,6 +591,7 @@ export function GroupsClient({ invite }: { invite?: string }) {
                   <span>{selected.owner_id === user.id ? "Owner" : "Member"}</span>
                 </div>
                 <p className="group-access">Private · Comparisons are visible to group members only.</p>
+        <IntentLink label="Plan a household search"/>
                 <GroupTabs {...tabs} />
                 <div id="group-tab-content" role="tabpanel" aria-labelledby={"tab-" + tabs.active} tabIndex={0}>
                 <div hidden={tabs.active !== "Homes"}>

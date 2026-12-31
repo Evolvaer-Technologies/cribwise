@@ -1,0 +1,33 @@
+.intent-work { max-width:64rem; margin:1rem auto 8rem; color:var(--text); overflow-wrap:anywhere; font:400 1rem/1.55 Inter,sans-serif }
+.intent-work h1,.intent-work h2 { font:700 clamp(1.25rem,3vw,1.65rem)/1.2 Poppins,sans-serif; letter-spacing:-.035em; margin:.65rem 0 }
+.intent-work h1 { font-size:clamp(1.6rem,5vw,3.2rem) }
+.intent-banner { position:relative; overflow:hidden; border-radius:1.65rem; background:#12121b; color:white }
+.intent-banner img { object-fit:cover; opacity:.42 }
+.intent-banner div { position:relative; padding:clamp(1.1rem,4vw,3rem); background:linear-gradient(100deg,#12121bf5,#12121b63) }
+.intent-banner strong { color:#ffda51; letter-spacing:.12em; font-size:.8rem }
+.intent-work :is(article,form,details) { padding:clamp(1rem,3vw,2rem); background:var(--surface); border:1px solid var(--border); border-radius:1.35rem; min-width:0 }
+.intent-work form { max-width:46rem; margin:1rem auto }
+.intent-work :is(summary,button,label) { font-weight:600; cursor:pointer }
+.intent-work :is(label,details,section) { display:block; margin:.85rem 0 }
+.intent-work :is(input:not([type=checkbox]),select,textarea) { display:block; min-height:48px; margin-top:.35rem; border-radius:.8rem; background:var(--canvas); color:var(--text); padding:.65rem; border:1px solid var(--border); width:100%; min-width:0; font:400 1rem Inter,sans-serif }
+.intent-work input[type=checkbox] { width:1.2rem; height:1.2rem; vertical-align:middle }
+.intent-actions { display:flex; flex-wrap:wrap; gap:.55rem; align-items:center; margin:1rem 0 }
+.intent-work button,.intent-work a { padding:.65rem 1rem; border-radius:2rem; min-height:44px; color:var(--text); background:var(--subtle); border:1px solid var(--border) }
+.intent-work button.primary { background:#304ffe; color:white }
+.intent-work button:disabled { opacity:.6; cursor:default }
+.intent-work :focus-visible { outline:3px solid var(--text); outline-offset:3px }
+.intent-work [role=alert] { padding:1rem; border-left:4px solid #ff79a8 }
+.intent-grid,.intent-pair { display:grid; gap:0 1rem; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.intent-grid { row-gap:1rem }
+.intent-grid strong { text-transform:capitalize; border-bottom:3px solid #219c70 }
+.intent-progress { display:flex; gap:.4rem }
+.intent-progress span { flex:1; height:.45rem; background:var(--border); border-radius:.5rem }
+.intent-progress [data-done=true] { background:#304ffe }
+@media(max-width:650px) { .intent-grid,.intent-pair { grid-template-columns:100% } }
+
+.intent-work fieldset,.intent-work label { min-width:0; margin-inline:0; padding:0; border:0 }
+.intent-work button { max-width:100%; overflow-wrap:anywhere }
+.intent-work article p { margin-block:.6rem }
+.intent-work form h2 { scroll-margin-block-start:6rem }
+.intent-work form section { padding-block:.8rem; border-bottom:1px solid var(--border) }
+.intent-work form section p { margin-top:.65rem }

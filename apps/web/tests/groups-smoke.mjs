@@ -1,4 +1,5 @@
 // Private, synthetic browser session with intercepted Supabase calls.
+import { checkIntentions } from "./intentions-smoke.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -109,7 +110,7 @@ try {
       cribwise_group_decision_snapshots: [{ id: "past-choice", comparison_id: "previous", accepted_option: "B",
         created_at: "2026-05-20T11:00:00Z", decision_data: { householdDecisionVersion: "v1",
           comparison: { title: "Previous choice", optionB: { displayName: "Hill flat" } } } }],
-      cribwise_group_requirements: [{ id: "pets", created_by: memberId,
+      cribwise_group_requirements: [{ id: "pets", group_id: "group", created_by: memberId,
         requirement: { field: "pets_allowed", operator: "equals", value: true } }],
       cribwise_group_requirement_votes: [
         { requirement_id: "pets", user_id: memberId, agreed: true },
@@ -539,6 +540,7 @@ try {
   await draft.press("Enter");
   await panel.getByRole("log").getByText("Compare bills?").waitFor();
   assert.equal(await draft.inputValue(), "");
+  await checkIntentions(page, origin);
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

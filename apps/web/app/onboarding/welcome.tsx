@@ -1,3 +1,4 @@
+import { IntentLink } from "../intentions/entry";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -70,6 +71,7 @@ export function Welcome({ living, goal }: { living: boolean; goal?: string }) {
         <Link href="/onboarding?goal=compare"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg>Compare homes</Link>
         <Link href="/onboarding?goal=groups"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0m0-17a4 4 0 0 1 0 8m2 3q4 1 4 6"/></svg>Groups</Link>
       </nav>}
+        <IntentLink label="Plan a search"/>
     </div>
   </div>;
 }

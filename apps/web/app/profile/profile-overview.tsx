@@ -1,5 +1,6 @@
 "use client";
 
+import { IntentLink } from "../intentions/entry";
 import { ListingVerification } from "./listing-verification";
 import { claimSummary, type ClaimSummary } from "../account/claim-summary";
 import { useExperience } from "../account/role";
@@ -129,6 +130,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
     {renter && <>
     <div className="profile-heading">
       <h2>Preferences</h2>
+        <IntentLink/>
       <a href="#housing-profiles-title">Housing profiles ↓</a>
     </div>
     <p role="status">{notice}</p>

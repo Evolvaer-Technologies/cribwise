@@ -1,6 +1,8 @@
 "use client";
 
 import { weeklyTotal as weeklyCost } from "@evolvaer/client/pricing";
+import { preview } from "../intentions/entry";
+import { IntentFilters } from "../intentions/filters";
 import { examplePhotos } from "./home-gallery";
 import { measure } from "@/lib/growth";
 import { MoveIn } from "../my-home/residence";
@@ -286,6 +288,10 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
         <p className="cw-kicker">{sample ? "Example prices · Illustrative photos" : "Kribwise"}</p>
         <h1>{onlySaved ? "Saved homes" : "Homes to rent"}</h1>
       </div>
+      {preview && profile?.userId && <IntentFilters account={profile.userId} apply={filters => setFields({
+        ...initial, where: filters.location ?? "", beds: String(filters.minBedrooms ?? ""),
+        rent: filters.maxWeeklyRentMinor === null ? "" : String(filters.maxWeeklyRentMinor / 100),
+      })}/>}
       <form id="homes-search" onSubmit={e => {
         e.preventDefault();
         if (fields.where !== selectedArea) setSelectedArea("");
@@ -302,7 +308,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
         </select></label>
         <label>Min. bedrooms<select value={fields.beds} onChange={e => setFields({...fields, beds:e.target.value})}>
           <option value="">Any size</option>
-          {[1,2,3,4,5,6].map(n => <option key={n} value={n}>{n+"+"}</option>)}
+          {Array.from({length: Math.max(6, Number(fields.beds))}, (_,i) => i+1).map(n => <option key={n} value={n}>{n+"+"}</option>)}
         </select></label>
         <label>Max rent (£/wk)<input type="number" inputMode="decimal" min="0" step="any" value={fields.rent} placeholder="Any rent" onChange={e => setFields({...fields, rent:e.target.value})} /></label>
         <button className="cw-pill blue">Search</button>

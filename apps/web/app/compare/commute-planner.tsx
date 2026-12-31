@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import {
+  commuteModes as modes,
   estimateCommute,
   moneyFromDecimal,
   type CommutePlan,
@@ -15,14 +16,6 @@ type Home = { name: string; commuteMinutes?: number | null; commuteMode?: string
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const passId = "00000000-0000-4000-8000-000000000607";
 const source = "user_entered" as const;
-const modes = {
-  walk: "Walking",
-  cycle: "Cycling",
-  drive: "Driving",
-  transit: "Public transport",
-  mixed: "Walking and public transport",
-  parkRide: "Driving and public transport",
-};
 type Mode = keyof typeof modes | "";
 function leg(home?: Home) {
   const mode =

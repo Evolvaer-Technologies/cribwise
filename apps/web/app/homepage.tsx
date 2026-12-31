@@ -1,5 +1,6 @@
 "use client";
 
+import { IntentLink } from "./intentions/entry";
 import { useLibrary } from "./library";
 
 import type { Feed } from "../lib/server/listings";
@@ -133,6 +134,7 @@ function CostPreview({ catalog, sample, enabled }: { catalog: Listing[]; sample:
           <div className="cw-cost-links">
             <Link className="cw-pill yellow" href={breakdown}>See the breakdown</Link>
             <Link href="/houses">Browse houses →</Link>
+        <IntentLink/>
           </div>
         </div>
         <figure className="cw-chart">

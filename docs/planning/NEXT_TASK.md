@@ -1,10 +1,10 @@
-# Next frontend review · Housing intention management
+# Phase 03 proposal · Pulse publishing interface
 
-After [SO-6](signup-onboarding.md#so-6--professional-frontend-completion-report), inspect the existing housing profile manager, app/housing-profiles.tsx, lib/housing-preferences.ts, packages/contracts/housing-search.ts and migrations 033–034. Reuse active profiles and consent settings. Document any unsupported fields before proposing a typed adapter. Preserve existing writes. Keep fixtures inside isolated tests or an explicitly labelled preview.
+Await approval. [Phase 02](../specifications/housing-intentions.md) supplies the intention contract. Review [professional authority boundaries and media planning](../specifications/pulse-readiness.md) before implementation.
 
-Acceptance requires private account-scoped editing and cancellation, unknown budgets distinct from zero, working recommendation opt-out and keyboard-accessible mobile and desktop layouts. Test profile switches, failed saves, expiry, denied access, disabled features and unchanged Discover and Compare behaviour. No Pulse distribution, database changes or live integrations in this frontend step.
+Design a disabled-by-default, isolated professional composer using synthetic eligible listings. Define typed draft and media lifecycle contracts before UI. Show media selection, caption, rights confirmation, review, seven-day expiry and clear permission errors. No upload, real publishing, public feed, private enquiries, production AI or schema changes. Do not infer authority from role, badge or claim. Never expose renter intentions.
 
-The existing security work below remains a separate release gate for the backend phase.
+Acceptance requires keyboard and mobile usability, explicit preview labelling, cancellation with media cleanup, offline handling, account changes, rejected or revoked authority and renter isolation. Test with isolated mocks and preserve the existing professional portfolio, search, comparison and group workflows. Live permission validation remains a separate backend release gate.
 
 # S1-02 · Close the disposable Supabase evidence gap
 

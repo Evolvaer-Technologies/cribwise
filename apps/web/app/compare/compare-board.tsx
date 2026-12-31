@@ -1,5 +1,6 @@
 "use client";
 
+import { IntentLink } from "../intentions/entry";
 import { useExperience } from "../account/role";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
@@ -68,6 +69,7 @@ export function CompareBoard() {
       <div className="compare-actions">
         <Link className="cw-pill blue" href="/create">Compare my homes<span aria-hidden="true"> →</span></Link>
         <Link href="/my-comparisons">Saved comparisons</Link>
+        <IntentLink/>
       </div>
     </CompareHero>
     <HouseBreakdown enabled={false} houses={houses} favourite={renter ? favourite : null}

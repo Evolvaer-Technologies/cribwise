@@ -1,5 +1,6 @@
 "use client";
 
+import { IntentLink } from "../intentions/entry";
 import { RetryListings } from "../retry-listings";
 import { useFlatDemo } from "../flat-demo";
 import { useLibrary } from "../library";
@@ -39,6 +40,7 @@ export function SavedList({ feed }: { feed: Feed }) {
           <path d="M120 91 92 63c-18-19 9-42 28-22 19-20 46 3 28 22Z" fill="#ff79a8" stroke="#12121b" strokeWidth="3" />
         </svg>
       </header>
+        <IntentLink/>
       <div className="saved-collections">
         {collections.map(({ title, href, photo, count }) => (
           <Link href={href} key={href}>

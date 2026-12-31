@@ -1,5 +1,6 @@
 "use client";
 
+import { IntentLink } from "./intentions/entry";
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { describeHome } from "../lib/kriby-home";
@@ -27,6 +28,7 @@ export function KribyGuide({ close }: { close: () => void }) {
 
   if (!work.ready) return <p role="status">Loading your workspace…</p>;
   if (work.draft) return <div className="kriby-guide">
+        <IntentLink label="Describe your housing intention" close={close}/>
     <h2>Continue your comparison</h2>
     <p>You already have a draft. Finish it or discard it in Draft settings before starting another.</p>
     <button className="kriby-next" onClick={goToBuilder}>Resume comparison</button>
@@ -46,6 +48,7 @@ export function KribyGuide({ close }: { close: () => void }) {
   }
 
   return <div className="kriby-guide">
+        <IntentLink label="Describe your housing intention" close={close}/>
     {first && !editing && <div className="kriby-first">
       <strong>{first.name}</strong>
       {!candidate && <button disabled={listening} onClick={() => { setCandidate(first); setShowFields(true); setEditing(true); }}>Edit first home</button>}
