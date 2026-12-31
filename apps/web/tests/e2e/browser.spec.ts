@@ -113,15 +113,15 @@ test("public example and missing AI use local comparisons", async ({ page }) => 
   await page.goto("/c/demo");
   await expect(page.getByText("Sample comparison", { exact: true }).first()).toBeVisible();
   await page.goto("/compare");
-  await expect(page.getByText("The Mill costs the least")).toBeVisible();
-  await page.getByText("Ask a follow-up question").click();
-  await expect(page.getByText(/calculates answers on your device/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The Mill costs the least" })).toBeVisible();
+  await page.getByRole("main").getByText("Ask a follow-up question").click();
+  await expect(page.getByRole("main").getByText(/calculates answers on your device/)).toBeVisible();
   await page
     .getByRole("group", { name: "Cost period" })
     .first()
     .getByRole("button", { name: "Weekly", exact: true })
     .click();
-  await expect(page.getByText("Victoria Court costs the least")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Victoria Court costs the least" })).toBeVisible();
 });
 
 test("appearance switches computed colours", async ({ page }) => {
@@ -235,7 +235,7 @@ test("guest can create a temporary housing profile and use it in comparisons", a
   await page.goto("/profile");
   await page.getByRole("button", { name: "Enable recommendations" }).click();
   await page.goto("/compare");
-  const commutePlanner = page.locator(".kw-commute");
+  const commutePlanner = page.getByRole("main").locator(".kw-commute");
   await commutePlanner.locator(":scope > summary").click();
   const outboundLeg = commutePlanner.getByRole("group", { name: "Outbound" });
   const returnLeg = commutePlanner.getByRole("group", { name: "Return" });
@@ -486,11 +486,11 @@ for (const [width, theme] of [
     await expect(page.getByRole("heading", { name: "Oak House" })).toBeVisible();
     await page.getByRole("button", { name: "Next photo" }).focus();
     await page.keyboard.press("ArrowRight");
-    await expect(page.getByAltText("Illustrative kitchen")).toBeVisible();
-    await page.getByText("Property characteristics", { exact: true }).click();
-    await expect(page.getByText("Garden advertised", { exact: false })).toBeVisible();
-    await page.getByText("Tenancy", { exact: true }).click();
-    await expect(page.getByText("51 weeks", { exact: true })).toBeVisible();
+    await expect(page.getByRole("img", { name: "Illustrative kitchen" })).toBeVisible();
+    await page.getByRole("main").getByText("Property characteristics", { exact: true }).click();
+    await expect(page.getByRole("main").getByText("Garden advertised", { exact: false })).toBeVisible();
+    await page.getByRole("main").getByText("Tenancy", { exact: true }).click();
+    await expect(page.getByRole("main").getByText("51 weeks", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Save home", exact: true }).click();
     await page.getByRole("button", { name: "Add to compare", exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -552,7 +552,7 @@ for (const [path, weekly] of [["/compare", "284"], ["/budget", "284"], ["/groups
   test("private weekly contributions on " + path, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(path);
-    const planner = page.locator(".household-plan");
+    const planner = page.getByRole("main").locator(".household-plan");
     await planner.locator(":scope > summary").click();
     await expect(planner.getByRole("status")).toContainText("Household total · £" + weekly + ".00");
     const breakdown = planner.getByRole("group", { name: "You weekly breakdown" });
@@ -596,7 +596,7 @@ for (const [path, weekly] of [["/compare", "284"], ["/budget", "284"], ["/groups
 test("private shift-aware commute comparison on mobile", async ({page})=>{
  await page.setViewportSize({width:375,height:812});
  await page.goto("/compare");
- const planner=page.locator(".kw-commute");
+ const planner=page.getByRole("main").locator(".kw-commute");
  await planner.locator(":scope > summary").click();
  await planner.getByText(/Edit schedule/).click();
  await planner.getByLabel("Arrive by").fill("22:17");
@@ -898,7 +898,7 @@ test("Compare shows all sample totals, switches periods and opens details and ch
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
     expect(await page.locator("body > header").evaluate(el => el.clientHeight)).toBeLessThan(100);
-    const hero = page.locator(".compare-hero");
+    const hero = page.getByRole("main").locator(".compare-hero");
     await hero.locator("img").evaluate((img: HTMLImageElement) => img.decode());
     expect(await hero.locator(".compare-actions").evaluate(el => el.clientHeight)).toBeLessThan(70);
     await expect(hero.getByRole("link", { name: /Compare my homes/ })).toHaveAttribute("href", "/create");
@@ -1100,7 +1100,7 @@ test("mobile housemate vote updates the tally and resets on reload", async ({ pa
 test("mobile commute keeps schedule edits and copies only mode and minutes", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/compare");
-  const planner = page.locator(".kw-commute");
+  const planner = page.getByRole("main").locator(".kw-commute");
   await planner.getByText("Compare commuting costs").click();
   const schedule = planner.getByText(/Edit schedule/);
   await expect(schedule).toContainText("Mon–Fri");
@@ -1147,7 +1147,7 @@ test("breakdown keeps charts, table and summary on the same period", async ({ pa
   await page.setViewportSize({ width: 320, height: 812 });
   await page.goto("/compare");
   await page.getByRole("link", { name: /See the breakdown/ }).click();
-  const panel = page.locator("#breakdown");
+  const panel = page.getByRole("main").locator("#breakdown");
   const mill = panel.locator("figure").filter({ hasText: "The Mill" });
   await expect(mill).toContainText("£6,424");
   await expect(mill).toContainText("Bills £792");
@@ -1158,13 +1158,13 @@ test("breakdown keeps charts, table and summary on the same period", async ({ pa
   await expect(mill).toContainText("Rent £128 · 87.7%");
   await expect(mill).toContainText("Bills £18 · 12.3%");
   await expect(mill).toContainText("£11 above lowest");
-  await expect(page.getByText("Victoria Court costs the least")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Victoria Court costs the least" })).toBeVisible();
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await panel.getByRole("button", { name: "Table" }).click();
   await expect(panel.locator("tr[data-selected=true]")).toContainText("Weekly total");
   await panel.getByRole("button", { name: "Show full contract" }).click();
   await expect(panel.locator("tr[data-selected=true]")).toContainText("Contract total");
-  await expect(page.getByText("The Mill costs the least")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The Mill costs the least" })).toBeVisible();
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
 
@@ -2185,7 +2185,7 @@ test("pricing keeps free features accessible without a catalogue", async ({ page
 test("estimated housing cards switch periods without changing the selected home", async ({ page }) => {
   test.skip(process.env.KW_FINANCE_SMOKE !== "1", "Requires the True Cost fixture");
   await page.goto("/compare");
-  const planner = page.locator(".finance-planner");
+  const planner = page.getByRole("main").locator(".finance-planner");
   await planner.locator(":scope > summary").click();
   await planner.getByLabel("Other monthly").fill("0");
   const selector = planner.getByLabel("Housing estimate for");
@@ -2447,7 +2447,7 @@ test("mobile affordability sliders update savings and clear private inputs", asy
   test.skip(process.env.KW_FINANCE_SMOKE !== "1", "Requires the True Cost fixture");
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/houses?sample=1");
-  const planner = page.locator(".finance-planner");
+  const planner = page.getByRole("main").locator(".finance-planner");
   const toggle = planner.locator(":scope > summary");
   await toggle.click();
   await planner.getByLabel("Housing price basis").selectOption("person");
