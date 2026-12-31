@@ -135,3 +135,15 @@ main.shell:has(.signup) { display:grid; flex:1; width:100% }
   .signup-panel:has(.signup-switch) .signup-intro { display:none }
   .signup-panel:has(.signup-switch) form:has(#confirm-password) { grid-template-columns:minmax(0,1fr) }
 }
+
+.signup-verify { display:grid; gap:1rem; justify-items:center; text-align:center }
+.signup-verify h1 { margin-bottom:.75rem }
+.signup-verify strong { color:var(--text) }
+.signup-verify :is(button,a) {
+  display:grid; place-items:center; min-height:44px; padding:.5rem 1rem;
+  font-size:.9rem; font-weight:600; border-radius:2rem; color:var(--brand);
+}
+.signup-verify button { width:100%; background:var(--subtle) }
+.signup-verify button:first-of-type:enabled { color:white; background:#304ffe }
+.signup-verify button:disabled { cursor:not-allowed; color:var(--secondary) }
+.signup-verify a { text-decoration:underline }

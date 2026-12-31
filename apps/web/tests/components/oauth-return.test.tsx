@@ -96,3 +96,14 @@ test("password recovery never applies a stale OAuth signup role", async () => {
   expect(rpc).not.toHaveBeenCalled();
   expect(sessionStorage.getItem("cribwise-oauth")).toBeNull();
 });
+
+test.each([true, false])("cancelled OAuth keeps the invitation on a local retry, login %s", async login => {
+  history.replaceState(null, "", "/auth/return?error=access_denied&next=https://example.invalid");
+  sessionStorage.setItem("cribwise-oauth", JSON.stringify({ login, invite: "sample+token" }));
+  render(<AuthReturn />);
+  expect(await screen.findByRole("heading", { name: "Sign-in cancelled" })).toBeTruthy();
+  expect(screen.getByRole("link").getAttribute("href")).toBe((login ? "/login" : "/signup") + "?invite=sample%2Btoken");
+  expect(auth.getSession).not.toHaveBeenCalled();
+  expect(router.replace).not.toHaveBeenCalled();
+  expect(sessionStorage.getItem("cribwise-oauth")).toBeNull();
+});

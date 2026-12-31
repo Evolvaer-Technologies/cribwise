@@ -3104,7 +3104,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.goto("/signup?invite=sample");
     const panel = page.locator(".signup-panel");
     await expect(panel.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login?invite=sample");
-    await expect(panel.getByText("or use email")).toHaveCount(0);
+    for (const provider of ["Apple", "Facebook"]) {
+      await expect(panel.getByRole("button", { name: new RegExp(provider + ".*Coming soon") })).toBeDisabled();
+    }
     const role = panel.getByRole("combobox", { name: "Community role" });
     await role.selectOption("agent");
     for (const width of [320, 390, 1280]) {

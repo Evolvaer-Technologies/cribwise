@@ -10,6 +10,10 @@ import { supabase } from "../../lib/supabase-browser";
 const providers = { google: "Google", apple: "Apple", facebook: "Facebook" };
 type Provider = keyof typeof providers;
 
+function focusHeading(node: HTMLHeadingElement | null) {
+  node?.focus();
+}
+
 export function GuestWarning() {
   const { signedIn, comparisons, house, tray, work } = useLibrary();
   if (signedIn || !(work.draft || comparisons.length || house.length || tray.length)) return null;
@@ -22,6 +26,35 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
   const [contributorRole, setContributorRole] = useState<"renter" | "landlord" | "agent">("renter");
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState("");
+
+  const [cooldown, setCooldown] = useState(0);
+  const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState(false);
+  useEffect(() => {
+    if (!cooldown) return;
+    const timer = window.setTimeout(() => setCooldown(cooldown - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  async function resend() {
+    if (!supabase || !confirmation || resending || cooldown) return;
+    setResending(true);
+    setResent(false);
+    setError("");
+    try {
+      const result = await supabase.auth.resend({
+        type: "signup", email: confirmation,
+        options: { emailRedirectTo: location.origin + destination },
+      });
+      if (result.error) throw result.error;
+      setResent(true);
+    } catch {
+      setError("We couldn’t resend the link. Check your connection and try again in a minute.");
+    } finally {
+      setResending(false);
+      setCooldown(60);
+    }
+  }
 
   const [mismatch, setMismatch] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -46,7 +79,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
   }, []);
 
   const choices = Object.keys(providers) as Provider[];
-  const displayed = choices.filter(provider => (login && provider !== "google") || enabled?.[provider]);
+  const displayed = choices.filter(provider => provider !== "google" || enabled?.[provider]);
 
   async function connect(provider: Provider) {
     if (!supabase || busy || !enabled?.[provider]) return;
@@ -118,7 +151,10 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
         }
         router.replace(destination);
       }
-      else if (!login) setConfirmation(email);
+      else if (!login) {
+        setCooldown(60);
+        setConfirmation(email);
+      }
       else setError("Login didn’t complete. Please try again.");
     } catch {
       setError("Couldn’t reach Kribwise. Check your connection and try again.");
@@ -128,14 +164,29 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
   }
 
   if (confirmation) return (
-    <>
-      {children}
-      <div className="signup-confirm" role="status">
-        <h2>Check your inbox</h2>
-        <p>Look for a confirmation link at <strong>{confirmation}</strong> to finish signing up.</p>
-        <button type="button" onClick={() => setConfirmation("")}>Use another email</button>
+    <div className="signup-verify">
+      <svg aria-hidden="true" viewBox="0 0 64 64" width="72" height="72" fill="none">
+        <rect width="64" height="64" rx="21" fill="#304ffe" />
+        <path d="M13 20h38v26H13z" fill="white" />
+        <path d="m13 21 19 14 19-14" stroke="#304ffe" strokeWidth="3" />
+        <circle cx="50" cy="46" r="11" fill="#ffda51" />
+        <path d="m45 46 4 4 6-8" stroke="#12121b" strokeWidth="3" />
+      </svg>
+      <div role="status">
+        <h1 id="signup-title" tabIndex={-1} ref={focusHeading}>Check your inbox</h1>
+        <p>Open the confirmation link sent to <strong>{confirmation}</strong> to {destination.startsWith("/groups?") ? "review your group invitation" : "set up your profile"}.</p>
+        {resent && <p>New link requested. Check your inbox again.</p>}
       </div>
-    </>
+      <p>Can’t find it? Check your spam or junk folder.</p>
+      {error && <p role="alert">{error}</p>}
+      <button type="button" disabled={resending || cooldown > 0} onClick={resend}>
+        {resending ? "Sending…" : cooldown ? "Resend link in " + cooldown + "s" : "Resend link"}
+      </button>
+      <button type="button" disabled={resending} onClick={() => {
+        setConfirmation(""); setError(""); setResent(false); setCooldown(0); setVisible(false);
+      }}>Use another email</button>
+      <Link href={destination.startsWith("/groups?") ? destination.replace("/groups?", "/login?") : "/login"}>Already verified? Log in</Link>
+    </div>
   );
 
   if (recoverySent) return (
@@ -171,7 +222,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
               <ProviderIcon provider={provider} />
               <span>
                 {busy === provider ? "Connecting…" : providers[provider]}
-                {!enabled?.[provider] && <small>{supabase && !enabled ? "Checking…" : "Unavailable"}</small>}
+                {!enabled?.[provider] && <small>{supabase && !enabled ? "Checking…" : login ? "Unavailable" : "Coming soon"}</small>}
               </span>
             </button>
           )}

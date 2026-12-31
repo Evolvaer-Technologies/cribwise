@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AccountForm } from "@/app/account/account-form";
 
 const signInWithOAuth = vi.hoisted(() => vi.fn());
 const signInWithPassword = vi.hoisted(() => vi.fn());
+const resend = vi.hoisted(() => vi.fn());
 const signUp = vi.hoisted(() => vi.fn());
 const resetPasswordForEmail = vi.hoisted(() => vi.fn());
 const rpc = vi.hoisted(() => vi.fn());
@@ -13,7 +14,7 @@ const replace = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("@/app/library", () => ({ useLibrary: vi.fn() }));
 vi.mock("@/lib/supabase-browser", () => ({
-  supabase: { auth: { signInWithOAuth, signInWithPassword, signUp, resetPasswordForEmail }, rpc },
+  supabase: { auth: { signInWithOAuth, signInWithPassword, signUp, resend, resetPasswordForEmail }, rpc },
 }));
 
 beforeEach(() => {
@@ -22,6 +23,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   sessionStorage.clear();
   vi.clearAllMocks();
   vi.unstubAllEnvs();
@@ -172,11 +174,34 @@ test("password recovery sends a reset link for the submitted email", async () =>
   expect(await screen.findByText(/If an account exists/)).toBeTruthy();
 });
 
-test("signup places the community role before enabled providers and omits disabled options", async () => {
+test("signup places the community role before providers and keeps upcoming options visible", async () => {
   showForm(false, false);
   const google = await screen.findByRole("button", { name: "Google" });
   const role = screen.getByRole("combobox", { name: "Community role" });
   expect(role.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /Facebook/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /Facebook.*Coming soon/ }).hasAttribute("disabled")).toBe(true);
   expect(screen.getByRole("button", { name: "Apple" })).toBeTruthy();
+});
+
+test.each([true, false])("confirmation resend preserves invite and limits repeats, success %s", async success => {
+  signUp.mockResolvedValue({ data: { session: null }, error: null });
+  resend.mockResolvedValue({ error: success ? null : { message: "rate limited" } });
+  showForm(false, false);
+  await userEvent.type(await screen.findByLabelText("Email address"), "member@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "valid-password");
+  await userEvent.type(screen.getByLabelText("Confirm password"), "valid-password");
+  vi.useFakeTimers();
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Create account" })); });
+  expect(screen.getByRole("heading", { name: "Check your inbox" })).toBe(document.activeElement);
+  expect(screen.getByRole("link", { name: /Already verified/ }).getAttribute("href")).toBe("/login?invite=sample");
+  expect(screen.getByRole("button", { name: /Resend link in/ }).hasAttribute("disabled")).toBe(true);
+  for (let i = 0; i < 60; i++) act(() => { vi.advanceTimersByTime(1000); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Resend link" })); });
+  expect(resend).toHaveBeenCalledWith({ type: "signup", email: "member@example.com",
+    options: { emailRedirectTo: location.origin + "/groups?invite=sample" } });
+  expect(screen.getByRole(success ? "status" : "alert").textContent).toMatch(success ? /New link requested/ : /couldn’t resend/);
+  expect(screen.getByRole("button", { name: /Resend link in/ }).hasAttribute("disabled")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Use another email" }));
+  expect((screen.getByLabelText("Email address") as HTMLInputElement).value).toBe("");
+  expect(signUp).toHaveBeenCalledTimes(1);
 });

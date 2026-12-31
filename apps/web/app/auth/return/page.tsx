@@ -9,6 +9,7 @@ import { supabase } from "../../../lib/supabase-browser";
 
 export default function AuthReturn() {
   const router = useRouter();
+  const [cancelled, setCancelled] = useState(false);
   const [retry, setRetry] = useState("");
   const [recovery, setRecovery] = useState<"checking" | "ready" | null>(null);
   const [password, setPassword] = useState("");
@@ -29,7 +30,9 @@ export default function AuthReturn() {
           ? "?invite=" + encodeURIComponent(flow.invite) : "";
         fallback = (flow?.login ? "/login" : "/signup") + query;
         const hash = new URLSearchParams(location.hash.slice(1));
-        if (!supabase || hash.has("error") || new URLSearchParams(location.search).has("error")) {
+        const reason = hash.get("error") ?? new URLSearchParams(location.search).get("error");
+        if (!supabase || reason !== null) {
+          setCancelled(reason === "access_denied" || reason === "cancelled");
           throw new Error("Sign-in cancelled");
         }
         // The shared Supabase browser client processes the OAuth fragment on startup.
@@ -128,10 +131,10 @@ export default function AuthReturn() {
   );
   return <AccountFrame>
     <div className="signup-heading" role="alert">
-      <h1 id="signup-title">Sign-in didn’t finish</h1>
+      <h1 id="signup-title">{cancelled ? "Sign-in cancelled" : "Sign-in didn’t finish"}</h1>
       <p>{roleFailure ? "Your community role could not be confirmed. Please contact support before posting." :
         "Try the provider again or continue with email."}</p>
     </div>
-    <Link className="signup-recovery" href={retry}>Back to Kribwise</Link>
+    <Link className="signup-recovery" href={retry}>{retry.startsWith("/login") ? "Back to log in" : "Back to sign up"}</Link>
   </AccountFrame>;
 }
