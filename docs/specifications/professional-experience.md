@@ -1,6 +1,6 @@
 # Landlord and property agent experience
 
-**Dashboard checkpoint complete · Baseline f82ab3e · Guided verification next, pending approval**
+**Guided verification checkpoint complete · Read-only portfolio next, pending approval**
 
 Give landlords a clear way to check the homes they let and agents a way to work on listings they represent. Keep rental search independent. The [master PRD](../master/Kribwise_PRODUCT_REQUIREMENTS_v2.0.md) excludes acting as a letting agent, handling funds, executing tenancy agreements and guaranteeing availability. Native publication and private enquiries need an explicit scope decision.
 
@@ -9,7 +9,7 @@ Give landlords a clear way to check the homes they let and agents a way to work 
 | Evidence | Reuse and limits |
 | --- | --- |
 | `apps/web/app/account/experience.tsx`, `professional-home.tsx`, `role.ts` | The recorded contributor role selects the welcome, homepage and navigation. Professional visits to Groups redirect home. This is a UI rule. Existing memberships remain intact. |
-| `apps/web/app/profile/profile-overview.tsx`, `contributor-role.tsx` | Account status, staff-reviewed role changes and a verification request using a published listing UUID, HTTPS evidence URL and optional organisation details. Uploads are unavailable. The form currently disappears after account verification. |
+| `apps/web/app/profile/profile-overview.tsx`, `contributor-role.tsx` | Account status, staff-reviewed role changes and a verification request using a published listing UUID, HTTPS evidence URL and optional organisation details. Uploads are unavailable. At baseline the form disappeared after account verification. See checkpoint 2 for current behaviour. |
 | `infra/migrations/105_contributor_roles.sql`, `106_contributor_document_cleanup.sql` | An account can have multiple listing claims. The profile RPC returns listing ID, claim status and review date. The dashboard validates and counts the list separately from the role parser. The RPC does not supply per-account authority status. Cleanup infrastructure alone cannot enable uploads. |
 | `apps/web/lib/server/listings.ts` | Public listings and public verification badges. The verified IDs RPC checks publication, contributor, claim and authority together across accounts. It cannot establish which account controls a listing. |
 | `apps/web/app/community/persistent-feed.tsx`, `notifications/notification-centre.tsx`, `listing-message.tsx` | Reuse public discussions and notification patterns. ListingMessage parses a description. No private renter-to-professional enquiry delivery or professional publishing workflow was found in the inspected paths. |
@@ -74,7 +74,7 @@ These are planning checkpoints within the existing rollout. Reuse the linked req
 | --- | --- | --- |
 | [x] | Role-specific entry | [SO-1 through SO-5](../planning/signup-onboarding.md), PRD-01/02. Existing frontend only. |
 | [x] | 1. Dashboard and claim summary | Validate the existing profile response, including account-scoped claims. Exercise all roles, empty, malformed, loading, pending, rejected and revoked states. No new backend. |
-| [ ] | 2. Guided verification | After 1. Reuse PRD-07/09 listing evidence and PRD-55/56 review. Confirm eligible search and repeat-claim rules. Retain existing form if unsupported. |
+| [x] | 2. Guided verification | After 1. Reuse PRD-07/09 listing evidence and PRD-55/56 review. Confirm eligible search and repeat-claim rules. Retain existing form if unsupported. |
 | [ ] | 3. Read-only portfolio | After 1 and authorised listing lookup. Cover multiple offers, duplicate addresses, missing records and account changes. No management controls without permission. |
 | [ ] | 4. Managed changes | Blocked. Requires approved product scope, authority and revision contracts, PRD-25 moderation, PRD-55 audit and source rights. |
 | [ ] | 5. Private enquiries | Blocked. Requires approved scope and independent participant authorisation. Reuse CE-07 moderation and CE-09 / RI-10 / PRD-68 notifications. Does not require direct property editing. |
@@ -88,6 +88,16 @@ Test at 320, 390 and 1280 pixels in both themes, keyboard-only and with accessib
 
 ## Checkpoint 1 · Dashboard and claim summary
 
-The home screen reuses the signed-in profile response. The dashboard stores counts only, separated by account, and refreshes after a verification submission. Duplicate listing IDs, invalid records or missing claims produce an unavailable state with retry. The account badge, chart and labelled counts never imply portfolio access. Claim actions open the existing verification section. Finding an initial listing opens the public catalogue. Review feedback, individual listings and authority remain dependent on later checkpoints. External review changes may require a reload.
+The home screen reuses the signed-in profile response. The dashboard stores counts only, separated by account, and refreshes after a verification submission. Duplicate listing IDs, invalid records or missing claims produce an unavailable state with retry. The account badge, chart and labelled counts never imply portfolio access. Claim actions open the existing verification section. Checkpoint 2 routes Find a listing to the guided selector. Review feedback, individual listings and authority remain dependent on later checkpoints. External review changes may require a reload.
 
 Local verification included web typecheck, 844 Vitest tests and an isolated Chromium smoke with synthetic accounts. Checked the landlord and agent dashboards at 320, 390 and 1280px, keyboard interaction, axe at 320px dark and 1280px light, and existing renter group tabs. The original static review did not verify live services. No production data, migrations or permission changes were involved.
+
+## Checkpoint 2 · Guided verification
+
+The first-request flow at `/profile#verification-title` uses the published listings read policy from migration 002. It filters up to 1,000 published records locally by name, area or reference and supports exact UUID lookup outside that set. The selector excludes reserved staging IDs, shows source, beds, contract weeks and advertised move month, and requires explicit selection. The catalogue does not supply a separate unit identifier or source capture date. Check the original offer before submitting.
+
+The evidence step accepts HTTPS links without embedded credentials, query strings or fragments. Optional organisation details and evidence stay in component state until submission. Switching listings clears them. The review uses the existing verification RPC with no document attachment. The frontend does not fetch evidence URLs or establish their validity.
+
+Migration 105 resets account verification and can overwrite existing claims on submission. Only unverified professional accounts with a confirmed empty claim list can use the form. The client checks the session and profile again before sending. Existing claims, unavailable history and reviewed accounts remain read-only. The client lock cannot guarantee atomicity across tabs or concurrent account changes. Before enabling subsequent claims or resubmissions, add server-side expected-account and state checks, idempotency and preservation of unrelated verification state. No database changes were made.
+
+Web typecheck and 850 Vitest cases passed. The isolated Chromium smoke exercised synthetic landlord and agent states, ambiguous listings, review before submission, the pending response, a 320px accessibility check and renter regression at three widths. Reviewed a mobile fixture screenshot. Production data, concurrent writes and live verification delivery were not tested.

@@ -9,7 +9,7 @@ const item = { listingId: "abcdef01-0000-4000-8000-000000000001", status: "pendi
 
 test("empty claims offer public listings without implying ownership", () => {
   render(<ClaimPanel verification="unverified" claims={claimSummary({ claims: [] })} />);
-  expect(screen.getByRole("link").getAttribute("href")).toBe("/houses");
+  expect(screen.getByRole("link").getAttribute("href")).toBe("/profile#verification-title");
   expect(screen.getByText(/No claims yet/)).toBeTruthy();
 });
 

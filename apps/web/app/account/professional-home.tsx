@@ -7,8 +7,7 @@ import "./professional-home.css";
 
 export function ProfessionalHome({ role, setup, dashboard }: { dashboard: DashboardData; role: "landlord" | "agent"; setup: boolean }) {
   const agent = role === "agent";
-  const showVerification = !dashboard.claims ||
-    (dashboard.claims.total === 0 && ["unverified", "verified"].includes(dashboard.verification));
+  const showVerification = !dashboard.claims;
   const actions = [
     { title: "Listing verification", text: agent ? "Request verification for a listing you represent." : "Request verification for a property you own.", href: "/profile#verification-title", image: "plan-houses" },
     { title: "Local discussions", text: "See what renters are asking in your area.", href: "/community/discover", image: "plan-community" },

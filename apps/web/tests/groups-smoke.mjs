@@ -37,6 +37,9 @@ try {
     created_at: i === 0 ? "2025-12-29T12:00:00Z" : "2026-01-01T12:00:00Z",
   }));
   let accountRole = "renter";
+  const requests = [];
+  const offer = { id: memberId, name: "Fixture Court", area: "Chester", weeks: 44, beds: 2,
+    move: "Sep 2027", source: "OpenRent", published: true, listing_url: "https://example.invalid/flat" };
   const professionalGroupRequests = [];
   let failPost = true;
   const discussionDeletes = [];
@@ -48,6 +51,16 @@ try {
     if (url.origin !== "http://127.0.0.1:34822") return route.abort();
     const path = url.pathname;
     if (accountRole !== "renter" && /group/i.test(path)) professionalGroupRequests.push(path);
+    if (path.endsWith("/cribwise_listings")) {
+      assert.equal(url.searchParams.get("published"), "eq.true");
+      const listings = [offer, { ...offer, id: user.id, beds: 3 }, { ...offer, id: "10100000-0000-4000-8000-000000000001" }];
+      return route.fulfill({ json: listings });
+    }
+    if (path.endsWith("/cribwise_request_contributor_verification")) {
+      requests.push(req.postDataJSON());
+      return route.fulfill({ json: { role: "agent", verificationStatus: "pending", roleRequest: null,
+        claims: [{ listingId: memberId, status: "pending", reviewedAt: null }] } });
+    }
     if (path.endsWith("/cribwise_contributor_profile")) return route.fulfill({
       json: { role: accountRole, verificationStatus: accountRole === "landlord" ? "verified" : "unverified", roleRequest: null,
         claims: accountRole === "landlord" ? [
@@ -120,7 +133,7 @@ try {
     assert.match(await page.locator(".professional-hero").innerText(), role === "agent" ? /agent/i : /landlord/i);
     assert.equal(await page.locator('a[href^="/groups"], .setup-create').count(), 0);
     await page.getByRole("link", { name: /Skip to home/ }).click();
-    const verificationLink = page.getByRole("link", { name: role === "landlord" ? /Review request/ : /Review verification/ });
+    const verificationLink = page.getByRole("link", { name: role === "landlord" ? /Review request/ : /Find a listing/ });
     await verificationLink.waitFor();
     const panel = page.locator(".claim-panel");
     if (role === "landlord") {
@@ -152,6 +165,33 @@ try {
     }
     await verificationLink.click();
     await page.locator("#verification-title").waitFor();
+    const flow = page.locator(".verify-flow");
+    if (role === "agent") {
+      await page.setViewportSize({ width: 320, height: 780 });
+      await flow.getByRole("button", { name: "Find a published listing" }).click();
+      const search = flow.getByRole("searchbox");
+      await search.fill("no such home");
+      await flow.getByText(/No matches/).waitFor();
+      await search.fill("chester");
+      assert.equal(await flow.locator(".verify-option").count(), 2);
+      await flow.locator(".verify-option").filter({ hasText: "2 bed" }).getByRole("button").click();
+      await flow.getByLabel("Evidence URL").fill("https://example.invalid/agency");
+      await flow.getByRole("button", { name: /Review request/ }).click();
+      await flow.getByText(/Confirm this is the exact listing/).waitFor();
+      if (process.env.KW_VERIFICATION_SCREENSHOT) {
+        await flow.scrollIntoViewIfNeeded();
+        await flow.screenshot({ path: process.env.KW_VERIFICATION_SCREENSHOT });
+      }
+      assert.equal(requests.length, 0);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const report = await new AxeBuilder({ page }).include(".verify-flow").analyze();
+      assert.deepEqual(report.violations.map(v => [v.id, v.nodes.map(n => n.target)]), []);
+      await flow.getByRole("button", { name: "Request verification" }).click();
+      await flow.getByText(/awaiting review/).waitFor();
+      assert.deepEqual(requests, [{ p_listing_id: memberId, p_evidence: "https://example.invalid/agency",
+        p_legal_name: null, p_registration_number: null, p_document: null }]);
+    }
+    assert.equal(await flow.getByRole("button").count(), 0);
     assert.equal(await page.locator('a[href^="/groups"], .profile-grid').count(), 0);
     await page.goto(origin + "/groups?invite=" + user.id);
     await page.waitForURL(origin + "/");

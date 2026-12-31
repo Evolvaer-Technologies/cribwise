@@ -15,7 +15,7 @@ export function ClaimPanel({ verification, claims }: DashboardData) {
   const attention = verification === "revoked" || verification === "rejected" ||
     !!claims?.rejected || !!claims?.revoked;
   const pending = verification === "pending" || !!claims?.pending;
-  const start = !attention && !pending && claims?.total === 0;
+  const start = verification === "unverified" && claims?.total === 0;
   return <section className="claim-panel" aria-labelledby="claims-title">
     <div className="claim-account">
       <span>Account verification</span>
@@ -40,8 +40,8 @@ export function ClaimPanel({ verification, claims }: DashboardData) {
           <summary>What does verification cover?</summary>
           <p>Each claim is reviewed separately. Listing management authority is unavailable here.</p>
         </details>
-      </> : <p>No claims yet. Find a published listing to get started.</p>}
-      <Link href={start ? "/houses" : "/profile#verification-title"} className="cw-pill blue">
+      </> : <p>{start ? "No claims yet. Find a published listing to get started." : "No listing claims to display."}</p>}
+      <Link href="/profile#verification-title" className="cw-pill blue">
         {attention ? "Check verification" : pending ? "Review request" : start ? "Find a listing" : "Account details"} →
       </Link>
     </>}
