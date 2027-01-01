@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { livingExpense, livingPence, type LivingExpense, type PrivateResidence } from "@evolvaer/contracts";
 import { ContextualHelp } from "../intelligence/explanations";
@@ -125,7 +126,7 @@ export function Expenses({ home, revision, headingRef }: { headingRef: React.Ref
         </div>)}
       </dl>
     </section>}
-    <p>Records only. Kribwise does not hold or move money. In-app reminders use the Cost changes setting.</p>
+    <p>Records only. Kribwise does not hold or move money. In-app reminders use the <Link href="/notifications#cost-changes">Cost changes setting</Link>.</p>
     <ContextualHelp label="How are my totals calculated?">
       <p>These totals include only your agreed shares due in the selected month. The remaining amount subtracts the contributions you recorded. Proposals stay separate until you agree.</p>
       <p>Monthly repeats keep the original day or use the last day of a shorter month. Record the billed amount as a utility expense and add usage separately to avoid counting it twice.</p>

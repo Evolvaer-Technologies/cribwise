@@ -167,3 +167,30 @@ it("only updates the saved category count after the service confirms the prefere
         p_categories:["listing"],
     }));
 });
+
+it("opens My Home reminders and the cost checkbox without changing delivery or read state", async () => {
+    const previous = location.href;
+    try {
+        history.replaceState(null, "", "#reminders");
+        rpc.mockImplementation(async (name: string) => {
+            if (name === "list_cribwise_monitor_alerts") return {data: [
+                alerts[0], {...alerts[1], category:"financial", title:"Household expense due", deep_link:"/my-home"}
+            ], error:null};
+            return response(name);
+        });
+        render(<NotificationCentre />);
+        const filter = await screen.findByLabelText("Filter by category") as HTMLSelectElement;
+        await waitFor(() => expect(filter.value).toBe("financial"));
+        expect(document.activeElement).toBe(filter);
+        expect(screen.getByText("Household expense due")).toBeTruthy();
+        expect(screen.queryByText("Rent changed")).toBeNull();
+        history.replaceState(null, "", "#cost-changes");
+        fireEvent(window, new HashChangeEvent("hashchange"));
+        const checkbox = screen.getByRole("checkbox", {name:"Cost changes"}) as HTMLInputElement;
+        expect(document.activeElement).toBe(checkbox);
+        expect(checkbox.checked).toBe(false);
+        expect(rpc).toHaveBeenCalledTimes(4);
+    } finally {
+        history.replaceState(null, "", previous);
+    }
+});

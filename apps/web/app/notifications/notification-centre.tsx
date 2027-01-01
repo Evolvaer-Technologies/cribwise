@@ -83,6 +83,9 @@ export function NotificationCentre() {
   const [feedback, setFeedback] = useState("");
   const preferences = draft ?? saved;
   const settings = useRef<HTMLDetailsElement>(null);
+  const categoryPicker = useRef<HTMLDetailsElement>(null);
+  const costChanges = useRef<HTMLInputElement>(null);
+  const categoryFilter = useRef<HTMLSelectElement>(null);
   const start = timeInput(preferences.quietStart);
   const end = timeInput(preferences.quietEnd);
   const invalidHours = (!!start !== !!end) || (!!start && start === end);
@@ -141,6 +144,25 @@ export function NotificationCentre() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    function followReminderLink() {
+      if (location.hash === "#reminders") {
+        setView("all");
+        setCategory("financial");
+        categoryFilter.current?.focus();
+      } else if (location.hash === "#cost-changes" && settings.current && categoryPicker.current) {
+        settings.current.open = true;
+        categoryPicker.current.open = true;
+        costChanges.current?.focus();
+        costChanges.current?.scrollIntoView?.({ block: "center" });
+      }
+    }
+    followReminderLink();
+    window.addEventListener("hashchange", followReminderLink);
+    return () => window.removeEventListener("hashchange", followReminderLink);
+  }, [loaded]);
 
   async function savePreferences(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -275,7 +297,7 @@ export function NotificationCentre() {
         </svg>
         Settings{draft && " · Unsaved"}
       </button>
-      <select aria-label="Filter by category" value={category} onChange={event => setCategory(event.target.value)}>
+      <select ref={categoryFilter} aria-label="Filter by category" value={category} onChange={event => setCategory(event.target.value)}>
         <option value="all">All categories</option>
         {categories.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>
@@ -322,11 +344,11 @@ export function NotificationCentre() {
           <form className="notification-preferences" onSubmit={(event) => void savePreferences(event)}>
             <fieldset disabled={busy} className="delivery-controls">
               <legend>Delivery options</legend>
-              <details className="alert-picker">
+              <details ref={categoryPicker} className="alert-picker">
                 <summary>Alert categories ({preferences.categories.length})</summary>
                 <div className="notification-category-grid">
                   {categories.map(([value, label]) => <label key={value}>
-                    <input type="checkbox" checked={preferences.categories.includes(value)}
+                    <input ref={value === "financial" ? costChanges : undefined} type="checkbox" checked={preferences.categories.includes(value)}
                       onChange={(event) => setPreferences((current) => ({
                         ...current,
                         categories: event.target.checked

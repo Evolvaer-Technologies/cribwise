@@ -3646,3 +3646,13 @@ test("Budget only resolves complete, explicitly labelled example shortlists", as
     await expect(page.locator("#budget-results")).toHaveCount(0);
   }
 });
+
+test("My Home reminder links keep delivery settings private for guests", async ({page}) => {
+  await page.setViewportSize({width:320,height:740});
+  for (const hash of ["reminders", "cost-changes"]) {
+    await page.goto("/notifications#" + hash);
+    await expect(page.locator(".inbox-login").getByRole("link", {name:"Log in"})).toBeVisible();
+    await expect(page.locator("#delivery-settings, .notification-list")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});

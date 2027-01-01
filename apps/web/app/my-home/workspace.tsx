@@ -51,7 +51,7 @@ export function MyHome() {
         {homes.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
       </select></label>}
       <Link href="/houses">Browse homes</Link>
-      <Link href="/notifications">Reminders</Link>
+      <Link href="/notifications#reminders">Reminders</Link>
     </div>
     <p role="status">{notice}</p>
     {failed && <button onClick={() => {
@@ -162,7 +162,7 @@ function Household({ home, reload, revision }: { home: PrivateResidence; reload:
         <TenancyTimeline home={home} />
         {!home.closedAt && <p className="home-reminder">
           In-app reminders start 30 days before each date when Cost changes is enabled.{" "}
-          <Link href="/notifications">Review notification settings</Link>
+          <Link href="/notifications#cost-changes">Review notification settings</Link>
         </p>}
         {!home.closedAt && <TenancyForm key={JSON.stringify(home.tenancy)} home={home} saved={reload} />}
       </details>

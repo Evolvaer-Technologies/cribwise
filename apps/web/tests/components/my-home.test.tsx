@@ -34,6 +34,7 @@ it("sends exact pence for a monthly household item", async () => {
   rpc.mockImplementation(async name => ({ data: name === "list_cribwise_residences" ? [home] : [] }));
   render(<MyHome />);
   await screen.findByText("Vault contents");
+  expect(screen.getByText("Cost changes setting").getAttribute("href")).toBe("/notifications#cost-changes");
   fireEvent.click(screen.getByText("Add expense"));
   for (const [label,value] of [["Item","Rent"],["Amount per occurrence (£)","10.07"],["Repeat","monthly"],
     ["First due date","2027-01-31"],["Repeat through (required for repeats, up to five years)","2027-03-31"]])
@@ -258,7 +259,8 @@ it("preserves maintenance evidence and only advances progress after a confirmed 
   });
   render(<MyHome />);
   fireEvent.click(await screen.findByText("Maintenance journal"));
-  expect(screen.getByText("Review notification settings").getAttribute("href")).toBe("/notifications");
+  expect(screen.getByText("Review notification settings").getAttribute("href")).toBe("/notifications#cost-changes");
+  expect(screen.getByText("Reminders").getAttribute("href")).toBe("/notifications#reminders");
   const task = await screen.findByRole("checkbox", { name:/Fix tap/ });
   expect(screen.getByText(/Vault evidence · repair.md/)).toBeTruthy();
   fireEvent.click(task);
