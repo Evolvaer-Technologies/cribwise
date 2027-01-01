@@ -10,7 +10,8 @@ vi.mock("react-native", () => ({
   View:"View", Switch:"Switch", Image:"Image", Modal:"Modal", ScrollView:"ScrollView", useWindowDimensions:()=>({width:320,fontScale:2}),
 }));
 vi.mock("@expo/vector-icons/Ionicons",()=>({default:"Icon"}));
-vi.mock("../photos",()=>({photos:[]}));
+vi.mock("react-native-svg",()=>({default:"Svg", Path:"Path", Image:"Photo", ClipPath:"ClipPath", Defs:"Defs", Circle:"Circle"}));
+vi.mock("../photos",()=>({photos:[1,2,3]}));
 Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
 let tree: ReactTestRenderer;
 afterEach(async()=>{ if(tree) await act(async()=>tree.unmount()); });
@@ -68,6 +69,8 @@ it("labels question and AI consent controls and defaults to private guidance",as
 it("opens the Pulse preview viewer with property actions",async()=>{
   await act(async()=>{tree=create(<PulsePreview open={()=>{}}/>);});
   expect(output()).toContain("Property updates");
+  expect(output()).toContain("xMidYMid slice");
+  expect(output()).toContain("1 unseen");
   await act(async()=>press("Open Oak House Pulse update").props.onPress());
   expect(output()).toContain("Close Pulse viewer");
   expect(output()).toContain("Oak House");

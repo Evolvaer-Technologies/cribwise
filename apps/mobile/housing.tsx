@@ -1,3 +1,4 @@
+import { PulseHomeStatus } from "./PulseHomeStatus";
 import { photos } from "./photos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
@@ -181,13 +182,10 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
       {updates.map(item=>{
         const photoIndex=item.id==="oak"?0:item.id==="mill"?1:2;
         return <Pressable key={item.id} accessibilityRole="button"
-          accessibilityLabel={`Open ${item.name} status`} accessibilityHint={seen.includes(item.id)?"Viewed":"Unseen"}
+          accessibilityLabel={`Open ${item.name} status, £${item.rent} per week, ${item.area}, ${seen.includes(item.id)?"Viewed":"1 unseen"}`}
           onPress={()=>{setPaused(true);setSelected(item);}}
-          style={{width:108,alignItems:"center",gap:6}}>
-          <View style={{width:92,height:92,borderRadius:46,borderWidth:4,borderColor:seen.includes(item.id)?palette.muted:brand.blue,padding:3,backgroundColor:palette.surface}}>
-            <Image source={photos[photoIndex]} resizeMode="cover"
-              style={{width:"100%",height:"100%",borderRadius:43}} accessible={false}/>
-          </View>
+          style={{width:88,alignItems:"center",gap:6}}>
+          <PulseHomeStatus photo={photos[photoIndex]} viewedStatusCount={seen.includes(item.id)?1:0}/>
           <Copy kind="label" color={palette.copy}>{item.name}</Copy>
           <Copy kind="note" color={palette.link}>£{item.rent}/wk</Copy>
           <Copy kind="note" color={palette.muted}>{item.area}</Copy>
