@@ -1,3 +1,4 @@
+import { previewEnabled as viewingPreview } from "../viewings/model";
 import { StudioSummary } from "../pulse-studio/dashboard";
 import { studioEnabled } from "../pulse-studio/service";
 import { Portfolio } from "./portfolio";
@@ -34,6 +35,7 @@ export function ProfessionalHome({ role, setup, dashboard, passports }: { passpo
         </section>
         {!setup && <ClaimPanel {...dashboard} />}
       </div>
+      {!setup && viewingPreview && <Link className="cw-pill blue" href="/viewings">Messages &amp; viewings · Preview →</Link>}
       {!setup && studioEnabled && <StudioSummary role={role}/>}
       {!setup && dashboard.records?.length ? <Portfolio records={dashboard.records} agent={agent} passports={passports} /> : null}
       <nav aria-label="Property tools">

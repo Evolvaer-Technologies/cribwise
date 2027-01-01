@@ -1,0 +1,19 @@
+.viewing-inbox { display:grid; gap:1rem; padding-block:2rem 7rem; max-width:52rem }
+.view-contact { display:grid; grid-template-columns:minmax(0,1fr); gap:.85rem; background:var(--kw-surface); color:var(--kw-copy); border-radius:var(--kw-radius); border:1px solid var(--kw-line); padding:clamp(.85rem,3vw,1.5rem); overflow-wrap:anywhere }
+.view-contact header,.view-contact label,.view-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.55rem }
+.view-contact header strong { font:700 1.1rem Poppins,sans-serif }
+.view-contact a,.viewing-inbox>a { color:var(--kw-link); font-weight:600 }
+.view-contact button,.view-contact select,.view-contact input,.view-contact textarea { min-height:44px; min-width:0; max-width:100%; font:inherit; color:inherit; background:var(--kw-surface); border:1px solid var(--kw-line); padding:.6rem .8rem; border-radius:.85rem }
+.view-contact button { display:flex; align-items:center; justify-content:center; gap:.45rem; font-weight:600; cursor:pointer; color:var(--kw-link) }
+.view-actions button { flex:1 1 8rem }
+.view-contact form button,.view-contact button[aria-expanded=true] { background:var(--blue); color:white }
+.view-contact button:disabled { opacity:.65; cursor:default }
+.view-contact form,.view-contact form label { display:grid; gap:.65rem; grid-template-columns:minmax(0,1fr) }
+.view-contact [role=log]:empty { display:none }
+.view-contact [role=log] p { border-radius:.9rem; padding:.75rem; background:var(--subtle); max-width:90%; margin:.35rem 0 }
+.view-contact [role=log] strong { display:block; font-size:.85rem }
+.view-contact [role=log] [data-mine=true] { margin-left:auto; background:var(--yellow); color:var(--ink) }
+.view-contact :focus-visible { outline:3px solid var(--kw-link); outline-offset:3px }
+@media(max-width:540px) {
+  .view-actions button { flex:1 1 0; flex-direction:column; padding:.55rem .2rem; font-size:.85rem }
+}

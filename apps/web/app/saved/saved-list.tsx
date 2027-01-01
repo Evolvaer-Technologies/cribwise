@@ -1,5 +1,6 @@
 "use client";
 
+import { previewEnabled as viewingPreview } from "../viewings/model";
 import { IntentLink } from "../intentions/entry";
 import { RetryListings } from "../retry-listings";
 import { useFlatDemo } from "../flat-demo";
@@ -118,6 +119,7 @@ export function SavedList({ feed }: { feed: Feed }) {
       )}
       <section className="saved-examples">
         <h2>Examples</h2>
+        {viewingPreview && <Link href="/viewings">Messages &amp; viewings · Preview →</Link>}
         <p>Saved for this visit only.</p>
         {demoCount > 0 && (
           <Link href="/houses?sample=1&saved=1">Saved example homes ({demoCount}) →</Link>

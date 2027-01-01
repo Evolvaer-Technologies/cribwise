@@ -3713,3 +3713,49 @@ test("Pulse tabs keep one keyboard stop and label empty and populated results", 
     if(name==="Price") await expect(results).toContainText("The Mill");
   }
 });
+
+for (const width of [320, 1280]) {
+  test(`Property contact preview exchanges messages and manages one viewing at ${width}px`,async ({page})=>{
+    await page.setViewportSize({width,height:800});
+    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    await page.goto("/houses/demo-oak");
+    const panel=page.getByRole("region",{name:"Contact preview for Oak House"});
+    const click=(name:string)=>panel.getByRole("button",{name,exact:true}).click();
+    const side=(value:string)=>panel.getByRole("combobox").selectOption(value);
+    await click("Message");
+    await panel.getByRole("textbox").fill("Is Thursday possible?");
+    await click("Send preview");
+    await side("professional");
+    await expect(panel.getByRole("log")).toContainText("Is Thursday possible?");
+    await panel.getByRole("textbox").fill("Yes, please request a time.");
+    await click("Send preview");
+    await side("renter");
+    await expect(panel.getByRole("log")).toContainText("Yes, please request a time.");
+    await click("Call");
+    await click("Preview call to landlord / agent");
+    await expect(panel.getByRole("status")).toContainText("No connection");
+    await click("End preview");
+    await click("Book viewing");
+    const date=panel.getByLabel(/Preferred date/);
+    await date.fill("2000-02-01T10:30");
+    await click("Request viewing");
+    await expect(panel.getByRole("alert")).toBeVisible();
+    await date.fill("2099-02-01T10:30");
+    await click("Request viewing");
+    await expect(panel.getByRole("status")).toContainText("Requested");
+    await panel.getByRole("link",{name:/My viewings/}).click();
+    await expect(page).toHaveURL(/\/viewings$/);
+    await side("professional");
+    await click("Confirm");
+    await side("renter");
+    await expect(panel.getByRole("status")).toContainText("Confirmed");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    const audit=await new AxeBuilder({page}).include(".view-contact").analyze();
+    expect(audit.violations.map(v=>[v.id,v.nodes.map(n=>n.failureSummary)])).toEqual([]);
+    await click("Cancel viewing");
+    await side("professional");
+    await expect(panel.getByRole("status")).toContainText("Cancelled");
+    await page.reload();
+    await expect(page.getByText(/No conversations or viewing requests yet/)).toBeVisible();
+  });
+}

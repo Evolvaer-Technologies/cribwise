@@ -1,0 +1,15 @@
+# Property messages, calls and viewings
+
+## Web walkthrough
+
+Development mode or NEXT_PUBLIC_VIEWINGS_PREVIEW=fixture enables the in-memory preview. The example passport must also be enabled. The isolated browser test build enables both. Leave the viewing flag unset in production.
+
+Open /houses/demo-oak. Send an example message, switch the preview perspective and reply. Request a future local time, follow My viewings in the same tab and switch to Landlord / agent to confirm or decline. Either side can cancel a confirmed time. The switch changes the example perspective only. The current appointment and messages are keyed by example listing and discarded on refresh or account change. No calls, notifications, analytics events or bookings leave this preview. Use synthetic text only.
+
+## Before real accounts can communicate
+
+- Resolve the professional from an active, published listing and verified representation on the server. Recheck on each operation, including notification opens. Account type alone grants no access. Reject unavailable listings, revoked representatives and unrelated accounts.
+- Store one private conversation per renter, representation and listing. Authorise both participants with RLS. Never transfer old conversations to a new representative. Implement blocking, reporting, rate limits, bounded messages, retention and deletion. Exclude message bodies and phone numbers from logs and notification previews.
+- Agree on masked calling or explicitly opted-in business phone numbers. Authorise each connection. Never infer a telephone number from uploaded material.
+- Let professionals publish available intervals. Store UTC instants and the property's time zone. Validate availability and reserve atomically with overlap protection, idempotency keys and revision checks. Distinguish request, confirmation, decline, cancellation and expiry. Keep a history. Sync the same booking into both calendars and the existing notification infrastructure.
+- Keep migration 099 private mobile viewing notes separate. Emit analytics only for real accepted events. Test unrelated users, concurrent booking, double submission, access revocation, time changes and delivery failures with isolated accounts before enabling real actions.

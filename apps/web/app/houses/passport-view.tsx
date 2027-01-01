@@ -1,5 +1,6 @@
 "use client";
 
+import { PropertyContact } from "../viewings/preview";
 import { ExplanationPanel } from "../intelligence/explanation-panel";
 
 import { ServiceDetail } from "./services";
@@ -539,6 +540,7 @@ export function PassportView({
         <HomeGallery demo={demo} photos={entry?.photos} />
       </div>
       <PassportToolbar home={home} />
+      {demo && home && <PropertyContact home={home} />}
       {(demo || realPropertyPulseEnabled) && <PropertyPulse
         home={home}
         propertyKey={demo ? (home?.id ?? homeId) : (listing?.id ?? entry?.listingId ?? id ?? homeId)}

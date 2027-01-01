@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useRef, type ReactNode } from "react";
+import { ViewingPreviewProvider } from "./viewings/preview";
 import { LibraryProvider } from "./library";
 import { FlatDemoProvider } from "./flat-demo";
 import { useProfile } from "./onboarding/profile";
@@ -16,7 +17,7 @@ function SessionScope({ session, children }: { session: Session; children: React
   return <Account.Provider value={{ ...session, pendingListing }}>
     <HousingProfilesProvider accountId={session.profile?.userId ?? null}>
       <LibraryProvider owner={session.profile?.userId}>
-        <SessionHousingScope preferences={prefs}>{children}</SessionHousingScope>
+        <SessionHousingScope preferences={prefs}><ViewingPreviewProvider>{children}</ViewingPreviewProvider></SessionHousingScope>
       </LibraryProvider>
     </HousingProfilesProvider>
   </Account.Provider>;
