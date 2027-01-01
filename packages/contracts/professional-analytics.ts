@@ -19,7 +19,7 @@ export const professionalAnalyticsEvent = z.strictObject({
   statusId:z.string().max(160).nullable(),
   occurredAt:z.iso.datetime(),
   dedupeKey:z.string().min(1).max(240),
-  synthetic:z.literal(true),
+  synthetic:z.boolean(),
 });
 export type ProfessionalAnalyticsEvent = z.infer<typeof professionalAnalyticsEvent>;
 export const analyticsMetric = z.strictObject({
@@ -91,6 +91,6 @@ export const professionalAnalyticsReport = z.strictObject({
   statuses:z.array(analyticsStatus).max(100),
   demand:demandIntelligence,
   generatedAt:z.iso.datetime(),
-  synthetic:z.literal(true),
+  synthetic:z.boolean(),
 });
 export type ProfessionalAnalyticsReport = z.infer<typeof professionalAnalyticsReport>;

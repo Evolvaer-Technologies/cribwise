@@ -16,6 +16,7 @@
 | `NEXT_PUBLIC_INTENT_REAL` | Phase 09C live Housing Intent RPC | Explicit `"fixture"`; remains unset until staging |
 | `NEXT_PUBLIC_PULSE_REAL_DISCOVERY` | Phase 09C live Pulse matching RPC | Explicit `"fixture"`; remains unset until staging |
 | `NEXT_PUBLIC_PROFESSIONAL_ANALYTICS` | Professional analytics | Development or fixture |
+| `NEXT_PUBLIC_PROFESSIONAL_ANALYTICS_REAL` | Phase 09F live professional analytics and demand RPC | Explicit `"fixture"`; remains unset until staging |
 | `NEXT_PUBLIC_GROWTH_ENABLED` | Growth event collection | Explicit `"true"` plus server opt-in |
 | `KRIBWISE_ADMIN_ENABLED` | Staff console | Explicit `"true"` |
 | `KRIBWISE_PARTNER_EVENTS_ENABLED` | Partner event endpoint | Explicit `"true"` |

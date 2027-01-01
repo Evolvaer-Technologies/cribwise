@@ -2639,6 +2639,7 @@ export type Database = {
       cribwise_community_write: { Args: { p_action: Json }; Returns: string };
       cribwise_contributor_notices: { Args: {  }; Returns: Json };
       cribwise_contributor_profile: { Args: {  }; Returns: Json };
+      cribwise_demand_intelligence: { Args: { p_from: string; p_to: string }; Returns: Json };
       cribwise_expire_property_statuses: { Args: {  }; Returns: number };
       cribwise_growth: { Args: { p_action: string; p_input: Json }; Returns: Json };
       cribwise_growth_summary: { Args: {  }; Returns: Json };
@@ -2658,6 +2659,7 @@ export type Database = {
       cribwise_pilot_offer: { Args: { p_org: string; p_pence: number }; Returns: undefined };
       cribwise_privacy_requests: { Args: { p_kind: string | null; p_cancel: string | null }; Returns: Json };
       cribwise_professional_analytics: { Args: { p_from: string; p_to: string; p_listing_id: string | null }; Returns: Json };
+      cribwise_professional_analytics_report: { Args: { p_from: string; p_to: string; p_listing_id: string | null; p_category: string | null }; Returns: Json };
       cribwise_progress: { Args: { p_programme: string; p_action: string }; Returns: string };
       cribwise_property_consistency: { Args: { p_listing_id: string }; Returns: Json };
       cribwise_property_events: { Args: { p_listing_id: string; p_limit: number }; Returns: Json };

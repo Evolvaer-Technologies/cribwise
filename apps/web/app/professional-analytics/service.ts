@@ -4,10 +4,13 @@ import {
   type AnalyticsScope,
   type ProfessionalAnalyticsReport,
 } from "@evolvaer/contracts";
+import { supabase } from "../../lib/supabase-browser";
 
 export const professionalAnalyticsEnabled =
   process.env.NODE_ENV === "development" ||
   process.env.NEXT_PUBLIC_PROFESSIONAL_ANALYTICS === "fixture";
+export const realProfessionalAnalyticsEnabled =
+  process.env.NEXT_PUBLIC_PROFESSIONAL_ANALYTICS_REAL === "fixture";
 
 export type AnalyticsFilter = {
   range: AnalyticsDataRange;
@@ -136,4 +139,97 @@ export function professionalAnalyticsReportFixture(
 
 export function professionalAnalyticsScopeLabel(scope: AnalyticsScope) {
   return { portfolio:"Portfolio",property:"Property",status:"Status",category:"Category" }[scope];
+}
+
+export async function professionalAnalyticsReportLive(
+  filter: AnalyticsFilter,
+): Promise<ProfessionalAnalyticsReport> {
+  if (!supabase) throw new Error("Analytics unavailable");
+  const to = new Date();
+  const days = { "7d":7,"30d":30,"90d":90,"365d":365 }[filter.range];
+  const from = new Date(to.getTime()-(days-1)*86400000);
+  const fromDate = from.toISOString().slice(0,10);
+  const toDate = to.toISOString().slice(0,10);
+  const listingId = filter.propertyId==="all" ? null : filter.propertyId;
+  const category = filter.category==="all" ? null : filter.category;
+  const [reportResult,demandResult] = await Promise.all([
+    supabase.rpc("cribwise_professional_analytics_report",{
+      p_from:fromDate,p_to:toDate,p_listing_id:listingId,p_category:category,
+    }),
+    supabase.rpc("cribwise_demand_intelligence",{p_from:fromDate,p_to:toDate}),
+  ]);
+  if (reportResult.error || demandResult.error) throw new Error("Analytics unavailable");
+
+  const reportData = reportResult.data as {
+    metrics?: Array<{eventName:string;total:number|null;unique:number|null;suppressed:boolean}>;
+    trend?: Array<{date:string;total:number;unique:number}>;
+  };
+  const demand = demandResult.data as {
+    suppressed?:boolean;
+    intentCount?:number;
+    uniqueUsers?:number;
+    minimumCohort?:number;
+    dateRange?:{from:string;to:string};
+    freshness?:string;
+    methodology?:string;
+    buckets?:{
+      geography?:Array<{label:string;value:number;suppressed:boolean}>;
+      bedrooms?:Array<{label:string;value:number;suppressed:boolean}>;
+      rentBands?:Array<{label:string;value:number;suppressed:boolean}>;
+    };
+  };
+  const bucket = (row:{label:string;value:number;suppressed:boolean}|undefined) => ({
+    label:row?.label ?? "Unavailable",
+    value:row?.value ?? 0,
+    sampleSize:row?.value ?? 0,
+    suppressed:row?.suppressed ?? true,
+  });
+  const metricLabels:Record<string,string> = {
+    feed_exposure:"Impressions",
+    qualified_status_view:"Qualified status views",
+    property_details:"Property details visits",
+    save:"Property saves",
+    comparison:"Comparison additions",
+    group_share:"Group shares",
+    enquiry:"Enquiries",
+    viewing_request:"Viewing requests",
+  };
+  const metrics=(reportData.metrics??[]).map(row=>({
+    key:row.eventName,
+    label:metricLabels[row.eventName]??row.eventName,
+    total:row.total??0,
+    unique:row.unique??0,
+    suppressed:row.suppressed,
+  }));
+  const geography=(demand.buckets?.geography??[]).map(bucket);
+  const bedrooms=(demand.buckets?.bedrooms??[]).map(bucket);
+  const rentBands=(demand.buckets?.rentBands??[]).map(bucket);
+  const emptyDemandBucket=(label:string):ReturnType<typeof bucket> =>
+    ({label,value:0,sampleSize:0,suppressed:true});
+  const report:ProfessionalAnalyticsReport={
+    range:filter.range,
+    scope:filter.scope,
+    portfolioMetrics:metrics,
+    trend:(reportData.trend??[]).map(row=>({
+      date:row.date,total:row.total,unique:row.unique,
+    })),
+    properties:[],
+    statuses:[],
+    demand:{
+      geography:geography.length?geography:[emptyDemandBucket("Unavailable")],
+      propertyTypes:[emptyDemandBucket("Unavailable")],
+      bedrooms:bedrooms.length?bedrooms:[emptyDemandBucket("Unavailable")],
+      rentBands:rentBands.length?rentBands:[emptyDemandBucket("Unavailable")],
+      availability:[emptyDemandBucket("Unavailable")],
+      requirements:[emptyDemandBucket("Unavailable")],
+      sampleSize:demand.intentCount??0,
+      minimumCohort:demand.minimumCohort??10,
+      dateRange:{from:demand.dateRange?.from??fromDate,to:demand.dateRange?.to??toDate},
+      freshness:demand.freshness??new Date().toISOString(),
+      methodology:demand.methodology??"Kribwise platform demand from eligible active housing intentions.",
+    },
+    generatedAt:new Date().toISOString(),
+    synthetic:false,
+  };
+  return professionalAnalyticsReport.parse(report);
 }

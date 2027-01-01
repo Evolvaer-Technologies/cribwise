@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAccount } from "../account-session";
 import { useExperience } from "../account/role";
 import {
   professionalAnalyticsEnabled,
+  realProfessionalAnalyticsEnabled,
   professionalAnalyticsScopeLabel,
   professionalAnalyticsReportFixture,
+  professionalAnalyticsReportLive,
   type AnalyticsFilter,
 } from "./service";
 import type { AnalyticsDataRange, AnalyticsMetric, AnalyticsScope, DemandBucket } from "@evolvaer/contracts";
@@ -44,11 +46,30 @@ export default function ProfessionalAnalyticsPage() {
   });
   const [notice,setNotice] = useState("");
   const [exported,setExported] = useState("");
+  const [loading,setLoading] = useState(realProfessionalAnalyticsEnabled);
+  const [liveError,setLiveError] = useState("");
+  const [report,setReport] = useState(() =>
+    professionalAnalyticsReportFixture(account ?? "guest", filter)
+  );
 
   useEffect(() => setExported(""), [filter]);
-  const report = useMemo(() =>
-    professionalAnalyticsReportFixture(account ?? "guest", filter),
-  [account, filter]);
+  useEffect(()=>{
+    let active=true;
+    setExported("");
+    setLiveError("");
+    if(realProfessionalAnalyticsEnabled) {
+      setLoading(true);
+      void professionalAnalyticsReportLive(filter).then(next=>{
+        if(active){setReport(next);setLoading(false);}
+      }).catch(()=>{
+        if(active){setLoading(false);setLiveError("Live analytics could not be loaded. No simulated values are shown.");}
+      });
+    } else {
+      setLoading(false);
+      setReport(professionalAnalyticsReportFixture(account ?? "guest",filter));
+    }
+    return()=>{active=false;};
+  },[account,filter]);
 
   if (!professionalAnalyticsEnabled) return <div className="pa-page"><p>Professional analytics is unavailable.</p>
     <Link href="/">Back to workspace</Link></div>;
@@ -60,15 +81,17 @@ export default function ProfessionalAnalyticsPage() {
 
   function prepareExport() {
     setNotice("");
-    setExported("Preview export prepared locally. It contains only simulated aggregate data and no individual renter fields.");
+    setExported(report.synthetic
+      ? "Preview export prepared locally. It contains only simulated aggregate data and no individual renter fields."
+      : "Live aggregate export preview prepared locally. It contains no individual renter fields.");
   }
   const maximumTrend = Math.max(1, ...report.trend.map(point => point.total));
 
   return <div className="pa-page">
     <header className="pa-banner">
-      <div><p className="pa-kicker">PRIVATE PROFESSIONAL WORKSPACE · SIMULATED</p>
+      <div><p className="pa-kicker">{report.synthetic?"PRIVATE PROFESSIONAL WORKSPACE · SIMULATED":"PRIVATE PROFESSIONAL WORKSPACE · LIVE AGGREGATE"}</p>
         <h1>Analytics and demand</h1>
-        <p>Illustrative portfolio performance and Kribwise platform demand. Not live market intelligence.</p></div>
+        <p>{report.synthetic?"Illustrative portfolio performance and Kribwise platform demand. Not live market intelligence.":"Authorised Kribwise platform performance and aggregate demand. Not whole-market intelligence."}</p></div>
       <Link href="/" className="pa-link">← Professional workspace</Link>
     </header>
 
@@ -90,10 +113,12 @@ export default function ProfessionalAnalyticsPage() {
           <option key={category}>{category}</option>)}
       </select></label>
     </div>
+    {loading && <p role="status" className="pa-notice">Loading live analytics…</p>}
+    {liveError && <p role="alert" className="pa-notice">{liveError}</p>}
 
     <section className="pa-section" aria-labelledby="portfolio-metrics">
       <div className="pa-section-heading"><div>
-        <p className="pa-kicker">Simulated {filter.range} performance</p>
+        <p className="pa-kicker">{report.synthetic?"Simulated":"Live"} {filter.range} performance</p>
         <h2 id="portfolio-metrics">{professionalAnalyticsScopeLabel(filter.scope)} metrics</h2>
       </div><button type="button" onClick={prepareExport}>Prepare export preview</button></div>
       {notice && <p role="status">{notice}</p>}
