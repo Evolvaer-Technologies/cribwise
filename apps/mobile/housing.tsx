@@ -1,5 +1,5 @@
 import { photos } from "./photos";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { total, rankCosts } from "@evolvaer/client/pricing";
 import { examples } from "@evolvaer/client/examples";
@@ -126,6 +126,7 @@ export function Passport({ api, record, ask }: { api: Services; record: RecordLi
 export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
   const [filter,setFilter]=useState<"for-you"|"price"|"availability"|"viewing">("for-you");
   const [selected,setSelected]=useState<{id:string;name:string;area:string;rent:number;category:string;caption:string}|null>(null);
+  const touch=useRef<{x:number;y:number}|null>(null);
   const [paused,setPaused]=useState(false);
   const [saved,setSaved]=useState(false);
   const [compared,setCompared]=useState(false);
@@ -181,7 +182,26 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
     {!updates.length&&<Copy>No matching preview updates.</Copy>}
     <Modal visible={!!selected} animationType="fade" transparent={false}
       onRequestClose={()=>setSelected(null)} presentationStyle="fullScreen">
-      {selected&&<View style={{flex:1,backgroundColor:"#0B1120",paddingTop:12,paddingHorizontal:12}}>
+      {selected&&<View
+        onTouchStart={event=>{
+          const point=event.nativeEvent.touches[0];
+          touch.current=point?{x:point.pageX,y:point.pageY}:null;
+        }}
+        onTouchEnd={event=>{
+          const start=touch.current;
+          touch.current=null;
+          const point=event.nativeEvent.changedTouches[0];
+          if(!start||!point) return;
+          const dx=point.pageX-start.x;
+          const dy=point.pageY-start.y;
+          if(dy>70&&Math.abs(dy)>Math.abs(dx)){setSelected(null);return;}
+          if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){
+            const index=updates.findIndex(item=>item.id===selected.id);
+            setSelected(updates[(index+(dx<0?1:-1)+updates.length)%updates.length]);
+            setPaused(false);
+          }
+        }}
+        style={{flex:1,backgroundColor:"#0B1120",paddingTop:12,paddingHorizontal:12}}>
         <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",minHeight:52}}>
           <View style={{flexDirection:"row",gap:6}}>
             {updates.map((item,index)=><View key={item.id} style={{height:3,width:32,borderRadius:3,backgroundColor:item.id===selected.id?"#5EEAD4":"#94A3B866"}}/>)}

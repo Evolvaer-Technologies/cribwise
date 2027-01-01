@@ -8,6 +8,8 @@
 - Added keyboard alternatives, pause controls, explicit navigation and touch close/step affordances.
 - Updated Property Pulse details presentation and Pulse Studio preview styling.
 - Added a native React Native Pulse preview grid and full-screen viewer.
+- Added native horizontal status navigation gestures and swipe-down close behavior.
+- Added web press-and-hold pause and six-second photo status progression.
 
 ## Existing components reused
 
