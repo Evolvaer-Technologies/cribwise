@@ -65,3 +65,24 @@ test("Redis cannot be reused across environments even for different services",()
   assert.throws(()=>validateDeployment({...production,KRIBWISE_TARGETS:JSON.stringify(registry),
     KRIBWISE_AI_REDIS_URL:redis}),/quota target/);
 });
+
+test("public Pulse defaults enable only the five example features and respect overrides", async () => {
+  const {pulsePreviewDefaults} = await import("../../apps/web/next.config.mjs");
+  const flags = pulsePreviewDefaults(validateDeployment(production), production);
+  assert.deepEqual(flags, {
+    NEXT_PUBLIC_PULSE_DISCOVERY:"fixture",
+    NEXT_PUBLIC_PULSE_PROPERTY_PREVIEW:"fixture",
+    NEXT_PUBLIC_PROPERTY_WATCHING_PREVIEW:"fixture",
+    NEXT_PUBLIC_PROFESSIONAL_ANALYTICS:"fixture",
+    NEXT_PUBLIC_PULSE_STUDIO:"fixture",
+  });
+  for (const stage of ["development","ci","preview","staging"]) {
+    assert.deepEqual(pulsePreviewDefaults(stage, {}), {});
+  }
+  assert.deepEqual(pulsePreviewDefaults("production",{KRIBWISE_PULSE_PREVIEW:"off"}), {});
+  const disabled = pulsePreviewDefaults("production",{
+    NEXT_PUBLIC_PULSE_DISCOVERY:"off", NEXT_PUBLIC_PULSE_REAL_PUBLISH:"fixture",
+  });
+  assert.equal(disabled.NEXT_PUBLIC_PULSE_DISCOVERY, undefined);
+  assert.equal(disabled.NEXT_PUBLIC_PULSE_STUDIO, undefined);
+});

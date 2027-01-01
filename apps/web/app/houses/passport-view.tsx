@@ -17,8 +17,8 @@ import { InterfaceState } from "../intelligence/state";
 import { useAccount } from "../account-session";
 import { supabase } from "../../lib/supabase-browser";
 import { communityRepository } from "../../lib/community";
-import { PropertyPulse } from "./property-pulse";
-import { PropertyWatchControls } from "../property-watching";
+import { PropertyPulse, realPropertyPulseEnabled } from "./property-pulse";
+import { PropertyWatchControls, realPropertyWatchingEnabled } from "../property-watching";
 
 const sectionIcons = {
   Transport: "M5 17h14V6c0-4-14-4-14 0v11Zm0-6h14M8 14h1m6 0h1M8 17l-3 4m11-4 3 4",
@@ -539,18 +539,18 @@ export function PassportView({
         <HomeGallery demo={demo} photos={entry?.photos} />
       </div>
       <PassportToolbar home={home} />
-      <PropertyPulse
+      {(demo || realPropertyPulseEnabled) && <PropertyPulse
         home={home}
         propertyKey={demo ? (home?.id ?? homeId) : (listing?.id ?? entry?.listingId ?? id ?? homeId)}
         propertyId={id}
         account={profile?.userId ?? null}
-      />
-      <PropertyWatchControls
+      />}
+      {(demo || realPropertyWatchingEnabled) && <PropertyWatchControls
         account={profile?.userId ?? null}
         propertyKey={demo ? (home?.id ?? homeId) : (listing?.id ?? entry?.listingId ?? id ?? homeId)}
         listingId={listing?.id ?? homeId}
         propertyId={id ?? null}
-      />
+      />}
       <section className="pp-provenance" aria-label="Property information provenance">
         <div>
           <strong>{demo ? "Example publisher" : home?.origin === "published_listing" ? "Advertiser source" : "Property source"}</strong>

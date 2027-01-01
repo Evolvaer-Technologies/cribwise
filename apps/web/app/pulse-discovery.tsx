@@ -524,7 +524,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const rail=<PulseRail groups={active} open={open}/>;
   return <>{carousel ? <section className="pulse-carousel" aria-labelledby="pulse-carousel-title">
     <div className="pulse-section-heading">
-      <div><p className="cw-kicker">Pulse discovery</p><h2 id="pulse-carousel-title">Property updates</h2></div>
+      <div><p className="cw-kicker">Pulse discovery{!realPulseDiscoveryEnabled && " · Examples"}</p><h2 id="pulse-carousel-title">Property updates</h2></div>
       <Link href="/pulse">View all →</Link>
     </div>
     {!active.length?<p>No active property updates. Conventional property discovery remains available.</p>:
@@ -532,7 +532,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   </section> : <div className="pulse-discovery">
     <header className="pulse-discovery-banner">
       <div><p className="cw-kicker">Pulse discovery · Preview</p><h1>Property updates</h1>
-        <p>See what’s changed in homes that match your search.</p></div>
+        <p>{realPulseDiscoveryEnabled ? "See what’s changed in homes that match your search." : "These are example updates. Prices and availability are simulated."}</p></div>
       <Link className="cw-pill" href="/houses">Browse all homes</Link>
     </header>
     {!realPulseDiscoveryEnabled && groups.length > 12 && <div className="pulse-section-heading">
