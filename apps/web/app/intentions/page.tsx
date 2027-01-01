@@ -7,8 +7,8 @@ import { intentTransitions, type HousingIntent, type IntentState } from "@evolva
 import { useAccount } from "../account-session";
 import { useExperience } from "../account/role";
 import { useHousingProfiles } from "../housing-profiles";
-import { blankIntent, proposalConflicts, duplicate, fromProfile, households, previewService, type Household } from "./model";
-import { preview } from "./entry";
+import { blankIntent, proposalConflicts, duplicate, fromProfile, households, previewService, realHousingIntentService, type Household } from "./model";
+import { preview, realIntentEnabled } from "./entry";
 import { Editor } from "./editor";
 import "./intentions.css";
 
@@ -41,7 +41,8 @@ function Dashboard({ account }: { account: string }) {
     window.addEventListener("offline", network);
     async function load() {
       const groups = await households(account).catch(() => null);
-      const list = await previewService(account, groups ?? [], sessionStorage).list();
+      const service = realIntentEnabled ? realHousingIntentService() : previewService(account, groups ?? [], sessionStorage);
+      const list = await service.list();
       if (!current) return;
       unavailable(!groups);
       setGroups(groups ?? []);
@@ -66,7 +67,8 @@ function Dashboard({ account }: { account: string }) {
           fail("Group access or requirements changed. Reload before continuing."); return;
         }
       }
-      update(await previewService(account,groups,sessionStorage).save(row));
+      const service = realIntentEnabled ? realHousingIntentService() : previewService(account,groups,sessionStorage);
+      update(await service.save(row));
       edit(undefined); announce("Saved in this tab · " + row.state);
     } catch { fail("Couldn’t save. Check storage or group access and try again."); }
     finally { saving(false); }
@@ -76,8 +78,8 @@ function Dashboard({ account }: { account: string }) {
   return <div className="intent-work">
     <div className="intent-banner">
       <Image src="/landing/plan-houses.webp" fill sizes="100vw" alt=""/>
-      <div><strong>PRIVATE · PREVIEW</strong><h1>Housing intentions</h1>
-        <p>Saved in this tab until you close it. No live matching or alerts.</p></div>
+      <div><strong>PRIVATE · {realIntentEnabled ? "LIVE" : "PREVIEW"}</strong><h1>Housing intentions</h1>
+        <p>{realIntentEnabled ? "Saved to your account with account and household permissions." : "Saved in this tab until you close it. No live matching or alerts."}</p></div>
     </div>
     {!online && <p role="status">Offline · Changes stay in this tab. Group access requires a connection.</p>}
     {notice && <p role="status">{notice}</p>}

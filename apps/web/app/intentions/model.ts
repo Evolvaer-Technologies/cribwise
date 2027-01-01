@@ -105,3 +105,43 @@ export function previewService(account: string, groups: Household[], storage: Pi
     },
   };
 }
+
+export function realHousingIntentService(): HousingIntentService {
+  if (!supabase) throw Error("Housing intent service unavailable");
+  const client = supabase;
+  return {
+    async list() {
+      const { data, error } = await client.rpc("list_cribwise_housing_intents");
+      if (error) throw error;
+      return z.array(housingIntent).parse(data ?? []);
+    },
+    async save(input) {
+      const intent = housingIntent.parse(input);
+      const idem = crypto.randomUUID();
+      const { data, error } = await client.rpc("save_cribwise_housing_intent", {
+        p_id: intent.id,
+        p_expected_version: (input as HousingIntent & { version?: number }).version ?? null,
+        p_idempotency_key: idem,
+        p_intent: {
+          name: intent.name,
+          state: intent.state,
+          step: intent.step,
+          groupId: intent.groupId,
+          profileId: intent.profileId,
+          goal: intent.goal,
+          urgency: intent.urgency,
+          moveIn: intent.moveIn,
+          reviewDate: intent.reviewDate,
+          notifications: intent.notifications,
+          location: intent.location,
+          budget: intent.budget,
+          requirements: intent.requirements,
+        },
+      });
+      if (error) throw error;
+      const saved = housingIntent.parse(data);
+      const listed = await this.list();
+      return listed.map(row => row.id === saved.id ? saved : row);
+    },
+  };
+}

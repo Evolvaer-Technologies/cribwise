@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import {
   housingIntent,
+  pulseDiscoveryPage,
   type HousingIntent,
   type PulseDiscoveryFeedback,
   type PulseDiscoveryFilter,
@@ -19,14 +20,17 @@ import { useAccount } from "./account-session";
 import { useExperience } from "./account/role";
 import { useFlatDemo } from "./flat-demo";
 import { pulseViewedStateAdapter } from "./pulse-viewed-state";
-import { housingIntentKey } from "./intentions/model";
+import { housingIntentKey, realHousingIntentService } from "./intentions/model";
 import { usePropertySavedState } from "./property-saved-state";
 import { pulsePositionAdapter } from "./pulse-position";
+import { supabase } from "../lib/supabase-browser";
 import "./pulse-discovery.css";
 
 export const pulseDiscoveryEnabled =
   process.env.NODE_ENV === "development" ||
   process.env.NEXT_PUBLIC_PULSE_DISCOVERY === "fixture";
+export const realPulseDiscoveryEnabled =
+  process.env.NEXT_PUBLIC_PULSE_REAL_DISCOVERY === "fixture";
 
 export type PulseDiscoveryAdapter = {
   groups(account:string|null,filter:PulseDiscoveryFilter,intentionId:string,limit:number,savedPropertyIds?:string[]):PulsePropertyGroup[];
@@ -206,6 +210,7 @@ export function pulseDiscoveryAdapter(storage:Storage,clock:()=>number=Date.now)
       explanation:{version:"deterministic-v1",mode:"deterministic"},
     };
   }
+
   function write(key:string,value:string[]) {
     try { storage.setItem(key,JSON.stringify(value)); } catch { /* Feed state remains view-only on storage failure. */ }
   }
@@ -229,6 +234,46 @@ export function pulseDiscoveryAdapter(storage:Storage,clock:()=>number=Date.now)
       write(feedbackKey(account),[...rows,JSON.stringify({kind:"moderation",propertyKey,statusId,reason,at:now})]);
     },
   };
+}
+
+export function realPulseDiscoveryAdapter(): PulseDiscoveryAdapter {
+  if (!supabase) throw Error("Pulse discovery unavailable");
+  const client = supabase;
+  return {
+    groups() { throw Error("Use the production async Pulse discovery page"); },
+    page() { throw Error("Use the production page async adapter"); },
+    markSeen(_account,propertyKey,statusId) {
+      if (z.uuid().safeParse(propertyKey).success)
+        void client.rpc("mark_cribwise_pulse_seen",{p_property_key:propertyKey,p_status_id:statusId});
+    },
+    hide() {},
+    feedback(_account,propertyKey,statusId,reason) {
+      void client.rpc("save_cribwise_pulse_feedback",{
+        p_property_key:propertyKey,p_status_id:statusId,p_reason:reason,
+      });
+    },
+    report(_account,propertyKey,statusId) {
+      void client.rpc("save_cribwise_pulse_feedback",{
+        p_property_key:propertyKey,p_status_id:statusId,p_reason:"misleading",
+      });
+    },
+  };
+}
+
+export async function realPulseDiscoveryPage(
+  filter:PulseDiscoveryFilter,
+  intentionId:string,
+  cursor:PulseDiscoveryCursor,
+):Promise<PulseDiscoveryPage> {
+  if (!supabase) throw Error("Pulse discovery unavailable");
+  const { data,error }=await supabase.rpc("cribwise_pulse_discovery",{
+    p_intention_id:intentionId && intentionId !== "all" ? intentionId : null,
+    p_filter:filter,
+    p_cursor:cursor.cursor,
+    p_limit:cursor.limit,
+  });
+  if (error) throw error;
+  return pulseDiscoveryPage.parse(data);
 }
 
 function statusMedia(status:PublicPulseStatus) {
@@ -274,11 +319,31 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     setOffline(!navigator.onLine);
     const sync=()=>setOffline(!navigator.onLine);
     window.addEventListener("online",sync);window.addEventListener("offline",sync);
-    setIntentions(readIntentions(account).filter(row=>["active","paused"].includes(row.state)));
     setLoaded(false);
+    void (async()=>{
+      if(realPulseDiscoveryEnabled) {
+        try {
+          setIntentions((await realHousingIntentService().list()).filter(row=>["active","paused"].includes(row.state)));
+        } catch {
+          setIntentions([]);
+        }
+      } else {
+        setIntentions(readIntentions(account).filter(row=>["active","paused"].includes(row.state)));
+      }
+    })();
     const timer=window.setTimeout(()=>{
-      const next=pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"? "all":intentionId,limit,demo.marks.house);
-      setGroups(next);
+      const next=async()=>{
+        if(realPulseDiscoveryEnabled) {
+          try {
+            return (await realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit})).items;
+          } catch {
+            return [];
+          }
+        }
+        return pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"? "all":intentionId,limit,demo.marks.house);
+      };
+      void next().then(nextGroups=>{
+      setGroups(nextGroups);
       setLoaded(true);
       const position=pulsePositionAdapter(account,sessionStorage).readFeed();
       if (position?.scroll && !carousel) {
@@ -287,10 +352,11 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         });
       }
       if (position?.propertyKey && position.statusId && !carousel) {
-        const group=next.find(item=>item.propertyKey===position.propertyKey);
+        const group=nextGroups.find(item=>item.propertyKey===position.propertyKey);
         const index=group?.statuses.findIndex(item=>item.id===position.statusId) ?? -1;
         if (group && index>=0) open(group,index);
       }
+      });
     },carousel?100:250);
     return ()=>{
       window.removeEventListener("online",sync);window.removeEventListener("offline",sync);
@@ -310,7 +376,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     setStatusIndex(index);
     setSelected(group);
     setMessage("");
-    try { pulseDiscoveryAdapter(sessionStorage).markSeen(account,group.propertyKey,group.statuses[index].id); } catch {}
+    try { (realPulseDiscoveryEnabled?realPulseDiscoveryAdapter():pulseDiscoveryAdapter(sessionStorage)).markSeen(account,group.propertyKey,group.statuses[index].id); } catch {}
   }
   function close() {
     try {
@@ -329,7 +395,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     if (!selected) return;
     const next=(statusIndex+delta+selected.statuses.length)%selected.statuses.length;
     setStatusIndex(next);
-    try { pulseDiscoveryAdapter(sessionStorage).markSeen(account,selected.propertyKey,selected.statuses[next].id); } catch {}
+    try { (realPulseDiscoveryEnabled?realPulseDiscoveryAdapter():pulseDiscoveryAdapter(sessionStorage)).markSeen(account,selected.propertyKey,selected.statuses[next].id); } catch {}
   }
   function stepProperty(delta:number) {
     if (!selected) return;
@@ -360,18 +426,18 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   }
   function hide() {
     if (!selected) return;
-    pulseDiscoveryAdapter(sessionStorage).hide(account,selected.propertyKey);
+    (realPulseDiscoveryEnabled?realPulseDiscoveryAdapter():pulseDiscoveryAdapter(sessionStorage)).hide(account,selected.propertyKey);
     setGroups(current=>current.filter(group=>group.propertyKey!==selected.propertyKey));
     close();
   }
   function submitFeedback() {
     if (!selected) return;
-    pulseDiscoveryAdapter(sessionStorage).feedback(account,selected.propertyKey,selected.statuses[statusIndex].id,feedback);
+    (realPulseDiscoveryEnabled?realPulseDiscoveryAdapter():pulseDiscoveryAdapter(sessionStorage)).feedback(account,selected.propertyKey,selected.statuses[statusIndex].id,feedback);
     setMessage("Preference feedback saved privately in this preview.");
   }
   function submitReport() {
     if (!selected||!reportReason.trim()) return;
-    pulseDiscoveryAdapter(sessionStorage).report(account,selected.propertyKey,selected.statuses[statusIndex].id,reportReason.trim());
+    (realPulseDiscoveryEnabled?realPulseDiscoveryAdapter():pulseDiscoveryAdapter(sessionStorage)).report(account,selected.propertyKey,selected.statuses[statusIndex].id,reportReason.trim());
     setReportReason("");
     setMessage("Status reported in this preview. No publisher or property record was changed.");
   }
@@ -441,7 +507,10 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
             sessionStorage.setItem("kw.pulse.discovery.scenario",e.target.value);
             setLoaded(false);
             window.setTimeout(()=>{
-              setGroups(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit,demo.marks.house));
+              void (realPulseDiscoveryEnabled
+                ? realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit}).then(page=>page.items).catch(()=>[])
+                : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit,demo.marks.house))
+              ).then(setGroups);
               setLoaded(true);
             },100);
           } catch {}
@@ -456,7 +525,10 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         </select>
       </label>
       <Link href="/intentions">Edit intentions</Link>
-      <button type="button" onClick={()=>{setLoaded(false);setGroups(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit,demo.marks.house));setLoaded(true);}}>Refresh</button>
+      <button type="button" onClick={()=>{setLoaded(false);void (realPulseDiscoveryEnabled
+        ? realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit}).then(page=>page.items).catch(()=>[])
+        : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit,demo.marks.house))
+      ).then(rows=>{setGroups(rows);setLoaded(true);});}}>Refresh</button>
     </div>
     {!loaded?<div className="pulse-loading" role="status" aria-label="Loading Pulse feed">
       {[1,2,3].map(item=><span key={item}/>)}

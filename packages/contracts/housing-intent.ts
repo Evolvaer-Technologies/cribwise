@@ -45,6 +45,7 @@ export const housingIntent = z.strictObject({
   urgency: z.enum(["Exploring", "Soon", "Urgent"]), moveIn: date, location: intentLocation,
   budget: intentBudget, requirements: intentRequirements, reviewDate: date,
   notifications: z.enum(["Off", "Daily", "Weekly"]),
+  version: z.int().positive().optional(),
 });
 export type HousingIntent = z.infer<typeof housingIntent>;
 export interface HousingIntentService {

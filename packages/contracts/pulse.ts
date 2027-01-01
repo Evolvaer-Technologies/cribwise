@@ -114,7 +114,7 @@ export const publicPulseStatus = z.strictObject({
     verification:z.enum(["verified","pending","unverified","revoked"]),
   }),
   media:z.array(pulseMedia).max(pulseLimits.items),
-  synthetic:z.literal(true),
+  synthetic:z.boolean(),
 });
 export type PublicPulseStatus = z.infer<typeof publicPulseStatus>;
 
