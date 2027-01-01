@@ -4,9 +4,9 @@
 .view-banner a { display:inline-flex; align-items:center; padding:.55rem 1rem; min-height:44px; border-radius:2rem; background:var(--yellow); color:var(--ink); font-weight:700 }
 .view-switch,.view-columns,.view-list { display:grid; gap:.8rem; align-items:start; grid-template-columns:minmax(0,1fr) }
 .view-columns { grid-template-columns:minmax(0,2fr) minmax(0,3fr) }
-.view-switch { grid-template-columns:repeat(2,1fr); padding:.3rem; border-radius:2rem; background:var(--subtle); max-width:26rem; gap:.3rem }
+.view-switch { grid-template-columns:repeat(2,1fr); padding:.3rem; border-radius:2rem; background:var(--subtle); max-width:30rem; width:100%; gap:.3rem }
 .view-switch button,.view-list button,.view-list select { cursor:pointer; min-height:44px; border-radius:2rem; font-weight:600; color:var(--kw-copy) }
-.view-switch button[aria-pressed=true],.view-days button[aria-pressed=true] { background:var(--blue); color:white }
+.view-switch button[aria-selected=true],.view-days button[aria-pressed=true] { background:var(--blue); color:white }
 .view-list label,.view-month header { display:flex; align-items:center; justify-content:space-between; gap:.5rem }
 .view-month,.view-list select,.view-list .view-row { background:var(--kw-surface); border:1px solid var(--kw-line); border-radius:1rem; padding:.65rem }
 .view-month header button { width:44px; font-size:1.45rem }
@@ -27,3 +27,20 @@
   .view-switch { font-size:.87rem }
 }
 .viewing-inbox .view-banner :is(p,h1) { color:white }
+
+.view-switch button {
+  display:flex; align-items:center; justify-content:center; gap:clamp(.25rem,1vw,.6rem);
+  min-height:48px; font-size:clamp(.8rem,2vw,1rem);
+}
+.view-switch span {
+  min-width:1.5rem; padding:.12rem .35rem; border-radius:1rem;
+  background:var(--kw-surface); font-size:.8rem; font-variant-numeric:tabular-nums;
+}
+.view-switch [aria-selected=true] span { background:var(--yellow); color:var(--ink) }
+.view-empty {
+  text-align:center; padding:clamp(1.5rem,5vw,4rem) 1rem; border-radius:var(--kw-radius);
+  background:var(--kw-surface); border:1px solid var(--kw-line);
+}
+.view-empty strong { font:600 1.15rem/1.4 Poppins,sans-serif; color:var(--kw-copy) }
+.view-empty p { margin:.5rem auto 0; color:var(--kw-muted) }
+@media(max-width:360px) { .view-switch svg { display:none } }

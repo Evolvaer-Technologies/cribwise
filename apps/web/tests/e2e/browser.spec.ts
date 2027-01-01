@@ -3763,7 +3763,15 @@ for (const width of [320, 1280]) {
     await side("professional");
     await expect(panel.getByRole("status")).toContainText("Cancelled");
     await page.reload();
-    await expect(page.getByText(/No conversations or viewing requests yet/)).toBeVisible();
+    await expect(page.getByText("No conversations yet.")).toBeVisible();
+    const tabs = page.getByRole("tablist",{name:"Inbox"});
+    await tabs.getByRole("tab",{name:/Messages/}).press("ArrowRight");
+    const viewings = tabs.getByRole("tab",{name:/Viewings/});
+    await expect(viewings).toBeFocused();
+    await expect(viewings).toHaveAttribute("aria-selected","true");
+    await expect(page.getByText("No viewing requests yet.")).toBeVisible();
+    await viewings.press("Home");
+    await expect(tabs.getByRole("tab",{name:/Messages/})).toBeFocused();
   });
 }
 
@@ -3791,11 +3799,11 @@ for (const width of [320,1280]) {
     await app.getByRole("button",{name:"1 February 2099"}).click();
     await app.getByRole("combobox",{name:"Viewings",exact:true}).selectOption("Pending");
     await expect(panel).toContainText("Oak House");
-    await app.getByRole("button",{name:/Inbox/}).click();
+    await app.getByRole("tab",{name:/Messages.*2/}).click();
     await app.getByRole("button",{name:/The Mill.*Mill question/}).click();
     await expect(panel.getByRole("log")).toContainText("Mill question");
     await expect(panel).not.toContainText("Oak question");
-    await app.getByRole("button",{name:/Calendar/}).click();
+    await app.getByRole("tab",{name:/Viewings.*1/}).click();
     await expect(panel).toContainText("Oak House");
     const audit=await new AxeBuilder({page}).include(".viewing-inbox").analyze();
     expect(audit.violations.map(v=>[v.id,v.nodes.map(n=>n.failureSummary)])).toEqual([]);

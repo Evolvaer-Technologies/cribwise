@@ -82,14 +82,38 @@ export function ViewingInbox() {
   return <div className="cw-wrap viewing-inbox">
     <header className="view-banner">
       <p>Example workspace · Clears on refresh</p>
-      <h1>Messages &amp; viewings</h1>
+      <h1>Inbox</h1>
       <Link href="/houses?sample=1">Browse example homes →</Link>
     </header>
-    {!homes.length ? <p>No conversations or viewing requests yet.</p> : <>
-      <div className="view-switch" role="group" aria-label="Workspace">
-        <button aria-pressed={!calendar} onClick={()=>setMode("Message")}>Inbox ({homes.length})</button>
-        <button aria-pressed={calendar} onClick={()=>setMode("Viewing")}>Calendar ({bookings.length})</button>
-      </div>
+    <div className="view-switch" role="tablist" aria-label="Inbox">
+      {(["Message", "Viewing"] as const).map(tab=>{
+        const viewing = tab==="Viewing";
+        const chosen = calendar===viewing;
+        return <button key={tab} id={"tab-"+tab} role="tab" aria-selected={chosen}
+          aria-controls="inbox-panel" tabIndex={chosen ? 0 : -1} onClick={()=>setMode(tab)}
+          onKeyDown={event=>{
+            const next = event.key==="Home" ? "Message" : event.key==="End" ? "Viewing"
+              : ["ArrowLeft","ArrowRight"].includes(event.key) ? (viewing ? "Message" : "Viewing") : null;
+            if (!next) return;
+            event.preventDefault();
+            setMode(next);
+            document.getElementById("tab-"+next)?.focus();
+          }}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none"
+            stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
+            <path d={viewing ? "M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15l3 3 5-5" : "M3 4h18v13H9l-6 4zM7 9h10M7 13h6"}/>
+          </svg>
+          {viewing ? "Viewings" : "Messages"}
+          <span>{viewing ? bookings.length : homes.length}</span>
+        </button>;
+      })}
+    </div>
+    <div id="inbox-panel" role="tabpanel" tabIndex={0} aria-labelledby={calendar ? "tab-Viewing" : "tab-Message"}>
+      {!(calendar ? bookings.length : homes.length) ?
+        <div className="view-empty" role="status">
+          <strong>{calendar ? "No viewing requests yet." : "No conversations yet."}</strong>
+          <p>{calendar ? "Choose a home and request a time to visit." : "Message a landlord or agent from a property page."}</p>
+        </div> :
       <div className="view-columns">
         <div className="view-list">
           {calendar && <>
@@ -98,7 +122,7 @@ export function ViewingInbox() {
               {filters.map(value=><option key={value}>{value}</option>)}
             </select></label>
           </>}
-          {!rows.length && <p role="status">{bookings.length ? "No viewings match these filters." : "No viewing requests yet."}</p>}
+          {!rows.length && <p role="status">No viewings match these filters.</p>}
           {rows.map(home=>{
             const booking = bookings.find(item=>item.home===home);
             return <button key={home.id} className="view-row" aria-pressed={active===home}
@@ -115,7 +139,7 @@ export function ViewingInbox() {
         {active && <div id="view-detail" tabIndex={-1}>
           <PropertyContact key={active.id} home={active} inbox={calendar ? "Viewing" : "Message"}/>
         </div>}
-      </div>
-    </>}
+      </div>}
+    </div>
   </div>;
 }
