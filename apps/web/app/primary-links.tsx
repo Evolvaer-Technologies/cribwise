@@ -1,8 +1,10 @@
+import { pulseDiscoveryEnabled } from "./pulse-flags";
 import { useExperience } from "./account/role";
 import Link from "next/link";
 
 const destinations = [
   ["houses", "/houses", "Homes"],
+  ["pulse", "/pulse", "Pulse"],
   ["compare", "/compare", "Compare"],
   ["community", "/community", "Community"],
   ["budget", "/budget", "Budget"],
@@ -27,6 +29,7 @@ export function PrimaryLinks({ active, signedIn }: { active?: Destination; signe
   if (signedIn && role !== "renter") return <>
     <Link href="/">Home</Link>
     <Link href="/houses">Listings</Link>
+    {pulseDiscoveryEnabled && <Link href="/pulse" aria-current={active==="pulse"?"page":undefined}>Pulse</Link>}
     <Link href="/community">Community</Link>
     <Link href="/notifications">Notifications</Link>
     <Link href="/profile">Profile</Link>
@@ -35,6 +38,6 @@ export function PrimaryLinks({ active, signedIn }: { active?: Destination; signe
     ? [...destinations, ...memberDestinations.filter(([key]) =>
         key !== "living" || process.env.NEXT_PUBLIC_LIVING_ENABLED === "true")]
     : destinations;
-  return links.map(([key, href, label]) =>
+  return links.filter(([key]) => key !== "pulse" || pulseDiscoveryEnabled).map(([key, href, label]) =>
     <Link key={key} href={href} aria-current={active === key ? "page" : undefined}>{label}</Link>);
 }

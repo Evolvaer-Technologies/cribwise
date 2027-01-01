@@ -8,6 +8,7 @@ export function MastheadNavigation() {
   const path = usePathname();
   let active: Destination | undefined;
   if (path === "/houses" || path.startsWith("/houses/") || path === "/examples") active = "houses";
+  else if (path === "/pulse") active = "pulse";
   else if (path === "/compare" || path.startsWith("/c/") || path === "/create") active = "compare";
   else if (path === "/community" || path.startsWith("/community/")) active = "community";
   else if (path === "/budget") active = "budget";

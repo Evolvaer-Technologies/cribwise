@@ -1,5 +1,6 @@
 "use client";
 
+import { pulseDiscoveryEnabled } from "./pulse-flags";
 import { useExperience } from "./account/role";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -7,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { useAccount } from "./account-session";
 
 const links = {
+  pulse: ["/pulse", "Pulse", "M2 12h5l3-9 4 18 3-9h5"],
   homes: ["/houses", "Homes", "M3 21V6l10-3v18M13 9h8v12H2M7 9h2m-2 4h2m8 0h1M7 21v-4h2v4"],
   home: ["/", "Home", "M3 10 12 3l9 7v11h-7v-7h-4v7H3z"],
   compare: ["/compare", "Compare", "M3 4h7v16H3zM14 4h7v16h-7z"],
@@ -22,18 +24,19 @@ export function MobileNav() {
   const { profile } = useAccount();
   const { home, homes, compare, community, budget, living } = links;
   const role = useExperience();
+  const pulse = pulseDiscoveryEnabled ? [links.pulse] : [];
   const destinations = profile?.userId && role !== "renter"
-    ? [home, homes, community, links.alerts, links.profile]
+    ? [home, homes, ...pulse, community, links.alerts, links.profile]
     : profile?.userId
-    ? [homes, compare, community, process.env.NEXT_PUBLIC_LIVING_ENABLED === "true" ? living : budget, links.profile]
-    : [home, homes, compare, community, budget];
+    ? [homes, ...pulse, compare, community, process.env.NEXT_PUBLIC_LIVING_ENABLED === "true" ? living : budget, links.profile]
+    : [home, homes, ...pulse, compare, community, budget];
   if (["/login", "/signup", "/auth/return", "/onboarding"].includes(path)) return null;
   return <nav className="mobile-nav" aria-label="Quick navigation">
     {destinations.map(([href, label, icon]) =>
       <Link key={href} href={href} aria-current={path === href || path.startsWith(href + "/") ? "page" : undefined}>
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
-        {label}
+        <span>{label}</span>
       </Link>)}
   </nav>;
 }

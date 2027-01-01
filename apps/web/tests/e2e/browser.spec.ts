@@ -399,13 +399,13 @@ test("mobile menu exposes the primary routes and Escape returns focus", async ({
   const nav = page.locator("#cw-nav");
   await expect(nav).toBeVisible();
   for (const [label, href] of Object.entries({
-    Homes: "/houses", Compare: "/compare", Community: "/community", Budget: "/budget",
+    Homes: "/houses", Pulse: "/pulse", Compare: "/compare", Community: "/community", Budget: "/budget",
     "How it works": "/how-it-works", Plans: "/pricing",
   })) {
     await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
   }
   await expect(page.getByRole("navigation", { name: "Quick navigation" }).locator("a"))
-    .toHaveText(["Home", "Homes", "Compare", "Community", "Budget"]);
+    .toHaveText(["Home", "Homes", "Pulse", "Compare", "Community", "Budget"]);
   await page.keyboard.press("Tab");
   await expect(nav.getByText("Homes")).toBeFocused();
   await page.keyboard.press("Escape");
@@ -3429,3 +3429,22 @@ for (const width of [360, 1280]) {
     await expect(page.getByRole("button",{name:"View all",exact:true})).toHaveCount(0);
   });
 }
+
+test("mobile Pulse tab opens the story rail and full example feed", async ({page}) => {
+  await page.setViewportSize({width:320,height:740});
+  await page.goto("/budget");
+  const nav=page.getByRole("navigation",{name:"Quick navigation"});
+  const pulse=nav.getByRole("link",{name:"Pulse"});
+  await expect(pulse).toBeInViewport();
+  await pulse.click();
+  await expect(pulse).toHaveAttribute("aria-current","page");
+  await expect(page.getByRole("group",{name:"Property stories"}).getByRole("button")).toHaveCount(12);
+  await page.getByRole("button",{name:"View all",exact:true}).click();
+  await expect(page.locator("#pulse-results article")).toHaveCount(16);
+  for(const width of [320,375,430,760]){
+    await page.setViewportSize({width,height:740});
+    await expect(nav.locator("a")).toHaveCount(6);
+    const icons=await nav.locator("svg").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
+    expect(Math.max(...icons)-Math.min(...icons)).toBeLessThan(1);
+  }
+});

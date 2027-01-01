@@ -2591,3 +2591,11 @@ input[type=range] {
   .gallery-dialog[open] .gallery-dialog-controls { margin-top:.5rem; gap:.5rem }
   .gallery-dialog[open] .gallery-dialog-controls button { flex:1; padding:.4rem; font-size:.9rem }
 }
+
+@media (max-width: 420px) {
+  .mobile-nav:has(> a[href="/pulse"]) a[href="/community"] span {
+    font-size: max(.625rem, 2.75vw);
+    letter-spacing: -.035em;
+    white-space: nowrap;
+  }
+}

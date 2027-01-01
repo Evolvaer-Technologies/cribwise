@@ -29,9 +29,8 @@ import { supabase } from "../lib/supabase-browser";
 import "./pulse-discovery.css";
 import { PulseRing } from "./pulse-ring";
 
-export const pulseDiscoveryEnabled =
-  process.env.NODE_ENV === "development" ||
-  process.env.NEXT_PUBLIC_PULSE_DISCOVERY === "fixture";
+import { pulseDiscoveryEnabled } from "./pulse-flags";
+export { pulseDiscoveryEnabled };
 export const realPulseDiscoveryEnabled =
   process.env.NEXT_PUBLIC_PULSE_REAL_DISCOVERY === "fixture";
 
