@@ -545,6 +545,19 @@ try {
   await page.goto(origin+"/pulse-studio");
   await page.getByText(/requires a landlord or agent/).waitFor();
   await checkIntentions(page, origin);
+  await page.goto(origin + "/community");
+  const discover = page.locator(".live-feed .discover-link");
+  await discover.waitFor();
+  for (const colorScheme of ["dark", "light"]) {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 850 });
+      assert.equal(await discover.locator(".discover-label").isVisible(), width === 1280);
+      const scan = await new AxeBuilder({ page }).include(".discover-link").withRules(["color-contrast"]).analyze();
+      assert.deepEqual(scan.violations.map(v => v.nodes.map(n => n.failureSummary)), []);
+    }
+  }
+  console.log("Signed-in Community Discover contrast passed on mobile and desktop in both themes.");
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

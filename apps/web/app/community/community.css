@@ -132,7 +132,7 @@
 .photo-viewer img { display:block; width:auto; height:auto; max-width:95vw; max-height:85dvh; object-fit:contain; aspect-ratio:auto; margin:0 }
 .live-feed fieldset {min-width:0; border:0; padding:0; margin:0}
 .live-feed .community-note {padding:1rem; border-bottom:1px solid var(--divider)}
-.live-feed :is(a,.community-controls button,.responses form button:not(.cw-pill)) {color:var(--accent); font-weight:600}
+.live-feed :is(a:not(.discover-link),.community-controls button,.responses form button:not(.cw-pill)) {color:var(--accent); font-weight:600}
 .live-feed .rooms a {display:block; padding:.8rem 1rem}
 .live-feed .post-options,.live-feed .community-controls {display:flex; flex-wrap:wrap; gap:.7rem; align-items:center}
 .live-feed .community-body {white-space:pre-wrap}
