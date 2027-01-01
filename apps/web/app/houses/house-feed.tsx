@@ -273,7 +273,9 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
     setFields(current => current[key] === query[key] ? { ...current, [key]: "" } : current);
   }
   const applied = [
-    { label: selectedArea && "area " + selectedArea, clear: () => chooseArea("") },
+    { label: selectedArea ? "area " + selectedArea : search && "location " + query.where.trim(),
+      clear: () => { setSelectedArea(""); removeField("where"); } },
+    { label: preferred.length ? "My areas" : "", clear: () => setPreferred([]) },
     { label: query.move, clear: () => removeField("move") },
     { label: query.beds && query.beds + "+ bedrooms", clear: () => removeField("beds") },
     { label: query.rent && "Up to £" + query.rent + "/wk", clear: () => removeField("rent") },
@@ -378,10 +380,10 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
           <Link href="/profile?edit=budget">Edit budget</Link>
         </div>}
         <div className="feed-heading">
-          <h2 aria-live="polite">{matches.length} {sample ? "example" : "home"}{matches.length === 1 ? "" : "s"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : ""}</h2>
-          <label><span className="sr-only">Sort</span><select value={order} onChange={e => setOrder(e.target.value)}>
+          <h2 aria-live="polite">{feed.mode === "unavailable" ? "Search unavailable" : <>{matches.length} {sample ? "example" : "home"}{matches.length === 1 ? "" : "s"} {preferred.length ? "in your areas" : search ? "matching “"+query.where+"”" : ""}</>}</h2>
+          {matches.length > 0 && <label><span className="sr-only">Sort</span><select value={order} onChange={e => setOrder(e.target.value)}>
             {["Best match","Lowest rent","Lowest total","Shortest commute"].map(label => <option key={label}>{label}</option>)}
-          </select></label>
+          </select></label>}
         </div>
         {applied.length > 0 && (
           <div className="applied-home-filters" role="group" aria-label="Applied filters">
@@ -403,10 +405,11 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
             <circle cx="109" cy="61" r="18" fill="#e8f0ff" stroke="#12121b" strokeWidth="6" />
             <path d="m123 75 15 15" stroke="#12121b" strokeWidth="7" strokeLinecap="round" />
           </svg>
-          <p role="status">{feed.mode === "unavailable" ? "Listings are temporarily unavailable." : !catalog.length ? "No homes have been published yet." : onlySaved ? "No saved homes match." : "Try a different area or a higher rent limit."}</p>
+          <p role="status">{feed.mode === "unavailable" ? "Listings are temporarily unavailable." : !catalog.length ? "No homes have been published yet." : onlySaved ? "No saved homes match." : "No homes match these filters."}</p>
           {feed.mode === "unavailable" && <RetryListings />}
+          {!catalog.length && !sample && <p><Link href="/houses?sample=1">Browse example homes →</Link></p>}
           <p><Link href="/create">Compare your own listings →</Link></p>
-          {!!catalog.length && <button className="cw-pill dark" onClick={reset}>Show all houses</button>}
+          {!!catalog.length && <button className="cw-pill dark" onClick={() => { reset(); results.current?.focus(); }}>Show all houses</button>}
         </div>}
         {onlySaved && <SavedCosts homes={matches.slice(0, limit)} />}
         <div className="feed-grid" data-saved={onlySaved}>

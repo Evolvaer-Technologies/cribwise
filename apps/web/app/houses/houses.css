@@ -32,6 +32,7 @@
 .house-feed dialog[aria-labelledby="source-heading"]::backdrop { background:#10111caa }
 .house-feed dialog[aria-labelledby="source-heading"] a { display:block; min-height:44px; color:var(--accent); font-weight:600 }
 .feed-results { padding-block:0 3rem; outline:none }
+.feed-heading h2 { overflow-wrap:anywhere }
 .feed-heading { justify-content:space-between; margin-bottom:.9rem; border-top:1px solid var(--line); padding-top:.7rem }
 .feed-heading label { color:var(--muted); font-size:.85rem; font-weight:600 }
 .feed-heading select { min-height:44px }

@@ -14,6 +14,10 @@ test("homepage navigation reaches unavailable catalogue", async ({ page }) => {
   await page.locator("#cw-nav").getByRole("link", { name: "Homes", exact: true }).click();
   await expect(page).toHaveURL(/\/houses$/);
   await expect(page.getByText(/Listings are temporarily unavailable/)).toBeVisible();
+  const results = page.getByRole("region", {name:"House results"});
+  await expect(results.getByRole("heading", {name:"Search unavailable"})).toBeVisible();
+  await expect(results.getByRole("combobox", {name:"Sort"})).toHaveCount(0);
+  await expect(results.getByRole("link", {name:/Browse example homes/})).toHaveAttribute("href","/houses?sample=1");
   await expect(page.locator(".sample-photos")).toHaveCount(0);
 });
 
@@ -3585,5 +3589,29 @@ for (const width of [320, 1440]) {
       await page.keyboard.press("Enter");
       await expect(page.getByRole("heading", {name:heading, exact:true})).toBeVisible();
     }
+  });
+}
+
+for (const width of [320, 1440]) {
+  test(`Homes removes a no-match location without losing rent or draft edits at ${width}px`, async ({page}) => {
+    await page.setViewportSize({width, height:800});
+    await page.goto("/houses?sample=1");
+    if (width === 320) await page.getByRole("button",{name:"Filters",exact:true}).click();
+    const form = page.locator("#homes-search");
+    const location = form.getByRole("searchbox");
+    const missing = "UnknownLocation".repeat(4);
+    await location.fill(missing);
+    await form.getByRole("spinbutton",{name:"Max rent (£/wk)"}).fill("130");
+    await form.getByRole("button",{name:"Search",exact:true}).click();
+    const results = page.getByRole("region",{name:"House results"});
+    await expect(results.getByText("No homes match these filters.")).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await location.fill("Manchester");
+    await results.getByRole("button",{name:"Remove location "+missing}).click();
+    await expect(location).toHaveValue("Manchester");
+    await expect(results.getByRole("button",{name:/Remove Up to £130/})).toBeVisible();
+    await expect(results.locator(".feed-grid").getByText("The Mill",{exact:true})).toBeVisible();
+    await expect(results.locator(".feed-grid").getByText("Oak House",{exact:true})).toHaveCount(0);
+    await expect(results.getByRole("combobox",{name:"Sort"})).toBeVisible();
   });
 }
