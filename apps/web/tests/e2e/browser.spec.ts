@@ -3544,3 +3544,31 @@ test("Pulse restores the selected tab after a property visit", async ({page}) =>
   await expect(price).toHaveAttribute("aria-selected","true");
   await expect(page.getByRole("article").filter({hasText:"The Mill"})).toBeVisible();
 });
+
+for (const width of [390,1440]) {
+  test(`Pulse viewer saves, removes and compares examples at ${width}px`, async ({page})=>{
+    await page.setViewportSize({width,height:800});
+    await page.goto("/pulse");
+    await page.getByRole("button",{name:/^Open Oak House ·/}).click();
+    const viewer=page.getByRole("dialog");
+    const action=(name:string)=>viewer.getByRole("button",{name,exact:true}).click();
+    await action("Save");
+    await expect(viewer.getByText("Oak House saved. Example only.")).toBeVisible();
+    await action("Saved");
+    await expect(viewer.getByText("Oak House removed from Saved. Example only.")).toBeVisible();
+    await action("Compare");
+    await expect(viewer.getByRole("link",{name:/Compare 2/})).toHaveCount(0);
+    await action("Next property");
+    await expect(viewer).toContainText("The Mill");
+    await action("Compare");
+    const link=viewer.getByRole("link",{name:"Compare 2 examples"});
+    await expect(link).toHaveAttribute("href","/compare?homes=oak,mill&sample=1");
+    await action("Added");
+    await expect(link).toHaveCount(0);
+    await action("Compare");
+    await link.click();
+    const board=page.getByRole("region",{name:"Homes under consideration"});
+    await expect(board).toContainText("Oak House");
+    await expect(board).toContainText("The Mill");
+  });
+}

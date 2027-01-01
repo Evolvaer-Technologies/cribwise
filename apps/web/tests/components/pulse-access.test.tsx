@@ -12,7 +12,7 @@ vi.mock("@/app/account-session", () => ({ useAccount: () => ({ profile: state })
 vi.mock("@/app/account/role", () => ({ useExperience: () => state.role }));
 vi.mock("@/app/intentions/entry", () => ({ get preview() { return state.enabled; } }));
 vi.mock("@/app/flat-demo", () => ({ useFlatDemo: () => state }));
-vi.mock("@/app/property-saved-state", () => ({ usePropertySavedState: () => ({ isSaved: () => false }) }));
+vi.mock("@/app/property-saved-state", () => ({ usePropertySavedState: () => ({ isSaved: () => false, isCompared: () => false }) }));
 vi.mock("@/app/pulse-flags", () => ({ pulseDiscoveryEnabled: true }));
 
 afterEach(() => {

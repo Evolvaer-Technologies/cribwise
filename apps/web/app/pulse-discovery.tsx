@@ -508,6 +508,7 @@ function AccountFeed({ account, carousel, canManage }: {
   }
   function stepProperty(delta:number) {
     if (!selected) return;
+    setMessage("");
     const index=active.findIndex(group=>group.propertyKey===selected.propertyKey);
     if (index<0) return;
     const next=active[(index+delta+active.length)%active.length];
@@ -518,10 +519,12 @@ function AccountFeed({ account, carousel, canManage }: {
   function toggleLibrary(home:Listing,kind:"house"|"tray") {
     setMessage("");
     if(selected)setPaused(true);
+    const removing=kind==="house" ? savedState.isSaved(home) : savedState.isCompared(home);
     void savedState.toggle(home,kind).then(()=>{
-      setMessage(home.origin==="demo"
-        ? kind==="house"?"Example saved for this visit.":"Example comparison selection updated."
-        : kind==="house"?"Property save updated.":"Comparison selection updated.");
+      const action=kind==="house"
+        ? removing ? "removed from Saved" : "saved"
+        : removing ? "removed from comparison" : "added to comparison";
+      setMessage(home.name+" "+action+"."+(home.origin==="demo" ? " Example only." : ""));
     }).catch(()=>setMessage("Could not update your selection. Please retry."));
   }
   async function share(statusOnly=false) {
@@ -555,6 +558,9 @@ function AccountFeed({ account, carousel, canManage }: {
   const current=selected?catalog.find(home=>home.id===selected.propertyKey):undefined;
   const status=selected?.statuses[statusIndex];
   const previewActions=!realPulseDiscoveryEnabled && status?.synthetic && current?.origin==="demo";
+  const examples=demo.marks.tray.filter(id=>catalog.some(home=>home.origin==="demo"&&home.id===id));
+  const compareLink=examples.length>=2 && <Link className="cw-pill yellow" onNavigate={rememberFeed}
+    href={"/compare?homes="+examples.join(",")+"&sample=1"}>Compare {examples.length} examples</Link>;
   const rail=<PulseRail account={account} groups={active} open={open}/>;
   return <>{carousel ? <section className="pulse-carousel" aria-labelledby="pulse-carousel-title">
     <div className="pulse-section-heading">
@@ -598,6 +604,7 @@ function AccountFeed({ account, carousel, canManage }: {
         : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,requestLimit,demo.marks.house))
       ).then(rows=>setGroups(rows));}}><PulseIcon name="refresh" label="Refresh"/></button>
     </div>
+    {compareLink}
     {!active.length?<section className="pulse-empty">
       <h2>No matching active updates</h2>
       <p>{intentions.length ? "Try another search or browse all homes." : "Check back later or browse all homes."}</p>
@@ -608,7 +615,7 @@ function AccountFeed({ account, carousel, canManage }: {
         if(!home)return null;
         const photo=statusMedia(group.statuses[0]);
         const savedProperty=savedState.isSaved(home);
-        const compared=demo.marks.tray.includes(home.id);
+        const compared=savedState.isCompared(home);
         return <article key={group.propertyKey} data-unseen={group.unseen>0}>
           <button className="pulse-card-open" type="button" onClick={()=>open(group)}>
             <span className="sr-only">Open {home.name} · </span>
@@ -720,10 +727,11 @@ function AccountFeed({ account, carousel, canManage }: {
           <div className="pulse-direct">
             <Link onNavigate={rememberFeed} href={`/houses/demo-${current.id}`}><PulseIcon name="home" label="View property"/></Link>
             <button type="button" aria-pressed={savedState.isSaved(current)} onClick={()=>toggleLibrary(current,"house")}><PulseIcon name={savedState.isSaved(current)?"saved":"save"} label={savedState.isSaved(current)?"Saved":"Save"}/></button>
-            <button type="button" aria-pressed={demo.marks.tray.includes(current.id)} onClick={()=>toggleLibrary(current,"tray")}><PulseIcon name={demo.marks.tray.includes(current.id)?"added":"compare"} label={demo.marks.tray.includes(current.id)?"Added":"Compare"}/></button>
+            <button type="button" aria-pressed={savedState.isCompared(current)} onClick={()=>toggleLibrary(current,"tray")}><PulseIcon name={savedState.isCompared(current)?"added":"compare"} label={savedState.isCompared(current)?"Added":"Compare"}/></button>
             {previewActions && propertyWatchingEnabled && !realPropertyWatchingEnabled &&
               <PulseWatch key={JSON.stringify([account,current.id])} account={account} home={current.id} pause={()=>setPaused(true)}/>}
           </div>
+          {compareLink}
           {message&&<p role="status">{message}</p>}
           {status.media[0]?.kind!=="video"&&<button type="button" className="pulse-viewer-pause" onClick={()=>setPaused(value=>!value)} aria-pressed={paused}>
             <PulseIcon name={paused?"play":"pause"} label={paused?"Resume playback":"Pause playback"}/>
