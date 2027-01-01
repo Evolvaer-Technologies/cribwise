@@ -11,6 +11,8 @@
 | `NEXT_PUBLIC_PULSE_PROPERTY_PREVIEW` | Property Pulse preview | Development or fixture |
 | `NEXT_PUBLIC_PROPERTY_WATCHING_PREVIEW` | Watching preview | Development or fixture |
 | `NEXT_PUBLIC_PULSE_DISCOVERY` | Pulse Discovery | Development or fixture |
+| `NEXT_PUBLIC_INTENT_REAL` | Phase 09C live Housing Intent RPC | Explicit `"fixture"`; remains unset until staging |
+| `NEXT_PUBLIC_PULSE_REAL_DISCOVERY` | Phase 09C live Pulse matching RPC | Explicit `"fixture"`; remains unset until staging |
 | `NEXT_PUBLIC_PROFESSIONAL_ANALYTICS` | Professional analytics | Development or fixture |
 | `NEXT_PUBLIC_GROWTH_ENABLED` | Growth event collection | Explicit `"true"` plus server opt-in |
 | `KRIBWISE_ADMIN_ENABLED` | Staff console | Explicit `"true"` |

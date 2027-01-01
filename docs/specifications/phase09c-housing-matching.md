@@ -35,6 +35,13 @@ The migration is additive and was replayed locally. It is not applied to product
 
 Existing fixture adapters remain the default when these flags are not enabled.
 
+## Staging activation status
+
+No staging environment is configured. Staging activation remains blocked until a separate
+Supabase project, canonical staging origin and protected deployment configuration exist.
+Both live flags remain unset on `main`; the existing fixture adapters remain the active
+implementation until activation is explicitly authorised.
+
 ## Deferred infrastructure
 
 - Geospatial radius matching is not enabled because existing listing coordinate coverage is incomplete.
