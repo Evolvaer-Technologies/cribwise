@@ -13,6 +13,7 @@
 - Added a native React Native Pulse preview grid and full-screen viewer.
 - Added native horizontal status navigation gestures and swipe-down close behavior.
 - Reworked web and native viewers as portrait, edge-to-edge status canvases with overlaid property text and actions.
+- Aligned the implemented visual language with the supplied Kribwise Pulse prototype: royal blue, yellow highlights, circular property statuses and shared existing components.
 - Added web press-and-hold pause and six-second photo status progression.
 - Added narrow-screen Studio and native Pulse card fallbacks.
 

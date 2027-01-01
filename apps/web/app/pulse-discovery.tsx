@@ -388,6 +388,22 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     else dialog.current?.close();
   },[selected]);
 
+  useEffect(()=>{
+    if(!selected||paused||typeof window==="undefined") return;
+    const active=groups.slice(0,limit);
+    const timer=window.setTimeout(()=>{
+      if(statusIndex+1<selected.statuses.length) setStatusIndex(value=>value+1);
+      else {
+        const propertyIndex=active.findIndex(group=>group.propertyKey===selected.propertyKey);
+        if(propertyIndex>=0&&active[propertyIndex+1]) {
+          setSelected(active[propertyIndex+1]);
+          setStatusIndex(0);
+        }
+      }
+    },6000);
+    return ()=>window.clearTimeout(timer);
+  },[selected,statusIndex,paused,groups,limit]);
+
   if(!pulseDiscoveryEnabled) return null;
   if(role==="pending") return <p role="status">Checking your Pulse discovery…</p>;
 
@@ -479,20 +495,6 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const active=groups.slice(0,limit);
   const current=selected?catalog.find(home=>home.id===selected.propertyKey):undefined;
   const status=selected?.statuses[statusIndex];
-  useEffect(()=>{
-    if(!selected||paused||typeof window==="undefined") return;
-    const timer=window.setTimeout(()=>{
-      if(statusIndex+1<selected.statuses.length) setStatusIndex(value=>value+1);
-      else {
-        const propertyIndex=active.findIndex(group=>group.propertyKey===selected.propertyKey);
-        if(propertyIndex>=0&&active[propertyIndex+1]) {
-          setSelected(active[propertyIndex+1]);
-          setStatusIndex(0);
-        }
-      }
-    },6000);
-    return ()=>window.clearTimeout(timer);
-  },[selected,statusIndex,paused,active]);
   if(carousel) return <section className="pulse-carousel" aria-labelledby="pulse-carousel-title">
     <div className="pulse-section-heading">
       <div><p className="cw-kicker">Pulse discovery</p><h2 id="pulse-carousel-title">Property updates</h2></div>

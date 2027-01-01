@@ -1,116 +1,145 @@
-.studio { max-width:72rem; margin:1rem auto 8rem; color:var(--text); font:400 1rem/1.5 Inter,sans-serif; overflow-wrap:anywhere }
-.studio header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; background:linear-gradient(105deg,#12121b 25%,#12121ba8),url(/landing/plan-houses.webp) center/cover; color:white; border-radius:1.8rem; padding:clamp(1.25rem,4vw,3rem); margin-block:1rem }
-.studio header strong { color:#ffda51; font-size:.8rem; letter-spacing:.1em }
+.studio {
+  max-width:72rem;
+  margin:1rem auto 8rem;
+  color:var(--text);
+  font:400 1rem/1.5 Inter,sans-serif;
+  overflow-wrap:anywhere;
+}
+.studio header {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+  background:var(--surface);
+  color:var(--text);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:clamp(1.25rem,4vw,3rem);
+  margin-block:1rem;
+}
+.studio header strong { color:var(--blue); font-size:.8rem; letter-spacing:.1em }
 .studio :is(h1,h2,h3) { font:700 1.4rem/1.2 Poppins,sans-serif; letter-spacing:-.035em; margin:.6rem 0 }
 .studio h1 { font-size:clamp(2rem,5vw,3.8rem) }
 .studio p { margin:.55rem 0 }
-.studio :is(button,.pulse-picker) { color:var(--text); background:var(--subtle); font-weight:600; border:1px solid var(--border); padding:.65rem 1rem; cursor:pointer; border-radius:2rem; min-height:44px; max-width:100% }
-.studio :is(header button,.pulse-primary,button[aria-pressed=true]) { color:white; background:#304ffe; border-color:#304ffe }
-.studio header button { background:#ffda51; color:#12121b; border:none }
+.studio :is(button,.pulse-picker) {
+  color:var(--text);
+  background:var(--subtle);
+  font-weight:600;
+  border:1px solid var(--border);
+  padding:.65rem 1rem;
+  cursor:pointer;
+  border-radius:999px;
+  min-height:44px;
+  max-width:100%;
+}
+.studio :is(header button,.pulse-primary,button[aria-pressed=true]) {
+  color:white;
+  background:var(--blue);
+  border-color:var(--blue);
+}
+.studio header button { background:var(--yellow); color:var(--ink); border:none }
 .studio button:disabled { background:var(--canvas); color:var(--secondary); cursor:not-allowed }
-.studio :is(button,a,input,summary,select,textarea):focus-visible,.pulse-picker:focus-within { outline:3px solid #ff79a8; outline-offset:3px }
-.studio :is(article,section,fieldset,aside) { margin:0; padding:clamp(.9rem,2vw,1.5rem); background:var(--surface); border:1px solid var(--border); border-radius:1.45rem; min-width:0 }
+.studio :is(button,a,input,summary,select,textarea):focus-visible,
+.pulse-picker:focus-within { outline:3px solid var(--blue); outline-offset:3px }
+.studio :is(article,section,fieldset,aside) {
+  margin:0;
+  padding:clamp(.9rem,2vw,1.5rem);
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  min-width:0;
+}
 .studio article { display:flex; flex-direction:column; gap:.7rem }
 .studio article>button { margin-top:auto }
-.studio .pulse-photo { width:100%; height:10rem; object-fit:cover; border-radius:1rem }
+.studio .pulse-photo { width:100%; height:13rem; object-fit:cover; border-radius:12px; border:1px solid var(--line) }
 .studio label,.studio summary,.studio legend { display:block; margin:.7rem 0; font-weight:600; cursor:pointer; min-width:0 }
 .studio summary { display:list-item }
-.studio :is(input:not([type=checkbox],[type=file]),textarea,select) { display:block; background:var(--canvas); color:var(--text); border-radius:.75rem; border:1px solid var(--border); width:100%; min-width:0; font:400 1rem Inter,sans-serif; padding:.6rem; min-height:46px; margin-top:.25rem }
-.studio input[type=checkbox] { width:1.2rem; height:1.2rem; vertical-align:middle }
+.studio :is(input:not([type=checkbox],[type=file]),textarea,select) {
+  display:block;
+  background:var(--canvas);
+  color:var(--text);
+  border-radius:8px;
+  border:1px solid var(--border);
+  width:100%;
+  min-width:0;
+  font:400 1rem Inter,sans-serif;
+  padding:.6rem;
+  min-height:46px;
+  margin-top:.25rem;
+}
+.studio input[type=checkbox] { width:1.2rem; height:1.2rem; vertical-align:middle; accent-color:var(--blue) }
 .pulse-actions { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:.85rem 0 }
 .pulse-actions label { flex:1 1 10rem; margin:0 }
 .pulse-picker { position:relative; text-align:center; overflow:hidden }
 .pulse-picker input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer }
 .pulse-stack,.pulse-columns,.pulse-grid { display:grid; gap:1rem; min-width:0; grid-template-columns:100% }
 .pulse-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)) }
-.pulse-columns { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); align-items:start }
-.studio .pulse-view { position:sticky; top:1rem; max-height:calc(100dvh - 2rem); overflow:auto; background:#12121b; color:white }
-.pulse-view small { color:#ffda51 }
-.pulse-progress { display:flex; gap:.45rem }
-.studio .pulse-progress button { flex:1; border:none; background:linear-gradient(#707582,#707582) center/100% 5px no-repeat }
-.studio .pulse-progress button[aria-pressed=true] { background:linear-gradient(#ffda51,#ffda51) center/100% 5px no-repeat }
-.pulse-asset { position:relative; aspect-ratio:9/14; max-height:50dvh; margin:auto; background:#26293c; color:white; border-radius:1rem; overflow:hidden; display:grid; place-items:center; text-align:center; max-width:100% }
-.pulse-asset :is(video,img) { position:absolute; width:100%; height:100%; object-fit:cover }
-.pulse-asset video { object-fit:contain }
-.pulse-asset span { position:absolute; bottom:25%; max-width:95%; padding:.5rem; background:#12121bd9; border-radius:.5rem; pointer-events:none }
-.pulse-drop,.pulse-hint { padding:1rem; background:var(--canvas); border:1px dashed var(--secondary); border-radius:1rem }
-.studio progress { display:block; width:100%; accent-color:#219c70 }
-.studio [role=alert] { border-left:4px solid #ff79a8; padding:.6rem }
-@media(max-width:760px) { .pulse-columns { grid-template-columns:100% } .studio .pulse-view { position:static; max-height:none } }
-
-.pulse-edit-preview .pulse-asset { max-height:18rem }
-.studio .pulse-view h3 { font-size:1.2rem }
-.studio :is(header,.pulse-view) :is(p,h1,h3,strong) { color:inherit }
-.studio header strong { color:#ffda51 }
-.studio {
-  --pulse-canvas:var(--surface);
-  --pulse-media:#12121b;
-}
-.studio header {
-  background:var(--surface);
-  color:var(--text);
-  border:1px solid var(--line);
-  border-radius:16px;
-}
-.studio header strong { color:var(--blue) }
-.studio :is(article,section,fieldset,aside) { border-radius:16px }
-.studio :is(header button,.pulse-primary,button[aria-pressed=true]) {
-  background:var(--blue);
-  border-color:var(--blue);
-  color:white;
-}
-.studio header button { background:var(--yellow); color:var(--ink); border:0 }
+.pulse-columns { grid-template-columns:minmax(0,1.4fr) minmax(22rem,1fr); align-items:start }
 .studio .pulse-view {
+  position:sticky;
+  top:1rem;
+  max-height:calc(100dvh - 2rem);
+  overflow:auto;
   background:var(--ink);
   color:white;
   border:1px solid var(--line);
   border-radius:16px;
 }
-.studio .pulse-progress button[aria-pressed=true] {
-  background:linear-gradient(var(--blue),var(--blue)) center/100% 3px no-repeat;
+.studio .pulse-view :is(p,h3,strong,small) { color:inherit }
+.pulse-view small { color:var(--yellow) }
+.pulse-progress { display:flex; gap:.45rem }
+.studio .pulse-progress button {
+  flex:1;
+  border:none;
+  background:linear-gradient(#94a3b8,#94a3b8) center/100% 4px no-repeat;
 }
-.studio .pulse-asset { border-radius:12px; background:var(--ink); }
-.studio input[type=checkbox]:checked { accent-color:var(--blue) }
-.pulse-grid article { border-radius:16px }
+.studio .pulse-progress button[aria-pressed=true] {
+  background:linear-gradient(var(--yellow),var(--yellow)) center/100% 4px no-repeat;
+}
+.pulse-asset {
+  position:relative;
+  width:min(100%,22rem);
+  min-height:24rem;
+  aspect-ratio:9/14;
+  max-height:50dvh;
+  margin:auto;
+  background:var(--ink);
+  color:white;
+  border-radius:12px;
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  text-align:center;
+}
+.pulse-asset :is(video,img) { position:absolute; width:100%; height:100%; object-fit:cover }
+.pulse-asset video { object-fit:contain }
+.pulse-asset span {
+  position:absolute;
+  bottom:25%;
+  max-width:95%;
+  padding:.5rem;
+  background:color-mix(in srgb,var(--ink) 85%,transparent);
+  color:white;
+  border-radius:.5rem;
+  pointer-events:none;
+}
+.pulse-drop,.pulse-hint {
+  padding:1rem;
+  background:var(--canvas);
+  border:1px dashed var(--secondary);
+  border-radius:12px;
+}
+.studio progress { display:block; width:100%; accent-color:var(--blue) }
+.studio [role=alert] { border-left:4px solid #b21d49; padding:.6rem }
+.pulse-edit-preview .pulse-asset { max-height:18rem }
+.studio .pulse-view h3 { font-size:1.2rem }
 @media(max-width:760px) {
-  .studio header { border-radius:16px; }
-  .studio .pulse-columns { gap:.75rem; }
-  .studio :is(article,section,fieldset,aside) { padding:.85rem; }
-  .pulse-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pulse-columns { grid-template-columns:100% }
+  .studio .pulse-view { position:static; max-height:none }
+  .pulse-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .studio .pulse-asset { min-height:18rem; width:min(100%,16rem) }
 }
 @media(max-width:360px) {
-  .pulse-grid { grid-template-columns:minmax(0,1fr); }
-}
-
-.studio .pulse-grid article {
-  min-height: 18rem;
-}
-.studio .pulse-photo {
-  height: 13rem;
-  border: 1px solid var(--line);
-  background: var(--ink);
-}
-.studio .pulse-asset {
-  width: min(100%, 22rem);
-  min-height: 24rem;
-  aspect-ratio: 9 / 14;
-}
-.studio .pulse-picker {
-  border-color: #94a3b855;
-}
-.studio .pulse-picker:has(input:focus-visible) {
-  outline: 3px solid var(--blue);
-  outline-offset: 3px;
-}
-@media(max-width:760px) {
-  .studio .pulse-asset {
-    min-height: 18rem;
-    width: min(100%, 16rem);
-  }
-  .studio .pulse-grid article {
-    min-height: 15rem;
-  }
-  .studio .pulse-photo {
-    height: 11rem;
-  }
+  .pulse-grid { grid-template-columns:minmax(0,1fr) }
 }
