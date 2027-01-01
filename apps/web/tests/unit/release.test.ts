@@ -3,6 +3,7 @@ import { observe } from "@/lib/server/operations";
 import { includedInRollout } from "@/lib/server/external/rollout";
 import { GET } from "@/app/api/staging/revision/route";
 import { onRequestError } from "../../instrumentation";
+import { GET as healthGET } from "@/app/api/health/route";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -46,4 +47,14 @@ it("revision verification is only available in staging", () => {
   expect(GET().headers.get("x-kribwise-revision")).toBe("a".repeat(40));
   vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "bad");
   expect(GET().status).toBe(404);
+});
+
+it("health endpoint is bounded and exposes only deployment identity", async () => {
+  vi.stubEnv("KRIBWISE_ENV","staging");
+  vi.stubEnv("VERCEL_GIT_COMMIT_SHA","b".repeat(40));
+  const response=await healthGET();
+  const body=await response.json();
+  expect(response.status).toBe(200);
+  expect(body).toEqual({status:"ok",environment:"staging",revision:"b".repeat(40)});
+  expect(JSON.stringify(body)).not.toContain("SUPABASE");
 });

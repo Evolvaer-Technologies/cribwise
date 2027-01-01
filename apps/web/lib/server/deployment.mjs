@@ -39,6 +39,11 @@ export function validateDeployment(env) {
     if(env.KRIBWISE_ADMIN_ENABLED==="true") reject("fixture administration");
     return stage;
   }
+  const liveRealFlags=["NEXT_PUBLIC_INTENT_REAL","NEXT_PUBLIC_PULSE_REAL_DISCOVERY",
+    "NEXT_PUBLIC_PROPERTY_WATCHING_REAL","NEXT_PUBLIC_PULSE_PROPERTY_REAL",
+    "NEXT_PUBLIC_PROFESSIONAL_ANALYTICS_REAL"];
+  if(stage==="production" && liveRealFlags.some(name=>env[name]==="fixture"))
+    reject("live production flag");
   const values=credentials.map(k=>env[k]).filter(Boolean);
   if(new Set(values).size!==values.length) reject("shared RPC token");
   const quotaKeys=["KRIBWISE_AI_REDIS_URL","KRIBWISE_IMPORT_REDIS_URL"];

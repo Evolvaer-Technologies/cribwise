@@ -2651,6 +2651,7 @@ export type Database = {
       cribwise_living_choices: { Args: { p_home: string; p_visit: boolean }; Returns: Json };
       cribwise_living_plus: { Args: { p_home: string; p_until: string }; Returns: Json };
       cribwise_mobile_viewings: { Args: { p_account: string }; Returns: Json };
+      cribwise_operational_readiness: { Args: {  }; Returns: Json };
       cribwise_operations: { Args: { p_action: string; p_input: Json }; Returns: Json };
       cribwise_partner_feedback: { Args: { p_offer: string; p_context: string; p_relevant: boolean; p_conflict: boolean; p_rating: number | null }; Returns: undefined };
       cribwise_partner_permissions: { Args: {  }; Returns: Json };

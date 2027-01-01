@@ -451,6 +451,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "cribwise_demand_intelligence",
       "cribwise_professional_analytics_report",
       "cribwise_background_health",
+      "cribwise_operational_readiness",
       "cribwise_housing_intent",
       "version_cribwise_housing_intent",
       "cribwise_withdraw_property_status",
@@ -467,6 +468,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "cribwise_outbox_settle",
       "cribwise_apply_phase09_retention",
       "enqueue_cribwise_outbox",
+      "capture_cribwise_operational_snapshot",
       "revoke_cribwise_business_sponsorship",
       "revoke_cribwise_employee_invitation",
       "revoke_cribwise_entitlement",
@@ -524,6 +526,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
         "complete_cribwise_pulse_media",
         "fail_cribwise_pulse_media",
         "complete_cribwise_property_status_processing",
+        "capture_cribwise_operational_snapshot",
       ].includes(r.proname);
       const phase09Trigger = [
         "version_cribwise_housing_intent",

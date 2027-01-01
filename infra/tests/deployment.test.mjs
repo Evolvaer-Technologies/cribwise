@@ -34,6 +34,17 @@ test("staging and production pins cannot overlap, including remote tests",()=>{
   validateStagingTests(live);
   assert.throws(()=>validateStagingTests({...live,KW_LIVE_SUPABASE_URL:targets.production.supabase}));
 });
+test("live real-adapter flags are rejected in production",()=>{
+  for(const name of ["NEXT_PUBLIC_INTENT_REAL","NEXT_PUBLIC_PULSE_REAL_DISCOVERY",
+    "NEXT_PUBLIC_PROPERTY_WATCHING_REAL","NEXT_PUBLIC_PULSE_PROPERTY_REAL",
+    "NEXT_PUBLIC_PROFESSIONAL_ANALYTICS_REAL"]) {
+    assert.throws(()=>validateDeployment({...production,[name]: "fixture"}),/live production flag/);
+  }
+  assert.equal(validateDeployment({...production,KRIBWISE_ENV:"staging",
+    KRIBWISE_SITE_ORIGIN:"https://stage.example.invalid",
+    NEXT_PUBLIC_SUPABASE_URL:"https://test.example.invalid",
+    NEXT_PUBLIC_INTENT_REAL:"fixture"}),"staging");
+});
 test("reject broad keys, cross-service reuse, browser secrets and unbudgeted AI without echoing input",()=>{
   for(const extra of [{SUPABASE_SERVICE_ROLE_KEY:"credential"},{NEXT_PUBLIC_API_KEY:"credential"},
     {NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"sb_secret_credential"},{DATABASE_URL:"credential"},
