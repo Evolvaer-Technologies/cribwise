@@ -3807,7 +3807,17 @@ for (const width of [320,1280]) {
     await app.getByRole("combobox",{name:"Viewings",exact:true}).selectOption("Pending");
     await expect(panel).toContainText("Oak House");
     await app.getByRole("tab",{name:/Messages.*2/}).click();
-    await app.getByRole("button",{name:/The Mill.*Mill question/}).click();
+    await panel.getByRole("combobox").selectOption("professional");
+    const search = app.getByRole("searchbox",{name:"Search conversations"});
+    await search.fill("missing");
+    await expect(app.getByText("No matching conversations.")).toBeVisible();
+    await search.fill("MILL QUESTION");
+    await expect(app.getByText("2 unread messages")).toBeVisible();
+    await app.getByRole("button",{name:/The Mill.*Mill question.*1 unread/}).click();
+    await expect(app.getByText("1 unread message",{exact:true})).toBeVisible();
+    await search.fill("");
+    await panel.getByRole("combobox").selectOption("renter");
+    await expect(app.getByText(/unread/)).toHaveCount(0);
     await expect(panel.getByRole("log")).toContainText("Mill question");
     await expect(panel).not.toContainText("Oak question");
     await app.getByRole("tab",{name:/Viewings.*1/}).click();
@@ -3856,7 +3866,12 @@ for (const width of [320,1280]) {
     await panel.getByRole("link",{name:/My viewings/}).click();
     await expect(page.getByText("Within 24 hours",{exact:true})).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await page.getByRole("tab",{name:/Messages/}).click();
+    const next = page.getByRole("button",{name:/Next viewing · Oak House/});
+    await next.click();
+    await expect(page.getByRole("tab",{name:/Viewings/})).toHaveAttribute("aria-selected","true");
     await click("Cancel viewing");
+    await expect(next).toHaveCount(0);
     await expect(page.getByText(/Reminder ·/)).toHaveCount(0);
   });
 }

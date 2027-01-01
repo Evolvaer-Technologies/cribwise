@@ -57,6 +57,7 @@ export function ViewingInbox() {
   const store = useViewingPreview();
   const role = useExperience();
   const [mode, setMode] = useState<"Message"|"Viewing">();
+  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
   const [day, setDay] = useState("");
@@ -77,7 +78,13 @@ export function ViewingInbox() {
   const matches = bookings.filter(({status,start})=>
     (!day || day===localDate(new Date(start))) &&
     (filter==="All" || filter===status || (filter==="Upcoming" && (status==="Pending" || status==="Confirmed"))));
-  const rows = calendar ? matches.map(item=>item.home) : homes;
+  const side = store.perspective ?? (role==="renter" ? "renter" : "professional");
+  const unread = homes.reduce((sum,home)=>sum+store.unread(home.id,side),0);
+  const next = bookings.find(item=>item.reminder);
+  const term = query.trim().toLowerCase();
+  const rows = calendar ? matches.map(item=>item.home) : homes.filter(home=>
+    !term || home.name.toLowerCase().includes(term) || home.area.toLowerCase().includes(term) ||
+    store.threads[home.id].messages.some(message=>message.body.toLowerCase().includes(term)));
   const active = rows.find(home=>home.id===selected) ?? rows[0];
   return <div className="cw-wrap viewing-inbox">
     <header className="view-banner">
@@ -85,6 +92,15 @@ export function ViewingInbox() {
       <h1>Inbox</h1>
       <Link href="/houses?sample=1">Browse example homes →</Link>
     </header>
+    {next && <button className="view-next" onClick={()=>{
+      setDay(""); setFilter("All"); setSelected(next.home.id); setMode("Viewing");
+      requestAnimationFrame(()=>document.getElementById("view-detail")?.focus());
+    }}>
+      <span>Next viewing · {next.home.name}</span>
+      <time dateTime={new Date(next.start).toISOString()}>
+        {new Date(next.start).toLocaleString("en-GB",{weekday:"short",hour:"2-digit",minute:"2-digit"})} →
+      </time>
+    </button>}
     <div className="view-switch" role="tablist" aria-label="Inbox">
       {(["Message", "Viewing"] as const).map(tab=>{
         const viewing = tab==="Viewing";
@@ -116,23 +132,30 @@ export function ViewingInbox() {
         </div> :
       <div className="view-columns">
         <div className="view-list">
+          {!calendar && <>
+            <input type="search" className="view-search" aria-label="Search conversations"
+              placeholder="Search homes, areas or messages" value={query} onChange={e=>setQuery(e.target.value)}/>
+            {unread>0 && <small>{unread} unread {unread===1 ? "message" : "messages"}</small>}
+          </>}
           {calendar && <>
             <Calendar starts={bookings.map(item=>item.start)} day={day} select={setDay}/>
             <label>Viewings <select value={filter} onChange={e=>setFilter(e.target.value as Filter)}>
               {filters.map(value=><option key={value}>{value}</option>)}
             </select></label>
           </>}
-          {!rows.length && <p role="status">No viewings match these filters.</p>}
+          {!rows.length && <p role="status">{calendar ? "No viewings match these filters." : "No matching conversations."}</p>}
           {rows.map(home=>{
+            const count = calendar ? 0 : store.unread(home.id,side);
             const booking = bookings.find(item=>item.home===home);
             return <button key={home.id} className="view-row" aria-pressed={active===home}
-              onClick={()=>{setSelected(home.id);document.getElementById("view-detail")?.focus();}}>
+              onClick={()=>{if (!calendar) store.markRead(home.id,side); setSelected(home.id);document.getElementById("view-detail")?.focus();}}>
               <Image src={listingPhoto(home.image)} width={54} height={54} alt=""/>
               <span><strong>{home.name}</strong>
                 <span>{calendar && booking ? booking.status+" · "+new Date(booking.start).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : latest(store.threads[home.id])}</span>
                 {booking?.changing && <small>New time proposed</small>}
                 {booking?.reminder && <small>Within 24 hours</small>}
               </span>
+              {count>0 && <small className="view-unread">{count} unread</small>}
             </button>;
           })}
         </div>

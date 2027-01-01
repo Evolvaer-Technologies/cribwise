@@ -13,6 +13,8 @@ import "./viewings.css";
 type Inbox = {
   threads: Record<string, Conversation>;
   perspective?: Side;
+  unread: (id: string, side: Side) => number;
+  markRead: (id: string, side: Side) => void;
   setPerspective: (side: Side) => void;
   update: (id: string, sender: Side, action: Action) => void;
 };
@@ -22,7 +24,17 @@ export function useViewingPreview() { return useContext(Preview); }
 export function ViewingPreviewProvider({ children }: { children: ReactNode }) {
   const [threads, setThreads] = useState<Inbox["threads"]>({});
   const [perspective, setPerspective] = useState<Side>();
+  const [seen, setSeen] = useState<Record<string, number>>({});
   if (!previewEnabled) return children;
+  function unread(id: string, side: Side) {
+    return threads[id]?.messages.slice(seen[side+":"+id] ?? 0).filter(m=>m.sender!==side).length ?? 0;
+  }
+  function markRead(id: string, side: Side) {
+    const count = threads[id]?.messages.length;
+    if (!count) return;
+    const key = side+":"+id;
+    setSeen(previous => (previous[key] ?? 0) >= count ? previous : {...previous, [key]:count});
+  }
   function update(id: string, sender: Side, action: Action) {
     if (!catalog.some(home => home.id === id && home.origin === "demo")) return;
     const now = Date.now();
@@ -32,7 +44,7 @@ export function ViewingPreviewProvider({ children }: { children: ReactNode }) {
       return next === thread ? previous : { ...previous, [id]: next };
     });
   }
-  return <Preview.Provider value={{threads, update, perspective, setPerspective}}>{children}</Preview.Provider>;
+  return <Preview.Provider value={{threads, update, unread, markRead, perspective, setPerspective}}>{children}</Preview.Provider>;
 }
 
 const labels = { renter: "Renter", professional: "Landlord / agent" };
@@ -74,6 +86,7 @@ function Contact({home, store, initial, inbox, start}: {home: Listing; store: In
   }, [panel, thread?.messages]);
   const expired = viewing && viewingStatus(viewing, now) === "Past";
   const send = (action: Action) => store.update(home.id, side, action);
+  const read = () => store.markRead(home.id, side);
   const other = side === "renter" ? "landlord / agent" : "renter";
   return <section className="view-contact" aria-label={"Contact preview for "+home.name}>
     <header>
@@ -88,7 +101,7 @@ function Contact({home, store, initial, inbox, start}: {home: Listing; store: In
     <small>Preview only · Nothing is sent, dialled or reserved. Clears on refresh.</small>
     <div className="view-actions">
       {actions.map(([name,path]) => <button key={name} type="button" aria-expanded={panel === name}
-        onClick={()=>{setPanel(panel === name ? "" : name); setCalling(false);}}>
+        onClick={()=>{if (name==="Message" && panel!==name) read(); setPanel(panel === name ? "" : name); setCalling(false);}}>
         <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={path}/></svg>
         {name === "Viewing" ? viewing ? "Viewing" : side === "renter" ? "Book viewing" : "Viewings" : name}
       </button>)}
@@ -113,11 +126,11 @@ function Contact({home, store, initial, inbox, start}: {home: Listing; store: In
         <option value="renter">Renter</option><option value="professional">Landlord / agent</option>
       </select></label>
       {panel === "Message" && <>
-        <div ref={log} tabIndex={0} role="log" aria-label="Example conversation">
+        <div ref={log} onFocus={read} onClick={read} tabIndex={0} role="log" aria-label="Example conversation">
           {thread?.messages.map(({sender,body},i)=><p key={i} data-mine={sender===side}><strong>{sender===side ? "You" : labels[sender]}</strong>{body}</p>)}
         </div>
         <form onSubmit={e=>{e.preventDefault(); send({type:"message",body:draft}); setDraft("");}}>
-          <label>Message {other}<textarea required rows={2} maxLength={600} value={draft}
+          <label>Message {other}<textarea onFocus={read} required rows={2} maxLength={600} value={draft}
             placeholder="Is this home still available?" onChange={e=>setDraft(e.target.value)}/></label>
           <button disabled={!draft.trim()}>Send preview</button>
         </form>
