@@ -21,3 +21,17 @@
 .view-change summary { font-weight:600; color:var(--kw-link); cursor:pointer; min-height:44px; padding:.65rem 0 }
 .view-change button { width:100%; margin-block:.25rem }
 .view-contact .view-reminder { background:var(--yellow); color:var(--ink); padding:.75rem; border-radius:.8rem; font-weight:600 }
+.contact-shortcuts { display:flex; gap:.5rem; flex-wrap:wrap; grid-column:1/-1 }
+.contact-shortcuts button,.contact-sheet > header button {
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px;
+  border-radius:var(--kw-pill); background:var(--kw-surface); color:var(--kw-link);
+  border:1px solid var(--kw-line); font-weight:600; cursor:pointer;
+}
+.contact-shortcuts button { flex:1 1 6rem; gap:.35rem; font-size:.85rem }
+.contact-shortcuts button:hover { border-color:currentColor }
+.contact-sheet { margin:auto; width:min(32rem,94vw); max-height:88dvh; padding:.8rem;
+  background:var(--kw-surface); color:var(--kw-copy); border:0; border-radius:var(--kw-radius); overscroll-behavior:contain }
+.contact-sheet::backdrop { background:rgb(18 18 27 / 68%) }
+.contact-sheet > header { display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-bottom:.6rem; font:700 1.1rem Poppins,sans-serif }
+.contact-sheet > header button { font-size:1.5rem }
+.contact-sheet .view-contact { padding:.5rem; border:0 }

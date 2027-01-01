@@ -1,5 +1,7 @@
 "use client";
 
+import { ContactShortcuts } from "../viewings/preview";
+
 import { weeklyTotal as weeklyCost } from "@evolvaer/client/pricing";
 import { preview } from "../intentions/entry";
 import { IntentFilters } from "../intentions/filters";
@@ -465,6 +467,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
                   {discovery && <Link className="feed-passport" prefetch={false} href={homePath(h)}>Property Passport →</Link>}
                   <a href={h.listingUrl ?? sources[h.source]} target="_blank" rel="noopener noreferrer">{h.source} ↗</a>
                 </div>
+                {sample && <ContactShortcuts home={h}/>}
                 <div className="house-actions">
                   <button className="cw-pill blue" disabled={!ready} aria-pressed={added} onClick={() => toggle(h.id,"tray")}>
                     {!added && <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 3v12M3 9h12" /></svg>}

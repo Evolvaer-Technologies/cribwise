@@ -1,5 +1,7 @@
 "use client";
 
+import { ContactShortcuts } from "../viewings/preview";
+
 import { previewEnabled as viewingPreview } from "../viewings/model";
 import { IntentLink } from "../intentions/entry";
 import { RetryListings } from "../retry-listings";
@@ -92,7 +94,7 @@ export function SavedList({ feed }: { feed: Feed }) {
           <p>Save a home or finish a comparison to find it here.</p>
           <Link href="/houses">Browse homes →</Link>
         </section>}
-      {(propertyWatchingEnabled || sampleCardPulseEnabled) && demoCount > 0 && (
+      {(viewingPreview || propertyWatchingEnabled || sampleCardPulseEnabled) && demoCount > 0 && (
         <section className="saved-property-intelligence" aria-label="Saved property updates">
         <h2>Saved property updates</h2>
         <div className="saved-property-controls" role="group" aria-label="Filter saved property updates">
@@ -112,6 +114,7 @@ export function SavedList({ feed }: { feed: Feed }) {
             </Link>
             <CardPulse home={item} account={profile?.userId??null}
               onViewed={remaining=>setUnseen(old=>({...old,[item.id]:remaining}))}/>
+            <ContactShortcuts home={item}/>
           </article>
         ))}
         {!visibleExamples.length && <p role="status">No saved homes match this filter.</p>}

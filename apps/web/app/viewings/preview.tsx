@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useExperience } from "../account/role";
 import { catalog, type Listing } from "../houses/catalog";
 import { previewEnabled, transition, viewingStatus, type Action, type Conversation, type Side } from "./model";
@@ -40,19 +41,21 @@ const actions = [
   ["Viewing", "M3 5h18v16H3zM7 3v4M17 3v4M3 10h18M9 15l2 2 4-4"],
 ] as const;
 
-export function PropertyContact({home, inbox}: {home: Listing; inbox?: "Message" | "Viewing"}) {
+type Panel = "Message" | "Viewing";
+
+export function PropertyContact({home, inbox, start}: {home: Listing; inbox?: Panel; start?: Panel}) {
   const store = useContext(Preview);
   const role = useExperience();
   if (!store || home.origin !== "demo" || !["renter","landlord","agent"].includes(role)) return null;
-  return <Contact key={home.id + role} home={home} store={store} inbox={inbox}
+  return <Contact key={home.id + role} home={home} store={store} inbox={inbox} start={start}
     initial={role === "renter" ? "renter" : "professional"} />;
 }
 
-function Contact({home, store, initial, inbox}: {home: Listing; store: Inbox; initial: Side; inbox?: "Message" | "Viewing"}) {
+function Contact({home, store, initial, inbox, start}: {home: Listing; store: Inbox; initial: Side; inbox?: Panel; start?: Panel}) {
   const thread = store.threads[home.id];
   const viewing = thread?.viewing;
   const side = store.perspective ?? initial;
-  const [panel, setPanel] = useState<string>(inbox ?? "");
+  const [panel, setPanel] = useState<string>(inbox ?? start ?? "");
   useEffect(() => {
     if (inbox) { setPanel(inbox); setCalling(false); }
   }, [inbox]);
@@ -107,4 +110,36 @@ function Contact({home, store, initial, inbox}: {home: Listing; store: Inbox; in
       {panel === "Viewing" && <Schedule key={side} side={side} thread={thread} now={now} send={send}/>}
     </>}
   </section>;
+}
+
+export function ContactShortcuts({ home, pause }: { home: Listing; pause?: () => void }) {
+  const store = useViewingPreview();
+  const role = useExperience();
+  const [panel, setPanel] = useState<Panel>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (panel) dialog.current?.showModal();
+  }, [panel]);
+  if (!store || home.origin !== "demo" || !["renter","landlord","agent"].includes(role)) return null;
+  return <div className="contact-shortcuts" role="group" aria-label={"Preview contact for "+home.name}>
+    {actions.map(([name,path]) => name === "Call" ? null :
+      <button key={name} type="button" aria-haspopup="dialog" onClick={() => {
+        pause?.();
+        setPanel(name);
+      }}>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d={path}/></svg>
+        {name}
+      </button>)}
+    {panel && createPortal(
+      <dialog className="contact-sheet" aria-label={home.name+" contact preview"} ref={dialog}
+        onClose={()=>setPanel(undefined)} onCancel={event=>event.stopPropagation()}
+        onKeyDown={event=>event.stopPropagation()} onTouchStart={event=>event.stopPropagation()}
+        onTouchEnd={event=>event.stopPropagation()}>
+        <header><strong>{home.name}</strong>
+          <button type="button" aria-label="Close contact preview" onClick={()=>dialog.current?.close()}>×</button>
+        </header>
+        <PropertyContact home={home} start={panel}/>
+      </dialog>, document.body)}
+  </div>;
 }

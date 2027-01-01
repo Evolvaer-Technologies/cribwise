@@ -3838,3 +3838,47 @@ for (const width of [320,1280]) {
     await expect(page.getByText(/Reminder ·/)).toHaveCount(0);
   });
 }
+
+for (const width of [320, 1280]) {
+  test(`Contact shortcuts preserve Homes, Saved and Pulse context at ${width}px`, async ({page})=>{
+    await page.setViewportSize({width,height:800});
+    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    await page.goto("/saved");
+    await page.getByRole("main").getByRole("link",{name:/Messages & viewings/}).click();
+    await page.getByRole("link",{name:/Browse example homes/}).click();
+    const shortcuts = page.getByRole("group",{name:"Preview contact for Oak House"});
+    const sheet = page.getByRole("dialog",{name:"Oak House contact preview"});
+    await page.locator(".feed-grid").getByRole("button",{name:"Save Oak House"}).click();
+    const message=shortcuts.getByRole("button",{name:"Message"});
+    await message.click();
+    await sheet.getByRole("textbox").fill("Can I visit?");
+    await sheet.getByRole("button",{name:"Send preview"}).click();
+    await expect(sheet.getByRole("log")).toContainText("Can I visit?");
+    await page.keyboard.press("Escape");
+    await expect(message).toBeFocused();
+    await page.goBack();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/saved$/);
+    await message.click();
+    await expect(sheet.getByRole("log")).toContainText("Can I visit?");
+    await sheet.getByRole("button",{name:"Close contact preview"}).click();
+    await page.getByRole("button",{name:"Menu",exact:true}).click();
+    await page.locator("#cw-nav").getByRole("link",{name:/Messages & viewings/}).click();
+    await expect(page.locator(".viewing-inbox")).toContainText("Can I visit?");
+    await page.goto("/pulse");
+    await shortcuts.getByRole("button",{name:"Viewing"}).click();
+    await expect(sheet.getByLabel(/Preferred date/)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button",{name:/^Open Oak House ·/}).click();
+    const viewer=page.getByRole("dialog",{name:"Oak House Pulse viewer"});
+    const viewing=viewer.getByRole("button",{name:"Viewing",exact:true});
+    await viewing.click();
+    await expect(sheet.getByLabel(/Preferred date/)).toBeVisible();
+    expect(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    const audit=await new AxeBuilder({page}).include(".contact-sheet").analyze();
+    expect(audit.violations.map(v=>[v.id,v.nodes.map(n=>n.failureSummary)])).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(viewing).toBeFocused();
+    await expect(viewer.getByRole("button",{name:"Resume playback"})).toBeVisible();
+  });
+}

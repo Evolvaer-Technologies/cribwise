@@ -1,5 +1,7 @@
 "use client";
 
+import { ContactShortcuts } from "./viewings/preview";
+
 import { PulseWatch, PulseHousehold } from "./pulse-household";
 import { propertyWatchingEnabled, realPropertyWatchingEnabled } from "./property-watching";
 import Link from "next/link";
@@ -657,6 +659,7 @@ function AccountFeed({ account, carousel, canManage }: {
               {!!group.explanation.unknown.length&&<p>Unknown · {group.explanation.unknown.join(", ")}</p>}
               <p>Budget · {group.explanation.budget} · Location · {group.explanation.location} · Availability · {group.explanation.availability}</p>
             </details>
+            {!realPulseDiscoveryEnabled && group.statuses[0]?.synthetic && <ContactShortcuts home={home}/>}
             <div className="pulse-card-actions">
               <button type="button" aria-pressed={savedProperty} onClick={()=>toggleLibrary(home,"house")}><PulseIcon name={savedProperty?"saved":"save"} label={savedProperty?"Saved":"Save"}/></button>
               <button type="button" aria-pressed={compared} onClick={()=>toggleLibrary(home,"tray")}><PulseIcon name={compared?"added":"compare"} label={compared?"Added":"Compare"}/></button>
@@ -749,6 +752,7 @@ function AccountFeed({ account, carousel, canManage }: {
             {previewActions && propertyWatchingEnabled && !realPropertyWatchingEnabled &&
               <PulseWatch key={JSON.stringify([account,current.id])} account={account} home={current.id} pause={()=>setPaused(true)}/>}
           </div>
+          {previewActions && <ContactShortcuts key={current.id} home={current} pause={()=>setPaused(true)}/>}
           {compareLink}
           {message&&<p role="status">{message}</p>}
           {status.media[0]?.kind!=="video"&&<button type="button" className="pulse-viewer-pause" onClick={()=>setPaused(value=>!value)} aria-pressed={paused}>

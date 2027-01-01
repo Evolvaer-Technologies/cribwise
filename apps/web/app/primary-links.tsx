@@ -1,3 +1,4 @@
+import { previewEnabled as viewingPreview } from "./viewings/model";
 import { pulseDiscoveryEnabled } from "./pulse-flags";
 import { useExperience } from "./account/role";
 import Link from "next/link";
@@ -8,6 +9,7 @@ const destinations = [
   ["compare", "/compare", "Compare"],
   ["community", "/community", "Community"],
   ["budget", "/budget", "Budget"],
+  ["viewings", "/viewings", "Messages & viewings · Preview"],
   ["guide", "/how-it-works", "How it works"],
   ["pricing", "/pricing", "Plans"],
 ] as const;
@@ -31,6 +33,7 @@ export function PrimaryLinks({ active, signedIn }: { active?: Destination; signe
     <Link href="/houses">Listings</Link>
     {pulseDiscoveryEnabled && <Link href="/pulse" aria-current={active==="pulse"?"page":undefined}>Pulse</Link>}
     <Link href="/community">Community</Link>
+    {viewingPreview && <Link href="/viewings" aria-current={active==="viewings"?"page":undefined}>Messages &amp; viewings · Preview</Link>}
     <Link href="/notifications">Notifications</Link>
     <Link href="/profile">Profile</Link>
   </>;
@@ -38,6 +41,6 @@ export function PrimaryLinks({ active, signedIn }: { active?: Destination; signe
     ? [...destinations, ...memberDestinations.filter(([key]) =>
         key !== "living" || process.env.NEXT_PUBLIC_LIVING_ENABLED === "true")]
     : destinations;
-  return links.filter(([key]) => key !== "pulse" || pulseDiscoveryEnabled).map(([key, href, label]) =>
+  return links.filter(([key]) => (key !== "pulse" || pulseDiscoveryEnabled) && (key !== "viewings" || viewingPreview)).map(([key, href, label]) =>
     <Link key={key} href={href} aria-current={active === key ? "page" : undefined}>{label}</Link>);
 }

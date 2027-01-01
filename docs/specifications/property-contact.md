@@ -6,6 +6,10 @@ Development mode or NEXT_PUBLIC_VIEWINGS_PREVIEW=fixture enables the in-memory p
 
 Open /houses/demo-oak. Send an example message, switch the preview perspective and reply. Request a future local time, follow My viewings in the same tab and switch to Landlord / agent to confirm or decline. Either side can cancel a confirmed time. The switch changes the example perspective only. The current appointment and messages are keyed by example listing and discarded on refresh or account change. No calls, notifications, analytics events or bookings leave this preview. Use synthetic text only.
 
+## Contact shortcuts
+
+On example Homes cards, Saved property updates and synthetic Pulse cards or viewers, choose Message or Viewing to open the contact panel in place. Call is available inside the panel. Escape returns focus to the shortcut. Pulse stays paused until resumed. The main menu opens Messages & viewings. Use in-app navigation in the same tab to keep the preview state. No contact buttons are added to published listing cards.
+
 ## Inbox and calendar
 
 On /viewings, Inbox lists each contacted example home with the latest message. Calendar shows the current appointment per property in local time. Highlighted dates filter the agenda. Select the same date again to clear it. Upcoming includes pending requests and confirmed visits. Past excludes declined and cancelled visits. A new request replaces the previous appointment for that home. The preview perspective follows you between example conversations in the same account session.
