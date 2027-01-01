@@ -1,5 +1,7 @@
 "use client";
 
+import { PulseWatch, PulseHousehold } from "./pulse-household";
+import { propertyWatchingEnabled, realPropertyWatchingEnabled } from "./property-watching";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
@@ -321,7 +323,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const dialog=useRef<HTMLDialogElement>(null);
   const restored=useRef(false);
   const touch=useRef<{x:number;y:number}|null>(null);
-  const [household,setHousehold]=useState("Shared household");
+
   const [paused,setPaused]=useState(false);
   const [holding,setHolding]=useState(false);
 
@@ -492,23 +494,10 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     setReportReason("");
     setMessage("Status reported in this preview. No publisher or property record was changed.");
   }
-  function shareWithHousehold() {
-    if (!selected||!status) return;
-    try {
-      const key="kw.pulse.group-shares.v1."+process.env.NODE_ENV+"."+account;
-      let rows:unknown[]=[];
-      try { const parsed=JSON.parse(sessionStorage.getItem(key)??"[]"); rows=Array.isArray(parsed)?parsed:[]; } catch {}
-      rows=[...rows,{household,propertyKey:selected.propertyKey,statusId:status.id,listingId:selected.listingId,createdAt:new Date().toISOString()}];
-      sessionStorage.setItem(key,JSON.stringify(rows));
-      setMessage("Example status shared privately with "+household+". Votes and snapshots were not changed.");
-    } catch {
-      setMessage("Could not share this preview status. No group data was changed.");
-    }
-  }
-
   const active=groups.slice(0,limit);
   const current=selected?catalog.find(home=>home.id===selected.propertyKey):undefined;
   const status=selected?.statuses[statusIndex];
+  const previewActions=!realPulseDiscoveryEnabled && status?.synthetic && current?.origin==="demo";
   const rail=<PulseRail groups={active} open={open}/>;
   return <>{carousel ? <section className="pulse-carousel" aria-labelledby="pulse-carousel-title">
     <div className="pulse-section-heading">
@@ -666,6 +655,8 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
             <Link href={`/houses/demo-${current.id}`}>View property</Link>
             <button type="button" aria-pressed={savedState.isSaved(current)} onClick={()=>toggleLibrary(current,"house")}>{savedState.isSaved(current)?"Saved":"Save"}</button>
             <button type="button" aria-pressed={demo.marks.tray.includes(current.id)} onClick={()=>toggleLibrary(current,"tray")}>{demo.marks.tray.includes(current.id)?"Added":"Compare"}</button>
+            {previewActions && propertyWatchingEnabled && !realPropertyWatchingEnabled &&
+              <PulseWatch key={JSON.stringify([account,current.id])} account={account} home={current.id} pause={()=>setPaused(true)}/>}
           </div>
           {message&&<p role="status">{message}</p>}
           {status.media[0]?.kind!=="video"&&<button type="button" className="pulse-viewer-pause" onClick={()=>setPaused(value=>!value)} aria-pressed={paused}>
@@ -679,13 +670,8 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
           <button type="button" onClick={()=>void share(true)}>Share status</button>
           <button type="button" onClick={hide}>Hide property</button>
         </div>
-        <details onToggle={e=>{if(e.currentTarget.open)setPaused(true);}}><summary>Share with household preview</summary>
-          <label>Household<select value={household} onChange={e=>setHousehold(e.target.value)}>
-            <option>Shared household</option><option>Housemates</option>
-          </select></label>
-          <button type="button" onClick={shareWithHousehold}>Share status privately</button>
-          <p className="kw-caption">Isolated preview only. Existing votes and saved snapshots stay unchanged.</p>
-        </details>
+        {previewActions && <PulseHousehold key={JSON.stringify([account,current.id,status.id])}
+          account={account} home={current.id} statusId={status.id} expiresAt={status.expiresAt} pause={()=>setPaused(true)}/>}
         <details onToggle={e=>{if(e.currentTarget.open)setPaused(true);}}><summary>Preference feedback</summary>
           <label>Reason<select value={feedback} onChange={e=>setFeedback(e.target.value as PulseDiscoveryFeedback)}>
             {([

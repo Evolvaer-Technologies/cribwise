@@ -3358,3 +3358,30 @@ for(const width of [320,1280]){
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   });
 }
+
+for (const width of [360, 1280]) {
+  test(`Pulse household previews and watches stay scoped at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({width, height: 800});
+    await page.goto("/pulse");
+    const open = page.getByRole("button", {name:"Open Oak House", exact:true});
+    await open.click();
+    const viewer = page.getByRole("dialog");
+    await viewer.getByRole("button", {name:"Watch · preview", exact:true}).click();
+    const household = viewer.getByText("Share with household · preview");
+    await household.click();
+    const mates = viewer.getByRole("button", {name:"Housemates"});
+    await mates.click();
+    await expect(mates).toHaveAttribute("aria-pressed","true");
+    await viewer.getByRole("button",{name:"Next property"}).click();
+    await expect(viewer.getByRole("button",{name:"Watch · preview",exact:true})).toBeVisible();
+    await household.click();
+    await expect(mates).toHaveAttribute("aria-pressed","false");
+    await page.keyboard.press("Escape");
+    await open.click();
+    await viewer.getByRole("button",{name:"Unwatch · preview"}).click();
+    await household.click();
+    await expect(mates).toHaveAttribute("aria-pressed","true");
+    await mates.click();
+    await expect(mates).toHaveAttribute("aria-pressed","false");
+  });
+}
