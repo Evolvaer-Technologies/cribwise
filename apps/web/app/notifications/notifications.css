@@ -178,3 +178,6 @@
 
 .notification-section .alert-picker:not([open]) summary::after { content:"+" }
 .notification-section .alert-picker summary { color:var(--accent) }
+.view-alerts { display:grid; gap:.5rem; padding:1rem; border-radius:var(--kw-radius); background:var(--kw-surface); border:1px solid var(--kw-line) }
+.view-alerts h2 { font:600 1rem Poppins,sans-serif; color:var(--kw-copy) }
+.view-alerts a { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding:.85rem; border-radius:1rem; background:var(--yellow); color:var(--ink) }

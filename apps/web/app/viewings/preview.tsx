@@ -21,6 +21,14 @@ type Inbox = {
 const Preview = createContext<Inbox | null>(null);
 export function useViewingPreview() { return useContext(Preview); }
 
+export function useInboxUnread() {
+  const store = useViewingPreview();
+  const role = useExperience();
+  if (!store || !["renter","agent","landlord"].includes(role)) return 0;
+  const side = store.perspective ?? (role==="renter" ? "renter" : "professional");
+  return Object.keys(store.threads).reduce((total,id)=>total+store.unread(id,side),0);
+}
+
 export function ViewingPreviewProvider({ children }: { children: ReactNode }) {
   const [threads, setThreads] = useState<Inbox["threads"]>({});
   const [perspective, setPerspective] = useState<Side>();

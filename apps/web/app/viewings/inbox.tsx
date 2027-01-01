@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useExperience } from "../account/role";
 import { catalog, listingPhoto } from "../houses/catalog";
-import { PropertyContact, useViewingPreview } from "./preview";
+import { PropertyContact, useInboxUnread, useViewingPreview } from "./preview";
 import { reminderDue, viewingStatus, type Conversation } from "./model";
 import "./inbox.css";
 
@@ -55,6 +55,7 @@ function latest(thread: Conversation) {
 
 export function ViewingInbox() {
   const store = useViewingPreview();
+  const unread = useInboxUnread();
   const role = useExperience();
   const [mode, setMode] = useState<"Message"|"Viewing">();
   const [query, setQuery] = useState("");
@@ -62,6 +63,14 @@ export function ViewingInbox() {
   const [filter, setFilter] = useState<Filter>("All");
   const [day, setDay] = useState("");
   const [now, setNow] = useState(Date.now);
+  useEffect(()=>{
+    const target = catalog.find(home=>home.origin==="demo" && location.hash==="#viewing-"+home.id);
+    if (target && store?.threads[target.id]?.viewing) {
+      setSelected(target.id);
+      setMode("Viewing");
+      document.getElementById("view-detail")?.focus();
+    }
+  },[]);
   useEffect(()=>{
     const timer = window.setInterval(()=>setNow(Date.now()),15000);
     return ()=>window.clearInterval(timer);
@@ -79,7 +88,7 @@ export function ViewingInbox() {
     (!day || day===localDate(new Date(start))) &&
     (filter==="All" || filter===status || (filter==="Upcoming" && (status==="Pending" || status==="Confirmed"))));
   const side = store.perspective ?? (role==="renter" ? "renter" : "professional");
-  const unread = homes.reduce((sum,home)=>sum+store.unread(home.id,side),0);
+
   const next = bookings.find(item=>item.reminder);
   const term = query.trim().toLowerCase();
   const rows = calendar ? matches.map(item=>item.home) : homes.filter(home=>

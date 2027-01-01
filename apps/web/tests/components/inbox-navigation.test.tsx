@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, fireEvent } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { MobileNav } from "@/app/mobile-nav";
 import { PrimaryLinks } from "@/app/primary-links";
 import { Experience } from "@/app/account/role";
 
+import { ViewingPreviewProvider, useViewingPreview } from "@/app/viewings/preview";
+import { ViewingReminders } from "@/app/notifications/viewing-reminders";
+
+import { ViewingInbox } from "@/app/viewings/inbox";
+
 const session = vi.hoisted(() => ({ profile: null as { userId: string } | null }));
 vi.mock("@/app/account-session", () => ({ useAccount: () => session }));
-vi.mock("@/app/viewings/model", () => ({ previewEnabled: true }));
+vi.mock("@/app/viewings/model", async original => ({ ...await original<object>(), previewEnabled: true }));
 vi.mock("@/app/pulse-flags", () => ({ pulseDiscoveryEnabled: true }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/viewings" }));
 
@@ -34,4 +39,67 @@ it.each(["renter", "landlord", "agent"] as const)("limits Inbox navigation to si
   session.profile = null;
   rerender(menus());
   expect(container.querySelectorAll('a[href="/viewings"]')).toHaveLength(0);
+});
+
+function Controls() {
+  const store = useViewingPreview()!;
+  return <>
+    <button onClick={()=>{
+      store.update("mill","renter",{type:"request",start:Date.now()+7200000});
+      store.update("mill","professional",{type:"confirm"});
+    }}>Second property</button>
+    <button onClick={()=>store.update("oak","professional",{type:"message",body:"Hello"})}>Receive</button>
+    <button onClick={()=>store.markRead("oak","renter")}>Read</button>
+    <button onClick={()=>store.update("oak","renter",{type:"request",start:Date.now()+3600000})}>Request</button>
+    <button onClick={()=>store.update("oak","professional",{type:"confirm"})}>Confirm</button>
+    <button onClick={()=>store.update("oak","renter",{type:"cancel"})}>Cancel</button>
+  </>;
+}
+
+it("keeps both badges and confirmed viewing reminders in the signed-in preview", ()=>{
+  session.profile = {userId:"member"};
+  const ui = ()=><ViewingPreviewProvider>
+    <Controls/><PrimaryLinks signedIn={!!session.profile}/><MobileNav/><ViewingReminders/>
+  </ViewingPreviewProvider>;
+  const {container, getByText, rerender} = render(ui());
+  const click = (label:string)=>fireEvent.click(getByText(label));
+  const badges = ()=>container.querySelectorAll('a[aria-label*="1 unread"]');
+  const reminder = ()=>container.querySelector('a[href="/viewings#viewing-oak"]');
+  click("Receive");
+  expect(badges()).toHaveLength(2);
+  click("Read");
+  expect(badges()).toHaveLength(0);
+  click("Request");
+  expect(reminder()).toBeNull();
+  click("Confirm");
+  expect(reminder()).toBeTruthy();
+  click("Cancel");
+  expect(reminder()).toBeNull();
+  click("Receive");
+  click("Request");
+  click("Confirm");
+  session.profile = null;
+  rerender(ui());
+  expect(reminder()).toBeNull();
+  expect(badges()).toHaveLength(0);
+});
+
+it("opens the selected reminder even when another viewing is earlier", ()=>{
+  session.profile = {userId:"member"};
+  const {getByText, container, rerender} = render(<ViewingPreviewProvider>
+    <Controls/><ViewingReminders/>
+  </ViewingPreviewProvider>);
+  fireEvent.click(getByText("Request"));
+  fireEvent.click(getByText("Confirm"));
+  fireEvent.click(getByText("Second property"));
+  const links = container.querySelectorAll("a");
+  expect(links).toHaveLength(2);
+  const previous = location.href;
+  try {
+    history.replaceState(null,"",links[1].href);
+    rerender(<ViewingPreviewProvider><ViewingInbox/></ViewingPreviewProvider>);
+    expect(container.querySelector("#view-detail .view-summary")?.textContent).toContain("The Mill");
+  } finally {
+    history.replaceState(null,"",previous);
+  }
 });

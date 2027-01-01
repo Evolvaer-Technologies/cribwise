@@ -52,3 +52,10 @@
 .view-ticket b { font-size:1.2rem; line-height:1.1 }
 .view-ticket[data-state=Requested] > span { background:var(--yellow); color:var(--ink) }
 .view-ticket[data-state=Confirmed] > span { background:var(--blue); color:white }
+.inbox-count {
+  display:inline-grid; place-items:center; margin-inline-start:.35rem;
+  min-width:1.25rem; padding:0 .3rem; border-radius:1rem;
+  font:700 .72rem/1.25rem Inter,sans-serif; color:var(--ink); background:var(--yellow);
+}
+.mobile-nav > a[href="/viewings"] { position:relative }
+.mobile-nav .inbox-count { position:absolute; top:0; right:2%; margin:0 }

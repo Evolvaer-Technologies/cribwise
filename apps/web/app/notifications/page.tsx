@@ -1,3 +1,4 @@
+import { ViewingReminders } from "./viewing-reminders";
 import { SiteFooter } from "../site-frame";
 import { Decisions } from "../community/decisions";
 import { NotificationCentre } from "./notification-centre";
@@ -21,6 +22,7 @@ export default function NotificationsPage() {
           <path d="M22 30l-8-9m9 20L9 39m101 42 13 5" stroke="white" strokeWidth="4" strokeLinecap="round"/>
         </svg>
       </header>
+      <ViewingReminders />
       <Decisions />
       <PropertyWatchPreview />
       <NotificationCentre />

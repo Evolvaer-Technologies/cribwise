@@ -3,6 +3,7 @@
 import { previewEnabled as viewingPreview } from "./viewings/model";
 import { pulseDiscoveryEnabled } from "./pulse-flags";
 import { useExperience } from "./account/role";
+import { useInboxUnread } from "./viewings/preview";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -26,6 +27,8 @@ export function MobileNav() {
   const { profile } = useAccount();
   const { home, homes, compare, community, budget, living } = links;
   const role = useExperience();
+  const count = useInboxUnread();
+  const badge = count > 0 && <b className="inbox-count" aria-hidden="true">{count>99 ? "99+" : count}</b>;
   const personal = process.env.NEXT_PUBLIC_LIVING_ENABLED === "true" ? living : budget;
   const destinations = profile?.userId && role !== "renter"
     ? [home, homes, pulseDiscoveryEnabled ? links.pulse : community, viewingPreview ? links.inbox : links.alerts, links.profile]
@@ -35,10 +38,10 @@ export function MobileNav() {
   if (["/login", "/signup", "/auth/return", "/onboarding"].includes(path)) return null;
   return <nav className="mobile-nav" aria-label="Quick navigation">
     {destinations.map(([href, label, icon]) =>
-      <Link key={href} href={href} aria-label={href === "/viewings" ? "Inbox · Messages & viewings preview" : undefined} aria-current={path === href || path.startsWith(href + "/") ? "page" : undefined}>
+      <Link key={href} href={href} aria-label={href === "/viewings" ? "Inbox · Messages & viewings preview" + (count ? " · "+count+" unread" : "") : undefined} aria-current={path === href || path.startsWith(href + "/") ? "page" : undefined}>
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
-        <span>{label}</span>
+        <span>{label}</span>{href==="/viewings" && badge}
       </Link>)}
   </nav>;
 }
