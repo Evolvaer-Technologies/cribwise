@@ -4,6 +4,10 @@ import { housingIntent, intentTransitions, interpretHousingSearch, convertPeriod
 import { validateHousingPreferences, type HardConstraint, type HousingProfile } from "../../lib/housing-preferences";
 import { supabase } from "../../lib/supabase-browser";
 
+export function housingIntentKey(account: string) {
+  return "kw.intents.v1." + process.env.NODE_ENV + "." + account;
+}
+
 export function blankIntent(): HousingIntent {
   return {
     id: crypto.randomUUID(), name: "", state: "draft", step: 0, groupId: null, profileId: null,
@@ -79,7 +83,7 @@ export async function households(account: string): Promise<Household[]> {
 
 // Preview storage is never a substitute for a server-side membership decision.
 export function previewService(account: string, groups: Household[], storage: Pick<Storage, "getItem" | "setItem">): HousingIntentService {
-  const key = "kw.intents.v1." + process.env.NODE_ENV + "." + account;
+  const key = housingIntentKey(account);
   const read = () => z.array(housingIntent).parse(JSON.parse(storage.getItem(key) ?? "[]"));
   const allowed = (row: HousingIntent) => !row.groupId || groups.some(g => g.owner && g.id === row.groupId);
   return {

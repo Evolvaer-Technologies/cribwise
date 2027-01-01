@@ -206,3 +206,7 @@ A separate `NEXT_PUBLIC_PROPERTY_WATCHING_PREVIEW=fixture` preview adds account-
 # Retroactive Phase 04 · Pulse Discovery
 
 The repository now includes a fixture-only Pulse Discovery homepage carousel and dedicated `/pulse` feed behind `NEXT_PUBLIC_PULSE_DISCOVERY=fixture`. The frontend uses deterministic grouping and strict-before-ranking intent matching, explains matched and unknown requirements, restores seen-state and viewer position in tab storage, and provides direct saved/comparison, share, hide, feedback and report controls. It reuses existing property cards, catalog IDs, intent contracts, library state and the Property Passport. No production recommendation, media upload, analytics or publishing infrastructure was added.
+
+# Phase 04–06 reconciliation
+
+The reconciliation audit is complete for the frontend scope. Pulse Discovery and Property Passport share seen-state and position restoration; Pulse, Saved, Passport and discovery share saved-state adapters. Invalidation, next-property navigation, touch/keyboard controls, household preview sharing, cursor contracts, preferred ranking and React Native preview entry are implemented. Web and mobile typechecks pass; focused web and mobile tests pass. Production persistence, live delivery and server-authorised sharing remain backend-authorised work. See [phase04-06-reconciliation.md](/Users/fabulousugo/cribwise/docs/audits/phase04-06-reconciliation.md).

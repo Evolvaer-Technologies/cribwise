@@ -9,14 +9,19 @@ import {
   type HousingIntent,
   type PulseDiscoveryFeedback,
   type PulseDiscoveryFilter,
+  type PulseDiscoveryCursor,
+  type PulseDiscoveryPage,
   type PulsePropertyGroup,
   type PublicPulseStatus,
 } from "@evolvaer/contracts";
 import { catalog, listingPhoto, type Listing } from "./houses/catalog";
 import { useAccount } from "./account-session";
 import { useExperience } from "./account/role";
-import { useLibrary } from "./library";
 import { useFlatDemo } from "./flat-demo";
+import { pulseViewedStateAdapter } from "./pulse-viewed-state";
+import { housingIntentKey } from "./intentions/model";
+import { usePropertySavedState } from "./property-saved-state";
+import { pulsePositionAdapter } from "./pulse-position";
 import "./pulse-discovery.css";
 
 export const pulseDiscoveryEnabled =
@@ -24,24 +29,21 @@ export const pulseDiscoveryEnabled =
   process.env.NEXT_PUBLIC_PULSE_DISCOVERY === "fixture";
 
 export type PulseDiscoveryAdapter = {
-  groups(account:string|null,filter:PulseDiscoveryFilter,intentionId:string,limit:number):PulsePropertyGroup[];
+  groups(account:string|null,filter:PulseDiscoveryFilter,intentionId:string,limit:number,savedPropertyIds?:string[]):PulsePropertyGroup[];
+  page(account:string|null,filter:PulseDiscoveryFilter,intentionId:string,cursor:PulseDiscoveryCursor,savedPropertyIds?:string[]):PulseDiscoveryPage;
   markSeen(account:string|null,propertyKey:string,statusId:string):void;
   hide(account:string|null,propertyKey:string):void;
   feedback(account:string|null,propertyKey:string,statusId:string|undefined,reason:PulseDiscoveryFeedback):void;
   report(account:string|null,propertyKey:string,statusId:string,reason:string):void;
 };
 
-const seenKey = (account:string|null) => ["kw.pulse.discovery.seen.v1", process.env.NODE_ENV, account??"guest"].join(".");
 const hiddenKey = (account:string|null) => ["kw.pulse.discovery.hidden.v1", process.env.NODE_ENV, account??"guest"].join(".");
 const feedbackKey = (account:string|null) => ["kw.pulse.discovery.feedback.v1", process.env.NODE_ENV, account??"guest"].join(".");
-const positionKey = (account:string|null) => ["kw.pulse.discovery.position.v1", process.env.NODE_ENV, account??"guest"].join(".");
 
 function readIntentions(account:string|null):HousingIntent[] {
   if (!account || typeof window==="undefined") return [];
   try {
-    return z.array(housingIntent).parse(JSON.parse(sessionStorage.getItem(
-      ["kw.intents.v1",process.env.NODE_ENV,account].join("."),
-    )??"[]"));
+    return z.array(housingIntent).parse(JSON.parse(sessionStorage.getItem(housingIntentKey(account))??"[]"));
   } catch {
     return [];
   }
@@ -66,6 +68,24 @@ export function pulseDiscoveryAdapter(storage:Storage,clock:()=>number=Date.now)
       publishedAt:published,expiresAt:expires,
       publisher:{id:"fixture-professional",label:"Verified example agent",role:"agent" as const,verification:"verified" as const},
     };
+    const raw=(()=>{try{return storage.getItem("kw.pulse.discovery.scenario")??"active";}catch{return "active";}})();
+    const scenario=raw as "active"|"expired"|"withdrawn"|"restricted"|"revoked"|"property-unavailable"|"property-deleted";
+    if (scenario==="property-deleted" && home.id==="maple") return [];
+    if (scenario==="property-unavailable" && home.id==="quay") return [];
+    if (scenario==="revoked" && home.id==="oak") {
+      return [{...base,id:"00000000-0000-4000-8000-000000000606",state:"restricted",
+        category:"General update",detail:"Publisher permission revoked",caption:"This status is restricted. The property record remains available.",
+        tags:"Restricted · Example",media:[]}];
+    }
+    if (scenario==="expired" && home.id==="oak") return [{...base,id:"00000000-0000-4000-8000-000000000607",state:"expired",
+      category:"Viewing opportunity",detail:new Date(now-1).toISOString(),caption:"This status expired. The saved property is unchanged.",
+      tags:"Expired · Example",media:[]}];
+    if (scenario==="withdrawn" && home.id==="mill") return [{...base,id:"00000000-0000-4000-8000-000000000608",state:"withdrawn",
+      category:"Price reduction",detail:"140",caption:"This status was withdrawn. The advertised rent remains separate.",
+      tags:"Withdrawn · Example",media:[]}];
+    if (scenario==="restricted" && home.id==="maple") return [{...base,id:"00000000-0000-4000-8000-000000000609",state:"restricted",
+      category:"New availability",detail:new Date(now+7*86400000).toISOString().slice(0,10),caption:"This status is restricted and unavailable.",
+      tags:"Restricted · Example",media:[]}];
     if (home.id==="oak") return [
       {...base,id:"00000000-0000-4000-8000-000000000601",state:"active",
         category:"Property walkthrough",detail:"Kitchen and living room",caption:"A refreshed kitchen and living room are ready for a viewing.",
@@ -143,10 +163,10 @@ export function pulseDiscoveryAdapter(storage:Storage,clock:()=>number=Date.now)
     return {matches:false,explanation:null};
   }
 
-  function groups(account:string|null,filter:PulseDiscoveryFilter,intentionId:string,limit:number) {
+  function groups(account:string|null,filter:PulseDiscoveryFilter,intentionId:string,limit:number,savedPropertyIds:string[]=[]) {
     const intentions=readIntentions(account).filter(row=>row.id===intentionId||intentionId==="");
     const hidden=new Set(readStringArray(storage,hiddenKey(account)));
-    const seen=readStringArray(storage,seenKey(account));
+    const viewed=pulseViewedStateAdapter(account,storage);
     const groups:PulsePropertyGroup[]=[];
     for (const home of catalog) {
       if (hidden.has(home.id)) continue;
@@ -156,31 +176,45 @@ export function pulseDiscoveryAdapter(storage:Storage,clock:()=>number=Date.now)
       if (filter==="availability" && !statuses.some(row=>["New availability","Future availability"].includes(row.category))) continue;
       if (filter==="viewing" && !statuses.some(row=>row.category==="Viewing opportunity")) continue;
       if (filter==="saved") {
-        const saved=readStringArray(storage,"kw.library.saved.fixture");
-        if (!saved.includes(home.id)) continue;
+        if (!savedPropertyIds.includes(home.id)) continue;
       }
       const match=intentionId==="all" ? strictMatch(home,[]) : strictMatch(home,intentions);
       if (!match.matches) continue;
       const newest=statuses.reduce((latest,row)=>Date.parse(row.publishedAt)>Date.parse(latest.publishedAt)?row:latest);
       groups.push({
         propertyKey:home.id,propertyId:null,listingId:home.id,statuses,
-        explanation:match.explanation!,unseen:statuses.filter(row=>!seen.includes(row.id)).length,
+        explanation:match.explanation!,unseen:viewed.seen(statuses.map(row=>row.id)).filter(seen=>!seen).length,
         updatedAt:newest.publishedAt,
       });
     }
     return groups
-      .sort((a,b)=>b.unseen-a.unseen||Date.parse(b.updatedAt)-Date.parse(a.updatedAt))
+      .sort((a,b)=>{
+        const preferenceGap=b.explanation.preferred.length-a.explanation.preferred.length;
+        return preferenceGap||b.unseen-a.unseen||Date.parse(b.updatedAt)-Date.parse(a.updatedAt);
+      })
       .slice(0,Math.max(1,limit));
+  }
+  function page(account:string|null,filter:PulseDiscoveryFilter,intentionId:string,cursor:PulseDiscoveryCursor,savedPropertyIds:string[]=[]):PulseDiscoveryPage {
+    const all=groups(account,filter,intentionId,cursor.limit+1,savedPropertyIds);
+    const start=cursor.cursor ? all.findIndex(group=>group.propertyKey===cursor.cursor)+1 : 0;
+    const from=start<0?0:start;
+    const items=all.slice(from,from+cursor.limit);
+    const remainder=all.slice(from+cursor.limit);
+    return {
+      items,
+      nextCursor:remainder.length?items[items.length-1]?.propertyKey??null:null,
+      explanation:{version:"deterministic-v1",mode:"deterministic"},
+    };
   }
   function write(key:string,value:string[]) {
     try { storage.setItem(key,JSON.stringify(value)); } catch { /* Feed state remains view-only on storage failure. */ }
   }
   return {
     groups,
+    page,
     markSeen(account,propertyKey,statusId) {
-      const seen=readStringArray(storage,seenKey(account));
-      if (!seen.includes(statusId)) write(seenKey(account),[...seen,statusId]);
-      try { storage.setItem(positionKey(account),JSON.stringify({propertyKey,statusId})); } catch {}
+      pulseViewedStateAdapter(account,storage).markSeen(propertyKey,statusId);
+      pulsePositionAdapter(account,storage).saveProperty(propertyKey,statusId);
     },
     hide(account,propertyKey) {
       const hidden=readStringArray(storage,hiddenKey(account));
@@ -209,7 +243,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const role=useExperience();
   const account=profile?.userId??null;
   const demo=useFlatDemo();
-  const library=useLibrary();
+  const savedState=usePropertySavedState();
   const [filter,setFilter]=useState<PulseDiscoveryFilter>("for-you");
   const [intentions,setIntentions]=useState<HousingIntent[]>([]);
   const [intentionId,setIntentionId]=useState("");
@@ -223,22 +257,46 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const [feedback,setFeedback]=useState<PulseDiscoveryFeedback>("already_seen");
   const [reportReason,setReportReason]=useState("");
   const dialog=useRef<HTMLDialogElement>(null);
+  const restored=useRef(false);
+  const touch=useRef<{x:number;y:number}|null>(null);
+  const [household,setHousehold]=useState("Shared household");
 
   useEffect(()=>{
+    if (!restored.current && !carousel) {
+      const position=pulsePositionAdapter(account,sessionStorage).readFeed();
+      if (position) {
+        setFilter(position.filter as PulseDiscoveryFilter);
+        setIntentionId(position.intentionId??"all");
+        setLimit(position.limit);
+      }
+      restored.current=true;
+    }
     setOffline(!navigator.onLine);
     const sync=()=>setOffline(!navigator.onLine);
     window.addEventListener("online",sync);window.addEventListener("offline",sync);
     setIntentions(readIntentions(account).filter(row=>["active","paused"].includes(row.state)));
     setLoaded(false);
     const timer=window.setTimeout(()=>{
-      setGroups(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"? "all":intentionId,limit));
+      const next=pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"? "all":intentionId,limit,demo.marks.house);
+      setGroups(next);
       setLoaded(true);
+      const position=pulsePositionAdapter(account,sessionStorage).readFeed();
+      if (position?.scroll && !carousel) {
+        window.requestAnimationFrame(()=>{
+          window.scrollTo({top:position.scroll,behavior:"instant"});
+        });
+      }
+      if (position?.propertyKey && position.statusId && !carousel) {
+        const group=next.find(item=>item.propertyKey===position.propertyKey);
+        const index=group?.statuses.findIndex(item=>item.id===position.statusId) ?? -1;
+        if (group && index>=0) open(group,index);
+      }
     },carousel?100:250);
     return ()=>{
       window.removeEventListener("online",sync);window.removeEventListener("offline",sync);
       window.clearTimeout(timer);
     };
-  },[account,filter,intentionId,limit,carousel]);
+  },[account,filter,intentionId,limit,carousel,demo.marks.house]);
 
   useEffect(()=>{
     if (selected) dialog.current?.showModal();
@@ -255,7 +313,16 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     try { pulseDiscoveryAdapter(sessionStorage).markSeen(account,group.propertyKey,group.statuses[index].id); } catch {}
   }
   function close() {
-    try { sessionStorage.setItem("kw.pulse.discovery.feed-position",JSON.stringify({scroll:window.scrollY,propertyKey:selected?.propertyKey,statusId:selected?.statuses[statusIndex].id})); } catch {}
+    try {
+      pulsePositionAdapter(account,sessionStorage).saveFeed({
+        scroll:window.scrollY,
+        propertyKey:selected?.propertyKey??null,
+        statusId:selected?.statuses[statusIndex].id??null,
+        filter,
+        intentionId:intentionId==="all"||intentionId===""?null:intentionId,
+        limit,
+      });
+    } catch {}
     setSelected(undefined);
   }
   function step(delta:number) {
@@ -264,23 +331,21 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     setStatusIndex(next);
     try { pulseDiscoveryAdapter(sessionStorage).markSeen(account,selected.propertyKey,selected.statuses[next].id); } catch {}
   }
+  function stepProperty(delta:number) {
+    if (!selected) return;
+    const index=active.findIndex(group=>group.propertyKey===selected.propertyKey);
+    if (index<0) return;
+    const next=active[(index+delta+active.length)%active.length];
+    if (!next) return;
+    setStatusIndex(0);
+    setSelected(next);
+  }
   function toggleLibrary(home:Listing,kind:"house"|"tray") {
     setMessage("");
-    if (home.origin==="demo") {
-      demo.toggle(kind,home.id);
-      if (kind==="house") {
-        const key="kw.library.saved.fixture";
-        try {
-          const saved=readStringArray(sessionStorage,key);
-          const next=saved.includes(home.id)?saved.filter(id=>id!==home.id):[...saved,home.id];
-          sessionStorage.setItem(key,JSON.stringify(next));
-        } catch {}
-      }
-      setMessage(kind==="house"?"Example saved for this visit.":"Example comparison selection updated.");
-      return;
-    }
-    void library.toggle(kind,home).then(()=>{
-      setMessage(kind==="house"?"Property save updated.":"Comparison selection updated.");
+    void savedState.toggle(home,kind).then(()=>{
+      setMessage(home.origin==="demo"
+        ? kind==="house"?"Example saved for this visit.":"Example comparison selection updated."
+        : kind==="house"?"Property save updated.":"Comparison selection updated.");
     }).catch(()=>setMessage("Could not update your selection. Please retry."));
   }
   async function share(statusOnly=false) {
@@ -310,11 +375,23 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     setReportReason("");
     setMessage("Status reported in this preview. No publisher or property record was changed.");
   }
+  function shareWithHousehold() {
+    if (!selected||!status) return;
+    try {
+      const key="kw.pulse.group-shares.v1."+process.env.NODE_ENV+"."+account;
+      let rows:unknown[]=[];
+      try { const parsed=JSON.parse(sessionStorage.getItem(key)??"[]"); rows=Array.isArray(parsed)?parsed:[]; } catch {}
+      rows=[...rows,{household,propertyKey:selected.propertyKey,statusId:status.id,listingId:selected.listingId,createdAt:new Date().toISOString()}];
+      sessionStorage.setItem(key,JSON.stringify(rows));
+      setMessage("Example status shared privately with "+household+". Votes and snapshots were not changed.");
+    } catch {
+      setMessage("Could not share this preview status. No group data was changed.");
+    }
+  }
 
   const active=groups.slice(0,limit);
   const current=selected?catalog.find(home=>home.id===selected.propertyKey):undefined;
   const status=selected?.statuses[statusIndex];
-  const saved=demo.marks.house;
   if(carousel) return <section className="pulse-carousel" aria-labelledby="pulse-carousel-title">
     <div className="pulse-section-heading">
       <div><p className="cw-kicker">Pulse discovery</p><h2 id="pulse-carousel-title">Property updates</h2></div>
@@ -358,8 +435,28 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
           {intentions.map(row=><option value={row.id} key={row.id}>{row.name||"Untitled search"} · {row.state}</option>)}
         </select>
       </label>
+      <label>Test invalidation
+        <select value="active" onChange={e=>{
+          try {
+            sessionStorage.setItem("kw.pulse.discovery.scenario",e.target.value);
+            setLoaded(false);
+            window.setTimeout(()=>{
+              setGroups(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit,demo.marks.house));
+              setLoaded(true);
+            },100);
+          } catch {}
+        }}>
+          <option value="active">Active statuses</option>
+          <option value="expired">Expired oak status</option>
+          <option value="withdrawn">Withdrawn mill status</option>
+          <option value="restricted">Restricted maple status</option>
+          <option value="revoked">Revoked oak publisher</option>
+          <option value="property-unavailable">Unavailable quay property</option>
+          <option value="property-deleted">Deleted maple record</option>
+        </select>
+      </label>
       <Link href="/intentions">Edit intentions</Link>
-      <button type="button" onClick={()=>{setLoaded(false);setGroups(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit));setLoaded(true);}}>Refresh</button>
+      <button type="button" onClick={()=>{setLoaded(false);setGroups(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit,demo.marks.house));setLoaded(true);}}>Refresh</button>
     </div>
     {!loaded?<div className="pulse-loading" role="status" aria-label="Loading Pulse feed">
       {[1,2,3].map(item=><span key={item}/>)}
@@ -372,7 +469,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         const home=catalog.find(item=>item.id===group.propertyKey);
         if(!home)return null;
         const photo=statusMedia(group.statuses[0]);
-        const savedProperty=saved.includes(home.id);
+        const savedProperty=savedState.isSaved(home);
         const compared=demo.marks.tray.includes(home.id);
         return <article key={group.propertyKey} data-unseen={group.unseen>0}>
           <button className="pulse-card-open" type="button" onClick={()=>open(group)} aria-label={`Open ${home.name}`}>
@@ -405,6 +502,19 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     {message&&<p className="pulse-notice" role="status">{message}</p>}
     {selected&&status&&current&&<dialog ref={dialog} className="pulse-viewer" aria-label={`${current.name} Pulse viewer`}
       onCancel={close} onClose={close}
+      onTouchStart={event=>{
+        if(event.touches.length!==1) return;
+        touch.current={x:event.touches[0].clientX,y:event.touches[0].clientY};
+      }}
+      onTouchEnd={event=>{
+        const start=touch.current;
+        touch.current=null;
+        if(!start) return;
+        const end=event.changedTouches[0];
+        const dx=end.clientX-start.x;
+        const dy=end.clientY-start.y;
+        if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy)) step(dx<0?1:-1);
+      }}
       onKeyDown={event=>{
         if(event.key==="ArrowLeft")step(-1);
         if(event.key==="ArrowRight")step(1);
@@ -426,13 +536,22 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         <p>{status.caption}</p>
         <p className="kw-caption">{status.publisher.label} · {status.publisher.verification} · Published {new Date(status.publishedAt).toLocaleString("en-GB")} · Ends {new Date(status.expiresAt).toLocaleString("en-GB")}</p>
         <div className="pulse-viewer-actions">
-          <button type="button" onClick={()=>toggleLibrary(current,"house")}>{saved.includes(current.id)?"Saved":"Save"}</button>
+          <button type="button" onClick={()=>stepProperty(-1)}>Previous property</button>
+          <button type="button" onClick={()=>stepProperty(1)}>Next property</button>
+          <button type="button" onClick={()=>toggleLibrary(current,"house")}>{savedState.isSaved(current)?"Saved":"Save"}</button>
           <button type="button" onClick={()=>toggleLibrary(current,"tray")}>{demo.marks.tray.includes(current.id)?"Added":"Compare"}</button>
           <button type="button" onClick={()=>void share(false)}>Share property</button>
           <button type="button" onClick={()=>void share(true)}>Share status</button>
           <Link href={`/houses/demo-${current.id}`}>View property</Link>
           <button type="button" onClick={()=>{try{pulseDiscoveryAdapter(sessionStorage).hide(account,current.id);setGroups(items=>items.filter(item=>item.propertyKey!==current.id));close();}catch{setMessage("Could not hide this property.");}}}>Hide property</button>
         </div>
+        <details><summary>Share with household preview</summary>
+          <label>Household<select value={household} onChange={e=>setHousehold(e.target.value)}>
+            <option>Shared household</option><option>Housemates</option>
+          </select></label>
+          <button type="button" onClick={shareWithHousehold}>Share status privately</button>
+          <p className="kw-caption">Isolated preview only. Existing votes and saved snapshots stay unchanged.</p>
+        </details>
         <details><summary>Preference feedback</summary>
           <label>Reason<select value={feedback} onChange={e=>setFeedback(e.target.value as PulseDiscoveryFeedback)}>
             {([

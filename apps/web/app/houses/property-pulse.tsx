@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { pulseLimits, type PublicPulseStatus } from "@evolvaer/contracts";
 import type { Listing } from "./catalog";
 import { listingPhoto } from "./catalog";
+import { pulseViewedStateAdapter } from "../pulse-viewed-state";
+import { pulsePositionAdapter } from "../pulse-position";
 
 export const propertyPulseEnabled =
   process.env.NODE_ENV === "development" ||
@@ -14,10 +16,6 @@ export type PropertyPulseAdapter = {
   seen(propertyKey: string, account: string | null, statusIds: string[]): boolean[];
   markSeen(propertyKey: string, account: string | null, statusId: string): void;
 };
-
-function pulseKey(propertyKey: string, account: string | null) {
-  return ["kw.pulse.property.seen.v1", process.env.NODE_ENV, account ?? "guest", propertyKey].join(".");
-}
 
 export function propertyPulseAdapter(
   storage: Pick<Storage, "getItem" | "setItem">,
@@ -85,12 +83,9 @@ export function propertyPulseAdapter(
     return [];
   }
   function readSeen(propertyKey: string, account: string | null): string[] {
-    try {
-      const parsed = JSON.parse(storage.getItem(pulseKey(propertyKey, account)) ?? "[]");
-      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
-    } catch {
-      return [];
-    }
+    return pulseViewedStateAdapter(account,storage).list()
+      .filter(row=>row.propertyKey===propertyKey)
+      .map(row=>row.statusId);
   }
   return {
     forProperty(propertyKey, _account, now = clock()) {
@@ -105,13 +100,7 @@ export function propertyPulseAdapter(
       return statusIds.map((id) => seen.has(id));
     },
     markSeen(propertyKey, account, statusId) {
-      const ids = new Set(readSeen(propertyKey, account));
-      ids.add(statusId);
-      try {
-        storage.setItem(pulseKey(propertyKey, account), JSON.stringify([...ids]));
-      } catch {
-        // Seen-state is transient and must never block property information.
-      }
+      pulseViewedStateAdapter(account,storage).markSeen(propertyKey,statusId);
     },
   };
 }
@@ -133,8 +122,6 @@ export function PropertyPulse({
   const [imageFailed, setImageFailed] = useState(false);
   const [message, setMessage] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
-  const positionKey = ["kw.pulse.property.position.v1", propertyKey].join(".");
-
   useEffect(() => {
     if (!propertyPulseEnabled) return;
     let storage: Storage;
@@ -150,13 +137,13 @@ export function PropertyPulse({
     setSeen(adapter.seen(propertyKey, account, rows.map((row) => row.id)));
 
     try {
-      const saved = storage.getItem(positionKey);
+      const saved = pulsePositionAdapter(account,storage).readProperty(propertyKey);
       if (saved) {
         const row = rows.find((item) => item.id === saved);
         if (row) setSelected(row);
       }
     } catch {}
-  }, [account, positionKey, propertyId, propertyKey]);
+  }, [account, propertyId, propertyKey]);
 
   useEffect(() => {
     if (selected) {
@@ -171,7 +158,7 @@ export function PropertyPulse({
       const adapter = propertyPulseAdapter(window.sessionStorage);
       adapter.markSeen(propertyKey, account, status.id);
       setSeen(adapter.seen(propertyKey, account, statuses.map((row) => row.id)));
-      window.sessionStorage.setItem(positionKey, status.id);
+      pulsePositionAdapter(account,window.sessionStorage).saveProperty(propertyKey,status.id);
     } catch {}
     setImageFailed(false);
     setMessage("");

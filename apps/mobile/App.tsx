@@ -15,14 +15,14 @@ import { Poppins_600SemiBold } from "@expo-google-fonts/poppins/600SemiBold";
 import { brand, themes } from "@evolvaer/design-tokens/native";
 import { auth, config, useAccount } from "./account";
 import { services } from "./api";
-import { Compare, Homes, Passport, type Listing, type RecordLink } from "./housing";
+import { Compare, Homes, Passport, PulsePreview, type Listing, type RecordLink } from "./housing";
 import { Assistant, Feed, Groups } from "./social";
 import { Button, Card, Copy, Field, Loading, Palette, row, usePalette, type Icon } from "./ui";
 
-const tabs = ["Homes", "Compare", "Community", "Groups", "Assistant"] as const;
+const tabs = ["Homes", "Pulse", "Compare", "Community", "Groups", "Assistant"] as const;
 type Tab = typeof tabs[number];
 const icons: Record<Tab,Icon> = { Homes: "home-outline", Compare: "git-compare-outline",
-  Community: "chatbubbles-outline", Groups: "people-outline", Assistant: "sparkles-outline" };
+  Community: "chatbubbles-outline", Groups: "people-outline", Assistant: "sparkles-outline", Pulse: "pulse-outline" };
 type Page = {name:"Viewings"; shared?:string;title?:string} | {name:"Settings"} | { name: Tab; record?: RecordLink } | { name: "Property Passport"; record: RecordLink }
   | { name: "Discussion"; group: { name: string; id: string } };
 
@@ -81,6 +81,7 @@ export function Workspace({ owner, lock }: { owner?: string; lock?: Lock }) {
   function screen() {
     if (page.name === "Homes") return <Homes api={api} selected={selected} toggle={toggle}
       open={record => navigate({ name: "Property Passport", record })} />;
+    if (page.name === "Pulse") return <PulsePreview open={record => navigate({ name:"Property Passport", record })} />;
     if (page.name === "Compare") return <Compare selected={selected} toggle={toggle} homes={() => navigate({name:"Homes"})} />;
     if (!api && page.name==="Viewings") return <Viewings owner="example" project="demo"/>;
     if (!api) return <Card><Copy>Sign in to use {page.name}. No account data is loaded in example mode.</Copy></Card>;

@@ -122,3 +122,35 @@ export function Passport({ api, record, ask }: { api: Services; record: RecordLi
     </>}
   </Resource>;
 }
+
+export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
+  const [filter,setFilter]=useState<"for-you"|"price"|"availability"|"viewing">("for-you");
+  const updates=[
+    {id:"oak",name:"Oak House",area:"Fallowfield",rent:142,category:"Property walkthrough",caption:"A refreshed kitchen and living room are ready for an example viewing."},
+    {id:"mill",name:"The Mill",area:"Salford Quays",rent:128,category:"Price reduction",caption:"Example rent reduced by £5 per week."},
+    {id:"maple",name:"Maple House",area:"Selly Oak",rent:112,category:"New availability",caption:"An example room is available."},
+  ].filter(item=>filter==="for-you"||
+    (filter==="price"&&item.category==="Price reduction")||
+    (filter==="availability"&&item.category==="New availability")||
+    (filter==="viewing"&&item.category==="Property walkthrough"));
+  return <>
+    <Card color={brand.blue}>
+      <Copy kind="headline" color="#fff">Pulse discovery · Preview</Copy>
+      <Copy color="#fff">Synthetic property updates. No live matching or publisher delivery.</Copy>
+    </Card>
+    <View style={{...row,flexWrap:"wrap"}}>
+      {(["for-you","price","availability","viewing"] as const).map(name=>
+        <Button key={name} label={name==="for-you"?"For you":name[0].toUpperCase()+name.slice(1)}
+          selected={filter===name} secondary={filter!==name} onPress={()=>setFilter(name)} />)}
+    </View>
+    {updates.map(item=><Card key={item.id}>
+      <Copy kind="label">{item.category} · Synthetic</Copy>
+      <Copy kind="headline">{item.name}</Copy>
+      <Copy>{item.area} · £{item.rent}/week</Copy>
+      <Copy>{item.caption}</Copy>
+      <Button secondary label="Open property"
+        onPress={()=>open({propertyId:item.id==="oak"?"oak":item.id==="mill"?"mill":"maple",label:item.name})} />
+    </Card>)}
+    {!updates.length&&<Copy>No matching preview updates.</Copy>}
+  </>;
+}

@@ -14,6 +14,12 @@ Phase 04 is a frontend-only retrofit on top of Phase 02 housing intentions and P
 - Deterministic strict requirement filtering before ranking.
 - Matching explanations with matched, preferred, unknown and unmatched requirements.
 - Seen/unseen state and last viewer position in session storage.
+- Account-scoped feed scroll, filter, intention, property and status restoration.
+- Expiration, withdrawal, restriction, revocation, unavailable-property and deleted-record fixtures.
+- Previous/next status and property controls with keyboard and touch navigation.
+- Typed cursor contracts and deterministic preferred/freshness ranking.
+- Isolated household-sharing preview and React Native preview entry.
+- Shared account-scoped status viewed-state across Pulse Discovery and Property Passport.
 - Full-screen property Pulse dialog with keyboard and visible controls.
 - Direct Save, Compare, share, property details, hide, feedback and report actions.
 - Expiry, withdrawal and unavailable-media handling through public status state.

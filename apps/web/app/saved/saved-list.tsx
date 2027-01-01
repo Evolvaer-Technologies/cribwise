@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { useAccount } from "../account-session";
 import { propertyPulseAdapter } from "../houses/property-pulse";
 import { mockWatchService, propertyWatchingEnabled } from "../property-watching";
+import { usePropertySavedState } from "../property-saved-state";
 
 export function SavedList({ feed }: { feed: Feed }) {
   const catalog = feed.listings;
@@ -25,6 +26,7 @@ export function SavedList({ feed }: { feed: Feed }) {
   const demoCount = samples.filter(item => marks.house.includes(item.id)).length;
   const items = sampleComparisons.filter((comparison) => ids.includes(comparison.publicId));
   const { profile } = useAccount();
+  const savedState = usePropertySavedState();
   const [watchFilter, setWatchFilter] = useState<"all" | "updates" | "watched">("all");
   const [unseen, setUnseen] = useState<Record<string, number>>({});
   const [watchedKeys, setWatchedKeys] = useState<string[]>([]);
@@ -49,7 +51,7 @@ export function SavedList({ feed }: { feed: Feed }) {
     }
   }, [feed, house, marks.house, profile?.userId]);
 
-  const savedExampleHomes = samples.filter((item) => marks.house.includes(item.id));
+  const savedExampleHomes = samples.filter((item) => savedState.isSaved(item));
   const visibleExamples = savedExampleHomes.filter((item) =>
     watchFilter === "all" ||
     (watchFilter === "updates" && (unseen[item.id] ?? 0) > 0) ||

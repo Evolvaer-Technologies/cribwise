@@ -135,3 +135,57 @@ export const pulseDiscoveryFeedback = z.enum([
   "unsuitable_availability","already_seen","not_interested_update","not_interested_property","misleading",
 ]);
 export type PulseDiscoveryFeedback = z.infer<typeof pulseDiscoveryFeedback>;
+
+export const pulseDiscoveryScenario = z.enum([
+  "active","expired","withdrawn","restricted","revoked","property-unavailable","property-deleted",
+]);
+export type PulseDiscoveryScenario = z.infer<typeof pulseDiscoveryScenario>;
+
+export const pulseDiscoveryCursor = z.strictObject({
+  cursor:z.string().max(160).nullable(),
+  limit:z.number().int().min(1).max(50),
+});
+export type PulseDiscoveryCursor = z.infer<typeof pulseDiscoveryCursor>;
+export const pulseDiscoveryPage = z.strictObject({
+  items:z.array(pulsePropertyGroup),
+  nextCursor:z.string().max(160).nullable(),
+  explanation:z.strictObject({version:z.string(),mode:z.literal("deterministic")}),
+});
+export type PulseDiscoveryPage = z.infer<typeof pulseDiscoveryPage>;
+
+export const savedPropertyReference = z.strictObject({
+  listingId:z.string().min(1).max(160),
+  propertyId:z.string().nullable(),
+  kind:z.enum(["demo","published"]),
+});
+export type SavedPropertyReference = z.infer<typeof savedPropertyReference>;
+
+export const pulseViewedStatus = z.strictObject({
+  statusId:z.string().min(1).max(160),
+  propertyKey:z.string().min(1).max(160),
+  viewedAt:z.iso.datetime(),
+});
+export type PulseViewedStatus = z.infer<typeof pulseViewedStatus>;
+export interface PulseViewedStateService {
+  seen(statusIds:string[]):boolean[];
+  seenStatus(statusId:string):boolean;
+  markSeen(propertyKey:string,statusId:string,viewedAt?:string):PulseViewedStatus[];
+  list():PulseViewedStatus[];
+}
+
+export const pulseFeedPosition = z.strictObject({
+  scroll:z.number().finite().min(0).max(1_000_000),
+  propertyKey:z.string().min(1).max(160).nullable(),
+  statusId:z.string().min(1).max(160).nullable(),
+  filter:z.enum(pulseDiscoveryFilter),
+  intentionId:z.string().max(160).nullable(),
+  limit:z.number().int().min(6).max(100),
+});
+export type PulseFeedPosition = z.infer<typeof pulseFeedPosition>;
+export interface PulsePositionService {
+  readFeed():PulseFeedPosition|null;
+  saveFeed(position:PulseFeedPosition):void;
+  readProperty(propertyKey:string):string|null;
+  saveProperty(propertyKey:string,statusId:string):void;
+  clearProperty(propertyKey:string):void;
+}

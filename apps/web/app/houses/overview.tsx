@@ -8,8 +8,9 @@ import Link from "next/link";
 import type { PropertyPassport } from "@evolvaer/contracts";
 import type { Listing } from "./catalog";
 import { useLibrary } from "../library";
-import { useFlatDemo, total } from "../flat-demo";
+import { total } from "../flat-demo";
 import { ContextualHelp, PriceDisplay, ContractCost } from "../intelligence";
+import { usePropertySavedState } from "../property-saved-state";
 
 export function PassportToolbar({ home }: { home?: Listing }) {
   const bar = useRef<HTMLDivElement>(null);
@@ -39,20 +40,16 @@ export function PassportToolbar({ home }: { home?: Listing }) {
 }
 
 export function ListingActions({ home }: { home: Listing }) {
-  const library = useLibrary(),
-    demo = useFlatDemo();
+  const library = useLibrary();
+  const savedState = usePropertySavedState();
   const sample = home.origin === "demo";
-  const selected = sample ? demo.marks : library;
   const [message, setMessage] = useState("");
   async function toggle(kind: "house" | "tray") {
     setMessage("");
     try {
-      if (sample) demo.toggle(kind, home.id);
-      else {
-        const saving=kind==="house" && !library.house.includes(home.id);
-        await library.toggle(kind, home);
-        if(saving && library.signedIn) void measure("save",[home]);
-      }
+      const saving=kind==="house" && !savedState.isSaved(home);
+      await savedState.toggle(home,kind);
+      if(!sample && saving && library.signedIn) void measure("save",[home]);
       if (sample || !library.signedIn)
         setMessage("Selections last until you refresh or leave this tab.");
     } catch {
@@ -62,7 +59,7 @@ export function ListingActions({ home }: { home: Listing }) {
   return (
     <div className="pp-actions">
       {(["house", "tray"] as const).map((kind) => {
-        const active = selected[kind].includes(home.id);
+        const active = kind==="house" ? savedState.isSaved(home) : savedState.isCompared(home);
         return (
           <button
             key={kind}
@@ -86,9 +83,9 @@ export function ListingActions({ home }: { home: Listing }) {
           </button>
         );
       })}
-      {selected.tray.length >= 2 && (
-        <Link href={"/compare?homes=" + selected.tray.join(",") + (sample ? "&sample=1" : "")}>
-          Compare {selected.tray.length} homes →
+      {savedState.adapter.tray.length >= 2 && (
+        <Link href={"/compare?homes=" + savedState.adapter.tray.join(",") + (sample ? "&sample=1" : "")}>
+          Compare {savedState.adapter.tray.length} homes →
         </Link>
       )}
       {message && <p role="status">{message}</p>}

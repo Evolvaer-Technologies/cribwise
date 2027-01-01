@@ -2338,6 +2338,11 @@ test("Pulse discovery feed groups updates and opens an accessible viewer", async
   await expect(viewer).toBeHidden();
   await page.getByRole("tab", { name: "Price" }).click();
   await expect(page.getByText("The Mill", { exact: true }).first()).toBeVisible();
+  await page.getByLabel("Test invalidation").selectOption("expired");
+  await expect(page.getByRole("article").filter({ hasText: "Oak House" })).toHaveCount(0);
+  await page.getByLabel("Test invalidation").selectOption("active");
+  await page.getByRole("tab", { name: "For you" }).click();
+  await expect(page.getByRole("article").filter({ hasText: "Oak House" })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
