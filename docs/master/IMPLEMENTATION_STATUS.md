@@ -218,3 +218,13 @@ A feature-gated `/professional-analytics` workspace now presents simulated portf
 # Phase 08 · Frontend freeze
 
 Phase 08 documentation and freeze evidence are recorded in [docs/freeze-phase08/README.md](/Users/fabulousugo/cribwise/docs/freeze-phase08/README.md). Web typecheck, build, web Vitest, mobile typecheck/tests, bundle secret scan, API/Living smoke and the rerun Chromium suite passed. The full Chromium rerun passed 150 executed cases with 3 skips. No frontend release-blocking defect was established. Live staging, RLS replay and backend integration remain blocked by missing authorisation and infrastructure.
+
+# Phase 09A · Database, Identity and Authorization
+
+Additive migrations 107–112 are implemented and replayed locally. They establish housing intention persistence, Pulse status/media, durable property watches, professional aggregate events, a transactional outbox and retention boundaries. Migration, RLS, recovery and restore suites pass. No staging or production migration was applied. See [phase09a-database.md](/Users/fabulousugo/cribwise/docs/specifications/phase09a-database.md).
+
+# Phase 09A · Database, Identity and Authorization
+
+Additive migrations 107–112 are implemented and replayed against disposable PostgreSQL. They add housing intentions, Pulse status/media, property watches, professional analytics, transactional outbox and retention foundations. Migration and RLS suites pass locally. No staging or production migration was applied.
+
+See [phase09a-database.md](/Users/fabulousugo/cribwise/docs/specifications/phase09a-database.md).

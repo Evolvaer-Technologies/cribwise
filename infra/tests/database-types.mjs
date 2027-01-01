@@ -6,6 +6,7 @@ const output = new URL("../../packages/contracts/database.generated.ts", import.
 const tsTypes = {
   uuid: "string",
   text: "string",
+  _text: "string[]",
   "text[]": "string[]",
   date: "string",
   timestamptz: "string",

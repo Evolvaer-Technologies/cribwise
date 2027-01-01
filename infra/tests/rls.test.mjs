@@ -173,7 +173,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       has_table_privilege('authenticated',oid,'truncate') or has_table_privilege('anon',oid,'truncate') as truncate_grant
       from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise%'`)
     ).rows;
-    assert.equal(rows.length, 41);
+    assert.equal(rows.length, 46);
     for (const row of rows) {
       assert.ok(row.relrowsecurity, row.relname);
       assert.equal(row.truncate_grant, false, row.relname);
@@ -426,6 +426,24 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "request_cribwise_account_deletion",
       "reserve_cribwise_usage",
       "reset_cribwise_housing_profile",
+      "save_cribwise_housing_intent",
+      "cribwise_housing_intent",
+      "version_cribwise_housing_intent",
+      "cribwise_publish_property_status",
+      "cribwise_withdraw_property_status",
+      "cribwise_expire_property_statuses",
+      "version_cribwise_property_status",
+      "save_cribwise_property_watch",
+      "cribwise_property_watch",
+      "cribwise_unwatch_property",
+      "version_cribwise_property_watch",
+      "aggregate_cribwise_professional_analytics",
+      "cribwise_record_professional_analytics_event",
+      "cribwise_professional_analytics",
+      "cribwise_outbox_claim",
+      "cribwise_outbox_settle",
+      "cribwise_apply_phase09_retention",
+      "enqueue_cribwise_outbox",
       "revoke_cribwise_business_sponsorship",
       "revoke_cribwise_employee_invitation",
       "revoke_cribwise_entitlement",
@@ -474,6 +492,19 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       ].includes(r.proname);
       const cleanupTrigger = r.proname === "cribwise_guard_cleanup_deletion_request";
       const aiPurge = r.proname === "purge_cribwise_ai_data";
+      const phase09Worker = [
+        "cribwise_expire_property_statuses",
+        "cribwise_outbox_claim",
+        "cribwise_outbox_settle",
+        "cribwise_apply_phase09_retention",
+        "enqueue_cribwise_outbox",
+      ].includes(r.proname);
+      const phase09Trigger = [
+        "version_cribwise_housing_intent",
+        "version_cribwise_property_status",
+        "aggregate_cribwise_professional_analytics",
+        "version_cribwise_property_watch",
+      ].includes(r.proname);
       const commercialOperator = [
         "verify_cribwise_store_access",
         "record_cribwise_partner_event",
@@ -498,8 +529,9 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
         "prepare_cribwise_notification_email"].includes(r.proname);
       const aiRetentionTrigger = ["set_cribwise_ai_conversation_expiry",
         "set_cribwise_tenancy_document_expiry"].includes(r.proname);
-      assert.equal(r.prosecdef, profileSnapshotTrigger ||
-        (!review && !passport && !profileVersionTrigger && !cleanupTrigger));
+      const phase09SecurityDefinerTrigger = r.proname === "aggregate_cribwise_professional_analytics";
+      assert.equal(r.prosecdef, profileSnapshotTrigger || phase09SecurityDefinerTrigger ||
+        (!review && !passport && !profileVersionTrigger && !cleanupTrigger && !phase09Trigger));
       assert.deepEqual(r.proconfig, ['search_path=""']);
       assert.equal(r.anon_exec, passport || r.proname === "cribwise_area_guides" || commercialCatalogue || r.proname === "cribwise_community_read" ||
         r.proname === "cribwise_verified_listing_ids" ||
@@ -509,7 +541,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
         r.proname !== "version_cribwise_housing_profile" && !profileSnapshotTrigger &&
         !accountWorker && !cleanupWorker && !cleanupInternal && !cleanupTrigger &&
         !aiPurge && !aiRetentionTrigger && !notificationWorker &&
-        !commercialOperator,
+        !commercialOperator && !phase09Worker && !phase09Trigger,
         r.proname);
       if (profileReset) assert.equal(r.user_exec, true);
       assert.ok(!["anon", "authenticated"].includes(r.owner));
@@ -557,6 +589,167 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       await denied(client, "delete from cribwise_listings");
     }
     await count(admin, "select * from cribwise_listings where not published", 1);
+  });
+
+  await t.test("Phase 09A housing intentions, watches and analytics enforce account isolation", async () => {
+    const intentId = randomUUID();
+    const intentKey = randomUUID();
+    const intent = await owner.query(
+      "select save_cribwise_housing_intent($1,$2,$3,$4) as result",
+      [intentId, null, intentKey, {
+        name: "Manchester rent",
+        state: "active",
+        step: 5,
+        groupId: null,
+        profileId: null,
+        goal: "Rent",
+        urgency: "Soon",
+        moveIn: "",
+        reviewDate: "",
+        notifications: "Off",
+        location: { primary: "Manchester", alternatives: [], radiusMiles: null, destination: "", mode: "", commuteMinutes: null, arrivalBy: "", departureAfter: "", overnight: false },
+        budget: { currency: "GBP", rentMinor: 52000, limit: "Strict" },
+        requirements: { bedrooms: { value: "2", priority: "Required" } },
+      }],
+    );
+    assert.equal(intent.rows[0].result.name, "Manchester rent");
+    const replayedIntent = await owner.query(
+      "select save_cribwise_housing_intent($1,$2,$3,$4) as result",
+      [intentId, 1, intentKey, {
+        name: "Manchester rent",
+        state: "active",
+        step: 5,
+        groupId: null,
+        profileId: null,
+        goal: "Rent",
+        urgency: "Soon",
+        moveIn: "",
+        reviewDate: "",
+        notifications: "Off",
+        location: { primary: "Manchester" },
+        budget: { currency: "GBP", rentMinor: 52000, limit: "Strict" },
+        requirements: { bedrooms: { value: "2", priority: "Required" } },
+      }],
+    );
+    assert.equal(replayedIntent.rows[0].result.id, intentId);
+    await count(member, "select * from cribwise_housing_intents where id=$1", 0, [intentId]);
+    await count(member, "update cribwise_housing_intents set name='Forged' where id=$1", 0, [intentId]);
+
+    const watchKey = randomUUID();
+    const watch = await owner.query(
+      "select save_cribwise_property_watch($1,$2,$3,$4) as result",
+      ["10100000-0000-4000-8000-000000000001", null, watchKey, {
+        categories: ["price", "availability"], frequency: "weekly", muted: false,
+      }],
+    );
+    assert.equal(watch.rows[0].result.listingId, "10100000-0000-4000-8000-000000000001");
+    const replayedWatch = await owner.query(
+      "select save_cribwise_property_watch($1,$2,$3,$4) as result",
+      ["10100000-0000-4000-8000-000000000001", null, watchKey, {
+        categories: ["price", "availability"], frequency: "weekly", muted: false,
+      }],
+    );
+    assert.equal(replayedWatch.rows[0].result.listingId, "10100000-0000-4000-8000-000000000001");
+    await count(member, "select * from cribwise_property_watches where account_id=$1", 0, [a]);
+    await count(member, "update cribwise_property_watches set muted=true where account_id=$1", 0, [a]);
+
+    await admin.query(
+      "insert into kw_community.contributor_roles(account,role,verification_status) values($1,'agent','verified') on conflict(account) do update set role='agent',verification_status='verified'",
+      [a],
+    );
+    await admin.query(
+      "insert into kw_community.listing_contributor_claims(account,listing_id,status,authority_status) values($1,$2,'verified','verified') on conflict(account,listing_id) do update set status='verified',authority_status='verified'",
+      [a, "10100000-0000-4000-8000-000000000001"],
+    );
+    const pulseId = randomUUID();
+    const pulseKey = randomUUID();
+    const published = await owner.query(
+      "select cribwise_publish_property_status($1,$2) as id",
+      [{
+        id: pulseId,
+        listingId: "10100000-0000-4000-8000-000000000001",
+        propertyId: null,
+        category: "Property walkthrough",
+        detail: "Kitchen and living room",
+        caption: "A refreshed kitchen and living room are ready for a viewing.",
+        tags: "Kitchen",
+        schedule: "",
+        until: "",
+        copyOf: null,
+        media: [{ id: "fixture", kind: "photo", alt: "Example kitchen", overlay: "", zoom: 1, x: 50, y: 50 }],
+        cover: "fixture",
+      }, pulseKey],
+    );
+    assert.equal(published.rows[0].id, pulseId);
+    const replayedPulse = await owner.query(
+      "select cribwise_publish_property_status($1,$2) as id",
+      [{
+        id: pulseId,
+        listingId: "10100000-0000-4000-8000-000000000001",
+        propertyId: null,
+        category: "Property walkthrough",
+        detail: "Kitchen and living room",
+        caption: "A refreshed kitchen and living room are ready for a viewing.",
+        tags: "Kitchen",
+        schedule: "",
+        until: "",
+        copyOf: null,
+        media: [{ id: "fixture", kind: "photo", alt: "Example kitchen", overlay: "", zoom: 1, x: 50, y: 50 }],
+        cover: "fixture",
+      }, pulseKey],
+    );
+    assert.equal(replayedPulse.rows[0].id, pulseId);
+    await admin.query("update kw_community.contributor_roles set verification_status='revoked' where account=$1", [a]);
+    await assert.rejects(owner.query(
+      "select cribwise_publish_property_status($1,$2)",
+      [{
+        id: randomUUID(),
+        listingId: "10100000-0000-4000-8000-000000000001",
+        propertyId: null,
+        category: "General update",
+        detail: "Revoked publisher",
+        caption: "This publication must be denied.",
+        tags: "",
+        schedule: "",
+        until: "",
+        copyOf: null,
+        media: [{ id: "fixture", kind: "photo", alt: "Example", overlay: "", zoom: 1, x: 50, y: 50 }],
+        cover: "fixture",
+      }, randomUUID()],
+    ), { code: "P0001" });
+    await count(admin, "select * from cribwise_property_statuses where id=$1", 1, [pulseId]);
+    await count(outsider, "select * from cribwise_property_watches where account_id=$1", 0, [a]);
+
+    const eventId = randomUUID();
+    const analytics = await owner.query(
+      "select cribwise_record_professional_analytics_event($1) as id",
+      [{
+        version: 1,
+        id: eventId,
+        name: "save",
+        listingId: "10100000-0000-4000-8000-000000000001",
+        propertyId: null,
+        statusId: pulseId,
+        occurredAt: new Date().toISOString(),
+        dedupeKey: "save:" + pulseId,
+      }],
+    );
+    assert.equal(analytics.rows[0].id, eventId);
+    const replayedAnalytics = await owner.query(
+      "select cribwise_record_professional_analytics_event($1) as id",
+      [{
+        version: 1,
+        id: randomUUID(),
+        name: "save",
+        listingId: "10100000-0000-4000-8000-000000000001",
+        propertyId: null,
+        statusId: pulseId,
+        occurredAt: new Date().toISOString(),
+        dedupeKey: "save:" + pulseId,
+      }],
+    );
+    assert.equal(replayedAnalytics.rows[0].id, eventId);
+    await count(member, "select * from cribwise_professional_analytics_daily where account_id=$1", 0, [a]);
   });
 
   const personal = "insert into cribwise_library(user_id,kind,item_id,payload) values($1,$2,'mine',$3)";
