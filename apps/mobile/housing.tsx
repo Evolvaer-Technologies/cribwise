@@ -133,6 +133,7 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
   const { width }=useWindowDimensions();
   const palette=usePalette();
   const wide=width>=720;
+  const compact=width<360;
   const updates=[
     {id:"oak",name:"Oak House",area:"Fallowfield",rent:142,category:"Property walkthrough",caption:"A refreshed kitchen and living room are ready for an example viewing."},
     {id:"mill",name:"The Mill",area:"Salford Quays",rent:128,category:"Price reduction",caption:"Example rent reduced by £5 per week."},
@@ -160,7 +161,7 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
           accessibilityRole="button"
           accessibilityLabel={`Open ${item.name} Pulse update`}
           onPress={()=>{setPaused(false);setSelected(item);}}
-          style={{width:wide?"48%":"48%",minWidth:wide?280:0}}>
+          style={{width:compact?"100%":wide?"48%":"48%",minWidth:wide?280:0}}>
           <Card color={palette.surface}>
             <View style={{height:220,borderRadius:12,overflow:"hidden",backgroundColor:"#0B1120",borderWidth:1,borderColor:"#5EEAD4"}}>
               <Image source={photos[photoIndex]} resizeMode="cover"

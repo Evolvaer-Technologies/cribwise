@@ -82,3 +82,36 @@
 @media(max-width:360px) {
   .pulse-grid { grid-template-columns:minmax(0,1fr); }
 }
+
+.studio .pulse-grid article {
+  min-height: 18rem;
+}
+.studio .pulse-photo {
+  height: 13rem;
+  border: 1px solid #1e293b;
+  background: #0b1120;
+}
+.studio .pulse-asset {
+  width: min(100%, 22rem);
+  min-height: 24rem;
+  aspect-ratio: 9 / 14;
+}
+.studio .pulse-picker {
+  border-color: #94a3b855;
+}
+.studio .pulse-picker:has(input:focus-visible) {
+  outline: 3px solid #5eead4;
+  outline-offset: 3px;
+}
+@media(max-width:760px) {
+  .studio .pulse-asset {
+    min-height: 18rem;
+    width: min(100%, 16rem);
+  }
+  .studio .pulse-grid article {
+    min-height: 15rem;
+  }
+  .studio .pulse-photo {
+    height: 11rem;
+  }
+}

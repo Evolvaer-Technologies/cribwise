@@ -10,6 +10,7 @@
 - Added a native React Native Pulse preview grid and full-screen viewer.
 - Added native horizontal status navigation gestures and swipe-down close behavior.
 - Added web press-and-hold pause and six-second photo status progression.
+- Added narrow-screen Studio and native Pulse card fallbacks.
 
 ## Existing components reused
 
