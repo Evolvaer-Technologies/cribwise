@@ -41,7 +41,7 @@ export function professionalAnalyticsReportFixture(
   const to = new Date(now);
   const days = { "7d": 7, "30d": 30, "90d": 90, "365d": 365 }[filter.range];
   const from = new Date(now - (days - 1) * 86400000);
-  const trend = Array.from({ length: Math.min(days, 30) }, (_, index) => {
+  const trend = Array.from({ length: days }, (_, index) => {
     const date = new Date(from.getTime() + index * 86400000);
     const value = 18 + ((index + account.length) % 9);
     return { date: date.toISOString().slice(0, 10), total: value * 4, unique: value };
@@ -100,7 +100,7 @@ export function professionalAnalyticsReportFixture(
       averageDurationSeconds:18,
       metrics:[metric("views","Qualified views",391),metric("details","Details visits",102),metric("comparisons","Comparison additions",31)],
     },
-  ].filter((status) => filter.category === "all" || status.category === filter.category);
+  ].filter((status) => properties.some(home => home.listingId === status.listingId) && Date.parse(status.publishedAt) >= from.getTime() && (filter.category === "all" || status.category === filter.category));
 
   const report = {
     range: filter.range,

@@ -58,3 +58,36 @@ test("analytics page exposes filters, unique totals and export preview", () => {
   expect(screen.getByText(/contains only simulated aggregate data/)).toBeTruthy();
   expect(screen.getByText(/Cohorts below 10 are suppressed/)).toBeTruthy();
 });
+
+test("chart changes series and Pulse follows the property filter", () => {
+  render(<ProfessionalAnalyticsPage />);
+  fireEvent.click(screen.getByRole("button",{name:"Unique viewers"}));
+  expect(screen.getByText(/Unique viewers · Peak/)).toBeTruthy();
+  expect(screen.getByText(/Next expiry · Oak House/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Property"),{target:{value:"10000000-0000-4000-8000-000000000402"}});
+  expect(screen.queryByText(/Next expiry/)).toBeNull();
+  expect(screen.getByText("The Mill Price reduction")).toBeTruthy();
+});
+
+test("annual fixture reaches the report date", () => {
+  const report = professionalAnalyticsReportFixture("agent",{
+    range:"365d",scope:"portfolio",propertyId:"all",category:"all",
+  },Date.UTC(2027,0,1));
+  expect(report.trend.at(-1)?.date).toBe("2027-01-01");
+});
+
+test("live loading and failure never display fixture metrics", async () => {
+  const service = await import("@/app/professional-analytics/service");
+  const flag = vi.spyOn(service,"realProfessionalAnalyticsEnabled","get").mockReturnValue(true);
+  const request = vi.spyOn(service,"professionalAnalyticsReportLive").mockRejectedValue(new Error("offline"));
+  try {
+    render(<ProfessionalAnalyticsPage />);
+    expect(screen.getByText(/Loading live analytics/)).toBeTruthy();
+    expect(screen.queryByText("4,200")).toBeNull();
+    await screen.findByRole("alert");
+    expect(screen.queryByText("4,200")).toBeNull();
+  } finally {
+    flag.mockRestore();
+    request.mockRestore();
+  }
+});

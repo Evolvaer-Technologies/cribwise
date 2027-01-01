@@ -12,7 +12,7 @@ import {
   professionalAnalyticsReportLive,
   type AnalyticsFilter,
 } from "./service";
-import type { AnalyticsDataRange, AnalyticsMetric, AnalyticsScope, DemandBucket } from "@evolvaer/contracts";
+import type { ProfessionalAnalyticsReport, AnalyticsDataRange, AnalyticsMetric, AnalyticsScope, DemandBucket } from "@evolvaer/contracts";
 import "./professional-analytics.css";
 
 function MetricCard({ metric }: { metric: AnalyticsMetric }) {
@@ -41,6 +41,18 @@ export default function ProfessionalAnalyticsPage() {
   const role = useExperience();
   const { profile } = useAccount();
   const account = profile?.userId;
+  if (!professionalAnalyticsEnabled) return <div className="pa-page"><p>Professional analytics is unavailable.</p>
+    <Link href="/">Back to workspace</Link></div>;
+  if (role === "pending") return <p role="status" className="pa-page">Loading workspace…</p>;
+  if (role !== "landlord" && role !== "agent") return <div className="pa-page"><p role="alert">
+    Professional analytics requires a landlord or agent workspace.
+  </p><Link href="/houses">Browse homes</Link></div>;
+  if (!account) return <p role="status" className="pa-page">Sign in to review analytics.</p>;
+
+  return <Dashboard key={account} account={account}/>;
+}
+
+function Dashboard({ account }: { account: string }) {
   const [filter, setFilter] = useState<AnalyticsFilter>({
     range:"30d",scope:"portfolio",propertyId:"all",category:"all",
   });
@@ -49,7 +61,7 @@ export default function ProfessionalAnalyticsPage() {
   const [loading,setLoading] = useState(realProfessionalAnalyticsEnabled);
   const [liveError,setLiveError] = useState("");
   const [report,setReport] = useState(() =>
-    professionalAnalyticsReportFixture(account ?? "guest", filter)
+    realProfessionalAnalyticsEnabled ? null : professionalAnalyticsReportFixture(account, filter)
   );
 
   useEffect(() => setExported(""), [filter]);
@@ -66,27 +78,25 @@ export default function ProfessionalAnalyticsPage() {
       });
     } else {
       setLoading(false);
-      setReport(professionalAnalyticsReportFixture(account ?? "guest",filter));
+      setReport(professionalAnalyticsReportFixture(account,filter));
     }
     return()=>{active=false;};
   },[account,filter]);
 
-  if (!professionalAnalyticsEnabled) return <div className="pa-page"><p>Professional analytics is unavailable.</p>
-    <Link href="/">Back to workspace</Link></div>;
-  if (role === "pending") return <p role="status" className="pa-page">Loading workspace…</p>;
-  if (role !== "landlord" && role !== "agent") return <div className="pa-page"><p role="alert">
-    Professional analytics requires a landlord or agent workspace.
-  </p><Link href="/houses">Browse homes</Link></div>;
-  if (!account) return <p role="status" className="pa-page">Sign in to review analytics.</p>;
+  if (liveError) return <div className="pa-page"><p role="alert">{liveError}</p>
+    <button onClick={()=>setFilter({...filter})}>Retry analytics</button></div>;
+  if (loading || !report) return <p className="pa-page" role="status">Loading live analytics…</p>;
 
   function prepareExport() {
     setNotice("");
-    setExported(report.synthetic
+    setExported(report?.synthetic
       ? "Preview export prepared locally. It contains only simulated aggregate data and no individual renter fields."
       : "Live aggregate export preview prepared locally. It contains no individual renter fields.");
   }
-  const maximumTrend = Math.max(1, ...report.trend.map(point => point.total));
-
+  const nextExpiry = report.statuses
+    .filter(item => item.state === "published" && Date.parse(item.expiresAt ?? "") > Date.parse(report.generatedAt))
+    .sort((a,b)=>Date.parse(a.expiresAt ?? "")-Date.parse(b.expiresAt ?? ""))[0];
+  const homeName = (id: string) => report.properties.find(home=>home.listingId===id)?.name;
   return <div className="pa-page">
     <header className="pa-banner">
       <div><p className="pa-kicker">{report.synthetic?"PRIVATE PROFESSIONAL WORKSPACE · SIMULATED":"PRIVATE PROFESSIONAL WORKSPACE · LIVE AGGREGATE"}</p>
@@ -113,9 +123,6 @@ export default function ProfessionalAnalyticsPage() {
           <option key={category}>{category}</option>)}
       </select></label>
     </div>
-    {loading && <p role="status" className="pa-notice">Loading live analytics…</p>}
-    {liveError && <p role="alert" className="pa-notice">{liveError}</p>}
-
     <section className="pa-section" aria-labelledby="portfolio-metrics">
       <div className="pa-section-heading"><div>
         <p className="pa-kicker">{report.synthetic?"Simulated":"Live"} {filter.range} performance</p>
@@ -124,20 +131,13 @@ export default function ProfessionalAnalyticsPage() {
       {notice && <p role="status">{notice}</p>}
       {exported && <p className="pa-notice" role="status">{exported}</p>}
       <div className="pa-metrics">{report.portfolioMetrics.map(metric => <MetricCard key={metric.key} metric={metric}/>)}</div>
-      <figure className="pa-trend" aria-label="Illustrative engagement trend">
-        <figcaption>Engagement trend · total events and unique viewers</figcaption>
-        <div className="pa-bars" role="img" aria-label="Total event trend">
-          {report.trend.map(point => <span key={point.date} title={`${point.date}: ${point.total} events, ${point.unique} unique`}>
-            <i style={{height:`${point.total/maximumTrend*100}%`}} />
-          </span>)}
-        </div>
-        <p>{report.trend[0]?.date} to {report.trend.at(-1)?.date} · Correlation only, not causal attribution.</p>
-      </figure>
+      <EngagementTrend points={report.trend}/>
     </section>
 
     <section className="pa-section" aria-labelledby="property-performance">
       <h2 id="property-performance">Property performance</h2>
       <p>Totals and unique users are separate. Active and historical statuses remain distinguishable.</p>
+      {!report.properties.length && <p>Property breakdown unavailable.</p>}
       <div className="pa-property-grid">{report.properties.map(property =>
         <article key={property.listingId}>
           <strong>{property.name}</strong>
@@ -151,15 +151,17 @@ export default function ProfessionalAnalyticsPage() {
 
     <section className="pa-section" aria-labelledby="pulse-performance">
       <h2 id="pulse-performance">Pulse status performance</h2>
+      {nextExpiry?.expiresAt && <p className="pa-expiry">Next expiry · {homeName(nextExpiry.listingId) ?? nextExpiry.category} · {new Date(nextExpiry.expiresAt).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})} UTC</p>}
       <div className="pa-status-grid">{report.statuses.length ? report.statuses.map(status =>
         <article key={status.id}>
-          <strong>{status.category}</strong>
+          <strong>{homeName(status.listingId)} {status.category}</strong>
+          {status.mediaCompletion !== null && <progress aria-label="Media completion" max={100} value={status.mediaCompletion}/>}
           <span>{status.state} · Status {status.id.slice(-8)}</span>
           <p>Media completion {status.mediaCompletion === null ? "Unavailable" : `${status.mediaCompletion}%`}</p>
           <p>Average duration {status.averageDurationSeconds === null ? "Unavailable" : `${status.averageDurationSeconds}s`}</p>
           <div className="pa-status-metrics">{status.metrics.map(metric =>
             <span key={metric.key}>{metric.label} · <b>{metric.suppressed?"Suppressed":metric.total}</b></span>)}</div>
-        </article>) : <p role="status">No statuses match this category or date range.</p>}</div>
+        </article>) : <p role="status">No status data available for this selection.</p>}</div>
     </section>
 
     <section className="pa-demand" aria-labelledby="demand-title">
@@ -182,4 +184,30 @@ export default function ProfessionalAnalyticsPage() {
       </div>
     </section>
   </div>;
+}
+
+function EngagementTrend({ points }: { points: ProfessionalAnalyticsReport["trend"] }) {
+  const [series,setSeries] = useState<"total"|"unique">("total");
+  if (!points.length) return <p>Engagement trend unavailable.</p>;
+  const maximum = Math.max(...points.map(point=>point[series]));
+  const label = series==="total" ? "Total events" : "Unique viewers";
+  return <figure className="pa-trend">
+    <figcaption>Engagement trend</figcaption>
+    <div className="pa-series" role="group" aria-label="Chart metric">
+      <button aria-pressed={series==="total"} onClick={()=>setSeries("total")}>Total events</button>
+      <button aria-pressed={series==="unique"} onClick={()=>setSeries("unique")}>Unique viewers</button>
+    </div>
+    <p aria-live="polite">{label} · Peak {maximum}</p>
+    <div className="pa-bars" aria-hidden="true">
+      {points.map(point=><span key={point.date} title={point.date+" · "+point[series]}>
+        <i style={{height:point[series]/(maximum || 1)*100+"%"}}/>
+      </span>)}
+    </div>
+    <p>{points[0].date} – {points.at(-1)?.date}</p>
+    <details><summary>View daily figures</summary>
+      <table><thead><tr><th>Date</th><th>Events</th><th>Unique viewers</th></tr></thead>
+        <tbody>{points.map(point=><tr key={point.date}><th scope="row">{point.date}</th><td>{point.total}</td><td>{point.unique}</td></tr>)}</tbody>
+      </table>
+    </details>
+  </figure>;
 }

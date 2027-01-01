@@ -51,3 +51,15 @@
   .pa-metrics { grid-template-columns:minmax(0,1fr) }
   .pa-property-metrics { grid-template-columns:minmax(0,1fr) }
 }
+.pa-page { grid-template-columns:minmax(0,1fr) }
+.pa-tools select,.pa-tools label { min-width:0 }
+.pa-series { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:.75rem }
+.pa-series button { min-height:44px; padding:.5rem .85rem; color:var(--text); border:1px solid var(--border); border-radius:2rem }
+.pa-series button[aria-pressed=true] { background:var(--blue); color:white }
+.pa-bars { gap:clamp(0px,.3vw,4px); overflow-x:auto }
+.pa-bars i { min-height:0; background:linear-gradient(var(--blue),#758aff) }
+.pa-trend summary { cursor:pointer; padding-block:.8rem }
+.pa-trend table { width:100%; text-align:left; font-size:.85rem }
+.pa-trend td,.pa-trend th { padding-block:.4rem; border-bottom:1px solid var(--border) }
+.pa-expiry { display:inline-block; background:var(--yellow); color:var(--ink); border-radius:1rem; padding:.6rem .9rem; font-weight:700 }
+.pa-status-grid progress { width:100%; accent-color:var(--blue) }
