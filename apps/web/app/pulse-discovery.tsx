@@ -368,6 +368,7 @@ function AccountFeed({ account, carousel, canManage }: {
   const [reportReason,setReportReason]=useState("");
   const dialog=useRef<HTMLDialogElement>(null);
   const restored=useRef(false);
+  const positionApplied=useRef(false);
   const touch=useRef<{x:number;y:number}|null>(null);
 
   const [paused,setPaused]=useState(false);
@@ -415,13 +416,15 @@ function AccountFeed({ account, carousel, canManage }: {
       if(cancelled) return;
       setGroups(nextGroups);
       setLoading(false);
+      if (carousel || positionApplied.current) return;
+      positionApplied.current=true;
       const position=pulsePositionAdapter(account,sessionStorage).readFeed();
-      if (position?.scroll && !carousel) {
+      if (position?.scroll) {
         window.requestAnimationFrame(()=>{
           window.scrollTo({top:position.scroll,behavior:"instant"});
         });
       }
-      if (position?.propertyKey && position.statusId && !carousel) {
+      if (position?.propertyKey && position.statusId) {
         const group=nextGroups.find(item=>item.propertyKey===position.propertyKey);
         const index=group?.statuses.findIndex(item=>item.id===position.statusId) ?? -1;
         if (group && index>=0) open(group,index);
@@ -478,17 +481,20 @@ function AccountFeed({ account, carousel, canManage }: {
     setSelected(group);
     setMessage("");
   }
-  function close() {
+  function rememberFeed() {
     try {
       if(!carousel) pulsePositionAdapter(account,sessionStorage).saveFeed({
         scroll:window.scrollY,
         propertyKey:null,
         statusId:null,
         filter,
-        intentionId:intentionId==="all"||intentionId===""?null:intentionId,
+        intentionId:intentionId==="all" ? null : intentionId,
         limit,
       });
     } catch {}
+  }
+  function close() {
+    rememberFeed();
     setPaused(false);
     setHolding(false);
     dialog.current?.close();
@@ -630,7 +636,7 @@ function AccountFeed({ account, carousel, canManage }: {
             <div className="pulse-card-actions">
               <button type="button" aria-pressed={savedProperty} onClick={()=>toggleLibrary(home,"house")}><PulseIcon name={savedProperty?"saved":"save"} label={savedProperty?"Saved":"Save"}/></button>
               <button type="button" aria-pressed={compared} onClick={()=>toggleLibrary(home,"tray")}><PulseIcon name={compared?"added":"compare"} label={compared?"Added":"Compare"}/></button>
-              <Link href={`/houses/demo-${home.id}`}><PulseIcon name="home" label="Details"/></Link>
+              <Link onNavigate={rememberFeed} href={`/houses/demo-${home.id}`}><PulseIcon name="home" label="Details"/></Link>
               <button type="button" onClick={()=>open(group)}><PulseIcon name="play" label="View updates"/></button>
             </div>
           </div>
@@ -712,7 +718,7 @@ function AccountFeed({ account, carousel, canManage }: {
           <p>{current.area} · {current.beds} bed</p>
           <p className="pulse-viewer-caption">{status.caption}</p>
           <div className="pulse-direct">
-            <Link href={`/houses/demo-${current.id}`}><PulseIcon name="home" label="View property"/></Link>
+            <Link onNavigate={rememberFeed} href={`/houses/demo-${current.id}`}><PulseIcon name="home" label="View property"/></Link>
             <button type="button" aria-pressed={savedState.isSaved(current)} onClick={()=>toggleLibrary(current,"house")}><PulseIcon name={savedState.isSaved(current)?"saved":"save"} label={savedState.isSaved(current)?"Saved":"Save"}/></button>
             <button type="button" aria-pressed={demo.marks.tray.includes(current.id)} onClick={()=>toggleLibrary(current,"tray")}><PulseIcon name={demo.marks.tray.includes(current.id)?"added":"compare"} label={demo.marks.tray.includes(current.id)?"Added":"Compare"}/></button>
             {previewActions && propertyWatchingEnabled && !realPropertyWatchingEnabled &&

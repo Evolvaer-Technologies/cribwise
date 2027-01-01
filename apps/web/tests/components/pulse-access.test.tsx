@@ -54,3 +54,21 @@ test.each([
   expect(container.querySelector('a[href="/intentions"]')).toBeNull();
   expect(screen.queryByText(/Private search/)).toBeNull();
 });
+
+vi.mock("next/link", () => ({
+  default: ({href,children,onNavigate}: {href:string; children:React.ReactNode; onNavigate?:()=>void}) =>
+    <a href={href} onClick={event=>{event.preventDefault(); onNavigate?.();}}>{children}</a>
+}));
+
+test.each(["", "all", "00000000-0000-4000-8000-000000000701"])(
+  "returning from details restores search mode %j", async value => {
+    seed("first","My search","00000000-0000-4000-8000-000000000701");
+    const feed=render(<PulseDiscoveryFeed/>);
+    const select=await screen.findByLabelText(/Housing intention/);
+    fireEvent.change(select,{target:{value}});
+    fireEvent.click(feed.container.querySelector('article a[href="/houses/demo-oak"]')!);
+    feed.unmount();
+    render(<PulseDiscoveryFeed/>);
+    expect((await screen.findByLabelText(/Housing intention/) as HTMLSelectElement).value).toBe(value);
+  }
+);

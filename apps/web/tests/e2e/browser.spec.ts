@@ -3532,3 +3532,15 @@ test("Pulse cards slide in one row with hidden scrollbars and keyboard access", 
     }
   }
 });
+
+test("Pulse restores the selected tab after a property visit", async ({page}) => {
+  await page.goto("/pulse");
+  const price = page.getByRole("tab", {name:"Price"});
+  await price.click();
+  await expect(page.getByRole("article").filter({hasText:"Oak House"})).toHaveCount(0);
+  await page.getByRole("article").filter({hasText:"The Mill"}).getByRole("link",{name:"Details"}).click();
+  await expect(page).toHaveURL(/houses\/demo-mill/);
+  await page.goto("/pulse");
+  await expect(price).toHaveAttribute("aria-selected","true");
+  await expect(page.getByRole("article").filter({hasText:"The Mill"})).toBeVisible();
+});
