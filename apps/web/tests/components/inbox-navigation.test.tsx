@@ -28,17 +28,17 @@ it.each(["renter", "landlord", "agent"] as const)("limits Inbox navigation to si
   session.profile = null;
   const { container, rerender } = render(menus());
   const tabs = () => Array.from(container.querySelectorAll(".mobile-nav a"), a => a.textContent);
-  expect(container.querySelectorAll('a[href="/viewings"]')).toHaveLength(0);
+  expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(0);
   expect(tabs()).toHaveLength(5);
   session.profile = { userId: "member" };
   rerender(menus());
-  expect(container.querySelectorAll('a[href="/viewings"][aria-current="page"]')).toHaveLength(2);
+  expect(container.querySelectorAll('a[href="/messages"][aria-current="page"]')).toHaveLength(2);
   expect(tabs()).toEqual(role === "renter"
-    ? ["Homes", "Pulse", "Compare", "Community", "Inbox"]
-    : ["Home", "Homes", "Pulse", "Inbox", "Profile"]);
+    ? ["Homes", "Pulse", "Compare", "Community", "Messages"]
+    : ["Home", "Homes", "Pulse", "Messages", "Profile"]);
   session.profile = null;
   rerender(menus());
-  expect(container.querySelectorAll('a[href="/viewings"]')).toHaveLength(0);
+  expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(0);
 });
 
 function Controls() {
@@ -102,4 +102,12 @@ it("opens the selected reminder even when another viewing is earlier", ()=>{
   } finally {
     history.replaceState(null,"",previous);
   }
+});
+
+it("opens Messages first even when a viewing exists", ()=>{
+  session.profile = {userId:"member"};
+  const {getByText,getByRole,rerender} = render(<ViewingPreviewProvider><Controls/></ViewingPreviewProvider>);
+  fireEvent.click(getByText("Request"));
+  rerender(<ViewingPreviewProvider><ViewingInbox messagesFirst/></ViewingPreviewProvider>);
+  expect(getByRole("tab",{name:/Messages/}).getAttribute("aria-selected")).toBe("true");
 });

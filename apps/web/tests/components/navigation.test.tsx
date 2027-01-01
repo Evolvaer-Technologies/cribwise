@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { MobileNav } from "@/app/mobile-nav";
+import { Messages } from "@/app/messages/messages";
 import { SiteFooter, SiteHeader } from "@/app/site-frame";
 
 const session = vi.hoisted(() => ({ profile: null as { userId: string | null } | null }));
@@ -23,12 +24,12 @@ it.each([true, false])("updates account links as the session changes, Living ena
   const { container, rerender } = render(<Navigation />);
   const quick = () => Array.from(screen.getByLabelText("Quick navigation").querySelectorAll("a"), a => a.textContent);
   const privateLinks = () => container.querySelectorAll(
-    'a[href="/saved"],a[href="/my-comparisons"],a[href="/profile"],a[href^="/groups"],a[href="/notifications"],a[href="/my-home"]'
+    'a[href="/messages"],a[href="/saved"],a[href="/my-comparisons"],a[href="/profile"],a[href^="/groups"],a[href="/notifications"],a[href="/my-home"]'
   );
   expect(privateLinks()).toHaveLength(0);
   session.profile = { userId: "member" };
   rerender(<Navigation />);
-  expect(quick()).toEqual(["Homes", "Compare", "Community", enabled ? "My Home" : "Budget", "Profile"]);
+  expect(quick()).toEqual(["Homes", "Compare", "Community", enabled ? "My Home" : "Budget", "Messages"]);
   expect(container.querySelector(".mobile-nav [aria-current]")?.textContent).toBe("Homes");
   for (const href of ["/saved", "/my-comparisons", "/profile", "/groups", "/groups?private=1", "/notifications"]) {
     expect(container.querySelector(`#cw-nav a[href="${href}"]`)).toBeTruthy();
@@ -39,4 +40,19 @@ it.each([true, false])("updates account links as the session changes, Living ena
   rerender(<Navigation />);
   expect(privateLinks()).toHaveLength(0);
   expect(quick()).toEqual(["Home", "Homes", "Compare", "Community", "Budget"]);
+});
+
+it("keeps the signed-in Messages shortcuts available when previews are disabled", ()=>{
+  session.profile = {userId:"member"};
+  const {container} = render(<Navigation/>);
+  for (const selector of [".cw-messages", "#cw-nav a", ".mobile-nav a"]) {
+    expect(container.querySelector(selector+'[href="/messages"]')?.textContent).toContain("Messages");
+  }
+});
+
+it("explains unavailable messaging without rendering example threads", ()=>{
+  session.profile = {userId:"member"};
+  render(<Messages/>);
+  expect(screen.getByText(/viewing requests are unavailable/)).toBeTruthy();
+  expect(screen.queryByRole("log")).toBeNull();
 });

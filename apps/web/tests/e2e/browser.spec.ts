@@ -404,7 +404,7 @@ test("mobile menu exposes the primary routes and Escape returns focus", async ({
   await expect(nav).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(nav.getByText("Homes")).toBeFocused();
-  await expect(page.locator('nav a[href="/viewings"]')).toHaveCount(0);
+  await expect(page.locator('nav a[href="/messages"]')).toHaveCount(0);
   await expect(nav.getByText("Plans")).toBeHidden();
   await nav.getByText("More", {exact:true}).click();
   for (const [label, href] of Object.entries({
@@ -3914,7 +3914,7 @@ for (const width of [320, 1280]) {
     await expect(sheet.getByRole("log")).toContainText("Can I visit?");
     await sheet.getByRole("button",{name:"Close contact preview"}).click();
     await page.getByRole("button",{name:"Menu",exact:true}).click();
-    await expect(page.locator('#cw-nav a[href="/viewings"]')).toHaveCount(0);
+    await expect(page.locator('#cw-nav a[href="/messages"]')).toHaveCount(0);
     await page.keyboard.press("Escape");
     await page.getByRole("main").getByRole("link",{name:/Messages & viewings/}).click();
     await expect(page.locator(".viewing-inbox")).toContainText("Can I visit?");
@@ -3935,3 +3935,12 @@ for (const width of [320, 1280]) {
     await expect(viewer.getByRole("button",{name:"Resume playback"})).toBeVisible();
   });
 }
+
+test("Messages gives guests a login path and keeps examples separate", async ({page})=>{
+  await page.goto("/messages");
+  await expect(page.getByRole("main").getByRole("link",{name:"Log in"})).toHaveAttribute("href","/login");
+  await expect(page.locator('nav a[href="/messages"]')).toHaveCount(0);
+  await expect(page.getByRole("log")).toHaveCount(0);
+  await page.goto("/viewings#messages");
+  await expect(page.getByRole("tab",{name:/Messages/})).toHaveAttribute("aria-selected","true");
+});

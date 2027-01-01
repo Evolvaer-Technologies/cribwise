@@ -4,12 +4,13 @@ import { useExperience } from "./account/role";
 import { useInboxUnread } from "./viewings/preview";
 import Link from "next/link";
 
+const messages = viewingPreview ? "Messages & viewings · Preview" : "Messages & viewings";
 const destinations = [
   ["houses", "/houses", "Homes"],
   ["pulse", "/pulse", "Pulse"],
   ["compare", "/compare", "Compare"],
   ["community", "/community", "Community"],
-  ["viewings", "/viewings", "Messages & viewings · Preview"],
+  ["viewings", "/messages", messages],
 ] as const;
 
 const more = [
@@ -34,13 +35,13 @@ export function PrimaryLinks({ active, signedIn }: { active?: Destination; signe
   const role = useExperience();
   const count = useInboxUnread();
   const badge = count > 0 && <b className="inbox-count" aria-hidden="true">{count>99 ? "99+" : count}</b>;
-  const inboxLabel = count ? `Messages & viewings · Preview · ${count} unread` : undefined;
+  const inboxLabel = count ? `${messages} · ${count} unread` : undefined;
   if (signedIn && role !== "renter") return <>
     <Link href="/">Home</Link>
     <Link href="/houses">Listings</Link>
     {pulseDiscoveryEnabled && <Link href="/pulse" aria-current={active==="pulse"?"page":undefined}>Pulse</Link>}
     <Link href="/community">Community</Link>
-    {viewingPreview && <Link aria-label={inboxLabel} href="/viewings" aria-current={active==="viewings"?"page":undefined}>Messages &amp; viewings · Preview{badge}</Link>}
+    <Link aria-label={inboxLabel} href="/messages" aria-current={active==="viewings"?"page":undefined}>{messages}{badge}</Link>
     <Link href="/notifications">Notifications</Link>
     <Link href="/profile">Profile</Link>
   </>;
@@ -52,7 +53,7 @@ export function PrimaryLinks({ active, signedIn }: { active?: Destination; signe
     key !== "living" || process.env.NEXT_PUBLIC_LIVING_ENABLED === "true");
   return <>
     {renderLinks(destinations.filter(([key]) =>
-      (key !== "pulse" || pulseDiscoveryEnabled) && (key !== "viewings" || (signedIn && viewingPreview))))}
+      (key !== "pulse" || pulseDiscoveryEnabled) && (key !== "viewings" || signedIn)))}
     {signedIn && <details name="cw-sections" open={personal.some(([key]) => key === active)}>
       <summary>My space</summary>
       {renderLinks(personal)}

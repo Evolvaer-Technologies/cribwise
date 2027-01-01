@@ -69,6 +69,12 @@ export function SiteHeader({ active }: { active?: Destination }) {
           ? <button className="cw-mobile-login" disabled={signingOut} onClick={signOut}>Log out</button>
           : <Link className="cw-mobile-login" href="/login">Log in</Link>}
       </nav>
+      {profile?.userId && <Link className="cw-messages" href="/messages">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/>
+        </svg>
+        Messages
+      </Link>}
       <ThemeSwitch />
       {profile?.userId ? <>
         <button className="cw-desktop-logout" disabled={signingOut} onClick={signOut}>Log out</button>

@@ -58,3 +58,6 @@
   flex:none; margin-left:auto; padding:.3rem .5rem; border-radius:1rem;
   background:var(--blue); color:white; font-size:.75rem;
 }
+@media(max-width:360px) {
+  .view-banner a { font-size:.9rem; padding-inline:.8rem }
+}

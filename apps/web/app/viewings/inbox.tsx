@@ -53,17 +53,18 @@ function latest(thread: Conversation) {
   return thread.messages.at(-1)?.body ?? "Start a message";
 }
 
-export function ViewingInbox() {
+export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} = {}) {
   const store = useViewingPreview();
   const unread = useInboxUnread();
   const role = useExperience();
-  const [mode, setMode] = useState<"Message"|"Viewing">();
+  const [mode, setMode] = useState<"Message"|"Viewing"|undefined>(messagesFirst ? "Message" : undefined);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
   const [day, setDay] = useState("");
   const [now, setNow] = useState(Date.now);
   useEffect(()=>{
+    if (location.hash==="#messages") setMode("Message");
     const target = catalog.find(home=>home.origin==="demo" && location.hash==="#viewing-"+home.id);
     if (target && store?.threads[target.id]?.viewing) {
       setSelected(target.id);
@@ -98,7 +99,7 @@ export function ViewingInbox() {
   return <div className="cw-wrap viewing-inbox">
     <header className="view-banner">
       <p>Example workspace · Clears on refresh</p>
-      <h1>Inbox</h1>
+      <h1>Messages &amp; viewings</h1>
       <Link href="/houses?sample=1">Browse example homes →</Link>
     </header>
     {next && <button className="view-next" onClick={()=>{
