@@ -1,4 +1,4 @@
-import { examples, type House } from "../flat-demo";
+import { examples, type House } from "@evolvaer/client/examples";
 
 export const sources = {
   Rightmove: "https://www.rightmove.co.uk/",

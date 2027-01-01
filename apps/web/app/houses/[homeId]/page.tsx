@@ -5,6 +5,7 @@ import { SiteFooter } from "../../site-frame";
 import { homesDirectory, homesEnabled } from "../../../lib/server/homes";
 import { publishedId } from "../../../lib/data-origin";
 import { loadListings } from "../../../lib/server/listings";
+import { catalog } from "../catalog";
 import { PassportView } from "../passport-view";
 import "../../landing.css";
 import "../passport.css";
@@ -13,10 +14,12 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Property Passport" };
 
 export default async function PropertyPage({ params }: { params: Promise<{ homeId: string }> }) {
-  if (!homesEnabled()) notFound();
   const { homeId } = await params;
   const demo = /^demo-[a-z0-9-]+$/.test(homeId);
-  const entry = homesDirectory().find(
+  const example = demo && process.env.NEXT_PUBLIC_PULSE_PROPERTY_PREVIEW === "fixture" &&
+    catalog.some(home => home.origin === "demo" && homeId === "demo-" + home.id);
+  if (!example && !homesEnabled()) notFound();
+  const entry = demo ? undefined : homesDirectory().find(
     (item) => homeId === (item.listingId ?? "property-" + item.propertyId),
   );
   if (!demo && !entry && !publishedId(homeId)) notFound();

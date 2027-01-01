@@ -206,3 +206,15 @@ test("rental actions distinguish examples, published listings and unavailable re
   expect(screen.getByText("Rental records unavailable.")).toBeTruthy();
   expect(screen.queryByText("No current rental offer is recorded.")).toBeNull();
 });
+
+test("Pulse preview opens only catalogue examples with live passports disabled", async () => {
+  const {default: PropertyPage} = await import("@/app/houses/[homeId]/page");
+  const page = (homeId: string) => PropertyPage({params:Promise.resolve({homeId})});
+  vi.stubEnv("KRIBWISE_HOMES_PASSPORT", "");
+  vi.stubEnv("NEXT_PUBLIC_PULSE_PROPERTY_PREVIEW", "fixture");
+  await expect(page("demo-oak")).resolves.toBeTruthy();
+  await expect(page("demo-unknown")).rejects.toThrow(/404/);
+  await expect(page(id)).rejects.toThrow(/404/);
+  vi.stubEnv("NEXT_PUBLIC_PULSE_PROPERTY_PREVIEW", "off");
+  await expect(page("demo-oak")).rejects.toThrow(/404/);
+});
