@@ -9,10 +9,11 @@
 .view-contact form button,.view-contact button[aria-expanded=true] { background:var(--blue); color:white }
 .view-contact button:disabled { opacity:.65; cursor:default }
 .view-contact form,.view-contact form label { display:grid; gap:.65rem; grid-template-columns:minmax(0,1fr) }
+.view-contact [role=log] { max-height:min(40dvh,24rem); overflow-y:auto; padding:.25rem; overscroll-behavior:contain }
 .view-contact [role=log]:empty { display:none }
-.view-contact [role=log] p { border-radius:.9rem; padding:.75rem; background:var(--subtle); max-width:90%; margin:.35rem 0 }
+.view-contact [role=log] p { border-radius:1rem 1rem 1rem .2rem; padding:.65rem .9rem; background:var(--subtle); width:fit-content; max-width:88%; margin:.55rem 0; white-space:pre-wrap; line-height:1.45 }
 .view-contact [role=log] strong { display:block; font-size:.85rem }
-.view-contact [role=log] [data-mine=true] { margin-left:auto; background:var(--yellow); color:var(--ink) }
+.view-contact [role=log] [data-mine=true] { margin-left:auto; border-radius:1rem 1rem .2rem 1rem; background:var(--blue); color:white }
 .view-contact :focus-visible { outline:3px solid var(--kw-link); outline-offset:3px }
 @media(max-width:540px) {
   .view-actions button { flex:1 1 0; flex-direction:column; padding:.55rem .2rem; font-size:.85rem }
@@ -35,3 +36,19 @@
 .contact-sheet > header { display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-bottom:.6rem; font:700 1.1rem Poppins,sans-serif }
 .contact-sheet > header button { font-size:1.5rem }
 .contact-sheet .view-contact { padding:.5rem; border:0 }
+
+.view-summary,.view-ticket { display:flex; gap:.8rem; align-items:center; min-width:0 }
+.view-summary img { width:64px; height:64px; object-fit:cover; border-radius:1rem; flex:none }
+.view-summary small,.view-ticket time { display:block; font-size:.86rem; color:var(--kw-copy); font-weight:400 }
+.view-ticket {
+  border-radius:1rem; padding:.75rem; border:1px solid var(--kw-line);
+  background:color-mix(in srgb,var(--kw-link) 6%,var(--kw-surface));
+}
+.view-ticket > span {
+  display:grid; flex:none; text-align:center; min-width:3rem; border-radius:.7rem;
+  padding:.35rem; font-weight:700; font-size:.75rem; text-transform:uppercase;
+  background:var(--subtle); color:var(--kw-copy);
+}
+.view-ticket b { font-size:1.2rem; line-height:1.1 }
+.view-ticket[data-state=Requested] > span { background:var(--yellow); color:var(--ink) }
+.view-ticket[data-state=Confirmed] > span { background:var(--blue); color:white }

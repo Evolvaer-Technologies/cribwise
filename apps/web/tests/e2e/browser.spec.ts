@@ -3738,6 +3738,11 @@ for (const width of [320, 1280]) {
     await click("Send preview");
     await side("renter");
     await expect(panel.getByRole("log")).toContainText("Yes, please request a time.");
+    await expect(panel.getByRole("log").locator("strong")).toHaveText(["You","Landlord / agent"]);
+    await panel.getByRole("textbox").fill("x".repeat(600));
+    await click("Send preview");
+    expect(await panel.getByRole("log").evaluate(el=>el.scrollWidth<=el.clientWidth &&
+      el.scrollHeight-el.scrollTop<=el.clientHeight+1)).toBe(true);
     await click("Call");
     await click("Preview call to landlord / agent");
     await expect(panel.getByRole("status")).toContainText("No connection");
@@ -3752,6 +3757,8 @@ for (const width of [320, 1280]) {
     await expect(panel.getByRole("status")).toContainText("Requested");
     await panel.getByRole("link",{name:/My viewings/}).click();
     await expect(page).toHaveURL(/\/viewings$/);
+    await expect(panel.getByRole("link",{name:/Oak House.*£/})).toHaveAttribute("href","/houses/demo-oak");
+    await expect(panel.getByRole("status").locator("time")).toContainText("1 Feb 2099");
     await side("professional");
     await click("Confirm");
     await side("renter");

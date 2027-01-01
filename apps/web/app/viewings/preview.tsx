@@ -1,10 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useExperience } from "../account/role";
-import { catalog, type Listing } from "../houses/catalog";
+import { catalog, listingPhoto, type Listing } from "../houses/catalog";
 import { previewEnabled, transition, viewingStatus, type Action, type Conversation, type Side } from "./model";
 import { Schedule } from "./schedule";
 import "./viewings.css";
@@ -67,12 +68,21 @@ function Contact({home, store, initial, inbox, start}: {home: Listing; store: In
     const timer = window.setInterval(() => setNow(Date.now()), 15000);
     return () => window.clearInterval(timer);
   }, [thread]);
+  const log = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [panel, thread?.messages]);
   const expired = viewing && viewingStatus(viewing, now) === "Past";
   const send = (action: Action) => store.update(home.id, side, action);
   const other = side === "renter" ? "landlord / agent" : "renter";
   return <section className="view-contact" aria-label={"Contact preview for "+home.name}>
     <header>
-      <strong>{inbox ? <Link href={"/houses/demo-"+home.id}>{home.name} ↗</Link> : "Contact landlord or agent"}</strong>
+      {inbox ? <Link className="view-summary" href={"/houses/demo-"+home.id}>
+        <Image src={listingPhoto(home.image)} width={64} height={64} alt=""/>
+        <span><strong>{home.name} ↗</strong><small>{home.area}</small>
+          <small>£{home.rent}/wk · {home.beds} {home.beds===1 ? "bed" : "beds"}</small>
+        </span>
+      </Link> : <strong>Contact landlord or agent</strong>}
       {!inbox && <Link href="/viewings">My viewings →</Link>}
     </header>
     <small>Preview only · Nothing is sent, dialled or reserved. Clears on refresh.</small>
@@ -83,9 +93,18 @@ function Contact({home, store, initial, inbox, start}: {home: Listing; store: In
         {name === "Viewing" ? viewing ? "Viewing" : side === "renter" ? "Book viewing" : "Viewings" : name}
       </button>)}
     </div>
-    {viewing && <p role="status"><strong>{expired ? "Past" : viewing.state}</strong> · <time dateTime={new Date(viewing.start).toISOString()}>
-      {new Date(viewing.start).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}
-    </time> · local time</p>}
+    {viewing && <div className="view-ticket" role="status" data-state={expired ? "Past" : viewing.state}>
+      <span aria-hidden="true">
+        {new Date(viewing.start).toLocaleDateString("en-GB",{month:"short"})}
+        <b>{new Date(viewing.start).getDate()}</b>
+      </span>
+      <div>
+        <strong>Viewing · {expired ? "Past" : viewing.state}</strong>
+        <time dateTime={new Date(viewing.start).toISOString()}>
+          {new Date(viewing.start).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})} · local time
+        </time>
+      </div>
+    </div>}
     {panel && <>
       <label>Preview as <select value={side} onChange={e=>{
         store.setPerspective(e.target.value === "renter" ? "renter" : "professional");
@@ -94,8 +113,8 @@ function Contact({home, store, initial, inbox, start}: {home: Listing; store: In
         <option value="renter">Renter</option><option value="professional">Landlord / agent</option>
       </select></label>
       {panel === "Message" && <>
-        <div role="log" aria-label="Example conversation">
-          {thread?.messages.map(({sender,body},i)=><p key={i} data-mine={sender===side}><strong>{labels[sender]}</strong> {body}</p>)}
+        <div ref={log} tabIndex={0} role="log" aria-label="Example conversation">
+          {thread?.messages.map(({sender,body},i)=><p key={i} data-mine={sender===side}><strong>{sender===side ? "You" : labels[sender]}</strong>{body}</p>)}
         </div>
         <form onSubmit={e=>{e.preventDefault(); send({type:"message",body:draft}); setDraft("");}}>
           <label>Message {other}<textarea required rows={2} maxLength={600} value={draft}
