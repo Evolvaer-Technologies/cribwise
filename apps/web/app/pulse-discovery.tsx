@@ -315,7 +315,7 @@ function PulseRail({groups,open,account}:{account:string|null;groups:PulseProper
       viewed=new Set(pulseViewedStateAdapter(account,sessionStorage).list().map(item=>item.statusId));
     } catch { /* Use aggregate counts if tab storage is unavailable. */ }
   }
-  return <div className="pulse-carousel-track" role="group" aria-label="Property stories">
+  return <div className="pulse-carousel-track pulse-home-grid" role="group" aria-label="Property stories">
     {groups.map(group=>{
       const home=catalog.find(item=>item.id===group.propertyKey);
       if(!home)return null;

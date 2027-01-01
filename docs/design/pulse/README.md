@@ -7,7 +7,7 @@
 | Expo Go on iOS Simulator | [Light](ios-light.png) | [Dark](ios-dark.png) |
 | Expo Go on Android Emulator | [Light](android-light.png) | [Dark](android-dark.png) |
 
-The galleries rendered the actual web and native components in temporary local harnesses with existing example photos. No gallery route ships with the app. The native captures include Expo development controls. The Homes screenshots show the integrated web route.
+The galleries rendered the actual web and native components in temporary local harnesses with existing example photos. No gallery route ships with the app. The native captures include Expo development controls. The Homes screenshots show the wrapping card grid on the integrated web route.
 
 ## State guide
 
@@ -17,4 +17,4 @@ The status shape and segment model live in `packages/design-tokens/pulse-home.ts
 
 ## Validation
 
-Web and mobile type checks passed. Vitest passed 930 web and 20 mobile tests. The targeted Chromium run passed 21 cases, including viewer keyboard access, accessibility scans, responsive layouts, saved homes and comparisons. Both Expo application bundles exported. The iOS and Android captures verify isolated native rendering on virtual devices. Physical-device testing and production release remain separate.
+Web and mobile type checks passed. Vitest passed 930 web and 21 mobile tests. The targeted Chromium run passed 22 cases, including viewer keyboard access, accessibility scans, responsive layouts, saved homes and comparisons. Both Expo application bundles exported. The iOS and Android captures verify isolated native rendering on virtual devices. Physical-device testing and production release remain separate.

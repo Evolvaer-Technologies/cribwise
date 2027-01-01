@@ -3491,3 +3491,34 @@ test("Pulse signal icons retain accessible names and touch targets", async ({pag
   await expect(viewer.getByRole("link",{name:"View property"})).toHaveAttribute("href","/houses/demo-mill");
   await viewer.getByRole("button",{name:"Close Pulse viewer"}).click();
 });
+
+test("Pulse home cards wrap without a slider or split thumbnails", async ({page})=>{
+  for (const path of ["/","/houses?sample=1","/pulse"]) {
+    await page.goto(path);
+    const grid=page.getByRole("group",{name:"Property stories"});
+    await expect(grid.getByRole("button").first()).toBeVisible();
+    for (const width of [320,390,768,1280]) {
+      await page.setViewportSize({width,height:820});
+      const layout=await grid.evaluate(el=>{
+        const bounds=el.getBoundingClientRect();
+        const cards=[...el.querySelectorAll("button")];
+        return {
+          overflow:el.scrollWidth>el.clientWidth,
+          contained:cards.every(card=>{
+            const box=card.getBoundingClientRect();
+            const photo=card.querySelector(".pulse-home")!.getBoundingClientRect();
+            return box.left>=bounds.left-1 && box.right<=bounds.right+1 &&
+              photo.left>=box.left && photo.right<=box.right && photo.bottom<=box.bottom &&
+              getComputedStyle(card).borderTopStyle==="solid";
+          }),
+          rows:new Set(cards.map(card=>card.getBoundingClientRect().top)).size,
+          gap:parseFloat(getComputedStyle(el).gap),
+        };
+      });
+      expect(layout.overflow).toBe(false);
+      expect(layout.contained).toBe(true);
+      expect(layout.gap).toBeGreaterThanOrEqual(10);
+      if(width<400) expect(layout.rows).toBeGreaterThan(1);
+    }
+  }
+});

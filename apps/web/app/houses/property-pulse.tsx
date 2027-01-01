@@ -268,7 +268,7 @@ export function PropertyPulse({
           <p>Property details remain available without an active status.</p>
         ) : (
           <>
-            <div className="pp-pulse-list">
+            <div className="pp-pulse-list pulse-home-grid">
               {statuses.map((status, i) => (
                 <button type="button" key={status.id} onClick={()=>open(status)}
                   aria-label={"Open "+status.category} aria-description={seen[i]?"Viewed":"Unseen"}>

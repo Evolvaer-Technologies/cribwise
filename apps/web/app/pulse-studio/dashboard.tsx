@@ -31,7 +31,7 @@ export function StudioSummary({role}:{role:Professional}) {
     {realPublishingEnabled ? <p>Open Studio to review property permissions.</p> :
       rows && active ? <>
         <p>Simulation only · {active.length} active · {rows.filter(r=>r.state==="draft").length} drafts</p>
-        <div className="portfolio-stories" role="group" aria-label="Example property updates">
+        <div className="portfolio-stories pulse-home-grid" role="group" aria-label="Example property updates">
           <Link href="/pulse-studio#create"><PulseHomeStatus variant="create"/>Create Pulse</Link>
           {properties.map(({home})=>{
             const count=active.filter(row=>row.listingId===home.id).length;
