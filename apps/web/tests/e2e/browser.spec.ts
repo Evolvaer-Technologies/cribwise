@@ -3219,7 +3219,8 @@ test("onboarding offers shortcuts, a gated Living fallback and a skip without se
   const welcome = page.locator(".welcome-inner");
   await expect(page.locator("body > .cw-header")).toBeHidden();
   await expect(welcome.getByRole("link", { name: /^Community/ })).toHaveAttribute("href", "/onboarding?goal=community");
-  await expect(welcome.getByRole("link", { name: /Living My Home is unavailable/ })).toHaveAttribute("href", "/profile");
+  await expect(welcome.getByRole("link", { name: /^Budget/ })).toHaveAttribute("href", "/budget");
+  await expect(welcome.getByRole("link", { name: /^Living/ })).toHaveCount(0);
   await expect(welcome.getByRole("link", { name: "Compare homes" })).toHaveAttribute("href", "/onboarding?goal=compare");
   await expect(welcome.getByRole("link", { name: "Groups" })).toHaveAttribute("href", "/onboarding?goal=groups");
   const profiles = () => page.evaluate(() => sessionStorage.getItem("cribwise-housing-profiles-v1"));
@@ -3570,5 +3571,19 @@ for (const width of [390,1440]) {
     const board=page.getByRole("region",{name:"Homes under consideration"});
     await expect(board).toContainText("Oak House");
     await expect(board).toContainText("The Mill");
+  });
+}
+
+for (const width of [320, 1440]) {
+  test(`onboarding shortcuts open Pulse and Budget by keyboard at ${width}px`, async ({page}) => {
+    await page.setViewportSize({width, height:800});
+    for (const [name, heading] of [[/^Pulse$/, "Property updates"], [/^Budget/, "What can I afford?"]] as const) {
+      await page.goto("/onboarding");
+      const link = page.locator(".welcome-inner").getByRole("link", {name});
+      await link.focus();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("heading", {name:heading, exact:true})).toBeVisible();
+    }
   });
 }

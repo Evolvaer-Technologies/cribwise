@@ -1,6 +1,9 @@
+import { pulseDiscoveryEnabled } from "../pulse-flags";
 import { IntentLink } from "../intentions/entry";
 import Image from "next/image";
 import Link from "next/link";
+
+const budget = { name: "Budget", photo: "plan-budget", text: "Plan my spending", href: "/budget" };
 
 const journeys = {
   community: {
@@ -17,7 +20,7 @@ const journeys = {
     skip: "/my-home",
     choices: [
       { name: "My Home", photo: "moving-day", text: "Set up or open my private home", href: "/my-home" },
-      { name: "Budget", photo: "plan-budget", text: "Plan my spending", href: "/budget" },
+      budget,
       { name: "Reminders", photo: "plan-examples", text: "Review notifications", href: "/notifications" },
     ],
   },
@@ -46,7 +49,7 @@ export function Welcome({ living, goal }: { living: boolean; goal?: string }) {
   const goals = [
     { name: "Discover", photo: "plan-houses", text: "Find homes in my budget", href: "/onboarding?step=1" },
     { name: "Community", photo: "plan-community", text: "Ask locals about an area", href: "/onboarding?goal=community" },
-    { name: "Living", photo: "moving-day", text: living ? "Manage my home and bills" : "My Home is unavailable. View my profile", href: living ? "/onboarding?goal=living" : "/profile" },
+    living ? { name: "Living", photo: "moving-day", text: "Manage my home and bills", href: "/onboarding?goal=living" } : budget,
   ];
   return <div className="setup setup-welcome">
     <div className="welcome-inner">
@@ -70,6 +73,12 @@ export function Welcome({ living, goal }: { living: boolean; goal?: string }) {
       {!journey && <nav className="welcome-tools" aria-label="Shortcuts">
         <Link href="/onboarding?goal=compare"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg>Compare homes</Link>
         <Link href="/onboarding?goal=groups"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0m0-17a4 4 0 0 1 0 8m2 3q4 1 4 6"/></svg>Groups</Link>
+        {pulseDiscoveryEnabled && <Link href="/pulse" prefetch={false}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" strokeLinejoin="round">
+            <path d="M3 10Q3 9 4 8L11 3Q12 2 13 3L20 8Q21 9 21 10V19Q21 21 19 21H5Q3 21 3 19Z"/>
+            <path d="M10 10V16L15 13Z"/>
+          </svg>Pulse
+        </Link>}
       </nav>}
         <IntentLink label="Plan a search"/>
     </div>
