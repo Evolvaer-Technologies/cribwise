@@ -61,7 +61,9 @@ export function SiteHeader({ active }: { active?: Destination }) {
           <path d={open ? "M5 5L19 19M19 5L5 19" : "M3 5H21M3 12H21M3 19H21"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </button>
-      <nav ref={navigation} id="cw-nav" aria-label="Main navigation" onClick={() => setOpen(false)}>
+      <nav ref={navigation} id="cw-nav" aria-label="Main navigation" onClick={event => {
+        if (event.target instanceof Element && event.target.closest("a, button")) setOpen(false);
+      }}>
         <PrimaryLinks active={active} signedIn={!!profile?.userId} />
         {profile?.userId
           ? <button className="cw-mobile-login" disabled={signingOut} onClick={signOut}>Log out</button>

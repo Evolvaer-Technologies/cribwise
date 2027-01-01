@@ -8,8 +8,11 @@ const destinations = [
   ["pulse", "/pulse", "Pulse"],
   ["compare", "/compare", "Compare"],
   ["community", "/community", "Community"],
-  ["budget", "/budget", "Budget"],
   ["viewings", "/viewings", "Messages & viewings · Preview"],
+] as const;
+
+const more = [
+  ["budget", "/budget", "Budget"],
   ["guide", "/how-it-works", "How it works"],
   ["pricing", "/pricing", "Plans"],
 ] as const;
@@ -24,7 +27,7 @@ const memberDestinations = [
   ["account", "/profile", "Profile & preferences"],
 ] as const;
 
-export type Destination = typeof destinations[number][0] | typeof memberDestinations[number][0];
+export type Destination = typeof more[number][0] | typeof destinations[number][0] | typeof memberDestinations[number][0];
 
 export function PrimaryLinks({ active, signedIn }: { active?: Destination; signedIn: boolean }) {
   const role = useExperience();
@@ -37,10 +40,22 @@ export function PrimaryLinks({ active, signedIn }: { active?: Destination; signe
     <Link href="/notifications">Notifications</Link>
     <Link href="/profile">Profile</Link>
   </>;
-  const links = signedIn
-    ? [...destinations, ...memberDestinations.filter(([key]) =>
-        key !== "living" || process.env.NEXT_PUBLIC_LIVING_ENABLED === "true")]
-    : destinations;
-  return links.filter(([key]) => (key !== "pulse" || pulseDiscoveryEnabled) && (key !== "viewings" || viewingPreview)).map(([key, href, label]) =>
-    <Link key={key} href={href} aria-current={active === key ? "page" : undefined}>{label}</Link>);
+  function renderLinks(items: readonly (readonly [Destination, string, string])[]) {
+    return items.map(([key, href, label]) =>
+      <Link key={key} href={href} aria-current={active === key ? "page" : undefined}>{label}</Link>);
+  }
+  const personal = memberDestinations.filter(([key]) =>
+    key !== "living" || process.env.NEXT_PUBLIC_LIVING_ENABLED === "true");
+  return <>
+    {renderLinks(destinations.filter(([key]) =>
+      (key !== "pulse" || pulseDiscoveryEnabled) && (key !== "viewings" || (signedIn && viewingPreview))))}
+    {signedIn && <details name="cw-sections" open={personal.some(([key]) => key === active)}>
+      <summary>My space</summary>
+      {renderLinks(personal)}
+    </details>}
+    <details name="cw-sections" open={more.some(([key]) => key === active)}>
+      <summary>More</summary>
+      {renderLinks(more)}
+    </details>
+  </>;
 }

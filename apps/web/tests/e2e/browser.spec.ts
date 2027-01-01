@@ -402,6 +402,11 @@ test("mobile menu exposes the primary routes and Escape returns focus", async ({
   await page.keyboard.press("Enter");
   const nav = page.locator("#cw-nav");
   await expect(nav).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(nav.getByText("Homes")).toBeFocused();
+  await expect(page.locator('nav a[href="/viewings"]')).toHaveCount(0);
+  await expect(nav.getByText("Plans")).toBeHidden();
+  await nav.getByText("More", {exact:true}).click();
   for (const [label, href] of Object.entries({
     Homes: "/houses", Pulse: "/pulse", Compare: "/compare", Community: "/community", Budget: "/budget",
     "How it works": "/how-it-works", Plans: "/pricing",
@@ -409,11 +414,13 @@ test("mobile menu exposes the primary routes and Escape returns focus", async ({
     await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
   }
   await expect(page.getByRole("navigation", { name: "Quick navigation" }).locator("a"))
-    .toHaveText(["Home", "Homes", "Pulse", "Compare", "Community", "Budget"]);
-  await page.keyboard.press("Tab");
-  await expect(nav.getByText("Homes")).toBeFocused();
+    .toHaveText(["Home", "Homes", "Pulse", "Compare", "Community"]);
+
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
+  await menu.click();
+  await nav.getByRole("link", { name: "Budget" }).click();
+  await expect(page).toHaveURL(/\/budget$/);
   await expect(nav).toBeHidden();
 });
 
@@ -1964,10 +1971,10 @@ test("desktop housemate chat floats from first load through the footer", async (
 test("mobile quick navigation follows system and explicit colour themes", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/budget");
+  await page.goto("/compare");
   const nav = page.getByRole("navigation", { name: "Quick navigation" });
   const current = nav.locator('[aria-current="page"]');
-  await expect(current).toHaveText("Budget");
+  await expect(current).toHaveText("Compare");
   await expect(nav).toHaveCSS("background-color", "rgba(15, 23, 42, 0.92)");
   await expect(nav.getByRole("link", { name: "Home", exact: true })).toHaveCSS("color", "rgb(148, 163, 184)");
   await expect(current).toHaveCSS("color", "rgb(110, 231, 183)");
@@ -3451,7 +3458,7 @@ test("mobile Pulse tab opens the story rail and full example feed", async ({page
   await expect(page.locator("#pulse-results article")).toHaveCount(16);
   for(const width of [320,375,430,760]){
     await page.setViewportSize({width,height:740});
-    await expect(nav.locator("a")).toHaveCount(6);
+    await expect(nav.locator("a")).toHaveCount(5);
     const icons=await nav.locator("svg").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
     expect(Math.max(...icons)-Math.min(...icons)).toBeLessThan(1);
   }
@@ -3863,7 +3870,9 @@ for (const width of [320, 1280]) {
     await expect(sheet.getByRole("log")).toContainText("Can I visit?");
     await sheet.getByRole("button",{name:"Close contact preview"}).click();
     await page.getByRole("button",{name:"Menu",exact:true}).click();
-    await page.locator("#cw-nav").getByRole("link",{name:/Messages & viewings/}).click();
+    await expect(page.locator('#cw-nav a[href="/viewings"]')).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("main").getByRole("link",{name:/Messages & viewings/}).click();
     await expect(page.locator(".viewing-inbox")).toContainText("Can I visit?");
     await page.goto("/pulse");
     await shortcuts.getByRole("button",{name:"Viewing"}).click();

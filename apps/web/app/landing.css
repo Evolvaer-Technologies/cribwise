@@ -2373,3 +2373,29 @@ body:has(.rental-hero) .cw-header {
   flex-wrap:nowrap;
 }
 .cw-header .cw-menu + nav > * { flex-shrink:0 }
+
+#cw-nav details { width: 100%; color: var(--copy); }
+#cw-nav summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: .45rem .75rem;
+  cursor: pointer;
+  list-style: none;
+  border-radius: .6rem;
+}
+#cw-nav summary::-webkit-details-marker { display: none; }
+#cw-nav summary::after {
+  content: "";
+  width: .45rem;
+  height: .45rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+#cw-nav details[open] summary::after { transform: rotate(225deg); }
+#cw-nav summary:hover, #cw-nav details[open] summary {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+#cw-nav details a { padding-inline-start: 1.5rem; }
