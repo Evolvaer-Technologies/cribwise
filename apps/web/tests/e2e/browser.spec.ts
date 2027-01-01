@@ -3453,6 +3453,8 @@ for (const width of [360,1280]) {
   test(`Homes Pulse rail opens in place without clearing search at ${width}px`,async({page})=>{
     await page.setViewportSize({width,height:800});
     await page.goto("/houses?sample=1");
+    const firstStory=page.getByRole("group",{name:"Property stories"}).getByRole("button").first();
+    await expect(firstStory).toBeInViewport({ratio:1});
     const location=page.getByRole("searchbox",{name:"Location",exact:true});
     await location.fill("Manchester");
     const rail=page.getByRole("group",{name:"Property stories"});

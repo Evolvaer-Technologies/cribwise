@@ -338,6 +338,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
         </button>)}
         <button type="submit" form="homes-search" className="apply-home-filters">Apply filters →</button>
       </div>
+      {!onlySaved && <PulseDiscoveryCarousel />}
       {!verificationAvailable && <p id="verification-filter-status" role="status">
         {sample ? "Verification is not available for example homes." : "Verified landlord or agent filtering is temporarily unavailable. Please try again later."}
       </p>}
@@ -362,7 +363,6 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
           results.current?.scrollIntoView();
         }} />}
     </section>
-    {!onlySaved && <div className="cw-wrap"><PulseDiscoveryCarousel /></div>}
     <dialog ref={providers} className="white" aria-labelledby="source-heading">
       <h2 id="source-heading">Listing sites</h2>
       <p>Browse current listings directly on each site.</p>
