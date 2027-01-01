@@ -7,10 +7,13 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useExperience } from "../account/role";
 import { catalog, listingPhoto, type Listing } from "../houses/catalog";
 import { previewEnabled, transition, viewingStatus, type Action, type Conversation, type Side } from "./model";
+import { ViewingPreparation } from "./preparation";
 import { Schedule } from "./schedule";
 import "./viewings.css";
 
 type Inbox = {
+  checks: Record<string,string[]>;
+  setChecks: (id:string, next:string[])=>void;
   threads: Record<string, Conversation>;
   perspective?: Side;
   unread: (id: string, side: Side) => number;
@@ -32,6 +35,10 @@ export function useInboxUnread() {
 export function ViewingPreviewProvider({ children }: { children: ReactNode }) {
   const [threads, setThreads] = useState<Inbox["threads"]>({});
   const [perspective, setPerspective] = useState<Side>();
+  const [checks, setProgress] = useState<Inbox["checks"]>({});
+  function setChecks(id:string,next:string[]) {
+    setProgress(previous=>({...previous,[id]:next}));
+  }
   const [seen, setSeen] = useState<Record<string, number>>({});
   if (!previewEnabled) return children;
   function unread(id: string, side: Side) {
@@ -52,7 +59,7 @@ export function ViewingPreviewProvider({ children }: { children: ReactNode }) {
       return next === thread ? previous : { ...previous, [id]: next };
     });
   }
-  return <Preview.Provider value={{threads, update, unread, markRead, perspective, setPerspective}}>{children}</Preview.Provider>;
+  return <Preview.Provider value={{threads, checks, setChecks, update, unread, markRead, perspective, setPerspective}}>{children}</Preview.Provider>;
 }
 
 const labels = { renter: "Renter", professional: "Landlord / agent" };
@@ -147,6 +154,9 @@ function Contact({home, store, initial, inbox, start}: {home: Listing; store: In
         <p role="status">{calling ? "Simulated call · No connection" : "No phone number is shared."}</p>
         <button type="button" onClick={()=>setCalling(!calling)}>{calling ? "End preview" : "Preview call to "+other}</button>
       </div>}
+      {panel==="Viewing" && side==="renter" && viewing?.state==="Confirmed" && !expired &&
+        <ViewingPreparation home={home} start={viewing.start} done={store.checks[home.id] ?? []}
+          onChange={next=>store.setChecks(home.id,next)}/>}
       {panel === "Viewing" && <Schedule key={side} side={side} thread={thread} now={now} send={send}/>}
     </>}
   </section>;

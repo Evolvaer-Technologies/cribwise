@@ -59,3 +59,15 @@
 }
 .mobile-nav > a[href="/viewings"] { position:relative }
 .mobile-nav .inbox-count { position:absolute; top:0; right:2%; margin:0 }
+.view-prep { display:grid; gap:.65rem; padding:1rem; border-radius:1rem; background:var(--subtle) }
+.view-prep > div { display:flex; flex-wrap:wrap; gap:.5rem }
+.view-prep > div > :is(button,a) {
+  display:flex; flex:1 1 11rem; align-items:center; justify-content:center; text-align:center;
+  min-height:44px; padding:.6rem; background:var(--kw-surface); border-radius:.85rem;
+  border:1px solid var(--kw-line); font-size:.9rem; font-weight:600;
+}
+.view-prep summary { cursor:pointer; min-height:44px; padding:.65rem 0; font-weight:600 }
+.view-prep progress { width:100%; accent-color:var(--blue) }
+.view-prep .group-check { display:grid; grid-template-columns:auto 1fr; min-height:44px; padding:.4rem 0 }
+.view-prep .group-check input { width:20px; height:20px; min-height:0; padding:0; accent-color:var(--blue) }
+.view-prep input:checked + span { text-decoration:line-through }

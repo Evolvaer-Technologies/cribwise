@@ -3852,6 +3852,8 @@ for (const width of [320,1280]) {
     await click(/Request 2 Mar/);
     await side("professional");
     await click("Confirm");
+    const prep=panel.getByRole("region",{name:"Prepare for your viewing"});
+    await expect(prep).toHaveCount(0);
     await panel.getByText("Reschedule").click();
     const soon=await page.evaluate(()=>{
       const d=new Date(Date.now()+3600000);
@@ -3863,6 +3865,16 @@ for (const width of [320,1280]) {
     await side("renter");
     await click("Accept new time");
     await expect(panel.getByText(/Reminder ·/)).toBeVisible();
+    await expect(prep.getByRole("link")).toHaveAttribute("href",/^https:\/\/www.google.com\/maps\/dir\/\?api=1&destination=.+/);
+    const downloading=page.waitForEvent("download");
+    await prep.getByRole("button",{name:/Example calendar/}).click();
+    const file=await downloading;
+    expect(file.suggestedFilename()).toBe("kribwise-example.ics");
+    const text=await (await import("node:fs/promises")).readFile(await file.path(),"utf8");
+    expect(text).toContain("DTSTART:20300101T130000Z");
+    expect(text).not.toContain("2099");
+    await prep.getByText(/Viewing checklist/).click();
+    await prep.getByLabel(/Confirm rent/).check();
     await panel.getByRole("link",{name:/My viewings/}).click();
     await expect(page.getByText("Within 24 hours",{exact:true})).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -3870,7 +3882,9 @@ for (const width of [320,1280]) {
     const next = page.getByRole("button",{name:/Next viewing · Oak House/});
     await next.click();
     await expect(page.getByRole("tab",{name:/Viewings/})).toHaveAttribute("aria-selected","true");
+    await expect(prep.getByText(/Viewing checklist · 1\/6/)).toBeVisible();
     await click("Cancel viewing");
+    await expect(prep).toHaveCount(0);
     await expect(next).toHaveCount(0);
     await expect(page.getByText(/Reminder ·/)).toHaveCount(0);
   });

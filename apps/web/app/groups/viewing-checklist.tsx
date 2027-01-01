@@ -9,14 +9,18 @@ const checks = [
   "Review tenancy and move-in dates",
 ];
 
-export function ViewingChecklist() {
-  const [done, setDone] = useState<string[]>([]);
+export function ViewingChecklist({progress}: {
+  progress?: {done:string[]; onChange:(next:string[])=>void};
+}) {
+  const [local, setLocal] = useState<string[]>([]);
+  const done = progress?.done ?? local;
+  const setDone = progress?.onChange ?? setLocal;
   const [remaining, setRemaining] = useState(false);
   return (
     <details className="viewing-checklist">
       <summary>Viewing checklist · {done.length}/{checks.length}</summary>
       <progress aria-label="Viewing checks completed" max={checks.length} value={done.length} />
-      <p>Private to this tab. Switching groups or reloading clears your checks.</p>
+      <p>{progress ? "Private to this home’s preview. Clears on refresh." : "Private to this tab. Switching groups or reloading clears your checks."}</p>
       <button type="button" aria-pressed={remaining} onClick={() => setRemaining(!remaining)}>
         Remaining · {checks.length - done.length}
       </button>
