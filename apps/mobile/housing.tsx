@@ -177,13 +177,14 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
       <Copy kind="headline">Property updates</Copy>
       <Copy>Example property updates. No live matching or publisher delivery.</Copy>
     </Card>
-    <View style={{flexDirection:"row",flexWrap:"wrap",gap:10,paddingVertical:8}}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{gap:12,paddingVertical:8,paddingHorizontal:2}}>
       {updates.map(item=>{
         const photoIndex=item.id==="oak"?0:item.id==="mill"?1:2;
         return <Pressable key={item.id} accessibilityRole="button"
           accessibilityLabel={`Open ${item.name} status, £${item.rent} per week, ${item.area}, ${seen.includes(item.id)?"Viewed":"1 unseen"}`}
           onPress={()=>{setPaused(true);setSelected(item);}}
-          style={({pressed})=>({flexBasis:96,flexGrow:1,maxWidth:168,alignItems:"center",gap:5,
+          style={({pressed})=>({width:112,alignItems:"center",gap:5,
             paddingHorizontal:4,paddingVertical:12,borderRadius:16,borderWidth:1,
             borderColor:pressed?palette.link:palette.line,backgroundColor:pressed?palette.tint:palette.surface})}>
           <PulseHomeStatus photo={photos[photoIndex]} viewedStatusCount={seen.includes(item.id)?1:0}/>
@@ -192,7 +193,7 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
           <Copy kind="note" color={palette.muted}>{item.area}</Copy>
         </Pressable>;
       })}
-    </View>
+    </ScrollView>
     <View style={{...row,flexWrap:"wrap"}}>
       {(["for-you","price","availability","viewing"] as const).map(name=>
         <Button key={name} label={name==="for-you"?"For you":name[0].toUpperCase()+name.slice(1)}

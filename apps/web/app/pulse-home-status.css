@@ -25,14 +25,20 @@
 
 .pulse-home-grid {
   --status-gap:1rem;
-  --status-min:8.25rem;
+  --status-width:9rem;
   display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(min(100%,max(var(--status-min),(100% - 5 * var(--status-gap)) / 6)),1fr));
+  grid-auto-flow:column;
+  grid-auto-columns:var(--status-width);
+  overflow-x:auto;
+  scroll-snap-type:x proximity;
+  scrollbar-width:none;
   gap:var(--status-gap);
   min-width:0;
   padding-block:.75rem .25rem;
 }
+.pulse-home-grid::-webkit-scrollbar { display:none }
 .pulse-home-grid > :is(button,a) {
+  scroll-snap-align:start;
   position:relative;
   display:grid;
   grid-template-columns:minmax(0,1fr);
@@ -52,9 +58,11 @@
   cursor:pointer;
 }
 .pulse-home-grid > :is(button,a):hover { border-color:var(--kw-link) }
-.pulse-home-grid > :is(button,a):focus-visible { outline:3px solid var(--kw-link); outline-offset:2px }
+.pulse-home-grid > :is(button,a):focus-visible { outline:3px solid var(--kw-link); outline-offset:-3px }
 .pulse-home-grid .pulse-home { max-width:100%; height:auto; aspect-ratio:1; margin-bottom:.2rem }
 @media(max-width:760px) {
-  .pulse-home-grid { --status-gap:.625rem; --status-min:5.75rem }
-  .pulse-home-grid > :is(button,a) { padding:.55rem .25rem; border-radius:.875rem; font-size:.82rem }
+  .pulse-home-grid { --status-gap:.75rem; --status-width:7rem }
+  .pulse-home-grid::-webkit-scrollbar { display:none }
+.pulse-home-grid > :is(button,a) {
+  scroll-snap-align:start; padding:.55rem .25rem; border-radius:.875rem; font-size:.82rem }
 }

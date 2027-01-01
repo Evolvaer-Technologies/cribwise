@@ -7,7 +7,7 @@
 | Expo Go on iOS Simulator | [Light](ios-light.png) | [Dark](ios-dark.png) |
 | Expo Go on Android Emulator | [Light](android-light.png) | [Dark](android-dark.png) |
 
-The galleries rendered the actual web and native components in temporary local harnesses with existing example photos. No gallery route ships with the app. The native captures include Expo development controls. The Homes screenshots show the wrapping card grid on the integrated web route.
+The galleries rendered the actual web and native components in temporary local harnesses with existing example photos. No gallery route ships with the app. The native captures include Expo development controls. The Homes screenshots show the horizontally scrollable card row with hidden scrollbars on the integrated web route.
 
 ## State guide
 
