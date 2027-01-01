@@ -213,8 +213,8 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
             <Copy color="#F8FAFC">Close</Copy>
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={{paddingBottom:40,gap:14}}>
-          <View style={{height:420,borderRadius:16,overflow:"hidden",backgroundColor:"#111C2E",borderWidth:1,borderColor:"#1E293B"}}>
+        <View style={{flex:1}}>
+          <View style={{flex:1,borderRadius:16,overflow:"hidden",backgroundColor:"#111C2E",borderWidth:1,borderColor:"#1E293B"}}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={paused?"Resume Pulse playback":"Pause Pulse playback"}
@@ -225,25 +225,25 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
                 resizeMode="contain" style={{width:"100%",height:"100%"}} accessible={false}/>
             </Pressable>
           </View>
-          <View style={{gap:10,padding:4}}>
+          <View style={{position:"absolute",left:12,right:12,bottom:12,gap:8,padding:12,borderRadius:16,backgroundColor:"#0B1120E8"}}>
             <Copy kind="label" color="#5EEAD4">{selected.category} · Synthetic</Copy>
             <Copy kind="title" color="#F8FAFC">{selected.name}</Copy>
             <Copy kind="headline" color="#CCFBF1">£{selected.rent}/week</Copy>
-            <Copy color="#F8FAFC">{selected.area}</Copy>
+            <Copy color="#F8FAFC" kind="note">{selected.area}</Copy>
             <Copy color="#F8FAFC">{selected.caption}</Copy>
             <Copy kind="note" color="#94A3B8">Temporary update · Publisher verification is illustrative</Copy>
             <Button label={paused?"Resume playback":"Pause playback"} secondary={false}
               onPress={()=>setPaused(value=>!value)} />
             <View style={{...row,justifyContent:"space-between"}}>
-              <Button label="Previous update" secondary onPress={()=>{const index=updates.findIndex(item=>item.id===selected.id);setSelected(updates[(index-1+updates.length)%updates.length]);setPaused(false);}} />
-              <Button label="Next update" secondary onPress={()=>{const index=updates.findIndex(item=>item.id===selected.id);setSelected(updates[(index+1)%updates.length]);setPaused(false);}} />
+              <Button label="Previous" secondary onPress={()=>{const index=updates.findIndex(item=>item.id===selected.id);setSelected(updates[(index-1+updates.length)%updates.length]);setPaused(false);}} />
+              <Button label="Next" secondary onPress={()=>{const index=updates.findIndex(item=>item.id===selected.id);setSelected(updates[(index+1)%updates.length]);setPaused(false);}} />
             </View>
             <Button label={saved?"Saved property":"Save property"} selected={saved} secondary={!saved} onPress={()=>setSaved(value=>!value)} />
             <Button label={compared?"Added to compare":"Compare property"} selected={compared} secondary={!compared} onPress={()=>setCompared(value=>!value)} />
             <Button label="View property" secondary
               onPress={()=>{setSelected(null);open({propertyId:selected.id,label:selected.name});}} />
           </View>
-        </ScrollView>
+        </View>
       </View>}
     </Modal>
   </>;
