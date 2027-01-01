@@ -107,11 +107,6 @@
 }
 .portfolio-stories small { color:var(--accent) }
 .portfolio-stories a:focus-visible { outline:3px solid var(--accent); outline-offset:-2px; border-radius:1rem }
-.portfolio-stories a:hover .pulse-status-photo { border-color:var(--yellow) }
-.portfolio-add {
-  width:92px; height:92px; border-radius:50%; display:grid; place-items:center;
-  font:500 2.6rem/1 Poppins,sans-serif; background:var(--blue); color:var(--yellow);
-}
 .portfolio-grid article { gap:.65rem }
 .portfolio-meta small { font-size:.78rem; font-variant-numeric:tabular-nums }
 .portfolio-facts {
@@ -127,10 +122,8 @@
 .professional .portfolio-facts > div { display:block; border:0; padding:0; min-width:0 }
 .professional .portfolio-facts dd { margin:.2rem 0 0; font-size:1rem }
 @media(max-width:480px) {
-  .portfolio-stories { gap:.4rem; padding-inline:0 }
-  .portfolio-stories a { flex:1 0 4.7rem; min-width:0; font-size:.8rem }
-  .portfolio-stories .pulse-status-ring,.portfolio-add { width:68px; height:68px; padding:3px }
-  .portfolio-stories .pulse-status-photo { width:62px; height:62px }
+  .portfolio-stories { gap:.875rem; padding-inline:0 }
+  .portfolio-stories a { flex:0 0 5.5rem; min-width:0; font-size:.8rem }
   .portfolio-stories small { font-size:.74rem }
 }
 @media(max-width:360px) {

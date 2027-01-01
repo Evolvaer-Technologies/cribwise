@@ -508,6 +508,6 @@
   .house-search .pulse-section-heading h2 { font-size:1.1rem; margin:0 }
   .house-search .pulse-section-heading .cw-kicker { font-size:.65rem; letter-spacing:.06em; margin:0 }
   .house-search .pulse-section-heading a { flex:none; font-size:.85rem }
-  .house-search .pulse-carousel-track { gap:.4rem; padding:.4rem 0 }
+  .house-search .pulse-carousel-track { gap:14px; padding:.4rem 0 }
   .house-search .pulse-carousel-track button { flex-basis:5.5rem; width:5.5rem; min-height:0; align-content:start }
 }

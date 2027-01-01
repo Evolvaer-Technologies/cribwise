@@ -4,6 +4,7 @@
   "private": true,
   "exports": {
     ".": "./tokens.css",
+    "./pulse-home": "./pulse-home.ts",
     "./native": "./native.ts"
   }
 }

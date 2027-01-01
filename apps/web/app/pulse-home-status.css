@@ -1,0 +1,24 @@
+.pulse-home {
+  --pulse-viewed:color-mix(in srgb,var(--kw-muted) 65%,var(--kw-surface));
+  position:relative; display:block; flex:none;
+  width:var(--pulse-side,100px); height:var(--pulse-side,100px);
+}
+.pulse-home[data-size=large] { --pulse-side:108px }
+.pulse-home[data-size=compact] { --pulse-side:52px }
+.pulse-home > svg { position:absolute; inset:0; width:100%; height:100% }
+.pulse-home[data-size=compact] > svg > path { stroke-width:4px }
+.pulse-home > img {
+  position:absolute; inset:6%; width:88%; height:88%; min-height:0; object-fit:cover; object-position:center;
+}
+.pulse-home[data-size=compact] > img { inset:8%; width:84%; height:84% }
+.pulse-home b {
+  position:absolute; bottom:0; right:0; display:grid; place-items:center;
+  min-width:1.55rem; height:1.55rem; padding:0 .25rem; border-radius:2rem;
+  background:var(--yellow); color:var(--ink); border:2px solid var(--kw-surface);
+  font:700 .78rem/1 Inter,sans-serif;
+}
+.pulse-home[data-size=compact] b { min-width:1.1rem; height:1.1rem; font-size:.68rem; border-width:1px }
+@media(max-width:760px) {
+  .pulse-home[data-size=default] { --pulse-side:84px }
+  .pulse-home[data-size=large] { --pulse-side:88px }
+}

@@ -29,7 +29,7 @@ import { supabase } from "../lib/supabase-browser";
 import "./pulse-discovery.css";
 import { BrandLoader } from "./brand-loader";
 import { PulseIcon, categoryIcons } from "./pulse-icon";
-import { PulseRing } from "./pulse-ring";
+import { PulseHomeStatus } from "./pulse-home-status";
 
 import { pulseDiscoveryEnabled } from "./pulse-flags";
 export { pulseDiscoveryEnabled };
@@ -308,19 +308,29 @@ function statusMedia(status:PublicPulseStatus) {
   return item?.kind==="photo" ? `/api/pulse-media/${encodeURIComponent(item.id)}?status=${encodeURIComponent(status.id)}` : null;
 }
 
-function PulseRail({groups,open}:{groups:PulsePropertyGroup[];open:(group:PulsePropertyGroup)=>void}) {
+function PulseRail({groups,open,account}:{account:string|null;groups:PulsePropertyGroup[];open:(group:PulsePropertyGroup)=>void}) {
+  let viewed: Set<string> | undefined;
+  if (!realPulseDiscoveryEnabled && groups.length) {
+    try {
+      viewed=new Set(pulseViewedStateAdapter(account,sessionStorage).list().map(item=>item.statusId));
+    } catch { /* Use aggregate counts if tab storage is unavailable. */ }
+  }
   return <div className="pulse-carousel-track" role="group" aria-label="Property stories">
     {groups.map(group=>{
       const home=catalog.find(item=>item.id===group.propertyKey);
       if(!home)return null;
       const count=group.statuses.length;
+      const segments=viewed && group.statuses.map(status=>viewed.has(status.id));
       return <button type="button" key={home.id} data-unseen={group.unseen>0}
         onClick={()=>open(group)}
         aria-description={group.unseen?`${group.unseen} unseen`:"Viewed"}>
         <span className="sr-only">Open </span>
-        <PulseRing photo={listingPhoto(home.image)} count={count} unseen={group.unseen}/>
+        <PulseHomeStatus imageUrl={listingPhoto(home.image)} activeStatusCount={count}
+          statusSegments={segments?.filter(Boolean).length===count-group.unseen?segments:undefined}
+          viewedStatusCount={count-group.unseen}/>
         <strong>{home.name}</strong>
         <small>£{home.rent}/wk</small>
+        <small>{home.area.split(",")[0]}</small>
         <span className="sr-only"> Pulse updates</span>
       </button>;
     })}
@@ -525,7 +535,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const current=selected?catalog.find(home=>home.id===selected.propertyKey):undefined;
   const status=selected?.statuses[statusIndex];
   const previewActions=!realPulseDiscoveryEnabled && status?.synthetic && current?.origin==="demo";
-  const rail=<PulseRail groups={active} open={open}/>;
+  const rail=<PulseRail account={account} groups={active} open={open}/>;
   return <>{carousel ? <section className="pulse-carousel" aria-labelledby="pulse-carousel-title">
     <div className="pulse-section-heading">
       <div><p className="cw-kicker">Pulse discovery{!realPulseDiscoveryEnabled && " · Examples"}</p><h2 id="pulse-carousel-title">Property updates</h2></div>

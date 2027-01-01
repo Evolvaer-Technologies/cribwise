@@ -171,8 +171,6 @@
 .studio .compose-home,.compose-summary {
   display:flex; align-items:center; gap:.9rem; padding:.9rem;
 }
-:is(.compose-home,.compose-summary) .pulse-status-ring { width:66px; height:66px; padding:3px; flex:none }
-:is(.compose-home,.compose-summary) .pulse-status-photo { width:60px; height:60px }
 .studio .compose-home h2 { margin:.2rem 0; font-size:1.2rem }
 .compose-home small { color:light-dark(var(--blue),var(--yellow)); font-weight:700 }
 .pulse-composer .pulse-drop { text-align:center; padding:.8rem; border-color:var(--blue) }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { PulseRecord } from "@evolvaer/contracts";
 import { useAccount } from "../account-session";
-import { PulseRing } from "../pulse-ring";
+import { PulseHomeStatus } from "../pulse-home-status";
 import { listingPhoto } from "../houses/catalog";
 import { blocked, examples, realPublishingEnabled, simulator, type Professional } from "./service";
 
@@ -32,13 +32,14 @@ export function StudioSummary({role}:{role:Professional}) {
       rows && active ? <>
         <p>Simulation only · {active.length} active · {rows.filter(r=>r.state==="draft").length} drafts</p>
         <div className="portfolio-stories" role="group" aria-label="Example property updates">
-          <Link href="/pulse-studio#create"><span className="portfolio-add" aria-hidden="true">+</span>Create Pulse</Link>
+          <Link href="/pulse-studio#create"><PulseHomeStatus variant="create"/>Create Pulse</Link>
           {properties.map(({home})=>{
             const count=active.filter(row=>row.listingId===home.id).length;
             return <Link key={home.id} href={`/pulse-studio#${count?"updates":"example"}-${home.id}`}
               aria-description={count?"Manage simulated updates":"Create a simulated update"}>
-              <PulseRing photo={listingPhoto(home.image)} count={count} unseen={count}/>
+              <PulseHomeStatus imageUrl={listingPhoto(home.image)} activeStatusCount={count}/>
               {home.name}
+              <small>£{home.rent}/wk · {home.area.split(",")[0]}</small>
               <small>{count?`${count} active`:"+ Add update"}</small>
             </Link>;
           })}

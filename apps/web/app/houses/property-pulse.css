@@ -46,9 +46,6 @@ body:has(.pp-pulse-dialog[open]) { overflow:hidden }
   background:var(--card); color:var(--copy); border:1px solid var(--line);
   font-weight:700; cursor:pointer; text-align:left;
 }
-.card-pulse .pulse-status-ring { width:46px; height:46px; padding:3px; flex:none }
-.card-pulse .pulse-status-photo { width:40px; height:40px; border-width:2px }
-.card-pulse .pulse-status-ring b { width:1.15rem; height:1.15rem; font-size:.7rem; border-width:1px; right:-.15rem }
 .card-pulse small { display:block; font-size:.78rem; color:var(--muted) }
 .house-cards article .card-pulse { grid-column:1/-1; margin:0 1rem 1rem }
 @media(max-width:760px) {

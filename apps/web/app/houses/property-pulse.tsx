@@ -5,7 +5,7 @@ import "./property-pulse.css";
 import { useEffect, useRef, useState } from "react";
 import { type PublicPulseStatus } from "@evolvaer/contracts";
 import type { Listing } from "./catalog";
-import { PulseRing } from "../pulse-ring";
+import { PulseHomeStatus } from "../pulse-home-status";
 import { listingPhoto } from "./catalog";
 import { pulseViewedStateAdapter } from "../pulse-viewed-state";
 import { pulsePositionAdapter } from "../pulse-position";
@@ -252,7 +252,7 @@ export function PropertyPulse({
     {compact ? <button type="button" className="card-pulse" aria-haspopup="dialog"
       aria-label={`Pulse · ${home?.name} · ${remaining?remaining+" unseen":"Viewed"}`}
       onClick={()=>open(statuses.find((_,i)=>!seen[i])??statuses[0])}>
-      <PulseRing photo={photo} count={statuses.length} unseen={remaining}/>
+      <PulseHomeStatus imageUrl={photo} size="compact" statusSegments={statuses.map((_,i)=>!!seen[i])}/>
       <span>Pulse <small>{remaining?remaining+" new":"Viewed"}</small></span>
     </button> :
     <details className="pp-panel kw-panel pp-pulse" id="pp-pulse">
@@ -272,7 +272,7 @@ export function PropertyPulse({
               {statuses.map((status, i) => (
                 <button type="button" key={status.id} onClick={()=>open(status)}
                   aria-label={"Open "+status.category} aria-description={seen[i]?"Viewed":"Unseen"}>
-                  <PulseRing photo={status.synthetic?photo:undefined} unseen={seen[i]?0:1}/>
+                  <PulseHomeStatus imageUrl={status.synthetic?photo:undefined} viewedStatusCount={seen[i]?1:0}/>
                   <strong>{status.category}</strong>
                   <small>{seen[i]?"Viewed":"Unseen"}</small>
                 </button>

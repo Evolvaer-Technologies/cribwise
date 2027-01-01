@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { pulseCategories, type PulseCategory, type PulseDraft, type PulseRecord, type PulseService } from "@evolvaer/contracts";
 import { MediaEditor, type Files } from "./media";
 import { audience, proposal, type Professional, type Property } from "./service";
-import { PulseRing } from "../pulse-ring";
+import { PulseHomeStatus } from "../pulse-home-status";
 import { listingPhoto } from "../houses/catalog";
 import { PulseViewer } from "./viewer";
 
@@ -92,7 +92,7 @@ export function Composer({initial,property,role,rows,files,service,done}:{
     <div className="pulse-stack" aria-busy={saving}>
     <div className="pulse-stack" inert={saving} id="pulse-edit" tabIndex={-1}>
       <section className="compose-home">
-        <PulseRing photo={home.origin==="demo"?listingPhoto(home.image):undefined} unseen={0}/>
+        <PulseHomeStatus imageUrl={home.origin==="demo"?listingPhoto(home.image):undefined} size="compact" variant="property"/>
         <div>
           <small>Example · {role==="agent"?"Representation":"Ownership"} verified</small>
           <h2>{home.name}</h2>
@@ -137,7 +137,7 @@ export function Composer({initial,property,role,rows,files,service,done}:{
       <section id="pulse-review" tabIndex={-1}>
         <h2>Review & simulate</h2>
         <div className="compose-summary">
-          <PulseRing photo={home.origin==="demo"?listingPhoto(home.image):undefined} unseen={0}/>
+          <PulseHomeStatus imageUrl={home.origin==="demo"?listingPhoto(home.image):undefined} size="compact" variant="property"/>
           <div><strong>{home.name}</strong><p>{draft.category} · {draft.media.length} {draft.media.length===1?"item":"items"}</p></div>
         </div>
         {saving && <p role="status">Saving…</p>}
