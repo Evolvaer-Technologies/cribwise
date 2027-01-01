@@ -3340,8 +3340,9 @@ for(const width of [320,1280]){
   test(`Pulse keeps comparison totals and period at ${width}px`,async({page})=>{
     await page.setViewportSize({width,height:800});
     await page.goto("/compare?homes=oak,mill,maple&sample=1");
-    const board=page.locator("#compared-homes");
+    const board=page.getByRole("region",{name:"Homes under consideration"});
     await expect(board.locator(".card-pulse")).toHaveCount(2);
+    await expect(page.locator(".property-change-preview")).toHaveCount(0);
     await page.getByRole("group",{name:"Cost period"}).getByRole("button",{name:"Weekly"}).click();
     const prices=await board.locator(".house-price").allTextContents();
     const opener=board.getByRole("button",{name:/Pulse · Oak House/});

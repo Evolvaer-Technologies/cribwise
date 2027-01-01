@@ -8,6 +8,7 @@ import type { Feed } from "../../lib/server/listings";
 import { catalog as samples } from "../houses/catalog";
 import { HouseBreakdown } from "./compare-board";
 import { PropertyChangePreview } from "../property-watching";
+import { sampleCardPulseEnabled } from "../houses/property-pulse";
 
 export function Selection({ ids, feed, enabled }: { enabled: boolean; ids: string; feed: Feed }) {
   const catalog = feed.mode === "sample" ? samples : feed.listings;
@@ -27,7 +28,7 @@ export function Selection({ ids, feed, enabled }: { enabled: boolean; ids: strin
       </div>
     </CompareHero>
     {feed.mode==="published" && houses.length>=2 && <div className="cw-wrap"><GrowthContext homes={houses}/></div>}
-    {houses.slice(0, 2).map((house) => (
+    {feed.mode === "sample" && (!sampleCardPulseEnabled || houses.length < 2) && houses.slice(0, 2).map((house) => (
       <div className="cw-wrap" key={house.id}>
         <PropertyChangePreview propertyKey={house.id} title={house.name} />
       </div>
