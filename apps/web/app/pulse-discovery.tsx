@@ -25,6 +25,7 @@ import { usePropertySavedState } from "./property-saved-state";
 import { pulsePositionAdapter } from "./pulse-position";
 import { supabase } from "../lib/supabase-browser";
 import "./pulse-discovery.css";
+import { PulseRing } from "./pulse-ring";
 
 export const pulseDiscoveryEnabled =
   process.env.NODE_ENV === "development" ||
@@ -277,28 +278,27 @@ export async function realPulseDiscoveryPage(
 }
 
 function statusMedia(status:PublicPulseStatus) {
+  const home=catalog.find(home=>home.id===status.listingId);
+  if(status.synthetic && home) return listingPhoto(home.image);
   const item=status.media[0];
-  if (!item) return null;
-  if (item.kind==="photo") return listingPhoto(catalog.find(home=>home.id===status.listingId)?.image??0);
-  return null;
+  return item?.kind==="photo" ? `/api/pulse-media/${encodeURIComponent(item.id)}?status=${encodeURIComponent(status.id)}` : null;
 }
 
-function statusRing(statuses:PublicPulseStatus[],seen:boolean) {
-  const count=Math.max(1,statuses.length);
-  if(count===1) {
-    return seen
-      ? "conic-gradient(#94a3b8 0deg 360deg)"
-      : "conic-gradient(#304FFE 0deg 360deg)";
-  }
-  const gap=4;
-  const segment=(360-count*gap)/count;
-  const stops:string[]=[];
-  for(let i=0;i<count;i++) {
-    const start=i*(segment+gap);
-    const end=start+segment;
-    stops.push(`${seen?"#94a3b8":"#304FFE"} ${start}deg ${end}deg`);
-  }
-  return `conic-gradient(${stops.join(", ")})`;
+function PulseRail({groups,open}:{groups:PulsePropertyGroup[];open:(group:PulsePropertyGroup)=>void}) {
+  return <div className="pulse-carousel-track" role="group" aria-label="Property stories">
+    {groups.map(group=>{
+      const home=catalog.find(item=>item.id===group.propertyKey);
+      if(!home)return null;
+      const count=group.statuses.length;
+      return <button type="button" key={home.id} data-unseen={group.unseen>0}
+        onClick={()=>open(group)} aria-label={`Open ${home.name} Pulse updates`}
+        aria-description={group.unseen?`${group.unseen} unseen`:"Viewed"}>
+        <PulseRing photo={listingPhoto(home.image)} count={count} unseen={group.unseen}/>
+        <strong>{home.name}</strong>
+        <small>£{home.rent}/wk</small>
+      </button>;
+    })}
+  </div>;
 }
 
 export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
@@ -323,6 +323,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const touch=useRef<{x:number;y:number}|null>(null);
   const [household,setHousehold]=useState("Shared household");
   const [paused,setPaused]=useState(false);
+  const [holding,setHolding]=useState(false);
 
   useEffect(()=>{
     if (!restored.current && !carousel) {
@@ -381,12 +382,12 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   },[account,filter,intentionId,limit,carousel,demo.marks.house]);
 
   useEffect(()=>{
-    if (selected) dialog.current?.showModal();
-    else dialog.current?.close();
+    if (selected && !dialog.current?.open) dialog.current?.showModal();
+    else if(!selected) dialog.current?.close();
   },[selected]);
 
   useEffect(()=>{
-    if(!selected||paused||typeof window==="undefined") return;
+    if(!selected||paused||holding||selected.statuses[statusIndex]?.media[0]?.kind==="video") return;
     const active=groups.slice(0,limit);
     const timer=window.setTimeout(()=>{
       if(statusIndex+1<selected.statuses.length) setStatusIndex(value=>value+1);
@@ -399,37 +400,52 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
       }
     },6000);
     return ()=>window.clearTimeout(timer);
-  },[selected,statusIndex,paused,groups,limit]);
+  },[selected,statusIndex,paused,holding,groups,limit]);
+
+  useEffect(()=>{
+    const item=selected?.statuses[statusIndex];
+    if(!selected||!item)return;
+    try {
+      const service=realPulseDiscoveryEnabled?realPulseDiscoveryAdapter():pulseDiscoveryAdapter(sessionStorage);
+      service.markSeen(account,selected.propertyKey,item.id);
+      if(!realPulseDiscoveryEnabled){
+        const viewed=pulseViewedStateAdapter(account,sessionStorage);
+        const unseen=viewed.seen(selected.statuses.map(row=>row.id)).filter(value=>!value).length;
+        setGroups(rows=>rows.map(row=>row.propertyKey===selected.propertyKey?{...row,unseen}:row));
+      }
+    } catch { /* Viewing remains available without session storage. */ }
+  },[selected,statusIndex,account]);
 
   if(!pulseDiscoveryEnabled) return null;
   if(role==="pending") return null;
 
   function open(group:PulsePropertyGroup,index=0) {
     setStatusIndex(index);
-    setPaused(false);
+    setPaused(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     setSelected(group);
     setMessage("");
-    try { (realPulseDiscoveryEnabled?realPulseDiscoveryAdapter():pulseDiscoveryAdapter(sessionStorage)).markSeen(account,group.propertyKey,group.statuses[index].id); } catch {}
   }
   function close() {
     try {
-      pulsePositionAdapter(account,sessionStorage).saveFeed({
+      if(!carousel) pulsePositionAdapter(account,sessionStorage).saveFeed({
         scroll:window.scrollY,
-        propertyKey:selected?.propertyKey??null,
-        statusId:selected?.statuses[statusIndex].id??null,
+        propertyKey:null,
+        statusId:null,
         filter,
         intentionId:intentionId==="all"||intentionId===""?null:intentionId,
         limit,
       });
     } catch {}
     setPaused(false);
+    setHolding(false);
+    dialog.current?.close();
     setSelected(undefined);
   }
   function step(delta:number) {
     if (!selected) return;
-    const next=(statusIndex+delta+selected.statuses.length)%selected.statuses.length;
-    setStatusIndex(next);
-    try { (realPulseDiscoveryEnabled?realPulseDiscoveryAdapter():pulseDiscoveryAdapter(sessionStorage)).markSeen(account,selected.propertyKey,selected.statuses[next].id); } catch {}
+    const next=statusIndex+delta;
+    if(next<0||next>=selected.statuses.length) stepProperty(delta);
+    else setStatusIndex(next);
   }
   function stepProperty(delta:number) {
     if (!selected) return;
@@ -437,11 +453,12 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     if (index<0) return;
     const next=active[(index+delta+active.length)%active.length];
     if (!next) return;
-    setStatusIndex(0);
+    setStatusIndex(delta<0?next.statuses.length-1:0);
     setSelected(next);
   }
   function toggleLibrary(home:Listing,kind:"house"|"tray") {
     setMessage("");
+    if(selected)setPaused(true);
     void savedState.toggle(home,kind).then(()=>{
       setMessage(home.origin==="demo"
         ? kind==="house"?"Example saved for this visit.":"Example comparison selection updated."
@@ -492,39 +509,21 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const active=groups.slice(0,limit);
   const current=selected?catalog.find(home=>home.id===selected.propertyKey):undefined;
   const status=selected?.statuses[statusIndex];
-  if(carousel) return <section className="pulse-carousel" aria-labelledby="pulse-carousel-title">
+  const rail=<PulseRail groups={active} open={open}/>;
+  return <>{carousel ? <section className="pulse-carousel" aria-labelledby="pulse-carousel-title">
     <div className="pulse-section-heading">
       <div><p className="cw-kicker">Pulse discovery</p><h2 id="pulse-carousel-title">Property updates</h2></div>
       <Link href="/pulse">Open Pulse feed →</Link>
     </div>
     {!active.length?<p>No active property updates. Conventional property discovery remains available.</p>:
-      <div className="pulse-carousel-track">
-        {active.slice(0,4).map(group=>{
-          const home=catalog.find(item=>item.id===group.propertyKey);
-          if(!home)return null;
-          const seen=group.unseen===0;
-          return <article key={group.propertyKey} data-unseen={group.unseen>0}>
-            <button type="button" onClick={()=>open(group)} aria-label={`Open ${home.name} Pulse updates`}>
-              <span className="pulse-status-ring" style={{background:statusRing(group.statuses,seen)}}>
-                <span className="pulse-status-photo">
-                  <Image src={listingPhoto(home.image)} alt="" width={160} height={160}/>
-                </span>
-              </span>
-              <strong>{home.name}</strong>
-              <span>£{home.rent}/wk</span>
-              <small>{home.area} · {group.statuses.length>1?`${group.statuses.length} updates`:group.statuses[0].category}</small>
-            </button>
-          </article>;
-        })}
-      </div>}
-  </section>;
-
-  return <div className="pulse-discovery">
+      rail}
+  </section> : <div className="pulse-discovery">
     <header className="pulse-discovery-banner">
       <div><p className="cw-kicker">Pulse discovery · Preview</p><h1>Property updates</h1>
-        <p>Relevant updates based on explicit example housing intentions. No follower or social ranking.</p></div>
+        <p>See what’s changed in homes that match your search.</p></div>
       <Link className="cw-pill" href="/houses">Browse all homes</Link>
     </header>
+    {!!active.length&&rail}
     {offline&&<p role="status" className="pulse-notice">Offline · Showing preview data already available in this tab.</p>}
     <div className="pulse-tools">
       <div role="tablist" aria-label="Pulse feed">
@@ -533,33 +532,12 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
             {["For you","Saved updates","Price","Availability","Viewings"][index]}
           </button>)}
       </div>
-      <label>Housing intention
+      {intentions.length>0&&<label>Housing intention
         <select value={intentionId} onChange={e=>setIntentionId(e.target.value)}>
           <option value="all">Combined public discovery</option>
           {intentions.map(row=><option value={row.id} key={row.id}>{row.name||"Untitled search"} · {row.state}</option>)}
         </select>
-      </label>
-      <label>Test invalidation
-        <select value="active" onChange={e=>{
-          try {
-            sessionStorage.setItem("kw.pulse.discovery.scenario",e.target.value);
-            window.setTimeout(()=>{
-              void (realPulseDiscoveryEnabled
-                ? realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit}).then(page=>page.items).catch(()=>[])
-                : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit,demo.marks.house))
-              ).then(setGroups);
-            },100);
-          } catch {}
-        }}>
-          <option value="active">Active statuses</option>
-          <option value="expired">Expired oak status</option>
-          <option value="withdrawn">Withdrawn mill status</option>
-          <option value="restricted">Restricted maple status</option>
-          <option value="revoked">Revoked oak publisher</option>
-          <option value="property-unavailable">Unavailable quay property</option>
-          <option value="property-deleted">Deleted maple record</option>
-        </select>
-      </label>
+      </label>}
       <Link href="/intentions">Edit intentions</Link>
       <button type="button" onClick={()=>{void (realPulseDiscoveryEnabled
         ? realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit}).then(page=>page.items).catch(()=>[])
@@ -581,14 +559,13 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
           <button className="pulse-card-open" type="button" onClick={()=>open(group)} aria-label={`Open ${home.name}`}>
             <span className="pulse-card-category">{group.statuses[0].category}</span>
             <span className="pulse-card-state">{group.unseen?"Unseen":"Viewed"} · {group.statuses.length}</span>
-            {photo?<Image src={photo} alt="" width={640} height={420} sizes="(max-width:640px) 92vw, 33vw"/>:<div className="pulse-card-media">Media unavailable</div>}
+            {photo?<Image unoptimized={!group.statuses[0].synthetic} src={photo} alt="" width={640} height={420} sizes="(max-width:640px) 92vw, 33vw"/>:<div className="pulse-card-media">Media unavailable</div>}
           </button>
           <div className="pulse-card-copy">
-            <div><small>{group.unseen?"Unseen":"Previously viewed"} · {group.statuses.length} update{group.statuses.length===1?"":"s"}</small>
-              <h2>{home.name}</h2></div>
+            <h2>{home.name}</h2>
             <div className="pulse-card-rent">
               £{home.rent}/wk
-              {group.statuses[0].category==="Price reduction" &&
+              {group.statuses[0].synthetic && group.statuses[0].category==="Price reduction" &&
                 <s>Previously £{home.rent+5}/wk</s>}
             </div>
             <p>{home.area} · {home.beds} bed</p>
@@ -611,10 +588,32 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         </article>;
       })}
     </div>}
+      {!realPulseDiscoveryEnabled&&<details className="pulse-scenarios"><summary>Preview controls</summary><label>Test invalidation
+        <select value="active" onChange={e=>{
+          try {
+            sessionStorage.setItem("kw.pulse.discovery.scenario",e.target.value);
+            window.setTimeout(()=>{
+              void (realPulseDiscoveryEnabled
+                ? realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit}).then(page=>page.items).catch(()=>[])
+                : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit,demo.marks.house))
+              ).then(setGroups);
+            },100);
+          } catch {}
+        }}>
+          <option value="active">Active statuses</option>
+          <option value="expired">Expired oak status</option>
+          <option value="withdrawn">Withdrawn mill status</option>
+          <option value="restricted">Restricted maple status</option>
+          <option value="revoked">Revoked oak publisher</option>
+          <option value="property-unavailable">Unavailable quay property</option>
+          <option value="property-deleted">Deleted maple record</option>
+        </select>
+      </label></details>}
     {active.length>=limit&&<button className="pulse-load" type="button" onClick={()=>setLimit(value=>value+6)}>Load more</button>}
-    {message&&<p className="pulse-notice" role="status">{message}</p>}
+    {!selected&&message&&<p className="pulse-notice" role="status">{message}</p>}
+    </div>}
     {selected&&status&&current&&<dialog ref={dialog} className="pulse-viewer" aria-label={`${current.name} Pulse viewer`}
-      onCancel={close} onClose={close}
+      onCancel={event=>{event.preventDefault();close();}}
       onTouchStart={event=>{
         if(event.touches.length!==1) return;
         touch.current={x:event.touches[0].clientX,y:event.touches[0].clientY};
@@ -626,14 +625,16 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         const end=event.changedTouches[0];
         const dx=end.clientX-start.x;
         const dy=end.clientY-start.y;
-        if(dy<-70&&Math.abs(dy)>Math.abs(dx)) {close();return;}
+        if((event.target as HTMLElement).closest(".pulse-viewer-copy"))return;
+        if(Math.abs(dy)>70&&Math.abs(dy)>Math.abs(dx)) {close();return;}
         if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy)) step(dx<0?1:-1);
       }}
       onKeyDown={event=>{
+        if((event.target as HTMLElement).closest("textarea,select,input,summary"))return;
         if(event.key==="ArrowLeft")step(-1);
         if(event.key==="ArrowRight")step(1);
-        if(event.key==="Escape")close();
-        if(event.key===" "){event.preventDefault();setPaused(value=>!value);}
+
+        if(event.key===" " && event.target===event.currentTarget){event.preventDefault();setPaused(value=>!value);}
       }}>
       <button type="button" className="pulse-viewer-close" onClick={close} aria-label="Close Pulse viewer">Close</button>
       <div className="pulse-viewer-progress" aria-label="Status progress">
@@ -642,39 +643,50 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
       </div>
       <div className="pulse-viewer-layout">
         <div className="pulse-viewer-media"
-          onPointerDown={()=>setPaused(true)}
-          onPointerUp={()=>setPaused(false)}
-          onPointerLeave={()=>setPaused(false)}>
-          {statusMedia(status)?<Image src={statusMedia(status)!} alt={status.media[0]?.alt||`${current.name} update`} width={900} height={1200} priority/>:
+          onPointerDown={()=>setHolding(true)}
+          onPointerUp={()=>setHolding(false)}
+          onPointerCancel={()=>setHolding(false)}
+          onPointerLeave={()=>setHolding(false)}>
+          {!status.synthetic && status.media[0]?.kind==="video" ?
+            <video controls playsInline aria-label={status.media[0].alt} src={`/api/pulse-media/${encodeURIComponent(status.media[0].id)}?status=${encodeURIComponent(status.id)}`}/> :
+          statusMedia(status)?<Image unoptimized={!status.synthetic} src={statusMedia(status)!} alt={status.media[0]?.alt||`${current.name} update`} width={900} height={1200} priority/>:
             <div role="status">Media unavailable · Property details remain accessible</div>}
         </div>
         <div className="pulse-viewer-copy">
-          <small>{status.category} · {status.synthetic?"Synthetic example":"Status"}</small>
-          <h2>{current.name}</h2>
-          <p>{current.area} · £{current.rent}/wk · {current.beds} bed</p>
+          <div className="pulse-step">
+            <button type="button" aria-label="Previous update" onClick={()=>step(-1)}>‹</button>
+            <span aria-live="polite">{statusIndex+1} / {selected.statuses.length}</span>
+            <button type="button" aria-label="Next update" onClick={()=>step(1)}>›</button>
+          </div>
+          <small><strong className="pulse-tag">{status.category}</strong>{status.synthetic?" · Example":""}</small>
+          <h2>{current.name} <span>£{current.rent}/wk</span></h2>
+          <p>{current.area} · {current.beds} bed</p>
           <p className="pulse-viewer-caption">{status.caption}</p>
-          <button type="button" className="pulse-viewer-pause" onClick={()=>setPaused(value=>!value)} aria-pressed={paused}>
+          <div className="pulse-direct">
+            <Link href={`/houses/demo-${current.id}`}>View property</Link>
+            <button type="button" aria-pressed={savedState.isSaved(current)} onClick={()=>toggleLibrary(current,"house")}>{savedState.isSaved(current)?"Saved":"Save"}</button>
+            <button type="button" aria-pressed={demo.marks.tray.includes(current.id)} onClick={()=>toggleLibrary(current,"tray")}>{demo.marks.tray.includes(current.id)?"Added":"Compare"}</button>
+          </div>
+          {message&&<p role="status">{message}</p>}
+          {status.media[0]?.kind!=="video"&&<button type="button" className="pulse-viewer-pause" onClick={()=>setPaused(value=>!value)} aria-pressed={paused}>
             {paused?"Resume playback":"Pause playback"}
-          </button>
-        <p className="kw-caption">{status.publisher.label} · {status.publisher.verification} · Published {new Date(status.publishedAt).toLocaleString("en-GB")} · Ends {new Date(status.expiresAt).toLocaleString("en-GB")}</p>
+          </button>}
+          <p className="kw-caption">{status.publisher.label} · {status.publisher.verification} · Published {new Date(status.publishedAt).toLocaleString("en-GB")} · Ends {new Date(status.expiresAt).toLocaleString("en-GB")}</p>
         <div className="pulse-viewer-actions">
           <button type="button" onClick={()=>stepProperty(-1)}>Previous property</button>
           <button type="button" onClick={()=>stepProperty(1)}>Next property</button>
-          <button type="button" onClick={()=>toggleLibrary(current,"house")}>{savedState.isSaved(current)?"Saved":"Save"}</button>
-          <button type="button" onClick={()=>toggleLibrary(current,"tray")}>{demo.marks.tray.includes(current.id)?"Added":"Compare"}</button>
           <button type="button" onClick={()=>void share(false)}>Share property</button>
           <button type="button" onClick={()=>void share(true)}>Share status</button>
-          <Link href={`/houses/demo-${current.id}`}>View property</Link>
-          <button type="button" onClick={()=>{try{pulseDiscoveryAdapter(sessionStorage).hide(account,current.id);setGroups(items=>items.filter(item=>item.propertyKey!==current.id));close();}catch{setMessage("Could not hide this property.");}}}>Hide property</button>
+          <button type="button" onClick={hide}>Hide property</button>
         </div>
-        <details><summary>Share with household preview</summary>
+        <details onToggle={e=>{if(e.currentTarget.open)setPaused(true);}}><summary>Share with household preview</summary>
           <label>Household<select value={household} onChange={e=>setHousehold(e.target.value)}>
             <option>Shared household</option><option>Housemates</option>
           </select></label>
           <button type="button" onClick={shareWithHousehold}>Share status privately</button>
           <p className="kw-caption">Isolated preview only. Existing votes and saved snapshots stay unchanged.</p>
         </details>
-        <details><summary>Preference feedback</summary>
+        <details onToggle={e=>{if(e.currentTarget.open)setPaused(true);}}><summary>Preference feedback</summary>
           <label>Reason<select value={feedback} onChange={e=>setFeedback(e.target.value as PulseDiscoveryFeedback)}>
             {([
               ["too_expensive","Too expensive"],["wrong_location","Wrong location"],["insufficient_bedrooms","Insufficient bedrooms"],
@@ -684,14 +696,14 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
           </select></label>
           <button type="button" onClick={submitFeedback}>Save preview feedback</button>
         </details>
-        <details><summary>Report status</summary>
+        <details onToggle={e=>{if(e.currentTarget.open)setPaused(true);}}><summary>Report status</summary>
           <label>Reason<textarea rows={2} maxLength={500} value={reportReason} onChange={e=>setReportReason(e.target.value)} /></label>
           <button type="button" disabled={!reportReason.trim()} onClick={submitReport}>Submit preview report</button>
         </details>
         </div>
       </div>
     </dialog>}
-  </div>;
+  </>;
 }
 
 export function PulseDiscoveryCarousel() {

@@ -91,3 +91,49 @@
 .portfolio article h3 { font-size:1.25rem }
 .portfolio article .cw-pill { margin-top:auto; min-height:44px }
 @media(max-width:540px) { .portfolio-tools { grid-template-columns:100% } }
+
+.portfolio-studio { margin-block:1rem; min-width:0 }
+.portfolio-heading,.portfolio-meta {
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem;
+}
+.professional .portfolio-heading h2 { margin:0 }
+.portfolio-heading a { display:inline-flex; align-items:center; min-height:44px; color:var(--accent); font-weight:600 }
+.portfolio-stories {
+  display:flex; gap:1rem; overflow-x:auto; scroll-snap-type:x proximity; padding:.3rem; scrollbar-width:thin;
+}
+.portfolio-stories a {
+  display:grid; flex:0 0 6.5rem; justify-items:center; align-content:start;
+  gap:.35rem; font-weight:600; text-align:center; scroll-snap-align:start;
+}
+.portfolio-stories small { color:var(--accent) }
+.portfolio-stories a:focus-visible { outline:3px solid var(--accent); outline-offset:-2px; border-radius:1rem }
+.portfolio-stories a:hover .pulse-status-photo { border-color:var(--yellow) }
+.portfolio-add {
+  width:92px; height:92px; border-radius:50%; display:grid; place-items:center;
+  font:500 2.6rem/1 Poppins,sans-serif; background:var(--blue); color:var(--yellow);
+}
+.portfolio-grid article { gap:.65rem }
+.portfolio-meta small { font-size:.78rem; font-variant-numeric:tabular-nums }
+.portfolio-facts {
+  display:grid; grid-template-columns:1fr 1fr 1.5fr; gap:.35rem;
+  background:var(--paper); border-radius:1rem; padding:.85rem; margin:0;
+}
+.portfolio-facts dt { color:var(--muted); font-size:.8rem }
+.portfolio-facts dd { font-weight:700; margin:.2rem 0 0 }
+.portfolio-links { display:grid; gap:.5rem; margin-top:auto }
+.portfolio-links .cw-pill { width:100%; text-align:center }
+.portfolio-links button { background:var(--yellow); color:var(--ink) }
+.portfolio-links:empty { display:none }
+.professional .portfolio-facts > div { display:block; border:0; padding:0; min-width:0 }
+.professional .portfolio-facts dd { margin:.2rem 0 0; font-size:1rem }
+@media(max-width:480px) {
+  .portfolio-stories { gap:.4rem; padding-inline:0 }
+  .portfolio-stories a { flex:1 0 4.7rem; min-width:0; font-size:.8rem }
+  .portfolio-stories .pulse-status-ring,.portfolio-add { width:68px; height:68px; padding:3px }
+  .portfolio-stories .pulse-status-photo { width:62px; height:62px }
+  .portfolio-stories small { font-size:.74rem }
+}
+@media(max-width:360px) {
+  .portfolio-grid article { padding:.9rem }
+  .portfolio-facts { padding:.65rem; grid-template-columns:1fr 1fr 1.6fr }
+}

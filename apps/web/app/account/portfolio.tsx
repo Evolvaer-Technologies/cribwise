@@ -44,7 +44,7 @@ export function Portfolio({ records, agent, passports }: {
   });
   return <section className="portfolio" aria-labelledby="portfolio-title">
     <h2 className="display" id="portfolio-title">{agent ? "Represented listings" : "My listings"}</h2>
-    <p>Read-only claim history · Management authority unavailable</p>
+    <p>Read-only claims · Publishing authority unconfirmed</p>
     {listings === undefined && <p role="status">Loading public listings…</p>}
     {listings === null && <div role="alert">Couldn’t load public listings.{" "}
       <button className="cw-pill blue" onClick={() => { setResult(undefined); setAttempt(n => n + 1); }}>Retry listings</button>
@@ -62,17 +62,28 @@ export function Portfolio({ records, agent, passports }: {
       {matches.slice(0, limit).map(({ listingId, status, reviewedAt }) => {
         const row = listings?.get(listingId);
         return <article key={listingId}>
-          <strong data-state={status}>Claim · {status}</strong>
+          <div className="portfolio-meta">
+            <strong data-state={status}>Claim · {status}</strong>
+            <small>Ref · {listingId.slice(-8)}</small>
+          </div>
           <h3 className="display">{row?.name ?? (listings ? "Listing unavailable" : "Listing reference")}</h3>
-          <span>Ref · {listingId.slice(-8)}</span>
-          {row && <><p>{row.area} · {row.beds} bed · {row.weeks} weeks</p>
-            <p>{row.source} · Listed move-in {row.move}</p></>}
+          {row && <>
+            <p>{row.area}</p>
+            <dl className="portfolio-facts">
+              <div><dt>Beds</dt><dd>{row.beds}</dd></div>
+              <div><dt>Weeks</dt><dd>{row.weeks}</dd></div>
+              <div><dt>Move-in</dt><dd>{row.move}</dd></div>
+            </dl>
+            <small>{row.source}</small>
+          </>}
           <p>Availability unconfirmed</p>
-          {studioEnabled && <CheckPulse id={listingId}/>}
           {reviewedAt && <small>Reviewed {new Date(reviewedAt).toLocaleDateString("en-GB")}</small>}
+          <div className="portfolio-links">
           {row && (passports
             ? <Link className="cw-pill blue" prefetch={false} href={`/houses/${listingId}`}>Property Passport →</Link>
             : <a className="cw-pill blue" href={row.listing_url} rel="noopener noreferrer" target="_blank">View on {row.source} ↗</a>)}
+          {studioEnabled && row && status==="verified" && <CheckPulse id={listingId}/>}
+          </div>
         </article>;
       })}
     </div>

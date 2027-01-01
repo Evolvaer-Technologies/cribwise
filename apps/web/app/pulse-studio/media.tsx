@@ -71,11 +71,11 @@ export function Asset({item,files}:{item:PulseMedia;files:Files}) {
   </div>;
 }
 
-export function MediaEditor({draft,patch,files,processing,setProcessing}:{
+export function MediaEditor({draft,patch,files,processing,setProcessing,selected,select}:{
+  selected:number; select:(index:number)=>void;
   draft:PulseDraft; patch:(changes:Partial<PulseDraft>)=>void;files:Files;processing:boolean;setProcessing:(v:boolean)=>void;
 }) {
   const [error,fail]=useState("");
-  const [selected,select]=useState(0);
   const {media,cover}=draft;
   const item=media[selected];
   const picker=useRef<HTMLFieldSetElement>(null);
@@ -109,15 +109,22 @@ export function MediaEditor({draft,patch,files,processing,setProcessing}:{
   }
   return <fieldset ref={picker} disabled={processing}><legend>Photos & video · {media.length}/{pulseLimits.items}</legend>
     <div className="pulse-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void add(e.dataTransfer.files);}}>
-      <b>Drop media here</b><p>Up to {pulseLimits.seconds}s per video · {pulseLimits.height}p delivery target · local preview only</p>
-      <div className="pulse-actions">
-        {["Gallery","Take photo","Record video"].map((name,i)=><label className="pulse-picker" key={name}>{name}
+      <b>{media.length?"Add another moment":"Show renters around"}</b>
+      <p>Drop files here or choose below · {pulseLimits.seconds}s max per video</p>
+      <div className="compose-sources">
+        {["Gallery","Take photo","Record video"].map((name,i)=><label className="pulse-picker" key={name}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+            {i===0?<><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></>:
+              i===1?<><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></>:
+              <><rect x="2" y="5" width="13" height="14" rx="3"/><path d="m15 10 7-4v12l-7-4z"/></>}
+          </svg>
+          {name}
           <input type="file" multiple={!i} capture={i?"environment":undefined}
             accept={i===1?"image/*":i===2?"video/*":[...photoTypes,...videoTypes].join(",")}
             onChange={e=>{void add(e.target.files);e.target.value="";}}/></label>)}
+      </div>
         {!media.some(m=>m.id==="sample") && media.length<pulseLimits.items &&
           <button onClick={()=>update([...media,photo("sample")],media.length)}>Use example photo</button>}
-      </div>
     </div>
     {error && <p role="alert">{error}</p>}{processing && <p role="status">Checking media…</p>}
     <div className="pulse-actions">{media.map((m,i)=><button key={m.id} aria-pressed={i===selected} onClick={()=>select(i)}>

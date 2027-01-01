@@ -4,6 +4,21 @@ import AxeBuilder from "@axe-core/playwright";
 
 export async function checkStudio(page,origin,role) {
   await page.goto(origin+"/");
+  const stories=page.getByRole("group",{name:"Example property updates"});
+  await stories.waitFor();
+  assert.equal(await stories.getByRole("link").count(),3);
+  assert.equal(await stories.locator('[href*="harbour"]').count(),0);
+  const eligibility=page.getByRole("button",{name:"Check Pulse eligibility"});
+  await page.locator(".portfolio article").first().getByText("Fixture Court").waitFor();
+  assert.equal(await eligibility.count(),role==="landlord"?1:0);
+  await stories.getByRole("link",{name:/The Mill.*Add update/}).click();
+  await page.locator(".compose-home").getByText("The Mill").waitFor();
+  await page.getByRole("button",{name:"Cancel",exact:true}).click();
+  await page.goto(origin+"/pulse-studio#example-harbour");
+  await page.reload();
+  await page.getByRole("heading",{name:"Your statuses"}).waitFor();
+  assert.equal(await page.locator(".pulse-composer").count(),0);
+  await page.goto(origin+"/");
   if (role==="landlord") {
     await page.getByRole("button",{name:"Check Pulse eligibility"}).first().click();
     const selection=page.getByRole("region",{name:"Portfolio selection"});
@@ -24,10 +39,23 @@ export async function checkStudio(page,origin,role) {
   assert.equal(await studio.getByLabel("Caption").inputValue(),"");
   await button("Apply suggestions and edit").click();
   await studio.getByLabel("Caption").fill(role+" example");
+  await page.setViewportSize({width:390,height:844});
+  await button("Renter preview").click();
+  const preview=studio.locator("#pulse-preview");
+  assert.ok(await preview.isVisible());
+  assert.ok((await preview.innerText()).includes(role+" example"));
+  assert.ok(!await studio.locator("#pulse-edit").isVisible());
+  await button("Edit update").click();
+  assert.equal(await studio.getByLabel("Caption").inputValue(),role+" example");
+  await page.setViewportSize({width:1280,height:844});
   if (role==="landlord") {
     await studio.locator('input[type=file]').first().setInputFiles("public/houses/0.png");
     await button("2 · photo").waitFor();
     await studio.getByLabel("Accessibility description").fill("Street view");
+    assert.equal(await preview.locator("img").getAttribute("alt"),"Street view");
+    await preview.getByRole("button",{name:"Show item 1"}).click();
+    assert.equal(await studio.getByLabel("Accessibility description").inputValue(),"Kitchen with cupboards");
+    await button("2 · photo").click();
     await button("Earlier").click();
     await button("Remove").click();
     // Record only a fresh synthetic canvas. No user media, network or camera permission.
@@ -76,6 +104,10 @@ export async function checkStudio(page,origin,role) {
   await button("Preview").click();
   await button("Share").click();
   await studio.getByText(/Nothing was sent/).waitFor();
+  await page.goto(origin+"/");
+  await stories.getByRole("link",{name:/Oak House.*active/}).click();
+  await studio.getByText("published · General update").waitFor();
+  assert.equal(await studio.getByRole("combobox",{name:"Property",exact:true}).inputValue(),"oak");
   page.once("dialog",d=>d.accept());
   await button("Withdraw").click();
   await studio.getByText("withdrawn · General update").waitFor();

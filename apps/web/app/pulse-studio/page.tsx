@@ -56,6 +56,16 @@ function Studio({account,role}:{account:string;role:Professional}) {
       const hash=location.hash;
       select(hash==="#create" || hash==="#eligibility");
       inspect(hash==="#eligibility");
+      // Only local examples can be opened directly. A claim never grants publishing authority.
+      if(!realPublishingEnabled){
+        const target=catalog.find(({home})=>home.origin==="demo" &&
+          (hash==="#example-"+home.id || hash==="#updates-"+home.id));
+        if(target && !blocked(target,role)){
+          if(hash.startsWith("#example-")) edit(createDraft(target.home.id));
+          else choose(target.home.id);
+          history.replaceState(history.state,"",location.pathname);
+        }
+      }
     } catch { fail("Studio data unavailable. Check tab storage and retry."); }
     return ()=>cache.clear();
   },[account,role,catalog]);

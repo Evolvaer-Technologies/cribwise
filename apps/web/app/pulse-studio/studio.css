@@ -18,7 +18,7 @@
   padding:clamp(1.25rem,4vw,3rem);
   margin-block:1rem;
 }
-.studio header strong { color:var(--blue); font-size:.8rem; letter-spacing:.1em }
+.studio header strong { color:light-dark(var(--blue),var(--yellow)); font-size:.8rem; letter-spacing:.1em }
 .studio :is(h1,h2,h3) { font:700 1.4rem/1.2 Poppins,sans-serif; letter-spacing:-.035em; margin:.6rem 0 }
 .studio h1 { font-size:clamp(2rem,5vw,3.8rem) }
 .studio p { margin:.55rem 0 }
@@ -143,3 +143,41 @@
 @media(max-width:360px) {
   .pulse-grid { grid-template-columns:minmax(0,1fr) }
 }
+
+.compose-jump { display:none }
+.pulse-composer .pulse-view { border-radius:1.5rem; border-top:4px solid var(--blue) }
+@media(max-width:760px) {
+  .pulse-composer .compose-jump {
+    position:sticky; top:0; z-index:3; display:flex; gap:.35rem;
+    border-radius:2rem; padding:.3rem; background:var(--surface); border:1px solid var(--line);
+  }
+  .compose-jump button {
+    display:grid; place-items:center; flex:1; min-height:44px; font-weight:700; padding:.45rem;
+    font-size:.85rem; color:var(--text); text-decoration:none; border-radius:2rem;
+  }
+  .pulse-composer[data-preview=true] #pulse-edit,
+  .pulse-composer[data-preview=false] #pulse-preview { display:none }
+  .pulse-composer #pulse-preview { position:static; max-height:none }
+  .pulse-composer :is(#pulse-edit,#pulse-preview) { scroll-margin-top:6rem }
+}
+
+.studio .compose-home {
+  display:flex; align-items:center; gap:.9rem; padding:.9rem;
+}
+.compose-home .pulse-status-ring { width:66px; height:66px; padding:3px; flex:none }
+.compose-home .pulse-status-photo { width:60px; height:60px }
+.studio .compose-home h2 { margin:.2rem 0; font-size:1.2rem }
+.compose-home small { color:light-dark(var(--blue),var(--yellow)); font-weight:700 }
+.pulse-composer .pulse-drop { text-align:center; padding:.8rem; border-color:var(--blue) }
+.pulse-drop p { font-size:.9rem }
+.compose-sources { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem }
+.studio .compose-sources label {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:.45rem; border-radius:1rem; padding:.65rem .2rem; font-size:.85rem;
+  margin:.4rem 0 .8rem; min-height:6rem; line-height:1.25;
+}
+.compose-sources svg { width:1.7rem; height:1.7rem }
+.studio .compose-sources label:first-child { background:var(--blue); color:white }
+.studio .compose-sources label:nth-child(2) { background:var(--yellow); color:var(--ink) }
+.compose-options { border-block:1px solid var(--line); padding-inline:.5rem }
+.studio .compose-options summary { min-height:44px; padding-block:.75rem; margin:0 }

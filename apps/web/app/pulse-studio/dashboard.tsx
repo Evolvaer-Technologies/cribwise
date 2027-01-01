@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { PulseRecord } from "@evolvaer/contracts";
 import { useAccount } from "../account-session";
-import { simulator, type Professional } from "./service";
+import { PulseRing } from "../pulse-ring";
+import { listingPhoto } from "../houses/catalog";
+import { blocked, examples, realPublishingEnabled, simulator, type Professional } from "./service";
 
 export function StudioSummary({role}:{role:Professional}) {
   const account=useAccount().profile?.userId;
   const [rows,set]=useState<PulseRecord[]|null>();
   useEffect(()=>{
-    if(!account) return;
+    if(!account || realPublishingEnabled) return;
     function read() {
       try { if(account) set(simulator(account,role,sessionStorage).list()); }
       catch { set(null); }
@@ -19,14 +21,28 @@ export function StudioSummary({role}:{role:Professional}) {
     const timer=setInterval(read,5000);
     return ()=>clearInterval(timer);
   },[account,role]);
-  const active=rows?.filter(r=>r.state==="published");
-  return <section className="claim-panel" style={{marginBlock:"1rem"}} aria-label="Pulse Studio">
-    <div className="claim-account"><h2>Pulse Studio</h2><strong>Simulation only</strong></div>
-    {rows && active ? <>
-      <p>{active.length} active · {rows.filter(r=>r.state==="draft").length} drafts</p>
-      {active.slice(0,2).map(row=><p key={row.id}>{row.category} · {row.caption.slice(0,50)} · Example engagement: 32 views</p>)}
-    </>:<p role="status">{rows===null?"Studio storage unavailable":"Loading Studio…"}</p>}
-    <div className="claim-account"><Link href="/pulse-studio#create">Create Pulse →</Link>
-      <Link href="/pulse-studio">Manage statuses →</Link></div>
+  const properties=examples(role).filter(property=>!blocked(property,role));
+  const active=rows?.filter(r=>r.state==="published" && r.moderation==="clear");
+  return <section className="claim-panel portfolio-studio" aria-label="Pulse Studio">
+    <div className="portfolio-heading">
+      <h2>Pulse Studio</h2>
+      <Link href="/pulse-studio">Manage statuses →</Link>
+    </div>
+    {realPublishingEnabled ? <p>Open Studio to review property permissions.</p> :
+      rows && active ? <>
+        <p>Simulation only · {active.length} active · {rows.filter(r=>r.state==="draft").length} drafts</p>
+        <div className="portfolio-stories" role="group" aria-label="Example property updates">
+          <Link href="/pulse-studio#create"><span className="portfolio-add" aria-hidden="true">+</span>Create Pulse</Link>
+          {properties.map(({home})=>{
+            const count=active.filter(row=>row.listingId===home.id).length;
+            return <Link key={home.id} href={`/pulse-studio#${count?"updates":"example"}-${home.id}`}
+              aria-description={count?"Manage simulated updates":"Create a simulated update"}>
+              <PulseRing photo={listingPhoto(home.image)} count={count} unseen={count}/>
+              {home.name}
+              <small>{count?`${count} active`:"+ Add update"}</small>
+            </Link>;
+          })}
+        </div>
+      </> : <p role="status">{rows===null?"Studio storage unavailable":"Loading Studio…"}</p>}
   </section>;
 }

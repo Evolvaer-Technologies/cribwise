@@ -1,8 +1,11 @@
 "use client";
 
+import { createPortal } from "react-dom";
+import "./property-pulse.css";
 import { useEffect, useRef, useState } from "react";
-import { pulseLimits, type PublicPulseStatus } from "@evolvaer/contracts";
+import { type PublicPulseStatus } from "@evolvaer/contracts";
 import type { Listing } from "./catalog";
+import { PulseRing } from "../pulse-ring";
 import { listingPhoto } from "./catalog";
 import { pulseViewedStateAdapter } from "../pulse-viewed-state";
 import { pulsePositionAdapter } from "../pulse-position";
@@ -108,12 +111,26 @@ export function propertyPulseAdapter(
   };
 }
 
+export const sampleCardPulseEnabled = propertyPulseEnabled && !realPropertyPulseEnabled;
+
+export function CardPulse({home,account,onViewed}:{
+  home:Listing; account:string|null; onViewed?:(remaining:number)=>void;
+}) {
+  if(!sampleCardPulseEnabled || home.origin!=="demo") return null;
+  return <PropertyPulse key={JSON.stringify([account,home.id])} home={home} propertyKey={home.id}
+    account={account} compact onViewed={onViewed}/>;
+}
+
 export function PropertyPulse({
   home,
   propertyKey,
   propertyId,
   account,
+  compact=false,
+  onViewed,
 }: {
+  compact?:boolean;
+  onViewed?:(remaining:number)=>void;
   home?: Listing;
   propertyKey: string;
   propertyId?: string;
@@ -127,13 +144,19 @@ export function PropertyPulse({
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!propertyPulseEnabled) return;
-    if (realPropertyPulseEnabled && supabase) {
+    setSelected(undefined);
+    setStatuses([]);
+    setSeen([]);
+    if (realPropertyPulseEnabled) {
+      if (!supabase) return;
+      let cancelled = false;
       void supabase.from("cribwise_property_status_feed")
         .select("id,listing_id,property_id,category,detail,caption,tags,state,published_at,expires_at,moderation,reason")
         .eq("listing_id", propertyKey)
         .gt("expires_at", new Date().toISOString())
         .order("published_at",{ascending:false})
         .then(({data,error})=>{
+          if(cancelled)return;
           if(error){setStatuses([]);setSeen([]);return;}
           const rows=(data??[]).map(row=>({
             id:row.id,listingId:row.listing_id,propertyId:row.property_id,
@@ -147,8 +170,9 @@ export function PropertyPulse({
           setStatuses(rows);
           setSeen(rows.map(()=>false));
         });
-      return;
+      return () => { cancelled = true; };
     }
+    if(home?.origin !== "demo") return;
     let storage: Storage;
     try {
       storage = window.sessionStorage;
@@ -161,6 +185,7 @@ export function PropertyPulse({
     setStatuses(rows.filter((row) => row.state === "active"));
     setSeen(adapter.seen(propertyKey, account, rows.map((row) => row.id)));
 
+    if(compact) return;
     try {
       const saved = pulsePositionAdapter(account,storage).readProperty(propertyKey);
       if (saved) {
@@ -168,11 +193,11 @@ export function PropertyPulse({
         if (row) setSelected(row);
       }
     } catch {}
-  }, [account, propertyId, propertyKey]);
+  }, [account, propertyId, propertyKey, home?.origin, compact]);
 
   useEffect(() => {
     if (selected) {
-      dialog.current?.showModal();
+      if(!dialog.current?.open) dialog.current?.showModal();
     } else {
       dialog.current?.close();
     }
@@ -185,7 +210,7 @@ export function PropertyPulse({
       const adapter = propertyPulseAdapter(window.sessionStorage);
       adapter.markSeen(propertyKey, account, status.id);
       setSeen(adapter.seen(propertyKey, account, statuses.map((row) => row.id)));
-      pulsePositionAdapter(account,window.sessionStorage).saveProperty(propertyKey,status.id);
+      if(!compact) pulsePositionAdapter(account,window.sessionStorage).saveProperty(propertyKey,status.id);
     } catch {}
     setImageFailed(false);
     setMessage("");
@@ -193,16 +218,20 @@ export function PropertyPulse({
   }
 
   function close() {
+    try { if(!compact) pulsePositionAdapter(account,window.sessionStorage).clearProperty(propertyKey); } catch {}
+    dialog.current?.close();
     setSelected(undefined);
+    onViewed?.(remaining);
   }
 
   async function share() {
     if (!selected) return;
+    const url=compact ? new URL("/houses/demo-"+encodeURIComponent(propertyKey),location.origin).href : location.href;
     const text = `${selected.caption} · ${home?.name ?? "Property"} · Kribwise`;
     try {
-      if (navigator.share) await navigator.share({ title: selected.category, text, url: location.href });
+      if (navigator.share) await navigator.share({ title: selected.category, text, url });
       else {
-        await navigator.clipboard.writeText(location.href);
+        await navigator.clipboard.writeText(url);
         setMessage("Property link copied.");
       }
     } catch {
@@ -212,61 +241,67 @@ export function PropertyPulse({
 
   if (!propertyPulseEnabled) return null;
 
-  const latest = statuses[0];
-  return (
+  const index = statuses.findIndex(row=>row.id===selected?.id);
+  function step(delta:number) {
+    if(statuses.length>1) open(statuses[(index+delta+statuses.length)%statuses.length]);
+  }
+  const photo = home?.origin==="demo" ? listingPhoto(home.image) : undefined;
+  const remaining=statuses.filter((_,i)=>!seen[i]).length;
+  if(compact&&!statuses.length)return null;
+  return <>
+    {compact ? <button type="button" className="card-pulse" aria-haspopup="dialog"
+      aria-label={`Pulse · ${home?.name} · ${remaining?remaining+" unseen":"Viewed"}`}
+      onClick={()=>open(statuses.find((_,i)=>!seen[i])??statuses[0])}>
+      <PulseRing photo={photo} count={statuses.length} unseen={remaining}/>
+      <span>Pulse <small>{remaining?remaining+" new":"Viewed"}</small></span>
+    </button> :
     <details className="pp-panel kw-panel pp-pulse" id="pp-pulse">
       <summary>
         <span>Active Pulse updates</span>
-        <span className="pp-preview">{statuses.length ? statuses.length + " example update" + (statuses.length === 1 ? "" : "s") : "No active updates"}</span>
+        <span className="pp-preview">{statuses.length ? statuses.length + (statuses[0].synthetic?" example update":" update") + (statuses.length === 1 ? "" : "s") : "No active updates"}</span>
       </summary>
       <div className="pp-pulse-body">
         <p className="kw-caption">
-          Temporary example content. It does not change the permanent property record or current rent.
+          {statuses[0]?.synthetic?"Temporary example content. ":""}Updates leave the property record and rent unchanged.
         </p>
         {!statuses.length ? (
           <p>Property details remain available without an active status.</p>
         ) : (
           <>
-            {latest && <p><strong>Latest:</strong> {latest.caption}</p>}
             <div className="pp-pulse-list">
-              {statuses.map((status, index) => (
-                <article key={status.id} data-unseen={!seen[index]}>
-                  <div>
-                    <strong>{status.category}</strong>
-                    <small>{seen[index] ? "Seen" : "Unseen"} · Synthetic example</small>
-                  </div>
-                  {status.media.length > 0 && (
-                    <img
-                      className="pp-pulse-thumb"
-                      src={listingPhoto(home?.image ?? 0)}
-                      alt=""
-                    />
-                  )}
-                  <p>{status.caption}</p>
-                  <small>Ends {new Date(status.expiresAt).toLocaleString("en-GB")}</small>
-                  <button type="button" onClick={() => open(status)} aria-label={"Open " + status.category}>
-                    Open update
-                  </button>
-                </article>
+              {statuses.map((status, i) => (
+                <button type="button" key={status.id} onClick={()=>open(status)}
+                  aria-label={"Open "+status.category} aria-description={seen[i]?"Viewed":"Unseen"}>
+                  <PulseRing photo={status.synthetic?photo:undefined} unseen={seen[i]?0:1}/>
+                  <strong>{status.category}</strong>
+                  <small>{seen[i]?"Viewed":"Unseen"}</small>
+                </button>
               ))}
             </div>
           </>
         )}
       </div>
-      {selected && (
+    </details>}
+      {selected && createPortal(
         <dialog ref={dialog} className="pp-pulse-dialog" aria-label="Property Pulse update"
-          onCancel={close} onClose={close}>
+          onCancel={event=>{event.preventDefault();close();}}
+          onKeyDown={event=>{
+            if(event.key==="ArrowLeft")step(-1);
+            if(event.key==="ArrowRight")step(1);
+          }}>
           <button type="button" className="pp-pulse-close" onClick={close} aria-label="Close update">Close</button>
           <div className="pp-pulse-media">
-            {selected.media.length ? selected.media.map((item) => item.kind === "photo" ? (
-              imageFailed ? <p role="alert" key={item.id}>Media unavailable. Property details remain accessible.</p> :
-                <img key={item.id} src={listingPhoto(home?.image ?? 0)} alt={item.alt}
-                  onError={() => setImageFailed(true)} />
-            ) : <p key={item.id} role="status">Video preview unavailable in this phase.</p>) :
-              <div className="pp-pulse-empty-media" role="img" aria-label="No media for this update">No media</div>}
+            {selected.synthetic && photo && !imageFailed
+              ? <img src={photo} alt={home?.name+" example property"} onError={()=>setImageFailed(true)}/>
+              : <p role="status">Property photo unavailable</p>}
           </div>
           <div className="pp-pulse-copy">
-            <small>Synthetic Pulse · Temporary content</small>
+            {statuses.length>1&&<div className="pp-actions">
+              <button type="button" onClick={()=>step(-1)}>Previous</button>
+              <span aria-live="polite">{index+1} / {statuses.length}</span>
+              <button type="button" onClick={()=>step(1)}>Next</button>
+            </div>}
+            <small className="pp-badge">{selected.synthetic?"Synthetic Pulse":"Pulse"} · Temporary content</small>
             <h2>{selected.category}</h2>
             <p>{selected.caption}</p>
             <p className="kw-caption">
@@ -281,8 +316,7 @@ export function PropertyPulse({
             </div>
             {message && <p role="status">{message}</p>}
           </div>
-        </dialog>
+        </dialog>, document.body
       )}
-    </details>
-  );
+  </>;
 }

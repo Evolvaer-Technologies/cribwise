@@ -13,7 +13,7 @@ import { catalog as samples } from "../houses/catalog";
 import { sampleComparisons } from "../../lib/demo-comparison";
 import { useEffect, useState } from "react";
 import { useAccount } from "../account-session";
-import { propertyPulseAdapter } from "../houses/property-pulse";
+import { CardPulse, propertyPulseAdapter, sampleCardPulseEnabled } from "../houses/property-pulse";
 import { mockWatchService, propertyWatchingEnabled } from "../property-watching";
 import { usePropertySavedState } from "../property-saved-state";
 
@@ -35,15 +35,10 @@ export function SavedList({ feed }: { feed: Feed }) {
     if (typeof window === "undefined") return;
     const pulse = propertyPulseAdapter(sessionStorage);
     const account = profile?.userId ?? null;
-    const keys = [
-      ...marks.house,
-      ...house,
-    ];
-    const unique = [...new Set(keys)];
     const counts: Record<string, number> = {};
-    unique.forEach((key) => {
-      const statuses = pulse.forProperty(key, account).filter((row) => row.state === "active");
-      counts[key] = statuses.filter((_, index) => !pulse.seen(key, account, statuses.map((row) => row.id))[index]).length;
+    if(sampleCardPulseEnabled) marks.house.forEach(key=>{
+      const ids=pulse.forProperty(key,account).filter(row=>row.state==="active").map(row=>row.id);
+      counts[key]=pulse.seen(key,account,ids).filter(value=>!value).length;
     });
     setUnseen(counts);
     if (propertyWatchingEnabled) {
@@ -96,7 +91,7 @@ export function SavedList({ feed }: { feed: Feed }) {
           <p>Save a home or finish a comparison to find it here.</p>
           <Link href="/houses">Browse homes →</Link>
         </section>}
-      {propertyWatchingEnabled && demoCount > 0 && (
+      {(propertyWatchingEnabled || sampleCardPulseEnabled) && demoCount > 0 && (
         <section className="saved-property-intelligence" aria-label="Saved property updates">
         <h2>Saved property updates</h2>
         <div className="saved-property-controls" role="group" aria-label="Filter saved property updates">
@@ -104,7 +99,7 @@ export function SavedList({ feed }: { feed: Feed }) {
             ["all", "All"],
             ["updates", "Unseen updates"],
             ["watched", "Watched"],
-          ] as const).map(([value, label]) =>
+          ] as const).filter(([value])=>value==="all"||(value==="updates"?sampleCardPulseEnabled:propertyWatchingEnabled)).map(([value, label]) =>
             <button type="button" key={value} aria-pressed={watchFilter === value}
               onClick={() => setWatchFilter(value)}>{label}</button>)}
         </div>
@@ -112,9 +107,10 @@ export function SavedList({ feed }: { feed: Feed }) {
           <article key={item.id}>
             <Link href={`/houses/demo-${item.id}`}>
               <strong>{item.name}</strong>
-              <span>{unseen[item.id] ? `${unseen[item.id]} unseen update${unseen[item.id] === 1 ? "" : "s"}` : "No unseen updates"}</span>
+              {watchedKeys.includes(item.id) && <small>Watching</small>}
             </Link>
-            {watchedKeys.includes(item.id) && <small>Watching</small>}
+            <CardPulse home={item} account={profile?.userId??null}
+              onViewed={remaining=>setUnseen(old=>({...old,[item.id]:remaining}))}/>
           </article>
         ))}
         {!visibleExamples.length && <p role="status">No saved homes match this filter.</p>}

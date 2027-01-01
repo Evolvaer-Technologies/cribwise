@@ -2338,7 +2338,7 @@ test("Pulse discovery feed groups updates and opens an accessible viewer", async
   await expect(page.getByRole("heading", { name: "Property updates" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "For you" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("article").filter({ hasText: "Oak House" })).toHaveCount(1);
-  await page.getByRole("button", { name: "Open Oak House" }).click();
+  await page.getByRole("button", { name: "Open Oak House", exact:true }).click();
   const viewer = page.getByRole("dialog", { name: "Oak House Pulse viewer" });
   await expect(viewer).toContainText("Property walkthrough");
   await expect(viewer).toContainText("A refreshed kitchen");
@@ -2346,6 +2346,7 @@ test("Pulse discovery feed groups updates and opens an accessible viewer", async
   await expect(viewer).toBeHidden();
   await page.getByRole("tab", { name: "Price" }).click();
   await expect(page.getByText("The Mill", { exact: true }).first()).toBeVisible();
+  await page.getByText("Preview controls",{exact:true}).click();
   await page.getByLabel("Test invalidation").selectOption("expired");
   await expect(page.getByRole("article").filter({ hasText: "Oak House" })).toHaveCount(0);
   await page.getByLabel("Test invalidation").selectOption("active");
@@ -2366,7 +2367,13 @@ test("property Pulse updates open without replacing durable passport information
   await expect(viewer).toContainText("The kitchen has been refreshed");
   await expect(viewer).toContainText("Synthetic Pulse");
   await expect(viewer).toContainText("Verified example agent");
+  await viewer.getByRole("button", { name: "Next", exact:true }).click();
+  await expect(viewer).toContainText("Viewing opportunity");
+  await page.keyboard.press("ArrowLeft");
+  await expect(viewer).toContainText("The kitchen has been refreshed");
   await viewer.getByRole("button", { name: "Close update" }).click();
+  await expect(pulse.getByRole("button",{name:"Open General update"})).toBeFocused();
+  await expect(pulse.getByText("Viewed",{exact:true})).toHaveCount(2);
   await expect(viewer).toBeHidden();
   await page.getByRole("button", { name: "Watch this property" }).click();
   await expect(page.getByText("Watching this property", { exact: true })).toBeVisible();
@@ -2377,6 +2384,9 @@ test("property Pulse updates open without replacing durable passport information
   await page.getByRole("button", { name: "Unwatch", exact: true }).click();
   await expect(page.getByRole("button", { name: "Watch this property" })).toBeVisible();
   await pulse.getByText("Active Pulse updates", { exact: true }).click();
+  await page.reload();
+  await expect(pulse).toContainText("2 example updates");
+  await expect(viewer).toHaveCount(0);
   await page.goto("/houses/demo-maple");
   await expect(page.getByText("Oak House", { exact: false })).toHaveCount(0);
   await expect(page.locator("#pp-pulse")).toContainText("No active updates");
@@ -3273,3 +3283,77 @@ test("onboarding keeps the review open if the housing profile cannot be saved", 
   await expect(setup.getByRole("button", { name: /Edit budget/ })).toContainText("£175");
   await expect(page).toHaveURL(/onboarding\?step=4$/);
 });
+
+for (const [width, colorScheme] of [[390,"dark"],[1440,"light"]] as const) {
+  test(`Pulse rail and viewer keyboard actions at ${width}`,async({page})=>{
+    await page.setViewportSize({width,height:840});
+    await page.emulateMedia({colorScheme,reducedMotion:"reduce"});
+    for (const path of ["/","/pulse"]) {
+      await page.goto(path);
+      const opener=page.getByRole("button",{name:"Open Oak House Pulse updates"});
+      if(path==="/pulse"){
+        const audit=await new AxeBuilder({page}).include(".pulse-discovery").analyze();
+        expect(audit.violations.map(v=>[v.id,v.nodes.map(n=>[n.target,n.failureSummary])])).toEqual([]);
+      }
+      await opener.press("Enter");
+      const viewer=page.getByRole("dialog",{name:"Oak House Pulse viewer"});
+      await expect(viewer).toBeVisible();
+      await expect(viewer.getByRole("button",{name:"Resume playback"})).toBeVisible();
+      const audit=await new AxeBuilder({page}).include(".pulse-viewer").analyze();
+      expect(audit.violations.map(v=>[v.id,v.nodes.map(n=>[n.target,n.failureSummary])])).toEqual([]);
+      await viewer.getByRole("button",{name:"Next update"}).click();
+      await expect(viewer).toContainText("Viewing opportunity");
+      await viewer.getByRole("button",{name:"Save",exact:true}).click();
+      await expect(viewer.getByRole("button",{name:"Saved",exact:true})).toBeVisible();
+      await expect(viewer.getByRole("link",{name:"View property"})).toHaveAttribute("href","/houses/demo-oak");
+      expect(await viewer.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+      await page.keyboard.press("Escape");
+      await expect(opener).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }
+  });
+}
+
+test("Pulse on saved home cards preserves the selection and opens the first unseen update",async({page})=>{
+  await page.setViewportSize({width:320,height:740});
+  await page.goto("/houses?sample=1");
+  const grid=page.getByRole("main").locator(".feed-grid");
+  await grid.getByRole("button",{name:"Save Oak House"}).click();
+  await page.getByRole("button",{name:"Saved (1)"}).click();
+  const opener=grid.locator(".card-pulse");
+  await expect(opener).toContainText("2 new");
+  await opener.click();
+  const viewer=page.getByRole("dialog",{name:"Property Pulse update"});
+  await expect(viewer).toContainText("The kitchen has been refreshed");
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+  await expect(opener).toContainText("1 new");
+  await opener.click();
+  await expect(viewer).toContainText("Viewing opportunity");
+  await viewer.getByRole("button",{name:"Close update"}).click();
+  await expect(opener).toContainText("Viewed");
+  await expect(grid.getByRole("button",{name:"Save Oak House"})).toHaveAttribute("aria-pressed","true");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+for(const width of [320,1280]){
+  test(`Pulse keeps comparison totals and period at ${width}px`,async({page})=>{
+    await page.setViewportSize({width,height:800});
+    await page.goto("/compare?homes=oak,mill,maple&sample=1");
+    const board=page.locator("#compared-homes");
+    await expect(board.locator(".card-pulse")).toHaveCount(2);
+    await page.getByRole("group",{name:"Cost period"}).getByRole("button",{name:"Weekly"}).click();
+    const prices=await board.locator(".house-price").allTextContents();
+    const opener=board.getByRole("button",{name:/Pulse · Oak House/});
+    await opener.click();
+    const dialog=page.getByRole("dialog",{name:"Property Pulse update"});
+    await expect(dialog).toBeVisible();
+    const audit=await new AxeBuilder({page}).include(".pp-pulse-dialog").analyze();
+    expect(audit.violations.map(v=>v.id)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(opener).toBeFocused();
+    expect(await board.locator(".house-price").allTextContents()).toEqual(prices);
+    await expect(board.getByRole("article")).toHaveCount(3);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  });
+}

@@ -72,5 +72,11 @@ it("opens the Pulse preview viewer with property actions",async()=>{
   expect(output()).toContain("Close Pulse viewer");
   expect(output()).toContain("Oak House");
   await act(async()=>press("Save property").props.onPress());
+  await act(async()=>press("Compare property").props.onPress());
+  await act(async()=>press("Next").props.onPress());
+  expect(output()).not.toContain("Saved property");
+  expect(output()).not.toContain("Added to compare");
+  await act(async()=>press("Previous").props.onPress());
+  expect(output()).toContain("Added to compare");
   expect(output()).toContain("Saved property");
 });

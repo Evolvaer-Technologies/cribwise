@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { pulseCategories, type PulseCategory, type PulseDraft, type PulseRecord, type PulseService } from "@evolvaer/contracts";
 import { MediaEditor, type Files } from "./media";
 import { audience, proposal, type Professional, type Property } from "./service";
-import { Facts, PulseViewer } from "./viewer";
+import { PulseRing } from "../pulse-ring";
+import { listingPhoto } from "../houses/catalog";
+import { PulseViewer } from "./viewer";
 
 type Scenario = Parameters<PulseService["publish"]>[1];
 export function Composer({initial,property,role,rows,files,service,done}:{
@@ -10,6 +12,8 @@ export function Composer({initial,property,role,rows,files,service,done}:{
   done:(rows?:PulseRecord[])=>void;
 }) {
   const [draft,set]=useState(initial);
+  const [preview,setPreview]=useState(false);
+  const [selected,select]=useState(0);
   const [busy,processing]=useState(false);
   const [error,fail]=useState("");
   const [rights,permit]=useState(false);
@@ -38,7 +42,7 @@ export function Composer({initial,property,role,rows,files,service,done}:{
     return ()=>{window.removeEventListener("beforeunload",warn); document.removeEventListener("click",link,true);};
   },[dirty]);
   function patch(values:Partial<PulseDraft>) {
-    set({...draft,...values});review(false);fail("");
+    set(previous=>({...previous,...values}));review(false);fail("");
     if ("detail" in values || "category" in values) confirmChange(false);
   }
   const {home}=property;
@@ -65,11 +69,21 @@ export function Composer({initial,property,role,rows,files,service,done}:{
       });
     } catch (e) { fail(e instanceof Error?e.message:"Unable to save. Try again."); }
   }
-  return <div className="pulse-columns">
-    <div className="pulse-stack">
-      <section><small>EXAMPLE PROPERTY · {role==="agent"?"Representation":"Ownership"} verified</small>
-        <Facts property={property}/><p>Temporary content only. The advertised record stays unchanged.</p></section>
-      <MediaEditor {...{draft,patch,files,setProcessing:processing}} processing={busy}/>
+  return <div className="pulse-columns pulse-composer" data-preview={preview}>
+    <div className="compose-jump" role="group" aria-label="Pulse editor">
+      <button aria-pressed={!preview} aria-controls="pulse-edit" onClick={()=>setPreview(false)}>Edit update</button>
+      <button aria-pressed={preview} aria-controls="pulse-preview" onClick={()=>setPreview(true)}>Renter preview</button>
+    </div>
+    <div className="pulse-stack" id="pulse-edit" tabIndex={-1}>
+      <section className="compose-home">
+        <PulseRing photo={home.origin==="demo"?listingPhoto(home.image):undefined} unseen={0}/>
+        <div>
+          <small>Example · {role==="agent"?"Representation":"Ownership"} verified</small>
+          <h2>{home.name}</h2>
+          <span>{home.area} · £{home.rent}/wk</span>
+        </div>
+      </section>
+      <MediaEditor {...{draft,patch,files,selected,select,setProcessing:processing}} processing={busy}/>
       <section>
         <h2>What’s new?</h2>
         <label>Category<select value={draft.category} onChange={e=>patch({category:e.target.value as PulseCategory,detail:""})}>
@@ -91,21 +105,24 @@ export function Composer({initial,property,role,rows,files,service,done}:{
               media:draft.media.map(m=>({...m,alt:m.alt||describe(m.kind)}))});offer(false);
           }}>Apply suggestions and edit</button></div>}
       </section>
-      <section><h2>Potential audience</h2>
+      <details className="compose-options"><summary>Example audience & test outcome</summary>
         <label>Illustrative data only<select value={segment} onChange={e=>choose(Number(e.target.value))}>
           {["Example rental intentions","Insufficient data","No matches","Unavailable"].map((name,i)=><option value={i} key={name}>{name}</option>)}</select></label>
         {example.state==="example"?Object.entries(example.counts).map(([key,count])=>
           <label key={key}>{key} · {count}<progress max={30} value={count}/></label>):
           <p role="status">{{insufficient:"Too little data to estimate.",none:"No matching intentions.",unavailable:"Estimate unavailable."}[example.state]}</p>}
         <p>Example counts only. No renter data or targeting controls.</p>
-      </section>
-      <section><h2>Review & simulate</h2>
-        <label>Schedule (local time, optional)<input type="datetime-local" value={draft.schedule} onChange={e=>patch({schedule:e.target.value})}/></label>
-        <label>End earlier (optional)<input type="datetime-local" value={draft.until} onChange={e=>patch({until:e.target.value})}/></label>
-        <p>Up to seven days. Viewing deadlines end a Pulse automatically.</p>
         <label>Test outcome<select value={scenario} onChange={e=>simulate(e.target.value as Scenario)}>
           <option value="success">Success</option><option value="failure">Processing failure</option>
           <option value="report">Content reported</option><option value="restrict">Moderation restriction</option></select></label>
+      </details>
+      <section><h2>Review & simulate</h2>
+        <details className="compose-options">
+          <summary>Schedule & expiry{draft.schedule||draft.until?" · Custom":" · Up to 7 days"}</summary>
+        <label>Schedule (local time, optional)<input type="datetime-local" value={draft.schedule} onChange={e=>patch({schedule:e.target.value})}/></label>
+        <label>End earlier (optional)<input type="datetime-local" value={draft.until} onChange={e=>patch({until:e.target.value})}/></label>
+        <p>Up to seven days. Viewing deadlines end a Pulse automatically.</p>
+        </details>
         <label><input type="checkbox" checked={rights} onChange={e=>permit(e.target.checked)}/> I have permission to show this media. No private, discriminatory or inappropriate content.</label>
         <label><input type="checkbox" checked={reviewed} onChange={e=>review(e.target.checked)}/> I checked the current listing and all claims for accuracy.</label>
         {!online && <p role="status">Offline · You can still save a draft.</p>}
@@ -117,6 +134,6 @@ export function Composer({initial,property,role,rows,files,service,done}:{
         </div>
       </section>
     </div>
-    <PulseViewer {...{draft,property,role,files}}/>
+    <PulseViewer {...{draft,property,role,files}} selection={{index:selected,select}}/>
   </div>;
 }

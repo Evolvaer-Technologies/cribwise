@@ -14,7 +14,8 @@ import { CompareHero } from "./compare-hero";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ComparisonInsight, weeklyTotal, type Focus } from "./comparison-insight";
-import { listingPhoto } from "../houses/catalog";
+import { CardPulse } from "../houses/property-pulse";
+import { catalog, listingPhoto } from "../houses/catalog";
 import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
 import { useHousingProfiles } from "../housing-profiles";
 import { calculateTrueCost, type CommuteEstimate } from "@evolvaer/contracts";
@@ -342,7 +343,7 @@ function CostCharts({ houses, pie, weekly }: { houses: House[]; pie: boolean; we
   </div>;
 }
 
-type ComparedHome = House & { image?: number; imageUrl?: string };
+type ComparedHome = House & { id?:string; image?: number; imageUrl?: string };
 
 function homePhoto(home: ComparedHome) {
   if (home.imageUrl) return home.imageUrl;
@@ -366,6 +367,7 @@ export function HouseBreakdown({
   onCommuteEstimate?: (index: number, result: CommuteEstimate | null) => void;
 }) {
   const { activeProfile } = useHousingProfiles();
+  const {profile}=useAccount();
   const [view, setView] = useState<typeof views[number]>("Bar chart");
   const renter = useExperience() === "renter";
   const [weekly, setWeekly] = useState(false);
@@ -392,6 +394,7 @@ export function HouseBreakdown({
       <section id="compared-homes" className="house-cards" aria-label="Homes under consideration">
         {houses.map((h, i) => {
           const photo = homePhoto(h);
+          const sample=h.origin==="demo" && h.id ? catalog.find(item=>item.id===h.id) : undefined;
           return <article key={i}>
             <div className="house-picture">
               {photo ? <Image unoptimized={!!h.imageUrl} referrerPolicy="no-referrer" src={photo} alt=""
@@ -412,6 +415,7 @@ export function HouseBreakdown({
                 </span>
               </div>
             </div>
+            {sample&&<CardPulse home={sample} account={profile?.userId??null}/>}
             {expanded && <dl>
               <div><dt>Weekly rent</dt><dd>{money(h.rent)}</dd></div>
               <div><dt>Weekly bills</dt><dd>{h.bills ? money(h.bills) : "Included"}</dd></div>

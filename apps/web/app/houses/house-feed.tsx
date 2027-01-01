@@ -11,6 +11,7 @@ import { ExplanationPanel } from "../intelligence/explanation-panel";
 
 import { FinancialPlanner } from "../financial-planner";
 import { Discovery, DiscoveryHelp, homePath, locationMatches, type SearchRecord } from "./discovery";
+import { CardPulse } from "./property-pulse";
 import { useAccount } from "../account-session";
 import { useLibrary } from "../library";
 import { useHousingProfiles } from "../housing-profiles";
@@ -450,6 +451,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
                     {fits(h) ? "Within budget" : money(cost - budget) + " over"}
                   </span>}
                 </p>
+                {onlySaved&&sample&&<CardPulse home={h} account={profile?.userId??null}/>}
                 <div className="listing-links">
                   {discovery && <Link className="feed-passport" prefetch={false} href={homePath(h)}>Property Passport →</Link>}
                   <a href={h.listingUrl ?? sources[h.source]} target="_blank" rel="noopener noreferrer">{h.source} ↗</a>
