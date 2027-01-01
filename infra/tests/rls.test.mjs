@@ -620,6 +620,22 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     await count(admin, "select * from cribwise_listings where not published", 1);
   });
 
+  await t.test("Phase 09G Pulse and intent boundaries prevent public mutation and private leakage", async () => {
+    await denied(anon, "update cribwise_property_status_feed set caption='forged'");
+    await denied(anon, "delete from cribwise_property_status_feed");
+
+    const anonymousDiscovery = await anon.query(
+      "select cribwise_pulse_discovery($1,$2,$3,$4,$5) as result",
+      [null, "for-you", null, 12, []],
+    );
+    const result = anonymousDiscovery.rows[0].result;
+    assert.equal(Array.isArray(result.items), true);
+    assert.equal(result.items.some((item) => JSON.stringify(item).includes("budget")), false);
+
+    await denied(owner, "insert into cribwise_property_events(listing_id,kind,provenance,source,observed_at,payload,idempotency_key) values($1,'listing','external','forged',clock_timestamp(),'{}'::jsonb,$2)",
+      ["10100000-0000-4000-8000-000000000001", randomUUID()]);
+  });
+
   await t.test("Phase 09A housing intentions, watches and analytics enforce account isolation", async () => {
     const intentId = randomUUID();
     const intentKey = randomUUID();
