@@ -6,6 +6,10 @@ Development mode or NEXT_PUBLIC_VIEWINGS_PREVIEW=fixture enables the in-memory p
 
 Open /houses/demo-oak. Send an example message, switch the preview perspective and reply. Request a future local time, follow My viewings in the same tab and switch to Landlord / agent to confirm or decline. Either side can cancel a confirmed time. The switch changes the example perspective only. The current appointment and messages are keyed by example listing and discarded on refresh or account change. No calls, notifications, analytics events or bookings leave this preview. Use synthetic text only.
 
+## Inbox and calendar
+
+On /viewings, Inbox lists each contacted example home with the latest message. Calendar shows the current appointment per property in local time. Highlighted dates filter the agenda. Select the same date again to clear it. Upcoming includes pending requests and confirmed visits. Past excludes declined and cancelled visits. A new request replaces the previous appointment for that home. The preview perspective follows you between example conversations in the same account session.
+
 ## Before real accounts can communicate
 
 - Resolve the professional from an active, published listing and verified representation on the server. Recheck on each operation, including notification opens. Account type alone grants no access. Reject unavailable listings, revoked representatives and unrelated accounts.

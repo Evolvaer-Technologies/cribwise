@@ -4,17 +4,21 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useExperience } from "../account/role";
 import { catalog, type Listing } from "../houses/catalog";
-import { previewEnabled, transition, type Action, type Conversation, type Side } from "./model";
+import { previewEnabled, transition, viewingStatus, type Action, type Conversation, type Side } from "./model";
 import "./viewings.css";
 
 type Inbox = {
   threads: Record<string, Conversation>;
+  perspective?: Side;
+  setPerspective: (side: Side) => void;
   update: (id: string, sender: Side, action: Action) => void;
 };
 const Preview = createContext<Inbox | null>(null);
+export function useViewingPreview() { return useContext(Preview); }
 
 export function ViewingPreviewProvider({ children }: { children: ReactNode }) {
   const [threads, setThreads] = useState<Inbox["threads"]>({});
+  const [perspective, setPerspective] = useState<Side>();
   if (!previewEnabled) return children;
   function update(id: string, sender: Side, action: Action) {
     if (!catalog.some(home => home.id === id && home.origin === "demo")) return;
@@ -25,7 +29,7 @@ export function ViewingPreviewProvider({ children }: { children: ReactNode }) {
       return next === thread ? previous : { ...previous, [id]: next };
     });
   }
-  return <Preview.Provider value={{threads, update}}>{children}</Preview.Provider>;
+  return <Preview.Provider value={{threads, update, perspective, setPerspective}}>{children}</Preview.Provider>;
 }
 
 const labels = { renter: "Renter", professional: "Landlord / agent" };
@@ -35,7 +39,7 @@ const actions = [
   ["Viewing", "M3 5h18v16H3zM7 3v4M17 3v4M3 10h18M9 15l2 2 4-4"],
 ] as const;
 
-export function PropertyContact({home, inbox = false}: {home: Listing; inbox?: boolean}) {
+export function PropertyContact({home, inbox}: {home: Listing; inbox?: "Message" | "Viewing"}) {
   const store = useContext(Preview);
   const role = useExperience();
   if (!store || home.origin !== "demo" || !["renter","landlord","agent"].includes(role)) return null;
@@ -43,11 +47,14 @@ export function PropertyContact({home, inbox = false}: {home: Listing; inbox?: b
     initial={role === "renter" ? "renter" : "professional"} />;
 }
 
-function Contact({home, store, initial, inbox}: {home: Listing; store: Inbox; initial: Side; inbox: boolean}) {
+function Contact({home, store, initial, inbox}: {home: Listing; store: Inbox; initial: Side; inbox?: "Message" | "Viewing"}) {
   const thread = store.threads[home.id];
   const viewing = thread?.viewing;
-  const [side, setSide] = useState(initial);
-  const [panel, setPanel] = useState<string>(inbox ? viewing ? "Viewing" : "Message" : "");
+  const side = store.perspective ?? initial;
+  const [panel, setPanel] = useState<string>(inbox ?? "");
+  useEffect(() => {
+    if (inbox) { setPanel(inbox); setCalling(false); }
+  }, [inbox]);
   const [draft, setDraft] = useState("");
   const [date, setDate] = useState("");
   const [error, setError] = useState("");
@@ -58,7 +65,7 @@ function Contact({home, store, initial, inbox}: {home: Listing; store: Inbox; in
     const timer = window.setInterval(() => setNow(Date.now()), 15000);
     return () => window.clearInterval(timer);
   }, [viewing]);
-  const expired = viewing && viewing.start <= now && ["Requested","Confirmed"].includes(viewing.state);
+  const expired = viewing && viewingStatus(viewing, now) === "Past";
   const active = viewing && !expired && ["Requested","Confirmed"].includes(viewing.state);
   const send = (action: Action) => store.update(home.id, side, action);
   const other = side === "renter" ? "landlord / agent" : "renter";
@@ -80,7 +87,7 @@ function Contact({home, store, initial, inbox}: {home: Listing; store: Inbox; in
     </time> · local time</p>}
     {panel && <>
       <label>Preview as <select value={side} onChange={e=>{
-        setSide(e.target.value === "renter" ? "renter" : "professional");
+        store.setPerspective(e.target.value === "renter" ? "renter" : "professional");
         setDraft(""); setDate(""); setError(""); setCalling(false);
       }}>
         <option value="renter">Renter</option><option value="professional">Landlord / agent</option>
@@ -121,16 +128,4 @@ function Contact({home, store, initial, inbox}: {home: Listing; store: Inbox; in
       </>}
     </>}
   </section>;
-}
-
-export function ViewingInbox() {
-  const store = useContext(Preview);
-  const homes = catalog.filter(home=>store?.threads[home.id]);
-  return <div className="cw-wrap viewing-inbox">
-    <p className="cw-kicker">Example workspace</p>
-    <h1>Messages &amp; viewings</h1>
-    {!homes.length && <p>No conversations or viewing requests yet.</p>}
-    <Link href="/houses?sample=1">Browse example homes →</Link>
-    {homes.map(home=><PropertyContact key={home.id} home={home} inbox/>)}
-  </div>;
 }

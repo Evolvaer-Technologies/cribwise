@@ -3759,3 +3759,45 @@ for (const width of [320, 1280]) {
     await expect(page.getByText(/No conversations or viewing requests yet/)).toBeVisible();
   });
 }
+
+for (const width of [320,1280]) {
+  test(`Viewing calendar and inbox isolate property conversations at ${width}px`, async ({page})=>{
+    await page.setViewportSize({width,height:800});
+    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    await page.goto("/houses/demo-oak");
+    const panel=page.locator(".view-contact");
+    const click=(name:string)=>panel.getByRole("button",{name,exact:true}).click();
+    await click("Message");
+    await panel.getByRole("textbox").fill("Oak question");
+    await click("Send preview");
+    await click("Book viewing");
+    await panel.getByLabel(/Preferred date/).fill("2099-02-01T10:30");
+    await click("Request viewing");
+    await panel.getByRole("link",{name:/My viewings/}).click();
+    await page.getByRole("link",{name:/Browse example homes/}).click();
+    await page.locator(".feed-grid").getByRole("link",{name:"The Mill",exact:true}).click();
+    await click("Message");
+    await panel.getByRole("textbox").fill("Mill question");
+    await click("Send preview");
+    await panel.getByRole("link",{name:/My viewings/}).click();
+    const app=page.locator(".viewing-inbox");
+    await app.getByRole("button",{name:"1 February 2099"}).click();
+    await app.getByRole("combobox",{name:"Viewings",exact:true}).selectOption("Pending");
+    await expect(panel).toContainText("Oak House");
+    await app.getByRole("button",{name:/Inbox/}).click();
+    await app.getByRole("button",{name:/The Mill.*Mill question/}).click();
+    await expect(panel.getByRole("log")).toContainText("Mill question");
+    await expect(panel).not.toContainText("Oak question");
+    await app.getByRole("button",{name:/Calendar/}).click();
+    await expect(panel).toContainText("Oak House");
+    const audit=await new AxeBuilder({page}).include(".viewing-inbox").analyze();
+    expect(audit.violations.map(v=>[v.id,v.nodes.map(n=>n.failureSummary)])).toEqual([]);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await panel.getByRole("combobox").selectOption("professional");
+    await click("Confirm");
+    await expect(app.getByText("No viewings match these filters.")).toBeVisible();
+    await app.getByRole("combobox",{name:"Viewings",exact:true}).selectOption("Confirmed");
+    await expect(panel.getByRole("status")).toContainText("Confirmed");
+    await expect(panel.getByRole("combobox")).toHaveValue("professional");
+  });
+}

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { previewEnabled } from "./model";
-import { ViewingInbox } from "./preview";
+import { ViewingInbox } from "./inbox";
 
 export const metadata = { title: "Messages and viewings", robots: { index: false, follow: false } };
 

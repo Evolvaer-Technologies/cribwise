@@ -31,3 +31,9 @@ export function transition(thread: Conversation, side: Side, action: Action, now
   if (side !== "professional" || current.state !== "Requested") return thread;
   return { ...thread, viewing: { ...current, state: action.type === "confirm" ? "Confirmed" : "Declined" } };
 }
+
+export function viewingStatus(viewing: Viewing, now: number) {
+  if (viewing.state === "Cancelled" || viewing.state === "Declined") return viewing.state;
+  if (viewing.start <= now) return "Past";
+  return viewing.state === "Requested" ? "Pending" : "Confirmed";
+}

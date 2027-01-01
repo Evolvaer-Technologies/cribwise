@@ -1,5 +1,5 @@
 import {expect, test} from "vitest";
-import {transition, type Conversation, previewEnabled} from "@/app/viewings/model";
+import {viewingStatus, transition, type Conversation, previewEnabled} from "@/app/viewings/model";
 
 const blank: Conversation = {messages:[]};
 const request = {type:"request",start:100} as const;
@@ -32,4 +32,15 @@ test("messages preserve booking state and reject empty and oversized input",()=>
   expect(transition(requested,"professional",{type:"message",body:" Hi "},10)).toEqual({
     ...requested,messages:[{sender:"professional",body:"Hi"}]
   });
+});
+
+test("calendar separates pending and past appointments without relabelling cancellations",()=>{
+  expect(viewingStatus({state:"Requested",start:100},99)).toBe("Pending");
+  expect(viewingStatus({state:"Confirmed",start:100},99)).toBe("Confirmed");
+  for (const state of ["Requested","Confirmed"] as const) {
+    expect(viewingStatus({state,start:100},100)).toBe("Past");
+  }
+  for (const state of ["Cancelled","Declined"] as const) {
+    expect(viewingStatus({state,start:100},101)).toBe(state);
+  }
 });
