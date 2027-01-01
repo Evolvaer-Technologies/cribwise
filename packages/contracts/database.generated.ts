@@ -2632,6 +2632,7 @@ export type Database = {
       cribwise_api_usage: { Args: { p_org: string; p_month: string }; Returns: Json };
       cribwise_area_guides: { Args: {  }; Returns: Json };
       cribwise_assistant_retrieve: { Args: { p_query: Json }; Returns: Json };
+      cribwise_background_health: { Args: {  }; Returns: Json };
       cribwise_can_review_contributor_documents: { Args: {  }; Returns: boolean };
       cribwise_community_preference: { Args: { p_change: Json }; Returns: Json };
       cribwise_community_read: { Args: { p_query: Json }; Returns: Json };

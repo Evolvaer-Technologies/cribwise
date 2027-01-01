@@ -16,6 +16,10 @@ const categories = [
   ["preference", "Preference updates"],
   ["comparison", "Comparison changes"],
   ["transport", "Transport changes"],
+  ["pulse", "Property Pulse updates"],
+  ["watching", "Watched property changes"],
+  ["group", "Household updates"],
+  ["viewing", "Viewing opportunities"],
 ] as const;
 const categorySchema = z.enum(categories.map(([value]) => value) as [string, ...string[]]);
 const alertSchema = z.object({

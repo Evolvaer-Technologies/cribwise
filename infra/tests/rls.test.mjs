@@ -448,6 +448,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "share_cribwise_group_property",
       "cribwise_property_consistency",
       "cribwise_property_events",
+      "cribwise_background_health",
       "cribwise_housing_intent",
       "version_cribwise_housing_intent",
       "cribwise_withdraw_property_status",
