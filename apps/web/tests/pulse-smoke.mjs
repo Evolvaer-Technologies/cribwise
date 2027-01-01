@@ -13,7 +13,10 @@ export async function checkStudio(page,origin,role) {
   assert.equal(await eligibility.count(),role==="landlord"?1:0);
   await stories.getByRole("link",{name:/The Mill.*Add update/}).click();
   await page.locator(".compose-home").getByText("The Mill").waitFor();
+  const editor = page.getByRole("group", {name:"Pulse editor"});
+  if (await editor.isVisible()) await editor.getByRole("button", {name:"Review",exact:true}).click();
   await page.getByRole("button",{name:"Cancel",exact:true}).click();
+  await page.locator(".pulse-composer").waitFor({state:"hidden"});
   await page.goto(origin+"/pulse-studio#example-harbour");
   await page.reload();
   await page.getByRole("heading",{name:"Your statuses"}).waitFor();

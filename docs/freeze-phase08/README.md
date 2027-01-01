@@ -1,5 +1,7 @@
 # Phase 08 Frontend Freeze
 
+For the subsequent renter review see the [frontend regression and professional handoff](renter-frontend-handoff.md).
+
 Revision: `68990be` and subsequent Phase 08 test selector correction.
 
 This is a frontend freeze document set. It records verified implementation, deferred backend work and the release gate. It does not authorise backend implementation, migrations or deployment.

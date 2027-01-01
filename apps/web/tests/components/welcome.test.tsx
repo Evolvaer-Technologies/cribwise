@@ -7,9 +7,9 @@ afterEach(cleanup);
 
 test.each([true, false])("welcome respects Living availability %s", living => {
   render(<Welcome living={living} />);
-  const link = screen.getByRole("link", { name: /^Living/ });
-  expect(link.getAttribute("href")).toBe(living ? "/onboarding?goal=living" : "/profile");
-  expect(link.textContent?.includes("unavailable")).toBe(!living);
+  const link = screen.getByRole("link", { name: living ? /^Living/ : /^Budget/ });
+  expect(link.getAttribute("href")).toBe(living ? "/onboarding?goal=living" : "/budget");
+  expect(screen.queryByRole("link", { name: living ? /^Budget/ : /^Living/ })).toBeNull();
 });
 
 test.each([
@@ -27,5 +27,7 @@ test.each([
 test.each(["living", "https://example.invalid", "constructor"])("unavailable goal %s returns to welcome", goal => {
   render(<Welcome living={false} goal={goal} />);
   expect(screen.getByRole("heading").textContent).toContain("What brings you");
-  expect(screen.getByRole("link", { name: /^Living/ }).getAttribute("href")).toBe("/profile");
+  expect(screen.getByRole("link", { name: /^Budget/ }).getAttribute("href")).toBe("/budget");
+  expect(screen.queryByRole("link", { name: /^(Living|My Home)/ })).toBeNull();
+  expect(document.querySelector('a[href="/my-home"],a[href="/onboarding?goal=living"]')).toBeNull();
 });

@@ -1084,7 +1084,7 @@ test("Compare keeps the price result visible when optional tools are closed", as
 test("mobile housemate vote updates the tally and resets on reload", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/compare");
-  const board = page.locator("#votes");
+  const board = page.getByRole("main").locator("#votes");
   const dialog = page.getByRole("dialog", { name: "Vote as Sam" });
   await expect(board).toContainText("3 of 4 voted");
   await board.getByRole("button", { name: "Cast my vote" }).click();
