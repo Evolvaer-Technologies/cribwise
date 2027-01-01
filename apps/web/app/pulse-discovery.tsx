@@ -311,7 +311,6 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const [intentions,setIntentions]=useState<HousingIntent[]>([]);
   const [intentionId,setIntentionId]=useState("");
   const [groups,setGroups]=useState<PulsePropertyGroup[]>([]);
-  const [loaded,setLoaded]=useState(false);
   const [offline,setOffline]=useState(false);
   const [limit,setLimit]=useState(carousel?6:12);
   const [selected,setSelected]=useState<PulsePropertyGroup>();
@@ -338,7 +337,6 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     setOffline(!navigator.onLine);
     const sync=()=>setOffline(!navigator.onLine);
     window.addEventListener("online",sync);window.addEventListener("offline",sync);
-    setLoaded(false);
     void (async()=>{
       if(realPulseDiscoveryEnabled) {
         try {
@@ -363,7 +361,6 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
       };
       void next().then(nextGroups=>{
       setGroups(nextGroups);
-      setLoaded(true);
       const position=pulsePositionAdapter(account,sessionStorage).readFeed();
       if (position?.scroll && !carousel) {
         window.requestAnimationFrame(()=>{
@@ -405,7 +402,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   },[selected,statusIndex,paused,groups,limit]);
 
   if(!pulseDiscoveryEnabled) return null;
-  if(role==="pending") return <p role="status">Checking your Pulse discovery…</p>;
+  if(role==="pending") return null;
 
   function open(group:PulsePropertyGroup,index=0) {
     setStatusIndex(index);
@@ -500,7 +497,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
       <div><p className="cw-kicker">Pulse discovery</p><h2 id="pulse-carousel-title">Property updates</h2></div>
       <Link href="/pulse">Open Pulse feed →</Link>
     </div>
-    {!loaded?<p role="status">Loading property updates…</p>:!active.length?<p>No active property updates. Conventional property discovery remains available.</p>:
+    {!active.length?<p>No active property updates. Conventional property discovery remains available.</p>:
       <div className="pulse-carousel-track">
         {active.slice(0,4).map(group=>{
           const home=catalog.find(item=>item.id===group.propertyKey);
@@ -546,13 +543,11 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         <select value="active" onChange={e=>{
           try {
             sessionStorage.setItem("kw.pulse.discovery.scenario",e.target.value);
-            setLoaded(false);
             window.setTimeout(()=>{
               void (realPulseDiscoveryEnabled
                 ? realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit}).then(page=>page.items).catch(()=>[])
                 : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit,demo.marks.house))
               ).then(setGroups);
-              setLoaded(true);
             },100);
           } catch {}
         }}>
@@ -566,14 +561,12 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         </select>
       </label>
       <Link href="/intentions">Edit intentions</Link>
-      <button type="button" onClick={()=>{setLoaded(false);void (realPulseDiscoveryEnabled
+      <button type="button" onClick={()=>{void (realPulseDiscoveryEnabled
         ? realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit}).then(page=>page.items).catch(()=>[])
         : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit,demo.marks.house))
-      ).then(rows=>{setGroups(rows);setLoaded(true);});}}>Refresh</button>
+      ).then(rows=>setGroups(rows));}}>Refresh</button>
     </div>
-    {!loaded?<div className="pulse-loading" role="status" aria-label="Loading Pulse feed">
-      {[1,2,3].map(item=><span key={item}/>)}
-    </div>:!active.length?<section className="pulse-empty">
+    {!active.length?<section className="pulse-empty">
       <h2>No matching active updates</h2>
       <p>Try another intention or browse conventional property discovery.</p>
       <Link className="cw-pill blue" href="/houses">Browse homes</Link>

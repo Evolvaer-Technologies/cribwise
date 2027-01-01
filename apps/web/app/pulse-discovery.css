@@ -68,15 +68,6 @@
   border:1px solid var(--line);
   padding:.55rem .8rem;
 }
-.pulse-loading { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem }
-.pulse-loading span {
-  height:18rem;
-  border-radius:16px;
-  background:linear-gradient(90deg,var(--subtle),var(--line),var(--subtle));
-  background-size:200% 100%;
-  animation:pulse-loading 1.2s linear infinite;
-}
-@keyframes pulse-loading { to { background-position:-200% 0 } }
 .pulse-empty { border:1px solid var(--line); border-radius:16px; padding:clamp(1rem,4vw,3rem); text-align:center }
 .pulse-feed-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px }
 .pulse-feed-grid article {
@@ -302,7 +293,6 @@
   .pulse-card-copy h2 { font-size:1.05rem }
   .pulse-card-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
   .pulse-card-actions :is(button,a) { width:100%; text-align:center }
-  .pulse-loading { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .pulse-carousel-track { gap:10px }
   .pulse-viewer {
     width:100vw;
