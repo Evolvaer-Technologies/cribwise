@@ -13,7 +13,7 @@ test("groups statuses by property and removes duplicate property matches", () =>
   const now = Date.UTC(2027, 0, 4, 12);
   const adapter = pulseDiscoveryAdapter(sessionStorage, () => now);
   const groups = adapter.groups(null, "for-you", "all", 20);
-  expect(groups.map((group) => group.propertyKey)).toEqual(["oak", "mill", "maple", "quay"]);
+  expect(groups.slice(0,4).map((group) => group.propertyKey)).toEqual(["oak", "mill", "maple", "quay"]);
   expect(groups.find((group) => group.propertyKey === "oak")?.statuses).toHaveLength(2);
   expect(groups.every((group) => pulsePropertyGroup.safeParse(group).success)).toBe(true);
 });
@@ -101,5 +101,15 @@ test("cursor page contracts return bounded items and a terminal next cursor", ()
   const second = adapter.page(null, "for-you", "all", { cursor: first.nextCursor, limit: 2 });
   expect(second.items.length).toBeGreaterThan(0);
   expect(second.items.length).toBeLessThanOrEqual(2);
-  expect(second.nextCursor).toBeNull();
+  expect(second.nextCursor).toBe(second.items[1].propertyKey);
+  const keys = [...first.items,...second.items].map(item=>item.propertyKey);
+  let cursor = second.nextCursor;
+  while (cursor && keys.length < 20) {
+    const next = adapter.page(null,"for-you","all",{cursor,limit:2});
+    keys.push(...next.items.map(item=>item.propertyKey));
+    cursor = next.nextCursor;
+  }
+  expect(cursor).toBeNull();
+  expect(keys).toHaveLength(16);
+  expect(new Set(keys).size).toBe(16);
 });

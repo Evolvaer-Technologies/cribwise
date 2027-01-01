@@ -65,6 +65,11 @@ function readStringArray(storage:Storage,key:string):string[] {
   }
 }
 
+const additionalExampleHomes = [
+  "sefton", "tyne", "millbrook", "birch", "oxford", "peel",
+  "elm", "park", "canal", "rowan", "victoria", "leith",
+];
+
 export function pulseDiscoveryAdapter(storage:Storage,clock:()=>number=Date.now):PulseDiscoveryAdapter {
   const now=clock();
   function statusesFor(home:Listing):PublicPulseStatus[] {
@@ -116,6 +121,22 @@ export function pulseDiscoveryAdapter(storage:Storage,clock:()=>number=Date.now)
         category:"Future availability",detail:new Date(now+14*86400000).toISOString().slice(0,10),caption:"Example future availability confirmed.",
         tags:"Future · Example",media:[]},
     ];
+    const index = additionalExampleHomes.indexOf(home.id);
+    if (home.origin === "demo" && index >= 0) {
+      const viewing = index % 3 === 0;
+      const available = index % 3 === 1;
+      const date = new Date(now + (index + 1) * 86400000).toISOString();
+      return [{
+        ...base, id:`00000000-0000-4000-8000-000000000${610+index}`, state:"active",
+        publishedAt:new Date(now-(100+index*15)*60000).toISOString(),
+        category:viewing ? "Viewing opportunity" : available ? "Future availability" : "Property walkthrough",
+        detail:viewing ? new Date(now+2*86400000).toISOString() : available ? date.slice(0,10) : home.name,
+        caption:viewing ? `Example viewing at ${home.name} in ${home.area}.` :
+          available ? `Example availability update for ${home.name}. Check the move-in date with the agent.` :
+          `Explore ${home.name} · ${home.beds} bed · ${home.area}. Example walkthrough.`,
+        tags:"Example", media:[{id:"sample-"+home.id,kind:"photo",alt:home.name+" example photo",overlay:"",zoom:1,x:50,y:50}],
+      }];
+    }
     return [];
   }
 
@@ -202,7 +223,7 @@ export function pulseDiscoveryAdapter(storage:Storage,clock:()=>number=Date.now)
       .slice(0,Math.max(1,limit));
   }
   function page(account:string|null,filter:PulseDiscoveryFilter,intentionId:string,cursor:PulseDiscoveryCursor,savedPropertyIds:string[]=[]):PulseDiscoveryPage {
-    const all=groups(account,filter,intentionId,cursor.limit+1,savedPropertyIds);
+    const all=groups(account,filter,intentionId,catalog.length,savedPropertyIds);
     const start=cursor.cursor ? all.findIndex(group=>group.propertyKey===cursor.cursor)+1 : 0;
     const from=start<0?0:start;
     const items=all.slice(from,from+cursor.limit);
@@ -293,11 +314,13 @@ function PulseRail({groups,open}:{groups:PulsePropertyGroup[];open:(group:PulseP
       if(!home)return null;
       const count=group.statuses.length;
       return <button type="button" key={home.id} data-unseen={group.unseen>0}
-        onClick={()=>open(group)} aria-label={`Open ${home.name} Pulse updates`}
+        onClick={()=>open(group)}
         aria-description={group.unseen?`${group.unseen} unseen`:"Viewed"}>
+        <span className="sr-only">Open </span>
         <PulseRing photo={listingPhoto(home.image)} count={count} unseen={group.unseen}/>
         <strong>{home.name}</strong>
         <small>£{home.rent}/wk</small>
+        <span className="sr-only"> Pulse updates</span>
       </button>;
     })}
   </div>;
@@ -315,6 +338,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const [groups,setGroups]=useState<PulsePropertyGroup[]>([]);
   const [offline,setOffline]=useState(false);
   const [limit,setLimit]=useState(carousel?6:12);
+  const requestLimit = realPulseDiscoveryEnabled ? limit : catalog.length;
   const [selected,setSelected]=useState<PulsePropertyGroup>();
   const [statusIndex,setStatusIndex]=useState(0);
   const [message,setMessage]=useState("");
@@ -355,12 +379,12 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
       const next=async()=>{
         if(realPulseDiscoveryEnabled) {
           try {
-            return (await realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit})).items;
+            return (await realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit:requestLimit})).items;
           } catch {
             return [];
           }
         }
-        return pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"? "all":intentionId,limit,demo.marks.house);
+        return pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"? "all":intentionId,requestLimit,demo.marks.house);
       };
       void next().then(nextGroups=>{
       setGroups(nextGroups);
@@ -381,7 +405,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
       window.removeEventListener("online",sync);window.removeEventListener("offline",sync);
       window.clearTimeout(timer);
     };
-  },[account,filter,intentionId,limit,carousel,demo.marks.house]);
+  },[account,filter,intentionId,requestLimit,carousel,demo.marks.house]);
 
   useEffect(()=>{
     if (selected && !dialog.current?.open) dialog.current?.showModal();
@@ -502,7 +526,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   return <>{carousel ? <section className="pulse-carousel" aria-labelledby="pulse-carousel-title">
     <div className="pulse-section-heading">
       <div><p className="cw-kicker">Pulse discovery</p><h2 id="pulse-carousel-title">Property updates</h2></div>
-      <Link href="/pulse">Open Pulse feed →</Link>
+      <Link href="/pulse">View all →</Link>
     </div>
     {!active.length?<p>No active property updates. Conventional property discovery remains available.</p>:
       rail}
@@ -512,6 +536,13 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         <p>See what’s changed in homes that match your search.</p></div>
       <Link className="cw-pill" href="/houses">Browse all homes</Link>
     </header>
+    {!realPulseDiscoveryEnabled && groups.length > 12 && <div className="pulse-section-heading">
+      <strong aria-live="polite">{active.length} of {groups.length} example homes</strong>
+      <button type="button" className="pulse-load" aria-expanded={limit>12}
+        aria-controls="pulse-results" onClick={()=>setLimit(limit>12?12:groups.length)}>
+        {limit>12?"Show fewer":"View all"}
+      </button>
+    </div>}
     {!!active.length&&rail}
     {offline&&<p role="status" className="pulse-notice">Offline · Showing preview data already available in this tab.</p>}
     <div className="pulse-tools">
@@ -530,14 +561,14 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
       <Link href="/intentions">Edit intentions</Link>
       <button type="button" onClick={()=>{void (realPulseDiscoveryEnabled
         ? realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit}).then(page=>page.items).catch(()=>[])
-        : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit,demo.marks.house))
+        : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,requestLimit,demo.marks.house))
       ).then(rows=>setGroups(rows));}}>Refresh</button>
     </div>
     {!active.length?<section className="pulse-empty">
       <h2>No matching active updates</h2>
       <p>Try another intention or browse conventional property discovery.</p>
       <Link className="cw-pill blue" href="/houses">Browse homes</Link>
-    </section>:<div className="pulse-feed-grid">
+    </section>:<div id="pulse-results" className="pulse-feed-grid">
       {active.map(group=>{
         const home=catalog.find(item=>item.id===group.propertyKey);
         if(!home)return null;
@@ -545,7 +576,8 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         const savedProperty=savedState.isSaved(home);
         const compared=demo.marks.tray.includes(home.id);
         return <article key={group.propertyKey} data-unseen={group.unseen>0}>
-          <button className="pulse-card-open" type="button" onClick={()=>open(group)} aria-label={`Open ${home.name}`}>
+          <button className="pulse-card-open" type="button" onClick={()=>open(group)}>
+            <span className="sr-only">Open {home.name} · </span>
             <span className="pulse-card-category">{group.statuses[0].category}</span>
             <span className="pulse-card-state">{group.unseen?"Unseen":"Viewed"} · {group.statuses.length}</span>
             {photo?<Image unoptimized={!group.statuses[0].synthetic} src={photo} alt="" width={640} height={420} sizes="(max-width:640px) 92vw, 33vw"/>:<div className="pulse-card-media">Media unavailable</div>}
@@ -584,7 +616,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
             window.setTimeout(()=>{
               void (realPulseDiscoveryEnabled
                 ? realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit}).then(page=>page.items).catch(()=>[])
-                : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,limit,demo.marks.house))
+                : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,requestLimit,demo.marks.house))
               ).then(setGroups);
             },100);
           } catch {}
@@ -598,7 +630,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
           <option value="property-deleted">Deleted maple record</option>
         </select>
       </label></details>}
-    {active.length>=limit&&<button className="pulse-load" type="button" onClick={()=>setLimit(value=>value+6)}>Load more</button>}
+    {realPulseDiscoveryEnabled&&active.length>=limit&&<button className="pulse-load" type="button" onClick={()=>setLimit(value=>value+6)}>Load more</button>}
     {!selected&&message&&<p className="pulse-notice" role="status">{message}</p>}
     </div>}
     {selected&&status&&current&&<dialog ref={dialog} className="pulse-viewer" aria-label={`${current.name} Pulse viewer`}

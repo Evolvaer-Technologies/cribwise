@@ -2338,7 +2338,7 @@ test("Pulse discovery feed groups updates and opens an accessible viewer", async
   await expect(page.getByRole("heading", { name: "Property updates" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "For you" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("article").filter({ hasText: "Oak House" })).toHaveCount(1);
-  await page.getByRole("button", { name: "Open Oak House", exact:true }).click();
+  await page.getByRole("button", { name: /^Open Oak House ·/ }).click();
   const viewer = page.getByRole("dialog", { name: "Oak House Pulse viewer" });
   await expect(viewer).toContainText("Property walkthrough");
   await expect(viewer).toContainText("A refreshed kitchen");
@@ -3290,8 +3290,10 @@ for (const [width, colorScheme] of [[390,"dark"],[1440,"light"]] as const) {
     await page.emulateMedia({colorScheme,reducedMotion:"reduce"});
     for (const path of ["/","/pulse"]) {
       await page.goto(path);
-      const opener=page.getByRole("button",{name:"Open Oak House Pulse updates"});
+      const opener=page.getByRole("button",{name:/Oak House £142.*Pulse updates/});
       if(path==="/pulse"){
+        // The two updates viewed on the homepage now rank after unseen homes.
+        await page.getByRole("button",{name:"View all",exact:true}).press("Enter");
         const audit=await new AxeBuilder({page}).include(".pulse-discovery").analyze();
         expect(audit.violations.map(v=>[v.id,v.nodes.map(n=>[n.target,n.failureSummary])])).toEqual([]);
       }
@@ -3363,7 +3365,7 @@ for (const width of [360, 1280]) {
   test(`Pulse household previews and watches stay scoped at ${width}px`, async ({ page }) => {
     await page.setViewportSize({width, height: 800});
     await page.goto("/pulse");
-    const open = page.getByRole("button", {name:"Open Oak House", exact:true});
+    const open = page.getByRole("button", {name:/^Open Oak House ·/});
     await open.click();
     const viewer = page.getByRole("dialog");
     await viewer.getByRole("button", {name:"Watch · preview", exact:true}).click();
@@ -3389,7 +3391,7 @@ for (const width of [360, 1280]) {
 test("Pulse viewer keeps controls reachable across the landscape breakpoint", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/pulse");
-  await page.getByRole("button", { name: "Open Oak House Pulse updates" }).click();
+  await page.getByRole("button", { name: /Oak House £142.*Pulse updates/ }).click();
   const viewer = page.getByRole("dialog", { name: "Oak House Pulse viewer" });
   for (const width of [320, 390, 640, 641, 667, 720, 768, 1440]) {
     await page.setViewportSize({ width, height: width < 640 ? 640 : 375 });
@@ -3404,3 +3406,26 @@ test("Pulse viewer keeps controls reachable across the landscape breakpoint", as
   await viewer.getByRole("button", { name: "Close Pulse viewer" }).click();
   await expect(viewer).toBeHidden();
 });
+
+for (const width of [360, 1280]) {
+  test(`Pulse View all expands and collapses example homes at ${width}px`, async ({page}) => {
+    await page.setViewportSize({width, height:800});
+    await page.goto("/");
+    const rail = page.getByRole("group",{name:"Property stories"});
+    await expect(rail.getByRole("button")).toHaveCount(6);
+    await page.locator(".pulse-carousel").getByRole("link",{name:/View all/}).click();
+    const cards = page.locator("#pulse-results article");
+    await expect(cards).toHaveCount(12);
+    await page.getByRole("button",{name:"View all",exact:true}).click();
+    await expect(cards).toHaveCount(16);
+    await expect(rail.getByRole("button")).toHaveCount(16);
+    await page.getByRole("button",{name:/^Open Leith Walk Studio ·/}).click();
+    await expect(page.getByRole("dialog",{name:"Leith Walk Studio Pulse viewer"})).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button",{name:"Show fewer"}).click();
+    await expect(cards).toHaveCount(12);
+    await page.getByRole("tab",{name:"Price"}).click();
+    await expect(cards).toHaveCount(1);
+    await expect(page.getByRole("button",{name:"View all",exact:true})).toHaveCount(0);
+  });
+}

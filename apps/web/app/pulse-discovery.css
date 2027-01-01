@@ -145,6 +145,7 @@
   min-width:0;
 }
 .pulse-carousel-track button {
+  position:relative;
   flex:0 0 104px; scroll-snap-align:start; cursor:pointer;
   width:104px;
   min-height:8.75rem;
@@ -340,3 +341,5 @@ body:has(.pulse-viewer[open]) { overflow:hidden }
   .pulse-tools>a,.pulse-tools>button { font-size:.85rem; padding:.4rem }
   .pulse-card-actions { grid-template-columns:1fr 1fr }
 }
+.pulse-discovery > .pulse-section-heading { flex-direction:row; align-items:center; flex-wrap:wrap; gap:.5rem }
+.pulse-discovery .pulse-load[aria-expanded] { background:var(--yellow); color:var(--ink); font-weight:700 }
