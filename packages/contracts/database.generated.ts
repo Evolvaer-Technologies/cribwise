@@ -1952,6 +1952,16 @@ export type Database = {
           muted: boolean;
           is_cover: boolean;
           created_at: string;
+          upload_state: string;
+          mime_type: string | null;
+          size_bytes: number | null;
+          sha256: string | null;
+          processed_object_key: string | null;
+          thumbnail_object_key: string | null;
+          processing_state: string;
+          processing_error: string | null;
+          uploaded_at: string | null;
+          processed_at: string | null;
         };
         Insert: {
           id?: string;
@@ -1971,6 +1981,16 @@ export type Database = {
           muted?: boolean;
           is_cover?: boolean;
           created_at?: string;
+          upload_state?: string;
+          mime_type?: string | null;
+          size_bytes?: number | null;
+          sha256?: string | null;
+          processed_object_key?: string | null;
+          thumbnail_object_key?: string | null;
+          processing_state?: string;
+          processing_error?: string | null;
+          uploaded_at?: string | null;
+          processed_at?: string | null;
         };
         Update: {
           id?: string;
@@ -1990,10 +2010,109 @@ export type Database = {
           muted?: boolean;
           is_cover?: boolean;
           created_at?: string;
+          upload_state?: string;
+          mime_type?: string | null;
+          size_bytes?: number | null;
+          sha256?: string | null;
+          processed_object_key?: string | null;
+          thumbnail_object_key?: string | null;
+          processing_state?: string;
+          processing_error?: string | null;
+          uploaded_at?: string | null;
+          processed_at?: string | null;
         };
         Relationships: [
           {
             foreignKeyName: "cribwise_property_status_media_status_id_fkey";
+            columns: ["status_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_property_statuses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cribwise_property_status_moderation: {
+        Row: {
+          id: string;
+          status_id: string;
+          report_id: string | null;
+          moderator_account: string;
+          action: string;
+          rationale: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          status_id: string;
+          report_id?: string | null;
+          moderator_account: string;
+          action: string;
+          rationale: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          status_id?: string;
+          report_id?: string | null;
+          moderator_account?: string;
+          action?: string;
+          rationale?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_property_status_moderation_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_property_status_reports";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cribwise_property_status_moderation_status_id_fkey";
+            columns: ["status_id"];
+            isOneToOne: false;
+            referencedRelation: "cribwise_property_statuses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cribwise_property_status_reports: {
+        Row: {
+          id: string;
+          status_id: string;
+          reporter_account: string;
+          category: string;
+          reason: string;
+          state: string;
+          created_at: string;
+          resolved_at: string | null;
+          resolution: string | null;
+        };
+        Insert: {
+          id?: string;
+          status_id: string;
+          reporter_account: string;
+          category: string;
+          reason: string;
+          state?: string;
+          created_at?: string;
+          resolved_at?: string | null;
+          resolution?: string | null;
+        };
+        Update: {
+          id?: string;
+          status_id?: string;
+          reporter_account?: string;
+          category?: string;
+          reason?: string;
+          state?: string;
+          created_at?: string;
+          resolved_at?: string | null;
+          resolution?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cribwise_property_status_reports_status_id_fkey";
             columns: ["status_id"];
             isOneToOne: false;
             referencedRelation: "cribwise_property_statuses";
@@ -2021,6 +2140,12 @@ export type Database = {
           version: number;
           created_at: string;
           updated_at: string;
+          change_kind: string;
+          proposed_price_minor: number | null;
+          proposed_availability_date: string | null;
+          change_confirmed: boolean;
+          processing_attempts: number;
+          processing_error: string | null;
         };
         Insert: {
           id?: string;
@@ -2041,6 +2166,12 @@ export type Database = {
           version?: number;
           created_at?: string;
           updated_at?: string;
+          change_kind?: string;
+          proposed_price_minor?: number | null;
+          proposed_availability_date?: string | null;
+          change_confirmed?: boolean;
+          processing_attempts?: number;
+          processing_error?: string | null;
         };
         Update: {
           id?: string;
@@ -2061,6 +2192,12 @@ export type Database = {
           version?: number;
           created_at?: string;
           updated_at?: string;
+          change_kind?: string;
+          proposed_price_minor?: number | null;
+          proposed_availability_date?: string | null;
+          change_confirmed?: boolean;
+          processing_attempts?: number;
+          processing_error?: string | null;
         };
         Relationships: [
           {
@@ -2279,6 +2416,7 @@ export type Database = {
       configure_cribwise_product_capability: { Args: { p_product_id: string; p_capability: string; p_included_units: number | null; p_usage_period: string | null }; Returns: undefined };
       configure_cribwise_usage_policy: { Args: { p_capability: string; p_free_units: number; p_usage_period: string; p_max_reservation_units: number }; Returns: undefined };
       confirm_cribwise_home_share: { Args: { p_allocation: string }; Returns: undefined };
+      confirm_cribwise_pulse_media_upload: { Args: { p_status_id: string; p_media_id: string; p_sha256: string; p_mime: string; p_size: number }; Returns: undefined };
       correct_cribwise_contribution: { Args: { p_id: string; p_amount: number }; Returns: undefined };
       create_cribwise_business_shift: { Args: { p_workplace_id: string; p_name: string; p_days: Json; p_start: string; p_end: string; p_timezone: string }; Returns: string };
       create_cribwise_business_workplace: { Args: { p_organization_id: string; p_name: string; p_address: string; p_postcode: string; p_country_code: string; p_timezone: string }; Returns: string };
@@ -2369,13 +2507,17 @@ export type Database = {
       list_cribwise_monitor_profile_subscriptions: { Args: {  }; Returns: Json };
       list_cribwise_monitor_subscriptions: { Args: {  }; Returns: Json };
       list_cribwise_partner_services: { Args: { p_context: string }; Returns: Json };
+      list_cribwise_property_statuses: { Args: { p_filter: string | null }; Returns: Json };
       list_cribwise_relocation_programmes: { Args: { p_organization_id: string }; Returns: Json };
       list_cribwise_residences: { Args: {  }; Returns: Json };
+      manage_cribwise_property_status: { Args: { p_status_id: string; p_action: string; p_expected_version: number }; Returns: undefined };
       manage_cribwise_sandbox_key: { Args: { p_org: string; p_create: boolean }; Returns: string };
       mark_cribwise_monitor_alert_read: { Args: { p_id: string }; Returns: undefined };
+      moderate_cribwise_property_status: { Args: { p_status_id: string; p_action: string; p_rationale: string; p_report_id: string | null }; Returns: undefined };
       my_cribwise_relocations: { Args: {  }; Returns: Json };
       open_cribwise_partner_service: { Args: { p_offer: string; p_context: string; p_disclosure: string; p_consent: boolean }; Returns: string };
       prepare_cribwise_notification_email: { Args: { p_delivery: string }; Returns: Json };
+      prepare_cribwise_pulse_media: { Args: { p_status_id: string; p_media_id: string; p_kind: string; p_alt: string; p_overlay: string; p_mime: string; p_size: number; p_zoom: number; p_x: number; p_y: number; p_muted: boolean; p_duration: number | null; p_start: number | null; p_end: number | null; p_poster: number | null; p_is_cover: boolean }; Returns: Json };
       purge_cribwise_partner_data: { Args: {  }; Returns: undefined };
       record_cribwise_api_health: { Args: { p_sandbox: boolean; p_product: string; p_status: number; p_ms: number }; Returns: undefined };
       record_cribwise_home_contribution: { Args: { p_allocation: string; p_amount: number; p_request: string }; Returns: string };
@@ -2387,6 +2529,7 @@ export type Database = {
       remove_cribwise_group_member: { Args: { p_group_id: string; p_user_id: string }; Returns: undefined };
       remove_cribwise_resident: { Args: { p_home: string; p_member: string }; Returns: undefined };
       remove_cribwise_utility: { Args: { p_expense: string }; Returns: undefined };
+      report_cribwise_property_status: { Args: { p_status_id: string; p_category: string; p_reason: string }; Returns: string };
       request_cribwise_account_deletion: { Args: { p_confirm_email: string }; Returns: string };
       reserve_cribwise_usage: { Args: { p_capability: string; p_request_key: string; p_units: number; p_organization_id: string | null }; Returns: Json };
       reset_cribwise_housing_profile: { Args: { p_id: string; p_version: number }; Returns: undefined };
@@ -2400,6 +2543,7 @@ export type Database = {
       save_cribwise_home_forecast: { Args: { p_home: string; p_label: string; p_snapshot: string | null; p_prediction: number | null; p_low: number | null; p_high: number | null; p_version: string | null }; Returns: string };
       save_cribwise_housing_intent: { Args: { p_id: string; p_expected_version: number; p_idempotency_key: string; p_intent: Json }; Returns: Json };
       save_cribwise_mobile_viewing: { Args: { p_account: string; p_id: string; p_revision: number; p_operation: string; p_document: Json }; Returns: Json };
+      save_cribwise_property_status_draft: { Args: { p_status: Json; p_idempotency_key: string }; Returns: string };
       save_cribwise_property_watch: { Args: { p_listing_id: string; p_property_id: string; p_idempotency_key: string; p_preferences: Json }; Returns: Json };
       set_cribwise_business_member: { Args: { p_organization_id: string; p_account_id: string; p_role: string; p_status: string }; Returns: undefined };
       set_cribwise_business_workplace_active: { Args: { p_workplace_id: string; p_active: boolean }; Returns: string };

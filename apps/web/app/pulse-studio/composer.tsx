@@ -57,7 +57,12 @@ export function Composer({initial,property,role,rows,files,service,done}:{
       if (publish && !navigator.onLine) throw Error("Offline. Save a draft and try again when connected.");
       if (publish && draft.media.some(m=>m.id!=="sample" && !files.has(m.id))) throw Error("Reselect missing local media.");
       if (publish && draft.media.some(m=>m.alt.includes("describe the visible features"))) throw Error("Replace the Kriby placeholder with a description of what is shown.");
-      done(publish ? service.publish({draft,change,rights,reviewed},scenario) : service.save(draft));
+      const result = publish
+        ? service.publish({draft,change,rights,reviewed},scenario)
+        : service.save(draft);
+      void Promise.resolve(result).then(rows=>done(rows)).catch(e=>{
+        fail(e instanceof Error?e.message:"Unable to save. Try again.");
+      });
     } catch (e) { fail(e instanceof Error?e.message:"Unable to save. Try again."); }
   }
   return <div className="pulse-columns">

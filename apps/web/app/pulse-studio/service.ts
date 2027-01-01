@@ -1,9 +1,16 @@
 import { intentMinor, pulseCategories, pulseDraft, pulseLimits, pulseRecord,
   type PulseAudience, type PulseChange, type PulseDraft, type PulseEligibility,
-  type PulseError, type PulseRecord, type PulseRequest, type PulseService, type PulseState } from "@evolvaer/contracts";
+  type PulseError, type PulseRecord, type PulseRequest, type PulseService, type PulseState,
+  type PulseMedia, type PulseCategory, type PulseAction,
+  pulseStates, pulseMediaUploadResponse } from "@evolvaer/contracts";
+import { z } from "zod";
 import { catalog, type Listing } from "../houses/catalog";
+import { supabase } from "../../lib/supabase-browser";
+import type { Files } from "./media";
 
 export const studioEnabled = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_PULSE_STUDIO === "fixture";
+export const realPublishingEnabled =
+  process.env.NEXT_PUBLIC_PULSE_REAL_PUBLISH === "fixture";
 export type Professional = "landlord" | "agent";
 export type Property = PulseEligibility & { home: Listing; bathrooms:number; furnishing:string; type:string };
 export function examples(role:Professional): Property[] {
@@ -135,4 +142,221 @@ export function simulator(account:string,role:Professional, storage:Pick<Storage
       return write(rows.map(r=>r===row?updated:r));
     },
   };
+}
+
+export type RealPulseService = {
+  list():PulseRecord[];
+  save(draft:PulseDraft):Promise<PulseRecord[]>;
+  publish(input:PulseRequest,scenario:"success"|"failure"|"report"|"restrict"):Promise<PulseRecord[]>;
+  manage(id:string,action:PulseAction):Promise<PulseRecord[]>;
+  refresh(): Promise<PulseRecord[]>;
+};
+
+export function realPulseService(
+  account: string,
+  role: Professional,
+  storage: Pick<Storage, "getItem" | "setItem">,
+  files: Files,
+): RealPulseService {
+  const key = ["kw.pulse.real.v1", process.env.NODE_ENV, account, role].join(".");
+  const read = () => {
+    try {
+      return pulseRecord.array().parse(JSON.parse(storage.getItem(key) ?? "[]"));
+    } catch {
+      return [];
+    }
+  };
+  const write = (rows: PulseRecord[]) => {
+    storage.setItem(key, JSON.stringify(rows));
+    return rows;
+  };
+  async function authorizedClient() {
+    if (!supabase) throw Error("Publishing unavailable");
+    const session = await supabase.auth.getSession();
+    const token = session.data.session?.access_token;
+    if (!token || session.data.session?.user.id !== account) throw Error("Sign in again");
+    return { supabase, token };
+  }
+  async function refresh() {
+    const { supabase: client } = await authorizedClient();
+    const response = await client.rpc("list_cribwise_property_statuses", { p_filter: null });
+    if (response.error) throw Error("Status list unavailable");
+    const raw = z.array(z.unknown()).safeParse(response.data);
+    if (!raw.success) throw Error("Status list unavailable");
+    const rows: PulseRecord[] = raw.data.flatMap((item) => {
+      if (!item || typeof item !== "object") return [];
+      const row = item as Record<string, unknown>;
+      const media: PulseMedia[] = Array.isArray(row.media) ? row.media.flatMap((value): PulseMedia[] => {
+        if (!value || typeof value !== "object") return [];
+        const m = value as Record<string, unknown>;
+        if (typeof m.id !== "string" || (m.kind !== "photo" && m.kind !== "video")) return [];
+        if (m.kind === "photo") return [{ id: m.id, kind: "photo" as const, alt: String(m.alt ?? ""),
+          overlay: String(m.overlay ?? ""), zoom: Number(m.zoom ?? 1), x: Number(m.x ?? 50), y: Number(m.y ?? 50) }];
+        return [{ id: m.id, kind: "video" as const, alt: String(m.alt ?? ""), overlay: String(m.overlay ?? ""),
+          duration: Number(m.duration ?? 1), start: Number(m.start ?? 0), end: Number(m.end ?? 1),
+          poster: Number(m.poster ?? 0), muted: m.muted !== false }];
+      }) : [];
+      if (typeof row.id !== "string" || typeof row.listingId !== "string") return [];
+      const state = pulseStates.includes(row.state as PulseState) ? row.state as PulseState : "draft";
+      const now = Date.parse(typeof row.createdAt === "string" ? row.createdAt : String(Date.now()));
+      const start = Date.parse(typeof row.scheduled === "string" ? row.scheduled : "");
+      const expires = Date.parse(typeof row.expires === "string" ? row.expires : "");
+      return [{
+        id: row.id,
+        listingId: row.listingId,
+        category: typeof row.category === "string" && row.category in pulseCategories
+          ? row.category as PulseCategory : "General update",
+        detail: typeof row.detail === "string" ? row.detail : "",
+        caption: typeof row.caption === "string" ? row.caption : "",
+        tags: typeof row.tags === "string" ? row.tags : "",
+        media,
+        cover: typeof row.cover === "string" ? row.cover : "",
+        schedule: typeof row.scheduled === "string" ? row.scheduled : "",
+        until: typeof row.expires === "string" ? row.expires : "",
+        copyOf: typeof row.copyOf === "string" ? row.copyOf : undefined,
+        state,
+        created: Number.isFinite(now) ? now : Date.now(),
+        start: Number.isFinite(start) ? start : 0,
+        expires: Number.isFinite(expires) ? expires : 0,
+        moderation: row.moderation === "reported" || row.moderation === "restricted" || row.moderation === "appealed"
+          ? row.moderation : "clear",
+        reason: typeof row.reason === "string" ? row.reason : "",
+        history: [],
+      }];
+    });
+    return write(rows);
+  }
+  async function save(draft: PulseDraft) {
+    const { supabase: client } = await authorizedClient();
+    const response = await client.rpc("save_cribwise_property_status_draft", {
+      p_status: {
+        id: draft.id,
+        listingId: draft.listingId,
+        category: draft.category,
+        detail: draft.detail,
+        caption: draft.caption,
+        tags: draft.tags,
+        schedule: draft.schedule,
+        until: draft.until,
+        changeKind: "temporary",
+      },
+      p_idempotency_key: crypto.randomUUID(),
+    });
+    if (response.error) throw Error("Could not save the Pulse draft");
+    const record: PulseRecord = {
+      ...draft,
+      state: "draft",
+      created: Date.now(),
+      start: 0,
+      expires: 0,
+      moderation: "clear",
+      reason: "",
+      history: [{ state: "draft", at: Date.now() }],
+    };
+    return write([record, ...read().filter(row => row.id !== record.id)]);
+  }
+  async function publish(input: PulseRequest, _scenario: "success"|"failure"|"report"|"restrict") {
+    const { supabase: client, token } = await authorizedClient();
+    const draft = await save(input.draft).then(() => input.draft);
+    for (const media of draft.media) {
+      if (media.id === "sample") throw Error("Upload a real media file before publishing");
+      const file = files.get(media.id);
+      if (!file) throw Error("Reselect missing local media");
+      const kind = media.kind;
+      const uploadRequest = await fetch("/api/pulse-media/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({
+          statusId: draft.id,
+          mediaId: media.id,
+          kind,
+          mime: file.type,
+          size: file.size,
+          alt: media.alt,
+          overlay: media.overlay,
+          zoom: media.kind === "photo" ? media.zoom : undefined,
+          x: media.kind === "photo" ? media.x : undefined,
+          y: media.kind === "photo" ? media.y : undefined,
+          duration: media.kind === "video" ? media.duration : undefined,
+          start: media.kind === "video" ? media.start : undefined,
+          end: media.kind === "video" ? media.end : undefined,
+          poster: media.kind === "video" ? media.poster : undefined,
+          muted: media.kind === "video" ? media.muted : undefined,
+          isCover: draft.cover === media.id,
+        }),
+      });
+      if (!uploadRequest.ok) throw Error("Could not initiate media upload");
+      const upload = pulseMediaUploadResponse.parse(await uploadRequest.json());
+      const uploaded = await client.storage.from(upload.bucket).uploadToSignedUrl(upload.path, upload.token, file, {
+        contentType: file.type,
+        upsert: false,
+      });
+      if (uploaded.error) throw Error("Could not upload media");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const hashBuffer = await crypto.subtle.digest("SHA-256", bytes);
+      const sha256 = Array.from(new Uint8Array(hashBuffer)).map(value => value.toString(16).padStart(2, "0")).join("");
+      const confirmed = await fetch("/api/pulse-media/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({
+          statusId: draft.id,
+          mediaId: media.id,
+          objectKey: upload.objectKey,
+          sha256,
+          mime: file.type,
+          size: file.size,
+          duration: media.kind === "video" ? media.duration : undefined,
+        }),
+      });
+      if (!confirmed.ok) throw Error("Could not verify uploaded media");
+    }
+    const response = await client.rpc("cribwise_publish_property_status", {
+      p_status: {
+        id: draft.id,
+        listingId: draft.listingId,
+        category: draft.category,
+        detail: draft.detail,
+        caption: draft.caption,
+        tags: draft.tags,
+        schedule: draft.schedule,
+        until: draft.until,
+        changeKind: input.change.kind,
+        changeConfirmed: input.change.kind !== "temporary" && "confirmed" in input.change
+          ? input.change.confirmed : false,
+        proposedPriceMinor: input.change.kind === "price" ? input.change.weeklyMinor : null,
+        proposedAvailabilityDate: input.change.kind === "availability" ? input.change.date : null,
+      },
+      p_idempotency_key: crypto.randomUUID(),
+    });
+    if (response.error) throw Error(response.error.message || "Could not publish Pulse");
+    const published = read().map(row => row.id === draft.id
+      ? { ...row, state: "processing" as PulseState,
+          start: draft.schedule ? Date.parse(draft.schedule) : Date.now() }
+      : row);
+    const next = published.some(row => row.id === draft.id)
+      ? published
+      : [{ ...draft, state: "processing" as PulseState, created: Date.now(), start: draft.schedule ? Date.parse(draft.schedule) : Date.now(),
+          expires: 0, moderation: "clear" as const, reason: "", history: [{ state: "processing" as PulseState, at: Date.now() }] }, ...published];
+    return write(next);
+  }
+  async function manage(id: string, action: PulseAction) {
+    const { supabase: client } = await authorizedClient();
+    const row = read().find(item => item.id === id);
+    if (!row) throw Error("Status unavailable");
+    const response = await client.rpc("manage_cribwise_property_status", {
+      p_status_id: id,
+      p_action: action,
+      p_expected_version: 1,
+    });
+    if (response.error) throw Error(response.error.message || "Action unavailable");
+    const next = action === "delete"
+      ? read().filter(item => item.id !== id)
+      : read().map(item => item.id === id
+        ? { ...item, state: action === "withdraw" ? "withdrawn" as PulseState
+          : action === "archive" ? "archived" as PulseState
+          : item.state }
+        : item);
+    return write(next);
+  }
+  return { list: read, refresh, save, publish, manage };
 }

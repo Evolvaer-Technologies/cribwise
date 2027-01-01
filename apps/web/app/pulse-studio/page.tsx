@@ -7,9 +7,10 @@ import { useAccount } from "../account-session";
 import { useExperience } from "../account/role";
 import { useProfessionalDashboard } from "../account/experience";
 import { listingPhoto } from "../houses/catalog";
+import { supabase } from "../../lib/supabase-browser";
 import { ClaimCheck } from "./selection";
 import { Composer } from "./composer";
-import { blocked, createDraft, examples, simulator, studioEnabled, type Professional } from "./service";
+import { blocked, createDraft, examples, realPublishingEnabled, realPulseService, simulator, studioEnabled, type Professional } from "./service";
 import { Facts, PulseViewer } from "./viewer";
 import "./studio.css";
 
@@ -46,8 +47,12 @@ function Studio({account,role}:{account:string;role:Professional}) {
   useEffect(()=>{
     const cache=files.current;
     try {
-      const store=simulator(account,role,sessionStorage,catalog);
+      const store=realPublishingEnabled && supabase
+        ? realPulseService(account,role,sessionStorage,cache) as unknown as PulseService
+        : simulator(account,role,sessionStorage,catalog);
       set(store.list());connect(store);
+      if ("refresh" in store) void (store as typeof store & {refresh:()=>Promise<PulseRecord[]>}).refresh()
+        .then(rows=>set(rows)).catch(()=>fail("Studio data unavailable. Check tab storage and retry."));
       const hash=location.hash;
       select(hash==="#create" || hash==="#eligibility");
       inspect(hash==="#eligibility");
@@ -137,7 +142,10 @@ function Studio({account,role}:{account:string;role:Professional}) {
           const editable=["draft","failed"].includes(row.state);
           function manage(action:Parameters<PulseService["manage"]>[1]) {
             if (!window.confirm(action+" this simulated status?")) return;
-            try {set(service!.manage(row.id,action));view("");} catch {fail("Status changed. Refresh and try again.");}
+            try {
+              void Promise.resolve(service!.manage(row.id,action)).then(next=>{set(next);view("");})
+                .catch(()=>fail("Status changed. Refresh and try again."));
+            } catch {fail("Status changed. Refresh and try again.");}
           }
           return <article key={row.id}>
             <strong role="status">{row.state} · {row.category}</strong>

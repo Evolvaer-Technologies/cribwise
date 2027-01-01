@@ -56,6 +56,44 @@ export interface PulseService {
   manage(id:string, action:PulseAction): PulseRecord[];
 }
 
+export const pulseMediaUploadRequest = z.strictObject({
+  statusId:z.uuid(),
+  mediaId:z.uuid(),
+  kind:z.enum(["photo","video"]),
+  mime:z.enum(["image/jpeg","image/png","image/webp","image/avif","video/mp4","video/webm","video/quicktime"]),
+  size:z.number().int().min(1).max(pulseLimits.bytes),
+  alt:z.string().min(1).max(250),
+  overlay:z.string().max(80).optional(),
+  zoom:z.number().min(1).max(3).optional(),
+  x:z.number().min(0).max(100).optional(),
+  y:z.number().min(0).max(100).optional(),
+  duration:z.number().positive().optional(),
+  start:z.number().nonnegative().optional(),
+  end:z.number().positive().optional(),
+  poster:z.number().nonnegative().optional(),
+  muted:z.boolean().optional(),
+  isCover:z.boolean().optional(),
+});
+export type PulseMediaUploadRequest = z.infer<typeof pulseMediaUploadRequest>;
+export const pulseMediaUploadResponse = z.strictObject({
+  bucket:z.literal("pulse-status-media"),
+  objectKey:z.string().min(1).max(500),
+  path:z.string().min(1).max(500),
+  token:z.string().min(1).max(500),
+  signedUrl:z.string().url(),
+});
+export type PulseMediaUploadResponse = z.infer<typeof pulseMediaUploadResponse>;
+export const pulseMediaConfirmRequest = z.strictObject({
+  statusId:z.uuid(),
+  mediaId:z.uuid(),
+  objectKey:z.string().min(1).max(500),
+  sha256:z.string().regex(/^[0-9a-f]{64}$/),
+  mime:z.enum(["image/jpeg","image/png","image/webp","image/avif","video/mp4","video/webm","video/quicktime"]),
+  size:z.number().int().min(1).max(pulseLimits.bytes),
+  duration:z.number().positive().optional(),
+});
+export type PulseMediaConfirmRequest = z.infer<typeof pulseMediaConfirmRequest>;
+
 export const publicPulseState = ["active","expired","withdrawn","restricted","unavailable"] as const;
 export type PublicPulseState = typeof publicPulseState[number];
 export const publicPulseStatus = z.strictObject({

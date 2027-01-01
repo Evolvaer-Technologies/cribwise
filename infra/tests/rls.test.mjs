@@ -173,7 +173,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       has_table_privilege('authenticated',oid,'truncate') or has_table_privilege('anon',oid,'truncate') as truncate_grant
       from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise%'`)
     ).rows;
-    assert.equal(rows.length, 46);
+    assert.equal(rows.length, 48);
     for (const row of rows) {
       assert.ok(row.relrowsecurity, row.relname);
       assert.equal(row.truncate_grant, false, row.relname);
@@ -426,10 +426,20 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "request_cribwise_account_deletion",
       "reserve_cribwise_usage",
       "reset_cribwise_housing_profile",
+      "save_cribwise_property_status_draft",
+      "prepare_cribwise_pulse_media",
+      "confirm_cribwise_pulse_media_upload",
+      "list_cribwise_property_statuses",
+      "manage_cribwise_property_status",
+      "report_cribwise_property_status",
+      "moderate_cribwise_property_status",
+      "cribwise_publish_property_status",
+      "complete_cribwise_pulse_media",
+      "fail_cribwise_pulse_media",
+      "complete_cribwise_property_status_processing",
       "save_cribwise_housing_intent",
       "cribwise_housing_intent",
       "version_cribwise_housing_intent",
-      "cribwise_publish_property_status",
       "cribwise_withdraw_property_status",
       "cribwise_expire_property_statuses",
       "version_cribwise_property_status",
@@ -498,6 +508,9 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
         "cribwise_outbox_settle",
         "cribwise_apply_phase09_retention",
         "enqueue_cribwise_outbox",
+        "complete_cribwise_pulse_media",
+        "fail_cribwise_pulse_media",
+        "complete_cribwise_property_status_processing",
       ].includes(r.proname);
       const phase09Trigger = [
         "version_cribwise_housing_intent",
@@ -663,6 +676,26 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     );
     const pulseId = randomUUID();
     const pulseKey = randomUUID();
+    await owner.query("select save_cribwise_property_status_draft($1,$2) as id", [{
+      id: pulseId,
+      listingId: "10100000-0000-4000-8000-000000000001",
+      propertyId: null,
+      category: "Property walkthrough",
+      detail: "Kitchen and living room",
+      caption: "A refreshed kitchen and living room are ready for a viewing.",
+      tags: "Kitchen",
+      schedule: "",
+      until: "",
+      copyOf: null,
+      media: [],
+      cover: null,
+    }, pulseKey]);
+    await admin.query(`
+      insert into public.cribwise_property_status_media(
+        id,status_id,sort_order,kind,object_key,alt_text,overlay,zoom,x,y,
+        muted,is_cover,upload_state,size_bytes,mime_type,processing_state,processed_at
+      ) values($1,$2,0,'photo','pulse-status-media/rls-fixture','Example kitchen','',1,50,50,true,true,'processed',1024,'image/jpeg','processed',clock_timestamp())`,
+      [randomUUID(), pulseId]);
     const published = await owner.query(
       "select cribwise_publish_property_status($1,$2) as id",
       [{
