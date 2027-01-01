@@ -3801,3 +3801,40 @@ for (const width of [320,1280]) {
     await expect(panel.getByRole("combobox")).toHaveValue("professional");
   });
 }
+
+for (const width of [320,1280]) {
+  test(`Viewing availability and rescheduling with both sides at ${width}px`, async ({page})=>{
+    await page.setViewportSize({width,height:800});
+    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    await page.clock.setFixedTime(new Date("2030-01-01T12:00:00Z"));
+    await page.goto("/houses/demo-oak");
+    const panel=page.locator(".view-contact");
+    const click=(name:string|RegExp)=>panel.getByRole("button",{name,exact:true}).click();
+    const side=(value:string)=>panel.getByRole("combobox").selectOption(value);
+    await click("Book viewing");
+    await side("professional");
+    await panel.getByText(/Manage availability/).click();
+    await panel.getByLabel(/Available time/).fill("2099-03-02T12:00");
+    await click("Offer time");
+    await side("renter");
+    await click(/Request 2 Mar/);
+    await side("professional");
+    await click("Confirm");
+    await panel.getByText("Reschedule").click();
+    const soon=await page.evaluate(()=>{
+      const d=new Date(Date.now()+3600000);
+      return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+    });
+    await panel.getByLabel(/Preferred date/).fill(soon);
+    await click("Suggest new time");
+    await expect(panel.getByRole("status")).toContainText("2099");
+    await side("renter");
+    await click("Accept new time");
+    await expect(panel.getByText(/Reminder ·/)).toBeVisible();
+    await panel.getByRole("link",{name:/My viewings/}).click();
+    await expect(page.getByText("Within 24 hours",{exact:true})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await click("Cancel viewing");
+    await expect(page.getByText(/Reminder ·/)).toHaveCount(0);
+  });
+}

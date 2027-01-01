@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useExperience } from "../account/role";
 import { catalog, listingPhoto } from "../houses/catalog";
 import { PropertyContact, useViewingPreview } from "./preview";
-import { viewingStatus, type Conversation } from "./model";
+import { reminderDue, viewingStatus, type Conversation } from "./model";
 import "./inbox.css";
 
 const filters = ["All", "Upcoming", "Pending", "Confirmed", "Cancelled", "Declined", "Past"] as const;
@@ -70,7 +70,8 @@ export function ViewingInbox() {
   const homes = catalog.filter(home=>home.origin==="demo" && store.threads[home.id]);
   const bookings = homes.flatMap(home=>{
     const viewing = store.threads[home.id].viewing;
-    return viewing ? [{home, start:viewing.start, status:viewingStatus(viewing,now)}] : [];
+    return viewing ? [{home, start:viewing.start, status:viewingStatus(viewing,now),
+      reminder:reminderDue(viewing,now), changing:viewing.state==="Confirmed" && viewing.start>now && (viewing.proposal?.start ?? 0)>now}] : [];
   }).sort((a,b)=>a.start-b.start);
   const calendar = (mode ?? (bookings.length ? "Viewing" : "Message")) === "Viewing";
   const matches = bookings.filter(({status,start})=>
@@ -105,6 +106,8 @@ export function ViewingInbox() {
               <Image src={listingPhoto(home.image)} width={54} height={54} alt=""/>
               <span><strong>{home.name}</strong>
                 <span>{calendar && booking ? booking.status+" · "+new Date(booking.start).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : latest(store.threads[home.id])}</span>
+                {booking?.changing && <small>New time proposed</small>}
+                {booking?.reminder && <small>Within 24 hours</small>}
               </span>
             </button>;
           })}

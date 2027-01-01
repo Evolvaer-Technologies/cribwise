@@ -17,3 +17,7 @@
 @media(max-width:540px) {
   .view-actions button { flex:1 1 0; flex-direction:column; padding:.55rem .2rem; font-size:.85rem }
 }
+.view-contact .view-change { display:grid; gap:.6rem; min-width:0; padding:.8rem; border:1px solid var(--kw-line); border-radius:1rem }
+.view-change summary { font-weight:600; color:var(--kw-link); cursor:pointer; min-height:44px; padding:.65rem 0 }
+.view-change button { width:100%; margin-block:.25rem }
+.view-contact .view-reminder { background:var(--yellow); color:var(--ink); padding:.75rem; border-radius:.8rem; font-weight:600 }

@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useExperience } from "../account/role";
 import { catalog, type Listing } from "../houses/catalog";
 import { previewEnabled, transition, viewingStatus, type Action, type Conversation, type Side } from "./model";
+import { Schedule } from "./schedule";
 import "./viewings.css";
 
 type Inbox = {
@@ -56,17 +57,14 @@ function Contact({home, store, initial, inbox}: {home: Listing; store: Inbox; in
     if (inbox) { setPanel(inbox); setCalling(false); }
   }, [inbox]);
   const [draft, setDraft] = useState("");
-  const [date, setDate] = useState("");
-  const [error, setError] = useState("");
   const [calling, setCalling] = useState(false);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    if (!viewing) return;
+    if (!thread) return;
     const timer = window.setInterval(() => setNow(Date.now()), 15000);
     return () => window.clearInterval(timer);
-  }, [viewing]);
+  }, [thread]);
   const expired = viewing && viewingStatus(viewing, now) === "Past";
-  const active = viewing && !expired && ["Requested","Confirmed"].includes(viewing.state);
   const send = (action: Action) => store.update(home.id, side, action);
   const other = side === "renter" ? "landlord / agent" : "renter";
   return <section className="view-contact" aria-label={"Contact preview for "+home.name}>
@@ -88,7 +86,7 @@ function Contact({home, store, initial, inbox}: {home: Listing; store: Inbox; in
     {panel && <>
       <label>Preview as <select value={side} onChange={e=>{
         store.setPerspective(e.target.value === "renter" ? "renter" : "professional");
-        setDraft(""); setDate(""); setError(""); setCalling(false);
+        setDraft(""); setCalling(false);
       }}>
         <option value="renter">Renter</option><option value="professional">Landlord / agent</option>
       </select></label>
@@ -106,26 +104,7 @@ function Contact({home, store, initial, inbox}: {home: Listing; store: Inbox; in
         <p role="status">{calling ? "Simulated call · No connection" : "No phone number is shared."}</p>
         <button type="button" onClick={()=>setCalling(!calling)}>{calling ? "End preview" : "Preview call to "+other}</button>
       </div>}
-      {panel === "Viewing" && <>
-        {active ? <div className="view-actions">
-          {side === "professional" && viewing.state === "Requested" && <>
-            <button onClick={()=>send({type:"confirm"})}>Confirm</button>
-            <button onClick={()=>send({type:"decline"})}>Decline</button>
-          </>}
-          {(side === "renter" || viewing.state === "Confirmed") &&
-            <button onClick={()=>send({type:"cancel"})}>Cancel viewing</button>}
-        </div> : side === "renter" ? <form onSubmit={e=>{
-          e.preventDefault();
-          const start = new Date(date).getTime();
-          if (!Number.isFinite(start) || start <= Date.now()) return setError("Choose a future date and time.");
-          send({type:"request", start}); setDate(""); setError("");
-        }}>
-          <label>Preferred date and time (local)<input type="datetime-local" required value={date}
-            onChange={e=>{setDate(e.target.value);setError("");}}/></label>
-          {error && <p role="alert">{error}</p>}
-          <button>Request viewing</button>
-        </form> : <p>No upcoming viewing.</p>}
-      </>}
+      {panel === "Viewing" && <Schedule key={side} side={side} thread={thread} now={now} send={send}/>}
     </>}
   </section>;
 }

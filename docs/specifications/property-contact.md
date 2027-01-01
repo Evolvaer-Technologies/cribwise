@@ -10,6 +10,12 @@ Open /houses/demo-oak. Send an example message, switch the preview perspective a
 
 On /viewings, Inbox lists each contacted example home with the latest message. Calendar shows the current appointment per property in local time. Highlighted dates filter the agenda. Select the same date again to clear it. Upcoming includes pending requests and confirmed visits. Past excludes declined and cancelled visits. A new request replaces the previous appointment for that home. The preview perspective follows you between example conversations in the same account session.
 
+## Availability and rescheduling
+
+In the Viewing panel, switch to Landlord / agent and open Manage availability. Suggested local start times are optional and scoped to one example property. Removing one leaves existing requests intact. Renters can also enter a different time.
+
+After confirmation, either participant can suggest another time. The calendar retains the confirmed appointment until the other participant accepts. The proposer can withdraw, the recipient can keep the original and cancellation clears the proposal. A proposal lapses when either time passes. The calendar and viewing panel show a reminder during the last 24 hours before a confirmed visit. These indicators refresh while the preview is open and do not schedule background notifications.
+
 ## Before real accounts can communicate
 
 - Resolve the professional from an active, published listing and verified representation on the server. Recheck on each operation, including notification opens. Account type alone grants no access. Reject unavailable listings, revoked representatives and unrelated accounts.
