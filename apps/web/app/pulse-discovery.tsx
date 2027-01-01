@@ -22,6 +22,7 @@ import { useAccount } from "./account-session";
 import { useExperience } from "./account/role";
 import { useFlatDemo } from "./flat-demo";
 import { pulseViewedStateAdapter } from "./pulse-viewed-state";
+import { preview as intentionsEnabled } from "./intentions/entry";
 import { housingIntentKey, realHousingIntentService } from "./intentions/model";
 import { usePropertySavedState } from "./property-saved-state";
 import { pulsePositionAdapter } from "./pulse-position";
@@ -193,7 +194,7 @@ export function pulseDiscoveryAdapter(storage:Storage,clock:()=>number=Date.now)
   }
 
   function groups(account:string|null,filter:PulseDiscoveryFilter,intentionId:string,limit:number,savedPropertyIds:string[]=[]) {
-    const intentions=readIntentions(account).filter(row=>row.id===intentionId||intentionId==="");
+    const intentions=intentionId==="all" ? [] : readIntentions(account).filter(row=>row.id===intentionId||intentionId==="");
     const hidden=new Set(readStringArray(storage,hiddenKey(account)));
     const viewed=pulseViewedStateAdapter(account,storage);
     const groups:PulsePropertyGroup[]=[];
@@ -341,11 +342,20 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const { profile }=useAccount();
   const role=useExperience();
   const account=profile?.userId??null;
+  if(!pulseDiscoveryEnabled) return null;
+  if(role==="pending") return <BrandLoader label="Loading Pulse updates…"/>;
+  return <AccountFeed key={JSON.stringify([account,role])} account={account} carousel={carousel}
+    canManage={intentionsEnabled && !!account && role==="renter"}/>;
+}
+
+function AccountFeed({ account, carousel, canManage }: {
+  account:string|null; carousel:boolean; canManage:boolean;
+}) {
   const demo=useFlatDemo();
   const savedState=usePropertySavedState();
   const [filter,setFilter]=useState<PulseDiscoveryFilter>("for-you");
   const [intentions,setIntentions]=useState<HousingIntent[]>([]);
-  const [intentionId,setIntentionId]=useState("");
+  const [intentionId,setIntentionId]=useState(canManage ? "" : "all");
   const [groups,setGroups]=useState<PulsePropertyGroup[]>([]);
   const [loading,setLoading]=useState(true);
   const [offline,setOffline]=useState(false);
@@ -368,7 +378,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
       const position=pulsePositionAdapter(account,sessionStorage).readFeed();
       if (position) {
         setFilter(position.filter as PulseDiscoveryFilter);
-        setIntentionId(position.intentionId??"all");
+        if (canManage) setIntentionId(position.intentionId??"all");
         setLimit(position.limit);
       }
       restored.current=true;
@@ -376,12 +386,15 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     setOffline(!navigator.onLine);
     const sync=()=>setOffline(!navigator.onLine);
     window.addEventListener("online",sync);window.addEventListener("offline",sync);
+    let cancelled=false;
     void (async()=>{
+      if(!canManage) return;
       if(realPulseDiscoveryEnabled) {
         try {
-          setIntentions((await realHousingIntentService().list()).filter(row=>["active","paused"].includes(row.state)));
+          const rows=await realHousingIntentService().list();
+          if(!cancelled) setIntentions(rows.filter(row=>["active","paused"].includes(row.state)));
         } catch {
-          setIntentions([]);
+          if(!cancelled) setIntentions([]);
         }
       } else {
         setIntentions(readIntentions(account).filter(row=>["active","paused"].includes(row.state)));
@@ -399,6 +412,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         return pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"? "all":intentionId,requestLimit,demo.marks.house);
       };
       void next().then(nextGroups=>{
+      if(cancelled) return;
       setGroups(nextGroups);
       setLoading(false);
       const position=pulsePositionAdapter(account,sessionStorage).readFeed();
@@ -415,10 +429,11 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
       });
     },carousel?100:250);
     return ()=>{
+      cancelled=true;
       window.removeEventListener("online",sync);window.removeEventListener("offline",sync);
       window.clearTimeout(timer);
     };
-  },[account,filter,intentionId,requestLimit,carousel,demo.marks.house]);
+  },[account,canManage,filter,intentionId,requestLimit,carousel,demo.marks.house]);
 
   useEffect(()=>{
     if (selected && !dialog.current?.open) dialog.current?.showModal();
@@ -455,8 +470,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     } catch { /* Viewing remains available without session storage. */ }
   },[selected,statusIndex,account]);
 
-  if(!pulseDiscoveryEnabled) return null;
-  if(role==="pending" || loading) return <BrandLoader label="Loading Pulse updates…"/>;
+  if(loading) return <BrandLoader label="Loading Pulse updates…"/>;
 
   function open(group:PulsePropertyGroup,index=0) {
     setStatusIndex(index);
@@ -567,11 +581,12 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
       </div>
       {intentions.length>0&&<label>Housing intention
         <select value={intentionId} onChange={e=>setIntentionId(e.target.value)}>
-          <option value="all">Combined public discovery</option>
+          {!realPulseDiscoveryEnabled&&<option value="">All active searches</option>}
+          <option value="all">Public discovery</option>
           {intentions.map(row=><option value={row.id} key={row.id}>{row.name||"Untitled search"} · {row.state}</option>)}
         </select>
       </label>}
-      <Link href="/intentions"><PulseIcon name="edit" label="Edit intentions"/></Link>
+      {canManage&&<Link href="/intentions"><PulseIcon name="edit" label="Edit intentions"/></Link>}
       <button type="button" onClick={()=>{void (realPulseDiscoveryEnabled
         ? realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit}).then(page=>page.items).catch(()=>[])
         : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,requestLimit,demo.marks.house))
@@ -579,7 +594,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
     </div>
     {!active.length?<section className="pulse-empty">
       <h2>No matching active updates</h2>
-      <p>Try another intention or browse conventional property discovery.</p>
+      <p>{intentions.length ? "Try another search or browse all homes." : "Check back later or browse all homes."}</p>
       <Link className="cw-pill blue" href="/houses">Browse homes</Link>
     </section>:<div id="pulse-results" className="pulse-feed-grid">
       {active.map(group=>{
