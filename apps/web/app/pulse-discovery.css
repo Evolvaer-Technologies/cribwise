@@ -236,7 +236,7 @@ body:has(.pulse-viewer[open]) { overflow:hidden }
 .pulse-viewer-progress button[aria-current=step] span { background:var(--yellow) }
 .pulse-viewer-layout {
   display:grid;
-  grid-template-columns:minmax(22rem,29rem) minmax(18rem,1fr);
+  grid-template-columns:min(46%,29rem) minmax(0,1fr);
   height:100%;
   min-height:0;
 }

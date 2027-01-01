@@ -3385,3 +3385,22 @@ for (const width of [360, 1280]) {
     await expect(mates).toHaveAttribute("aria-pressed","false");
   });
 }
+
+test("Pulse viewer keeps controls reachable across the landscape breakpoint", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/pulse");
+  await page.getByRole("button", { name: "Open Oak House Pulse updates" }).click();
+  const viewer = page.getByRole("dialog", { name: "Oak House Pulse viewer" });
+  for (const width of [320, 390, 640, 641, 667, 720, 768, 1440]) {
+    await page.setViewportSize({ width, height: width < 640 ? 640 : 375 });
+    for (const region of [viewer, viewer.locator(".pulse-viewer-copy")]) {
+      expect(await region.evaluate(el => el.scrollWidth - el.clientWidth), "overflow at " + width).toBe(0);
+    }
+    await expect(viewer.getByRole("button", { name: "Close Pulse viewer" })).toBeInViewport({ ratio: 1 });
+  }
+  await page.setViewportSize({ width: 667, height: 375 });
+  await viewer.getByRole("button", { name: "Next update" }).click();
+  await expect(viewer).toContainText("Viewing opportunity");
+  await viewer.getByRole("button", { name: "Close Pulse viewer" }).click();
+  await expect(viewer).toBeHidden();
+});
