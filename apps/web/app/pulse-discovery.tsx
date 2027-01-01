@@ -9,6 +9,7 @@ import { z } from "zod";
 import {
   housingIntent,
   pulseDiscoveryPage,
+  pulseDiscoveryFilter,
   type HousingIntent,
   type PulseDiscoveryFeedback,
   type PulseDiscoveryFilter,
@@ -586,8 +587,23 @@ function AccountFeed({ account, carousel, canManage }: {
     {offline&&<p role="status" className="pulse-notice">Offline · Showing preview data already available in this tab.</p>}
     <div className="pulse-tools">
       <div role="tablist" aria-label="Pulse feed">
-        {(["for-you","saved","price","availability","viewing"] as const).map((item,index)=>
-          <button key={item} role="tab" aria-selected={filter===item} onClick={()=>setFilter(item)}>
+        {pulseDiscoveryFilter.map((item,index)=>
+          <button key={item} role="tab" id={"pulse-tab-"+item} aria-controls="pulse-results"
+            aria-selected={filter===item} tabIndex={filter===item ? 0 : -1} onClick={()=>setFilter(item)}
+            onKeyDown={event=>{
+              const count = pulseDiscoveryFilter.length;
+              let next: number;
+              switch (event.key) {
+                case "ArrowLeft": next = (index + count - 1) % count; break;
+                case "ArrowRight": next = (index + 1) % count; break;
+                case "Home": next = 0; break;
+                case "End": next = count - 1; break;
+                default: return;
+              }
+              event.preventDefault();
+              setFilter(pulseDiscoveryFilter[next]);
+              event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+            }}>
             <PulseIcon name={(["pulse","save","price","calendar","eye"] as const)[index]} label={["For you","Saved updates","Price","Availability","Viewings"][index]}/>
           </button>)}
       </div>
@@ -605,11 +621,12 @@ function AccountFeed({ account, carousel, canManage }: {
       ).then(rows=>setGroups(rows));}}><PulseIcon name="refresh" label="Refresh"/></button>
     </div>
     {compareLink}
+    <div id="pulse-results" role="tabpanel" aria-labelledby={"pulse-tab-"+filter}>
     {!active.length?<section className="pulse-empty">
       <h2>No matching active updates</h2>
       <p>{intentions.length ? "Try another search or browse all homes." : "Check back later or browse all homes."}</p>
       <Link className="cw-pill blue" href="/houses">Browse homes</Link>
-    </section>:<div id="pulse-results" className="pulse-feed-grid">
+    </section>:<div className="pulse-feed-grid">
       {active.map(group=>{
         const home=catalog.find(item=>item.id===group.propertyKey);
         if(!home)return null;
@@ -650,6 +667,7 @@ function AccountFeed({ account, carousel, canManage }: {
         </article>;
       })}
     </div>}
+    </div>
       {!realPulseDiscoveryEnabled&&<details className="pulse-scenarios"><summary>Preview controls</summary><label>Test invalidation
         <select value="active" onChange={e=>{
           try {

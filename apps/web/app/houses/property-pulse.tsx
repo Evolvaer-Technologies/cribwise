@@ -250,10 +250,10 @@ export function PropertyPulse({
   if(compact&&!statuses.length)return null;
   return <>
     {compact ? <button type="button" className="card-pulse" aria-haspopup="dialog"
-      aria-label={`Pulse · ${home?.name} · ${remaining?remaining+" unseen":"Viewed"}`}
       onClick={()=>open(statuses.find((_,i)=>!seen[i])??statuses[0])}>
       <PulseHomeStatus imageUrl={photo} size="compact" statusSegments={statuses.map((_,i)=>!!seen[i])}/>
       <span>Pulse <small>{remaining?remaining+" new":"Viewed"}</small></span>
+      <span className="sr-only"> for {home?.name}</span>
     </button> :
     <details className="pp-panel kw-panel pp-pulse" id="pp-pulse">
       <summary>

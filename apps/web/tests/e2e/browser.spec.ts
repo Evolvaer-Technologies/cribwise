@@ -3079,6 +3079,7 @@ test("catalogue recovery retries the current route without substituting examples
 });
 
 const layoutRoutes = [
+  "/pulse", "/budget?homes=oak,mill,maple,harbour&sample=1",
   "/", "/houses?sample=1", "/houses/demo-maple", "/compare", "/c/demo", "/create",
   "/my-comparisons", "/budget", "/saved", "/groups", "/community?sample=1",
   "/community/discover", "/my-home", "/notifications", "/notifications/unsubscribe",
@@ -3096,6 +3097,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await test.step(route, async () => {
         const response = await page.goto(route, { waitUntil: "domcontentloaded" });
         if (route !== "/my-home") expect(response?.ok(), route).toBeTruthy();
+        if (route === "/pulse") await expect(page.locator(".pulse-feed-grid article").first()).toBeVisible();
         if (route.startsWith("/auth/return")) {
           await expect(page.locator(".signup-panel [role=alert]")).toBeVisible();
           await expect(page.locator(".signup-recovery")).toHaveAttribute("href", /^\/(login|signup)/);
@@ -3145,6 +3147,7 @@ for (const [width, colorScheme] of [[375, "dark"], [1280, "light"]] as const) {
     for (const route of layoutRoutes) {
       await page.goto(route);
       await expect(page.getByRole("main")).toHaveCount(1);
+      if (route === "/pulse") await expect(page.locator(".pulse-feed-grid article").first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready.then(() => true));
       const { violations } = await new AxeBuilder({ page }).analyze();
       for (const issue of violations) {
@@ -3352,14 +3355,14 @@ for(const width of [320,1280]){
     await expect(page.locator(".property-change-preview")).toHaveCount(0);
     await page.getByRole("group",{name:"Cost period"}).getByRole("button",{name:"Weekly"}).click();
     const prices=await board.locator(".house-price").allTextContents();
-    const opener=board.getByRole("button",{name:/Pulse · Oak House/});
+    const opener=board.getByRole("button",{name:/Pulse 2 new for Oak House/});
     await opener.click();
     const dialog=page.getByRole("dialog",{name:"Property Pulse update"});
     await expect(dialog).toBeVisible();
     const audit=await new AxeBuilder({page}).include(".pp-pulse-dialog").analyze();
     expect(audit.violations.map(v=>v.id)).toEqual([]);
     await page.keyboard.press("Escape");
-    await expect(opener).toBeFocused();
+    await expect(board.getByRole("button",{name:"Pulse 1 new for Oak House"})).toBeFocused();
     expect(await board.locator(".house-price").allTextContents()).toEqual(prices);
     await expect(board.getByRole("article")).toHaveCount(3);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -3691,3 +3694,22 @@ for (const width of [320, 1440]) {
     await expect(page.getByRole("button",{name:"Use profile budget"})).toHaveCount(0);
   });
 }
+
+test("Pulse tabs keep one keyboard stop and label empty and populated results", async ({page}) => {
+  await page.setViewportSize({width:320,height:740});
+  await page.goto("/pulse");
+  const tabs=page.getByRole("tablist",{name:"Pulse feed"});
+  await tabs.getByRole("tab",{name:"For you"}).focus();
+  for (const [key,name] of [["ArrowLeft","Viewings"],["ArrowRight","For you"],["End","Viewings"],
+    ["Home","For you"],["ArrowRight","Saved updates"],["ArrowRight","Price"]]) {
+    await page.keyboard.press(key);
+    const tab=tabs.getByRole("tab",{name,selected:true});
+    await expect(tab).toBeFocused();
+    await expect(tab).toBeInViewport();
+    await expect(tabs.locator('[tabindex="0"]')).toHaveCount(1);
+    const results=page.getByRole("tabpanel",{name});
+    await expect(results).toBeVisible();
+    if(name==="Saved updates") await expect(results).toContainText("No matching active updates");
+    if(name==="Price") await expect(results).toContainText("The Mill");
+  }
+});
