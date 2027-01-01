@@ -25,6 +25,7 @@ it("does not expose exception details or retry automatically", () => {
 it("announces the pending view without displaying results", () => {
   const view = render(<CompareLoading />);
   expect(screen.getByRole("status").textContent).toBe("Loading comparison…");
+  expect(screen.getByRole("status").querySelector("img")?.getAttribute("src")).toBe("/kribwise-logo.png");
   view.rerender(<SavedLoading />);
   expect(screen.getByRole("status").textContent).toBe("Loading saved items…");
   expect(screen.queryByRole("button")).toBeNull();

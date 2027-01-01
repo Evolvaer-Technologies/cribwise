@@ -27,6 +27,7 @@ import { usePropertySavedState } from "./property-saved-state";
 import { pulsePositionAdapter } from "./pulse-position";
 import { supabase } from "../lib/supabase-browser";
 import "./pulse-discovery.css";
+import { BrandLoader } from "./brand-loader";
 import { PulseRing } from "./pulse-ring";
 
 import { pulseDiscoveryEnabled } from "./pulse-flags";
@@ -335,6 +336,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const [intentions,setIntentions]=useState<HousingIntent[]>([]);
   const [intentionId,setIntentionId]=useState("");
   const [groups,setGroups]=useState<PulsePropertyGroup[]>([]);
+  const [loading,setLoading]=useState(true);
   const [offline,setOffline]=useState(false);
   const [limit,setLimit]=useState(carousel?6:12);
   const requestLimit = realPulseDiscoveryEnabled ? limit : catalog.length;
@@ -387,6 +389,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
       };
       void next().then(nextGroups=>{
       setGroups(nextGroups);
+      setLoading(false);
       const position=pulsePositionAdapter(account,sessionStorage).readFeed();
       if (position?.scroll && !carousel) {
         window.requestAnimationFrame(()=>{
@@ -442,7 +445,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   },[selected,statusIndex,account]);
 
   if(!pulseDiscoveryEnabled) return null;
-  if(role==="pending") return null;
+  if(role==="pending" || loading) return <BrandLoader label="Loading Pulse updates…"/>;
 
   function open(group:PulsePropertyGroup,index=0) {
     setStatusIndex(index);
