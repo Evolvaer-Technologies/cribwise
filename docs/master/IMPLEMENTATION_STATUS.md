@@ -210,3 +210,7 @@ The repository now includes a fixture-only Pulse Discovery homepage carousel and
 # Phase 04–06 reconciliation
 
 The reconciliation audit is complete for the frontend scope. Pulse Discovery and Property Passport share seen-state and position restoration; Pulse, Saved, Passport and discovery share saved-state adapters. Invalidation, next-property navigation, touch/keyboard controls, household preview sharing, cursor contracts, preferred ranking and React Native preview entry are implemented. Web and mobile typechecks pass; focused web and mobile tests pass. Production persistence, live delivery and server-authorised sharing remain backend-authorised work. See [phase04-06-reconciliation.md](/Users/fabulousugo/cribwise/docs/audits/phase04-06-reconciliation.md).
+
+# Phase 07 · Professional Analytics and Demand Intelligence
+
+A feature-gated `/professional-analytics` workspace now presents simulated portfolio, property, status and anonymised demand metrics for landlord and agent roles. It distinguishes total events from unique users, suppresses cohorts below ten observations and explicitly labels data as simulated. No production event pipeline, billing entitlement or individual renter data was added.

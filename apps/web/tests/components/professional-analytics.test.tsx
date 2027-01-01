@@ -1,0 +1,60 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import ProfessionalAnalyticsPage from "@/app/professional-analytics/page";
+import { professionalAnalyticsReportFixture } from "@/app/professional-analytics/service";
+import { professionalAnalyticsEvent, professionalAnalyticsReport } from "@evolvaer/contracts";
+
+vi.mock("@/app/account-session", () => ({
+  useAccount: () => ({ profile: { userId: "professional-a" } }),
+}));
+vi.mock("@/app/account/role", () => ({
+  useExperience: () => "agent",
+}));
+vi.mock("@/app/professional-analytics/service", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/app/professional-analytics/service")>();
+  return { ...actual, professionalAnalyticsEnabled: true };
+});
+
+afterEach(cleanup);
+
+test("fixture report is typed, simulated and privacy-suppresses small cohorts", () => {
+  const now = Date.UTC(2027, 0, 1, 12);
+  const report = professionalAnalyticsReportFixture("professional-a", {
+    range:"30d",scope:"portfolio",propertyId:"all",category:"all",
+  }, now);
+  expect(professionalAnalyticsReport.safeParse(report).success).toBe(true);
+  expect(report.synthetic).toBe(true);
+  expect(report.demand.geography.find(row => row.label === "Bristol")?.suppressed).toBe(true);
+  expect(report.demand.minimumCohort).toBe(10);
+});
+
+test("professional event contract rejects versions and private payload fields", () => {
+  const event = {
+    version:1,
+    id:"30000000-0000-4000-8000-000000000001",
+    name:"save",
+    accountId:"professional-a",
+    listingId:"10000000-0000-4000-8000-000000000401",
+    propertyId:null,
+    statusId:null,
+    occurredAt:"2027-01-01T12:00:00.000Z",
+    dedupeKey:"save:10000000-0000-4000-8000-000000000401",
+    synthetic:true,
+  };
+  expect(professionalAnalyticsEvent.safeParse(event).success).toBe(true);
+  expect(professionalAnalyticsEvent.safeParse({...event,version:2}).success).toBe(false);
+  expect(professionalAnalyticsEvent.safeParse({...event,budgetMinor:520000}).success).toBe(false);
+});
+
+test("analytics page exposes filters, unique totals and export preview", () => {
+  render(<ProfessionalAnalyticsPage />);
+  expect(screen.getByText(/Not live market intelligence/)).toBeTruthy();
+  expect(screen.getByText("4,200")).toBeTruthy();
+  expect(screen.getByText("2,856 unique")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Date range"), { target: { value:"7d" } });
+  expect(screen.getByText(/Simulated 7d performance/)).toBeTruthy();
+  fireEvent.click(screen.getByText("Prepare export preview"));
+  expect(screen.getByText(/contains only simulated aggregate data/)).toBeTruthy();
+  expect(screen.getByText(/Cohorts below 10 are suppressed/)).toBeTruthy();
+});

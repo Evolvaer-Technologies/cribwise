@@ -2324,6 +2324,13 @@ test("mobile Homes removes individual filters without clearing unfinished edits"
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("professional analytics is role-gated and responsive", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/professional-analytics");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Professional analytics requires");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("Pulse discovery feed groups updates and opens an accessible viewer", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/pulse");

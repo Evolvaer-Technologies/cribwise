@@ -1,0 +1,139 @@
+import {
+  professionalAnalyticsReport,
+  type AnalyticsDataRange,
+  type AnalyticsScope,
+  type ProfessionalAnalyticsReport,
+} from "@evolvaer/contracts";
+
+export const professionalAnalyticsEnabled =
+  process.env.NODE_ENV === "development" ||
+  process.env.NEXT_PUBLIC_PROFESSIONAL_ANALYTICS === "fixture";
+
+export type AnalyticsFilter = {
+  range: AnalyticsDataRange;
+  scope: AnalyticsScope;
+  propertyId: string;
+  category: string;
+};
+
+const fixtureIds = [
+  "10000000-0000-4000-8000-000000000401",
+  "10000000-0000-4000-8000-000000000402",
+  "10000000-0000-4000-8000-000000000403",
+  "10000000-0000-4000-8000-000000000404",
+];
+const names = ["Oak House","The Mill","Harbour Loft","Kelvin Court"];
+const areas = ["Fallowfield","Salford Quays","Harbourside","West End"];
+const minimumCohort = 10;
+
+function bucket(label: string, value: number) {
+  return { label, value, sampleSize: value, suppressed: value < minimumCohort };
+}
+
+export function professionalAnalyticsReportFixture(
+  account: string,
+  filter: AnalyticsFilter,
+  now: number = Date.now(),
+): ProfessionalAnalyticsReport {
+  const to = new Date(now);
+  const days = { "7d": 7, "30d": 30, "90d": 90, "365d": 365 }[filter.range];
+  const from = new Date(now - (days - 1) * 86400000);
+  const trend = Array.from({ length: Math.min(days, 30) }, (_, index) => {
+    const date = new Date(from.getTime() + index * 86400000);
+    const value = 18 + ((index + account.length) % 9);
+    return { date: date.toISOString().slice(0, 10), total: value * 4, unique: value };
+  });
+  const metric = (key: string, label: string, total: number) => ({
+    key, label, total, unique: Math.round(total * 0.68),
+    suppressed: total < minimumCohort,
+  });
+  const properties = names.map((name, index) => {
+    const propertyTrend = trend.map((point, pointIndex) => ({
+      date: point.date,
+      total: Math.max(0, point.total - index * 11 - (pointIndex % 3) * 2),
+      unique: Math.max(0, point.unique - index * 2),
+    }));
+    const totalBase = [1840, 1260, 680, 420][index];
+    return {
+      listingId: fixtureIds[index],
+      name,
+      area: areas[index],
+      category: ["Property walkthrough","Price reduction","New availability","Viewing opportunity"][index],
+      activeStatuses: index === 3 ? 0 : index + 1,
+      metrics: [
+        metric("impressions","Impressions",totalBase),
+        metric("qualified_views","Qualified status views",Math.round(totalBase * 0.31)),
+        metric("details","Property details visits",Math.round(totalBase * 0.16)),
+        metric("saves","Property saves",Math.round(totalBase * 0.07)),
+        metric("comparisons","Comparison additions",Math.round(totalBase * 0.05)),
+        metric("group_shares","Group shares",Math.round(totalBase * 0.025)),
+        metric("enquiries","Enquiries",Math.round(totalBase * 0.018)),
+        metric("viewings","Viewing requests",Math.round(totalBase * 0.012)),
+      ],
+      trend: propertyTrend,
+    };
+  }).filter((property) =>
+    filter.propertyId === "all" || fixtureIds.includes(filter.propertyId) && property.listingId === filter.propertyId);
+  const statuses = [
+    {
+      id:"20000000-0000-4000-8000-000000000401",
+      listingId:fixtureIds[0],
+      category:"Property walkthrough" as const,
+      state:"published" as const,
+      publishedAt:new Date(now-86400000).toISOString(),
+      expiresAt:new Date(now+4*86400000).toISOString(),
+      mediaCompletion:82,
+      averageDurationSeconds:24,
+      metrics:[metric("views","Qualified views",612),metric("details","Details visits",145),metric("saves","Saves",44)],
+    },
+    {
+      id:"20000000-0000-4000-8000-000000000402",
+      listingId:fixtureIds[1],
+      category:"Price reduction" as const,
+      state:"expired" as const,
+      publishedAt:new Date(now-8*86400000).toISOString(),
+      expiresAt:new Date(now-86400000).toISOString(),
+      mediaCompletion:68,
+      averageDurationSeconds:18,
+      metrics:[metric("views","Qualified views",391),metric("details","Details visits",102),metric("comparisons","Comparison additions",31)],
+    },
+  ].filter((status) => filter.category === "all" || status.category === filter.category);
+
+  const report = {
+    range: filter.range,
+    scope: filter.scope,
+    portfolioMetrics: [
+      metric("impressions","Impressions",4200),
+      metric("qualified_views","Qualified status views",1320),
+      metric("details","Property details visits",610),
+      metric("saves","Property saves",245),
+      metric("comparisons","Comparison additions",184),
+      metric("group_shares","Group shares",72),
+      metric("enquiries","Enquiries",46),
+      metric("viewings","Viewing requests",38),
+    ],
+    trend,
+    properties,
+    statuses,
+    demand:{
+      geography:[bucket("Manchester",168),bucket("Birmingham",82),bucket("Leeds",64),bucket("Bristol",5)],
+      propertyTypes:[bucket("Flat",148),bucket("House",116),bucket("Shared house",92),bucket("Studio",41)],
+      bedrooms:[bucket("1 bed",58),bucket("2 beds",126),bucket("3 beds",101),bucket("4+ beds",73)],
+      rentBands:[bucket("£0–£125/wk",72),bucket("£126–£175/wk",144),bucket("£176–£225/wk",96),bucket("£226+/wk",24)],
+      availability:[bucket("Immediate",54),bucket("1–3 months",162),bucket("Next academic term",88),bucket("Flexible",6)],
+      requirements:[bucket("Bills included",121),bucket("Garden",96),bucket("Step-free",38),bucket("Parking",9)],
+      sampleSize:420,
+      minimumCohort,
+      dateRange:{from:from.toISOString().slice(0,10),to:to.toISOString().slice(0,10)},
+      freshness:new Date(now-2*3600000).toISOString(),
+      methodology:"Illustrative Kribwise platform demand from synthetic eligible interactions. Not a whole-market estimate.",
+    },
+    generatedAt:new Date(now).toISOString(),
+    synthetic:true as const,
+  };
+  return professionalAnalyticsReport.parse(report);
+}
+
+export function professionalAnalyticsScopeLabel(scope: AnalyticsScope) {
+  return { portfolio:"Portfolio",property:"Property",status:"Status",category:"Category" }[scope];
+}

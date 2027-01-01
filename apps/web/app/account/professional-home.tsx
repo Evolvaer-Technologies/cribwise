@@ -13,6 +13,7 @@ export function ProfessionalHome({ role, setup, dashboard, passports }: { passpo
   const showVerification = !dashboard.claims;
   const actions = [
     { title: "Listing verification", text: agent ? "Request verification for a listing you represent." : "Request verification for a property you own.", href: "/profile#verification-title", image: "plan-houses" },
+    { title: "Analytics and demand", text: "Explore simulated professional performance and aggregate demand.", href: "/professional-analytics", image: "plan-examples" },
     { title: "Local discussions", text: "See what renters are asking in your area.", href: "/community/discover", image: "plan-community" },
     { title: "Rental listings", text: "Explore advertised rents and property details.", href: "/houses", image: "plan-examples" },
   ];
