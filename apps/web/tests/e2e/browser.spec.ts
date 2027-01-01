@@ -2467,13 +2467,14 @@ test("Explore areas keeps mobile rent filters and distinguishes examples", async
   await expect(areas.locator("li").nth(6)).toBeVisible();
   await areas.getByRole("button", { name: "Show fewer" }).click();
   await page.getByRole("button", { name: "Filters", exact: true }).click();
-  await page.getByLabel("Max rent (£/wk)").fill("130");
+  const main = page.getByRole("main");
+  await main.getByLabel("Max rent (£/wk)").fill("130");
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(areas.getByText(/Fallowfield/)).toHaveCount(0);
   await areas.getByRole("button", { name: /Salford Quays 1 example/ }).click();
   await expect(page.locator(".feed-grid")).toContainText("The Mill");
   await page.getByRole("button", { name: "Remove area Salford Quays" }).click();
-  await expect(page.getByLabel("Max rent (£/wk)")).toHaveValue("130");
+  await expect(main.getByLabel("Max rent (£/wk)")).toHaveValue("130");
   await expect(page.locator(".feed-grid")).not.toContainText("Oak House");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

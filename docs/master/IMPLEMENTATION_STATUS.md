@@ -214,3 +214,7 @@ The reconciliation audit is complete for the frontend scope. Pulse Discovery and
 # Phase 07 · Professional Analytics and Demand Intelligence
 
 A feature-gated `/professional-analytics` workspace now presents simulated portfolio, property, status and anonymised demand metrics for landlord and agent roles. It distinguishes total events from unique users, suppresses cohorts below ten observations and explicitly labels data as simulated. No production event pipeline, billing entitlement or individual renter data was added.
+
+# Phase 08 · Frontend freeze
+
+Phase 08 documentation and freeze evidence are recorded in [docs/freeze-phase08/README.md](/Users/fabulousugo/cribwise/docs/freeze-phase08/README.md). Web typecheck, build, web Vitest, mobile typecheck/tests, bundle secret scan, API/Living smoke and the rerun Chromium suite passed. The full Chromium rerun passed 150 executed cases with 3 skips. No frontend release-blocking defect was established. Live staging, RLS replay and backend integration remain blocked by missing authorisation and infrastructure.
