@@ -3448,3 +3448,24 @@ test("mobile Pulse tab opens the story rail and full example feed", async ({page
     expect(Math.max(...icons)-Math.min(...icons)).toBeLessThan(1);
   }
 });
+
+for (const width of [360,1280]) {
+  test(`Homes Pulse rail opens in place without clearing search at ${width}px`,async({page})=>{
+    await page.setViewportSize({width,height:800});
+    await page.goto("/houses?sample=1");
+    const location=page.getByRole("searchbox",{name:"Location",exact:true});
+    await location.fill("Manchester");
+    const rail=page.getByRole("group",{name:"Property stories"});
+    await expect(rail.getByRole("button")).toHaveCount(6);
+    const trigger=rail.getByRole("button",{name:/Oak House/});
+    await trigger.click();
+    const viewer=page.getByRole("dialog",{name:"Oak House Pulse viewer"});
+    await expect(viewer).toBeVisible();
+    expect((await viewer.boundingBox())!.width).toBeGreaterThan(width*.75);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await expect(location).toHaveValue("Manchester");
+    await page.locator(".pulse-carousel").getByRole("link",{name:/View all/}).click();
+    await expect(page).toHaveURL(/\/pulse$/);
+  });
+}

@@ -12,6 +12,7 @@ import { ExplanationPanel } from "../intelligence/explanation-panel";
 import { FinancialPlanner } from "../financial-planner";
 import { Discovery, DiscoveryHelp, homePath, locationMatches, type SearchRecord } from "./discovery";
 import { CardPulse } from "./property-pulse";
+import { PulseDiscoveryCarousel } from "../pulse-discovery";
 import { useAccount } from "../account-session";
 import { useLibrary } from "../library";
 import { useHousingProfiles } from "../housing-profiles";
@@ -361,6 +362,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
           results.current?.scrollIntoView();
         }} />}
     </section>
+    {!onlySaved && <div className="cw-wrap"><PulseDiscoveryCarousel /></div>}
     <dialog ref={providers} className="white" aria-labelledby="source-heading">
       <h2 id="source-heading">Listing sites</h2>
       <p>Browse current listings directly on each site.</p>

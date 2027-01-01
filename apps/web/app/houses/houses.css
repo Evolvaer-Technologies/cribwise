@@ -28,9 +28,9 @@
 .feed-filters :is(button,select) { width:auto; font-size:inherit; border-radius:2em; padding:.6em 1.6em; background:var(--card); font-weight:600; min-height:44px }
 .feed-filters button[aria-pressed=true],.feed-filters select { background:var(--copy); color:var(--paper) }
 .house-feed button:enabled:hover,.feed-filters select:hover { box-shadow:0 0 0 2px var(--accent) }
-.house-feed dialog { margin:auto; width:min(92%,28rem); border-radius:1.4em; padding:1.8em }
-.house-feed dialog::backdrop { background:#10111caa }
-.house-feed dialog a { display:block; min-height:44px; color:var(--accent); font-weight:600 }
+.house-feed dialog[aria-labelledby="source-heading"] { margin:auto; width:min(92%,28rem); border-radius:1.4em; padding:1.8em }
+.house-feed dialog[aria-labelledby="source-heading"]::backdrop { background:#10111caa }
+.house-feed dialog[aria-labelledby="source-heading"] a { display:block; min-height:44px; color:var(--accent); font-weight:600 }
 .feed-results { padding-block:0 3rem; outline:none }
 .feed-heading { justify-content:space-between; margin-bottom:.9rem; border-top:1px solid var(--line); padding-top:.7rem }
 .feed-heading label { color:var(--muted); font-size:.85rem; font-weight:600 }
@@ -68,7 +68,7 @@
 .feed-tags span:first-child { background:#e3f7eb; color:#096040 }
 .feed-tags span[data-extra=true] { background:#fff1df; color:#8f3b08 }
 .feed-details .feed-basis { padding-bottom:.8rem; border-bottom:1px solid var(--line); font-size:var(--caption-size) }
-.feed-heading h2,.house-feed dialog h2 { font-size:1.1rem }
+.feed-heading h2,.house-feed dialog[aria-labelledby="source-heading"] h2 { font-size:1.1rem }
 .house-actions { margin-top:auto; justify-content:space-between }
 .house-actions .cw-pill { padding:.55rem .85rem; min-height:44px; font-size:.84rem }
 .house-actions button[aria-pressed=true] { background:var(--copy); color:var(--paper) }
