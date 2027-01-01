@@ -83,3 +83,11 @@ it("opens the Pulse preview viewer with property actions",async()=>{
   expect(output()).toContain("Added to compare");
   expect(output()).toContain("Saved property");
 });
+
+it("keeps Pulse statuses in separate wrapping cards",async()=>{
+  await act(async()=>{tree=create(<PulsePreview open={()=>{}}/>);});
+  const status=press("Open Oak House status, £142 per week, Fallowfield, 1 unseen");
+  expect(status.parent?.props.style.flexWrap).toBe("wrap");
+  expect(status.props.style({pressed:false}).borderWidth).toBe(1);
+  expect(output()).not.toContain('"horizontal":true');
+});
