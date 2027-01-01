@@ -43,35 +43,34 @@
 .studio :is(header,.pulse-view) :is(p,h1,h3,strong) { color:inherit }
 .studio header strong { color:#ffda51 }
 .studio {
-  --mint:#5eead4;
-  --teal:#0d9488;
-  --cinematic:#0b1120;
+  --pulse-canvas:var(--surface);
+  --pulse-media:#12121b;
 }
 .studio header {
-  background:
-    linear-gradient(105deg,#0b1120 0%,#111c2e 72%,#0d948844 100%),
-    url(/landing/plan-houses.webp) center/cover;
-  border:1px solid #1e293b;
+  background:var(--surface);
+  color:var(--text);
+  border:1px solid var(--line);
   border-radius:16px;
 }
-.studio header strong { color:#5eead4 }
+.studio header strong { color:var(--blue) }
 .studio :is(article,section,fieldset,aside) { border-radius:16px }
 .studio :is(header button,.pulse-primary,button[aria-pressed=true]) {
-  background:#0d9488;
-  border-color:#5eead4;
-  color:#f8fafc;
+  background:var(--blue);
+  border-color:var(--blue);
+  color:white;
 }
-.studio header button { background:#5eead4; color:#0b1120; border:0 }
+.studio header button { background:var(--yellow); color:var(--ink); border:0 }
 .studio .pulse-view {
-  background:#0b1120;
-  border:1px solid #1e293b;
+  background:var(--ink);
+  color:white;
+  border:1px solid var(--line);
   border-radius:16px;
 }
 .studio .pulse-progress button[aria-pressed=true] {
-  background:linear-gradient(#5eead4,#5eead4) center/100% 3px no-repeat;
+  background:linear-gradient(var(--blue),var(--blue)) center/100% 3px no-repeat;
 }
-.studio .pulse-asset { border-radius:12px; background:#111c2e; }
-.studio input[type=checkbox]:checked { accent-color:#0d9488 }
+.studio .pulse-asset { border-radius:12px; background:var(--ink); }
+.studio input[type=checkbox]:checked { accent-color:var(--blue) }
 .pulse-grid article { border-radius:16px }
 @media(max-width:760px) {
   .studio header { border-radius:16px; }
@@ -88,8 +87,8 @@
 }
 .studio .pulse-photo {
   height: 13rem;
-  border: 1px solid #1e293b;
-  background: #0b1120;
+  border: 1px solid var(--line);
+  background: var(--ink);
 }
 .studio .pulse-asset {
   width: min(100%, 22rem);
@@ -100,7 +99,7 @@
   border-color: #94a3b855;
 }
 .studio .pulse-picker:has(input:focus-visible) {
-  outline: 3px solid #5eead4;
+  outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
 @media(max-width:760px) {

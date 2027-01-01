@@ -283,6 +283,24 @@ function statusMedia(status:PublicPulseStatus) {
   return null;
 }
 
+function statusRing(statuses:PublicPulseStatus[],seen:boolean) {
+  const count=Math.max(1,statuses.length);
+  if(count===1) {
+    return seen
+      ? "conic-gradient(#94a3b8 0deg 360deg)"
+      : "conic-gradient(#304FFE 0deg 360deg)";
+  }
+  const gap=4;
+  const segment=(360-count*gap)/count;
+  const stops:string[]=[];
+  for(let i=0;i<count;i++) {
+    const start=i*(segment+gap);
+    const end=start+segment;
+    stops.push(`${seen?"#94a3b8":"#304FFE"} ${start}deg ${end}deg`);
+  }
+  return `conic-gradient(${stops.join(", ")})`;
+}
+
 export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const { profile }=useAccount();
   const role=useExperience();
@@ -485,13 +503,17 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         {active.slice(0,4).map(group=>{
           const home=catalog.find(item=>item.id===group.propertyKey);
           if(!home)return null;
+          const seen=group.unseen===0;
           return <article key={group.propertyKey} data-unseen={group.unseen>0}>
             <button type="button" onClick={()=>open(group)} aria-label={`Open ${home.name} Pulse updates`}>
-              <Image src={listingPhoto(home.image)} alt="" width={320} height={220}/>
-              <small>{group.unseen?"Unseen update":"Previously viewed"}</small>
+              <span className="pulse-status-ring" style={{background:statusRing(group.statuses,seen)}}>
+                <span className="pulse-status-photo">
+                  <Image src={listingPhoto(home.image)} alt="" width={160} height={160}/>
+                </span>
+              </span>
               <strong>{home.name}</strong>
-              <span>{home.area} · £{home.rent}/wk</span>
-              <span>{group.statuses.length>1?`${group.statuses.length} active updates`:group.statuses[0].category}</span>
+              <span>£{home.rent}/wk</span>
+              <small>{home.area} · {group.statuses.length>1?`${group.statuses.length} updates`:group.statuses[0].category}</small>
             </button>
           </article>;
         })}

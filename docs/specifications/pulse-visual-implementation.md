@@ -2,6 +2,9 @@
 
 ## Summary
 
+- Pulse uses the existing royal blue, yellow accent, Poppins/Inter typography and shared card/radius tokens.
+- Circular statuses use blue rings for unseen updates and muted grey rings for viewed updates.
+
 - Added a Midnight-and-Mint visual system to Pulse discovery and the cinematic status viewer.
 - Added property-centric portrait cards with unseen state, category, rent and update count.
 - Added desktop split-view and mobile near-full-screen viewer presentation.

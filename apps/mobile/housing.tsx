@@ -143,11 +143,29 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
     (filter==="availability"&&item.category==="New availability")||
     (filter==="viewing"&&item.category==="Property walkthrough"));
   return <>
-    <Card color={brand.ink}>
-      <Copy kind="label" color="#5EEAD4">PULSE DISCOVERY</Copy>
-      <Copy kind="headline" color="#fff">Property updates</Copy>
-      <Copy color="#F8FAFC">Synthetic property updates. No live matching or publisher delivery.</Copy>
+    <Card color={palette.surface}>
+      <Copy kind="label" color={brand.blue}>PULSE DISCOVERY</Copy>
+      <Copy kind="headline">Property updates</Copy>
+      <Copy>Example property updates. No live matching or publisher delivery.</Copy>
     </Card>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{gap:12,paddingVertical:8,paddingHorizontal:2}}>
+      {updates.map(item=>{
+        const photoIndex=item.id==="oak"?0:item.id==="mill"?1:2;
+        return <Pressable key={item.id} accessibilityRole="button"
+          accessibilityLabel={`Open ${item.name} status`}
+          onPress={()=>{setPaused(false);setSelected(item);}}
+          style={{width:108,alignItems:"center",gap:6}}>
+          <View style={{width:92,height:92,borderRadius:46,borderWidth:3,borderColor:brand.blue,padding:3,backgroundColor:palette.surface}}>
+            <Image source={photos[photoIndex]} resizeMode="cover"
+              style={{width:"100%",height:"100%",borderRadius:43}} accessible={false}/>
+          </View>
+          <Copy kind="label" color={palette.copy}>{item.name}</Copy>
+          <Copy kind="note" color={palette.link}>£{item.rent}/wk</Copy>
+          <Copy kind="note" color={palette.muted}>{item.area}</Copy>
+        </Pressable>;
+      })}
+    </ScrollView>
     <View style={{...row,flexWrap:"wrap"}}>
       {(["for-you","price","availability","viewing"] as const).map(name=>
         <Button key={name} label={name==="for-you"?"For you":name[0].toUpperCase()+name.slice(1)}
@@ -163,14 +181,14 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
           onPress={()=>{setPaused(false);setSelected(item);}}
           style={{width:compact?"100%":wide?"48%":"48%",minWidth:wide?280:0}}>
           <Card color={palette.surface}>
-            <View style={{height:220,borderRadius:12,overflow:"hidden",backgroundColor:"#0B1120",borderWidth:1,borderColor:"#5EEAD4"}}>
+            <View style={{height:220,borderRadius:12,overflow:"hidden",backgroundColor:palette.surface,borderWidth:2,borderColor:brand.blue}}>
               <Image source={photos[photoIndex]} resizeMode="cover"
                 style={{width:"100%",height:"100%"}} accessible={false}/>
               <View style={{position:"absolute",left:8,top:8,backgroundColor:"#0B1120D9",borderRadius:18,paddingHorizontal:9,paddingVertical:6}}>
                 <Copy kind="note" color="#F8FAFC">{item.category}</Copy>
               </View>
-              <View style={{position:"absolute",right:8,top:8,backgroundColor:"#5EEAD4",borderRadius:18,paddingHorizontal:8,paddingVertical:5}}>
-                <Copy kind="note" color="#0B1120">Unseen</Copy>
+              <View style={{position:"absolute",right:8,top:8,backgroundColor:brand.yellow,borderRadius:18,paddingHorizontal:8,paddingVertical:5}}>
+                <Copy kind="note" color={brand.ink}>Unseen</Copy>
               </View>
             </View>
             <Copy kind="headline">{item.name}</Copy>
@@ -202,19 +220,19 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
             setPaused(false);
           }
         }}
-        style={{flex:1,backgroundColor:"#0B1120",paddingTop:12,paddingHorizontal:12}}>
+        style={{flex:1,backgroundColor:palette.canvas,paddingTop:12,paddingHorizontal:12}}>
         <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",minHeight:52}}>
           <View style={{flexDirection:"row",gap:6}}>
-            {updates.map((item,index)=><View key={item.id} style={{height:3,width:32,borderRadius:3,backgroundColor:item.id===selected.id?"#5EEAD4":"#94A3B866"}}/>)}
+            {updates.map((item,index)=><View key={item.id} style={{height:3,width:32,borderRadius:3,backgroundColor:item.id===selected.id?brand.blue:"#94A3B866"}}/>)}
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Close Pulse viewer"
             onPress={()=>setSelected(null)}
-            style={{minHeight:48,minWidth:48,borderRadius:24,alignItems:"center",justifyContent:"center",backgroundColor:"#111C2E"}}>
-            <Copy color="#F8FAFC">Close</Copy>
+            style={{minHeight:48,minWidth:48,borderRadius:24,alignItems:"center",justifyContent:"center",backgroundColor:palette.surface,borderWidth:1,borderColor:palette.line}}>
+            <Copy color={palette.copy}>Close</Copy>
           </Pressable>
         </View>
         <View style={{flex:1}}>
-          <View style={{flex:1,borderRadius:16,overflow:"hidden",backgroundColor:"#111C2E",borderWidth:1,borderColor:"#1E293B"}}>
+          <View style={{flex:1,borderRadius:16,overflow:"hidden",backgroundColor:brand.ink,borderWidth:1,borderColor:palette.line}}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={paused?"Resume Pulse playback":"Pause Pulse playback"}
@@ -225,13 +243,13 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
                 resizeMode="contain" style={{width:"100%",height:"100%"}} accessible={false}/>
             </Pressable>
           </View>
-          <View style={{position:"absolute",left:12,right:12,bottom:12,gap:8,padding:12,borderRadius:16,backgroundColor:"#0B1120E8"}}>
-            <Copy kind="label" color="#5EEAD4">{selected.category} · Synthetic</Copy>
-            <Copy kind="title" color="#F8FAFC">{selected.name}</Copy>
-            <Copy kind="headline" color="#CCFBF1">£{selected.rent}/week</Copy>
-            <Copy color="#F8FAFC" kind="note">{selected.area}</Copy>
-            <Copy color="#F8FAFC">{selected.caption}</Copy>
-            <Copy kind="note" color="#94A3B8">Temporary update · Publisher verification is illustrative</Copy>
+          <View style={{position:"absolute",left:12,right:12,bottom:12,gap:8,padding:12,borderRadius:16,backgroundColor:palette.surface}}>
+            <Copy kind="label" color={brand.blue}>{selected.category} · Synthetic</Copy>
+            <Copy kind="title" color={palette.copy}>{selected.name}</Copy>
+            <Copy kind="headline" color={palette.link}>£{selected.rent}/week</Copy>
+            <Copy color={palette.copy} kind="note">{selected.area}</Copy>
+            <Copy color={palette.copy}>{selected.caption}</Copy>
+            <Copy kind="note" color={palette.muted}>Temporary update · Publisher verification is illustrative</Copy>
             <Button label={paused?"Resume playback":"Pause playback"} secondary={false}
               onPress={()=>setPaused(value=>!value)} />
             <View style={{...row,justifyContent:"space-between"}}>
