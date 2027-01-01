@@ -10,6 +10,8 @@
 | `NEXT_PUBLIC_PULSE_STUDIO` | Pulse Studio | Development or fixture |
 | `NEXT_PUBLIC_PULSE_PROPERTY_PREVIEW` | Property Pulse preview | Development or fixture |
 | `NEXT_PUBLIC_PROPERTY_WATCHING_PREVIEW` | Watching preview | Development or fixture |
+| `NEXT_PUBLIC_PROPERTY_WATCHING_REAL` | Phase 09D live property watching RPC | Explicit `"fixture"`; remains unset until staging |
+| `NEXT_PUBLIC_PULSE_PROPERTY_REAL` | Phase 09D live property detail Pulse RPC | Explicit `"fixture"`; remains unset until staging |
 | `NEXT_PUBLIC_PULSE_DISCOVERY` | Pulse Discovery | Development or fixture |
 | `NEXT_PUBLIC_INTENT_REAL` | Phase 09C live Housing Intent RPC | Explicit `"fixture"`; remains unset until staging |
 | `NEXT_PUBLIC_PULSE_REAL_DISCOVERY` | Phase 09C live Pulse matching RPC | Explicit `"fixture"`; remains unset until staging |

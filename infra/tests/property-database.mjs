@@ -266,7 +266,8 @@ export async function propertyDatabase(t, admin, actor, anon, connect) {
           'cribwise_housing_profile_versions','cribwise_housing_feedback_events',
           'cribwise_housing_intents','cribwise_property_watches',
           'cribwise_property_status_reports','cribwise_property_status_moderation',
-          'cribwise_pulse_seen','cribwise_pulse_feedback')
+          'cribwise_pulse_seen','cribwise_pulse_feedback',
+          'cribwise_property_events','cribwise_group_property_shares')
         and (has_table_privilege('anon',oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
           or has_table_privilege('authenticated',oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'))`);
       assert.deepEqual(writes.rows, []);

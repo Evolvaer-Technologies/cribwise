@@ -486,6 +486,8 @@ export function PassportView({
   const home = demo ? catalog.find((h) => homeId === "demo-" + h.id) : listing;
   const id = demo ? undefined : entry?.propertyId;
   const [data, setData] = useState<PropertyPassport | null>();
+  const [consistency, setConsistency] = useState<Record<string,unknown>|null>(null);
+  const [propertyEvents, setPropertyEvents] = useState<Array<Record<string,unknown>>>([]);
   const { profile } = useAccount();
   useEffect(() => {
     if (!id) return;
@@ -497,6 +499,19 @@ export function PassportView({
       });
     return () => controller.abort();
   }, [id]);
+  useEffect(() => {
+    if (demo || !listing?.id || !supabase) return;
+    const controller = new AbortController();
+    void supabase.rpc("cribwise_property_consistency",{p_listing_id:listing.id})
+      .then(({data,error})=>{
+        if(!error&&!controller.signal.aborted) setConsistency(typeof data==="object"?data as Record<string,unknown>:null);
+      });
+    void supabase.rpc("cribwise_property_events",{p_listing_id:listing.id,p_limit:20})
+      .then(({data,error})=>{
+        if(!error&&!controller.signal.aborted&&Array.isArray(data)) setPropertyEvents(data as Array<Record<string,unknown>>);
+      });
+    return () => controller.abort();
+  }, [demo,listing?.id]);
   if (!home && !entry) return <InterfaceState state="unavailable" />;
   const facts = data?.facts ?? [];
   const address = [entry?.address, entry?.postcode].filter(Boolean).join(", ");
@@ -554,6 +569,25 @@ export function PassportView({
           <span>{data ? "Public passport loaded" : id ? "Freshness could not be confirmed" : "Illustrative only"}</span>
         </div>
       </section>
+      {consistency && (
+        <section className="pp-provenance" aria-label="Current property consistency">
+          <div><strong>Current rent</strong><span>{typeof consistency.rent==="number"?`£${consistency.rent}/week`:"Unknown"}</span></div>
+          <div><strong>Availability</strong><span>{consistency.published?"Published":"Unavailable"}</span></div>
+          <div><strong>Active Pulse updates</strong><span>{String(consistency.activeStatusCount??0)}</span></div>
+          {!!consistency.latestEvent && <div><strong>Latest durable change</strong><span>{String((consistency.latestEvent as Record<string,unknown>).kind??"None")}</span></div>}
+        </section>
+      )}
+      {!!propertyEvents.length && (
+        <section className="pp-provenance" aria-label="Property history">
+          <strong>Property history</strong>
+          {propertyEvents.slice(0,5).map(event => (
+            <div key={String(event.id)}>
+              <strong>{String(event.kind)}</strong>
+              <span>{String(event.provenance)} · {String(event.source)} · {typeof event.observedAt==="string"?event.observedAt.slice(0,10):"Date unavailable"}</span>
+            </div>
+          ))}
+        </section>
+      )}
       {id && !data && (
         <InterfaceState
           state={data === null ? "unavailable" : "loading"}

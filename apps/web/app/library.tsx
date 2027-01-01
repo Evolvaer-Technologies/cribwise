@@ -74,13 +74,17 @@ function useLibraryState(owner: string | null | undefined) {
     try {
       if (owner) {
         if (!supabase) throw new Error("Sign in required");
-        const table = supabase.from("cribwise_library");
-        const result = remove
-          ? await table.delete().eq("user_id", owner).eq("kind", kind).in("item_id", ids)
-          : await table.upsert(ids.map((item_id, index) => ({
-            user_id: owner, kind, item_id, payload: payloads[index] ?? {}, updated_at: new Date().toISOString(),
-          })));
-        if (result.error) throw new Error("Couldn’t update your account. Please try again.");
+        for (const [index, itemId] of ids.entries()) {
+          const result = remove
+            ? await supabase.rpc("remove_cribwise_library_item", { p_kind: kind, p_item_id: itemId })
+            : await supabase.rpc("save_cribwise_library_item", {
+                p_kind: kind,
+                p_item_id: itemId,
+                p_payload: payloads[index] ?? {},
+                p_idempotency_key: crypto.randomUUID(),
+              });
+          if (result.error) throw new Error("Couldn’t update your account. Please try again.");
+        }
       }
       setItems(current => {
         if (kind === "comparison") return {

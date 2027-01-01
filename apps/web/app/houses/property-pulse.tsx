@@ -6,10 +6,13 @@ import type { Listing } from "./catalog";
 import { listingPhoto } from "./catalog";
 import { pulseViewedStateAdapter } from "../pulse-viewed-state";
 import { pulsePositionAdapter } from "../pulse-position";
+import { supabase } from "../../lib/supabase-browser";
 
 export const propertyPulseEnabled =
   process.env.NODE_ENV === "development" ||
   process.env.NEXT_PUBLIC_PULSE_PROPERTY_PREVIEW === "fixture";
+export const realPropertyPulseEnabled =
+  process.env.NEXT_PUBLIC_PULSE_PROPERTY_REAL === "fixture";
 
 export type PropertyPulseAdapter = {
   forProperty(propertyKey: string, account: string | null, now?: number): PublicPulseStatus[];
@@ -124,6 +127,28 @@ export function PropertyPulse({
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!propertyPulseEnabled) return;
+    if (realPropertyPulseEnabled && supabase) {
+      void supabase.from("cribwise_property_status_feed")
+        .select("id,listing_id,property_id,category,detail,caption,tags,state,published_at,expires_at,moderation,reason")
+        .eq("listing_id", propertyKey)
+        .gt("expires_at", new Date().toISOString())
+        .order("published_at",{ascending:false})
+        .then(({data,error})=>{
+          if(error){setStatuses([]);setSeen([]);return;}
+          const rows=(data??[]).map(row=>({
+            id:row.id,listingId:row.listing_id,propertyId:row.property_id,
+            state:"active" as const,category:row.category,detail:row.detail,
+            caption:row.caption,tags:row.tags,publishedAt:row.published_at,
+            expiresAt:row.expires_at,publisher:{
+              id:"verified-professional",label:"Verified professional",
+              role:"agent" as const,verification:"verified" as const,
+            },media:[],synthetic:false,
+          })) as PublicPulseStatus[];
+          setStatuses(rows);
+          setSeen(rows.map(()=>false));
+        });
+      return;
+    }
     let storage: Storage;
     try {
       storage = window.sessionStorage;
@@ -154,6 +179,8 @@ export function PropertyPulse({
   }, [selected]);
 
   function open(status: PublicPulseStatus) {
+    if(realPropertyPulseEnabled&&supabase&&status.id)
+      void supabase.rpc("mark_cribwise_pulse_seen",{p_property_key:propertyId??propertyKey,p_status_id:status.id});
     try {
       const adapter = propertyPulseAdapter(window.sessionStorage);
       adapter.markSeen(propertyKey, account, status.id);

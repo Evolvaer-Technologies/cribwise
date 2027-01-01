@@ -68,7 +68,7 @@ for (const version of [0, 1, 2, 3, 4]) {
       assert.deepEqual(rows, [{ originals: 2 }]);
     }
     const current = await schema();
-    assert.equal(current.length, 50);
+    assert.equal(current.length, 52);
     for (const table of current.filter(name => !tables.includes(name))) {
       if (["cribwise_property_features", "cribwise_housing_profiles",
         "cribwise_housing_profile_versions"].includes(table)) continue;

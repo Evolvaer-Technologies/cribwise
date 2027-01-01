@@ -173,7 +173,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       has_table_privilege('authenticated',oid,'truncate') or has_table_privilege('anon',oid,'truncate') as truncate_grant
       from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname like 'cribwise%'`)
     ).rows;
-    assert.equal(rows.length, 50);
+    assert.equal(rows.length, 52);
     for (const row of rows) {
       assert.ok(row.relrowsecurity, row.relname);
       assert.equal(row.truncate_grant, false, row.relname);
@@ -442,6 +442,12 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       "mark_cribwise_pulse_seen",
       "save_cribwise_pulse_feedback",
       "cribwise_pulse_discovery",
+      "save_cribwise_property_event",
+      "save_cribwise_library_item",
+      "remove_cribwise_library_item",
+      "share_cribwise_group_property",
+      "cribwise_property_consistency",
+      "cribwise_property_events",
       "cribwise_housing_intent",
       "version_cribwise_housing_intent",
       "cribwise_withdraw_property_status",
@@ -553,7 +559,9 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       assert.equal(r.anon_exec, passport || r.proname === "cribwise_area_guides" || commercialCatalogue || r.proname === "cribwise_community_read" ||
         r.proname === "cribwise_verified_listing_ids" ||
         r.proname === "unsubscribe_cribwise_email" ||
-        r.proname === "cribwise_pulse_discovery", r.proname);
+        r.proname === "cribwise_pulse_discovery" ||
+        r.proname === "cribwise_property_consistency" ||
+        r.proname === "cribwise_property_events", r.proname);
       assert.equal(r.user_exec,
         !review && r.proname !== "add_cribwise_group_owner" &&
         r.proname !== "version_cribwise_housing_profile" && !profileSnapshotTrigger &&

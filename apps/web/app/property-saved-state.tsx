@@ -4,6 +4,25 @@ import type { SavedPropertyReference } from "@evolvaer/contracts";
 import { useFlatDemo } from "./flat-demo";
 import { useLibrary } from "./library";
 import type { Listing } from "./houses/catalog";
+import { supabase } from "../lib/supabase-browser";
+
+export async function sharePropertyWithGroup(
+  groupId:string,
+  listingId:string,
+  propertyId:string|null,
+  statusId:string|null,
+) {
+  if(!supabase) throw new Error("Sign in required");
+  const { data,error }=await supabase.rpc("share_cribwise_group_property",{
+    p_group_id:groupId,
+    p_listing_id:listingId,
+    p_property_id:propertyId,
+    p_status_id:statusId,
+    p_idempotency_key:crypto.randomUUID(),
+  });
+  if(error||!data) throw new Error("Could not share this property with the group");
+  return String(data);
+}
 
 export function canonicalSavedReference(home: Pick<Listing,"id"|"origin">, propertyId: string | null = null): SavedPropertyReference {
   return savedPropertyReferenceFor(home.origin === "demo" ? "demo" : "published", home.id, propertyId);

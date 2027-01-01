@@ -12,10 +12,13 @@ import { z } from "zod";
 import Link from "next/link";
 import { useAccount } from "./account-session";
 import { propertyPulseAdapter } from "./houses/property-pulse";
+import { supabase } from "../lib/supabase-browser";
 
 export const propertyWatchingEnabled =
   process.env.NODE_ENV === "development" ||
   process.env.NEXT_PUBLIC_PROPERTY_WATCHING_PREVIEW === "fixture";
+export const realPropertyWatchingEnabled =
+  process.env.NEXT_PUBLIC_PROPERTY_WATCHING_REAL === "fixture";
 
 export const defaultWatchPreferences: PropertyWatchPreferences = {
   categories: ["price", "availability", "viewing", "pulse", "significant"],
@@ -71,11 +74,24 @@ export function mockWatchService(
   };
 }
 
-export function usePropertyWatching(account: string | null, propertyKey: string) {
+export function usePropertyWatching(account: string | null, propertyKey: string, listingId?: string) {
   const [watch, setWatch] = useState<PropertyWatch | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     if (!propertyWatchingEnabled) return;
+    if (realPropertyWatchingEnabled && supabase) {
+      void supabase.rpc("cribwise_property_watch", { p_listing_id: listingId ?? propertyKey }).then(({data,error})=>{
+        if (error || !data) { setWatch(null); if(error)setError("Watching unavailable."); return; }
+        setWatch(propertyWatch.parse({
+          propertyKey,
+          propertyId:data.propertyId ?? null,
+          listingId:data.listingId,
+          preferences:{categories:data.categories,frequency:data.frequency,muted:data.muted},
+          watchedAt:new Date().toISOString(),
+        }));
+      });
+      return;
+    }
     try {
       setWatch(mockWatchService(account, sessionStorage).get(propertyKey));
     } catch {
@@ -90,6 +106,24 @@ export function usePropertyWatching(account: string | null, propertyKey: string)
     preferences: PropertyWatchPreferences = defaultWatchPreferences,
   ) {
     setError("");
+    if (realPropertyWatchingEnabled && supabase) {
+      void supabase.rpc("save_cribwise_property_watch",{
+        p_listing_id:listingId,
+        p_property_id:propertyId,
+        p_idempotency_key:crypto.randomUUID(),
+        p_preferences:preferences,
+      }).then(({data,error})=>{
+        if(error||!data){setError("Could not update watching. Please retry.");return;}
+        setWatch(propertyWatch.parse({
+          propertyKey,
+          propertyId:data.propertyId??null,
+          listingId:data.listingId,
+          preferences:{categories:data.categories,frequency:data.frequency,muted:data.muted},
+          watchedAt:new Date().toISOString(),
+        }));
+      });
+      return;
+    }
     try {
       const next = mockWatchService(account, sessionStorage).watch(propertyKey, listingId, propertyId, preferences);
       setWatch(next.find((row) => row.propertyKey === propertyKey) ?? null);
@@ -100,6 +134,18 @@ export function usePropertyWatching(account: string | null, propertyKey: string)
 
   function update(preferences: PropertyWatchPreferences) {
     setError("");
+    if (realPropertyWatchingEnabled && supabase && watch) {
+      void supabase.rpc("save_cribwise_property_watch",{
+        p_listing_id:watch.listingId,
+        p_property_id:watch.propertyId,
+        p_idempotency_key:crypto.randomUUID(),
+        p_preferences:preferences,
+      }).then(({data,error})=>{
+        if(error||!data){setError("Could not save watching preferences. Please retry.");return;}
+        setWatch({...watch,preferences});
+      });
+      return;
+    }
     try {
       const next = mockWatchService(account, sessionStorage).update(propertyKey, preferences);
       setWatch(next.find((row) => row.propertyKey === propertyKey) ?? null);
@@ -110,6 +156,16 @@ export function usePropertyWatching(account: string | null, propertyKey: string)
 
   function mute() {
     setError("");
+    if(realPropertyWatchingEnabled&&supabase&&watch) {
+      void supabase.rpc("save_cribwise_property_watch",{
+        p_listing_id:watch.listingId,p_property_id:watch.propertyId,
+        p_idempotency_key:crypto.randomUUID(),
+        p_preferences:{...watch.preferences,muted:true},
+      }).then(({error})=>{
+        if(error)setError("Could not mute watching. Please retry.");else setWatch({...watch,preferences:{...watch.preferences,muted:true}});
+      });
+      return;
+    }
     try {
       const next = mockWatchService(account, sessionStorage).mute(propertyKey);
       setWatch(next.find((row) => row.propertyKey === propertyKey) ?? null);
@@ -120,6 +176,12 @@ export function usePropertyWatching(account: string | null, propertyKey: string)
 
   function unwatch() {
     setError("");
+    if(realPropertyWatchingEnabled&&supabase&&watch) {
+      void supabase.rpc("cribwise_unwatch_property",{p_listing_id:watch.listingId}).then(({error})=>{
+        if(error)setError("Could not unwatch this property. Please retry.");else setWatch(null);
+      });
+      return;
+    }
     try {
       mockWatchService(account, sessionStorage).unwatch(propertyKey);
       setWatch(null);
@@ -141,7 +203,7 @@ export function PropertyWatchControls({
   listingId: string;
   propertyId: string | null;
 }) {
-  const watching = usePropertyWatching(account, propertyKey);
+  const watching = usePropertyWatching(account, propertyKey, listingId);
   if (!propertyWatchingEnabled) return null;
   const prefs = watching.watch?.preferences ?? defaultWatchPreferences;
 
