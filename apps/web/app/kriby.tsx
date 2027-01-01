@@ -10,7 +10,7 @@ import "./kriby.css";
 const loading = () => <p role="status">Loading Kriby…</p>;
 const KribyGuide = dynamic(() => import("./kriby-guide").then(m => m.KribyGuide), { loading });
 const ComparisonInsight = dynamic(
-  () => import("./compare/comparison-insight").then(m => m.ComparisonInsight),
+  () => import("./compare/comparison-insight").then(m => m.ProfileComparisonInsight),
   { loading },
 );
 

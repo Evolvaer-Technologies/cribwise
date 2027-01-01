@@ -32,7 +32,7 @@
 .insight-limit { gap:.3rem 1rem; margin-block:.8rem; font-weight:600 }
 .compare-summary input { min-height:44px; padding:.55rem .8rem; border:1px solid var(--border); border-radius:.8rem; font-size:1rem; background:var(--card); color:var(--copy) }
 .insight-limit input { width:7rem }
-.insight-limit a,.suggestions button,.insight-ask summary { color:var(--accent); min-height:44px; font-weight:600 }
+.insight-limit button,.insight-limit a,.suggestions button,.insight-ask summary { color:var(--accent); min-height:44px; font-weight:600 }
 .insight-limit a { margin-left:auto; display:flex; align-items:center }
 .insight-ask { border-top:1px solid var(--border) }
 .insight-ask summary { cursor:pointer; padding-top:.85rem }

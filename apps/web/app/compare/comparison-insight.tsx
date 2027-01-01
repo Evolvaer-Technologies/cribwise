@@ -7,6 +7,8 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { isQuestion, localTopic, type Topic } from "../../lib/comparison-question";
 import { supabase } from "../../lib/supabase-browser";
+import { useExperience } from "../account/role";
+import { useHousingProfiles } from "../housing-profiles";
 import { useLibrary } from "../library";
 import { money, type House } from "../flat-demo";
 
@@ -90,11 +92,21 @@ function explain(homes: House[], focus: Focus, switchPeriod?: (topic: "weekly" |
   </> };
 }
 
-export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: configured, breakdown, onBoard = false }: {
+type InsightProps = {
   onBoard?: boolean;
   breakdown?: string;
   houses: House[]; weekly: boolean; focus: Focus; onSelect: (topic: Focus) => void; enabled: boolean;
-}) {
+};
+
+export function ProfileComparisonInsight(props: InsightProps) {
+  const { activeProfile, loading, error } = useHousingProfiles();
+  const renter = useExperience() === "renter";
+  const profile = renter && !loading && !error && activeProfile?.recommendationsEnabled ? activeProfile : null;
+  return <ComparisonInsight key={profile?.id} {...props} profileBudget={profile?.weeklyBudget} />;
+}
+
+export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: configured, breakdown, onBoard = false, profileBudget }:
+  InsightProps & { profileBudget?: number | null }) {
   const enabled = configured && allowIntelligence(houses);
   const { signedIn } = useLibrary();
   const [limit, setLimit] = useState("");
@@ -157,6 +169,10 @@ export function ComparisonInsight({ houses, weekly, focus, onSelect, enabled: co
     <div className="insight-limit">
       <label>Weekly limit (£) <input type="number" min="0" max="200000" step="0.01" placeholder="Any" value={limit}
         disabled={busy} onChange={e => { setLimit(e.target.value); setStatus(""); }} /></label>
+      {profileBudget != null && <button type="button" disabled={busy}
+        onClick={() => { setLimit(String(profileBudget)); setStatus(""); }}>
+        Use profile budget
+      </button>}
       {!onBoard && reset}
       {breakdown && <Link href={breakdown}>See the breakdown →</Link>}
     </div>

@@ -3656,3 +3656,38 @@ test("My Home reminder links keep delivery settings private for guests", async (
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
+
+for (const width of [320, 1440]) {
+  test(`Kriby applies a profile budget only on request at ${width}px`, async ({page}) => {
+    await page.setViewportSize({width, height:800});
+    await page.goto("/profile");
+    await page.locator('[data-section="budget"]').click();
+    const edit = page.getByRole("dialog", {name:"Edit weekly budget"});
+    await edit.getByRole("spinbutton").fill("144");
+    await edit.getByRole("button", {name:"Save changes"}).click();
+    await expect(page.locator('[data-section="budget"]')).toContainText("£144");
+    for (const route of ["/", "/compare?homes=oak,mill&sample=1"]) {
+      await page.goto(route);
+      if (route === "/") await page.getByRole("button",{name:"Ask Kriby"}).click();
+      else await page.getByText("Budget, bills and journeys",{exact:true}).click();
+      const panel = page.getByRole("region",{name:"Comparison assistant"});
+      const limit = panel.getByRole("spinbutton",{name:/Weekly limit/});
+      await expect(limit).toHaveValue("");
+      await panel.getByRole("button",{name:"Use profile budget"}).click();
+      await expect(limit).toHaveValue("144");
+      await expect(panel).toContainText("1 of 2 homes within £144/week");
+      expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+      await limit.fill("160");
+      await panel.getByRole("button",{name:"Reset",exact:true}).click();
+      await expect(limit).toHaveValue("");
+    }
+    await page.goto("/profile");
+    await expect(page.locator('[data-section="budget"]')).toContainText("£144");
+    await page.getByRole("button",{name:"Pause recommendations"}).click();
+    await expect(page.getByRole("button",{name:"Enable recommendations"})).toBeVisible();
+    await page.goto("/");
+    await page.getByRole("button",{name:"Ask Kriby"}).click();
+    await expect(page.getByRole("spinbutton",{name:/Weekly limit/})).toBeVisible();
+    await expect(page.getByRole("button",{name:"Use profile budget"})).toHaveCount(0);
+  });
+}

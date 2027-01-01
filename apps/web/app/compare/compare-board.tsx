@@ -13,7 +13,7 @@ import { ListingEntry } from "./listing-entry";
 import { CompareHero } from "./compare-hero";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ComparisonInsight, weeklyTotal, type Focus } from "./comparison-insight";
+import { ProfileComparisonInsight, weeklyTotal, type Focus } from "./comparison-insight";
 import { CardPulse } from "../houses/property-pulse";
 import { catalog, listingPhoto } from "../houses/catalog";
 import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
@@ -433,7 +433,7 @@ export function HouseBreakdown({
         </button>
         {children}
       </div>
-      <ComparisonInsight onBoard enabled={enabled} houses={houses} weekly={weekly} focus={focus} onSelect={select} />
+      <ProfileComparisonInsight onBoard enabled={enabled} houses={houses} weekly={weekly} focus={focus} onSelect={select} />
       <section className="comparison-tools" aria-labelledby="tools-heading">
         <h2 id="tools-heading">Planning tools</h2>
         <details className="comparison-charts">
