@@ -158,10 +158,10 @@ it("only updates the saved category count after the service confirms the prefere
     fireEvent.click(await screen.findByText("Delivery and alert preferences"));
     fireEvent.click(screen.getByText("Alert categories (2)"));
     fireEvent.click(screen.getByRole("checkbox", { name:"Evidence updates" }));
-    expect(screen.getByText("2/9")).toBeTruthy();
+    expect(screen.getByText("2/13")).toBeTruthy();
     fireEvent.click(screen.getByText("Save preferences"));
     await screen.findByText("Notification preferences saved.");
-    expect(screen.getByText("1/9")).toBeTruthy();
+    expect(screen.getByText("1/13")).toBeTruthy();
     expect(screen.queryByText("Discard")).toBeNull();
     expect(rpc).toHaveBeenCalledWith("set_cribwise_notification_preferences", expect.objectContaining({
         p_categories:["listing"],

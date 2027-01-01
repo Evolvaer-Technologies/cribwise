@@ -1,3 +1,7 @@
+# Phase 10 · Controlled beta on hold
+
+[Validation matrix, measured results, defects and next gate](../audits/phase10-validation.md). Local regression and disposable database tests cover publication and second-account discovery with simulated media completion. Migration 121 is a local proposal. Storage, asynchronous delivery, full staging journeys and device validation remain open. No release was launched.
+
 # Phase 03 · Pulse Studio
 
 [Implementation report, file map, media limitations and verification](../specifications/pulse-studio.md). Landlords and agents can simulate publishing from example listings at `/pulse-studio` in development. Real claim shortcuts are read-only. Draft metadata stays in this tab. No public delivery, live targeting, production uploads, new AI inference or property writes. Production approval remains on hold. [Phase 04 proposal](../planning/NEXT_TASK.md) covers a separate renter preview.

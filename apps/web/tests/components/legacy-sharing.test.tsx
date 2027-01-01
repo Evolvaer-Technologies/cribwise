@@ -11,6 +11,12 @@ const db = vi.hoisted(() => ({ owner: "00000000-0000-4000-8000-000000000001", ro
 vi.mock("@/lib/supabase-browser", () => ({
   supabase: {
     auth: { getUser: async () => ({ data: { user: { id: db.owner } } }) },
+    rpc: async (name: string, args: {p_kind: string; p_item_id: string; p_payload: unknown}) => {
+      expect(name).toBe("save_cribwise_library_item");
+      const row = {user_id: db.owner, kind: args.p_kind, item_id: args.p_item_id, payload: args.p_payload};
+      db.rows.push(row);
+      return { error: null };
+    },
     from: (table: string) => {
       if (table !== "cribwise_library") throw Error("Unexpected table");
       return {

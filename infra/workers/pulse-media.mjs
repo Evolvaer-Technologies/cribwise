@@ -47,9 +47,15 @@ export async function processPulseMediaBatch({
       const payload = job.payload;
       try {
         if (job.aggregate_type === "property_status") {
+          // Draft and withdrawal events are not requests to publish.
+          if (job.event_type !== "property_status.processing") {
+            await client.query("select private.cribwise_outbox_settle($1,$2,'success')", [job.id,job.lease_token]);
+            processed++;
+            continue;
+          }
           const result = await client.query(
             "select private.complete_cribwise_property_status_processing($1) as outcome",
-            [payload.statusId],
+            [job.aggregate_id],
           );
           const outcome = result.rows[0]?.outcome;
           await client.query("select private.cribwise_outbox_settle($1,$2,$3)", [
@@ -61,6 +67,9 @@ export async function processPulseMediaBatch({
         if (!payload?.objectKey || !payload?.mediaId || !payload?.statusId) throw new Error("Malformed Pulse media job");
         const downloaded = await storage.storage.from("pulse-status-media").download(payload.objectKey);
         if (downloaded.error || !downloaded.data) throw Object.assign(new Error("Storage unavailable"), { transient: true });
+        if (downloaded.data.size !== payload.size || downloaded.data.size > 67108864) {
+          throw new Error("Invalid upload size");
+        }
         const buffer = new Uint8Array(await downloaded.data.arrayBuffer());
         const mime = allowedMime(buffer);
         if (!mime || (payload.mime && mime !== payload.mime && !(payload.mime === "image/avif" && mime === "image/avif"))) {
@@ -142,9 +151,9 @@ export async function processPulseMediaBatch({
         ]);
       } catch (error) {
         const transient = error?.transient === true;
-        if (payload?.statusId && payload?.mediaId) {
+        if (!transient && payload?.statusId && payload?.mediaId) {
           await client.query("select private.fail_cribwise_pulse_media($1,$2,$3)", [
-            payload.statusId, payload.mediaId, error?.message ?? "Media processing failed",
+            payload.statusId, payload.mediaId, "Media processing failed",
           ]);
         }
         await client.query("select private.cribwise_outbox_settle($1,$2,$3)", [

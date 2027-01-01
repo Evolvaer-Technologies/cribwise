@@ -2306,14 +2306,15 @@ test("mobile Homes removes individual filters without clearing unfinished edits"
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/houses?sample=1");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
-  const rent = page.getByLabel("Max rent (£/wk)");
+  const main = page.getByRole("main");
+  const rent = main.getByLabel("Max rent (£/wk)");
   await rent.fill("130");
-  await page.locator("#extra-filters").getByRole("button", { name: "Bills included" }).click();
+  await main.locator("#extra-filters").getByRole("button", { name: "Bills included" }).click();
   await page.getByRole("button", { name: "Apply filters" }).click();
-  const chips = page.getByRole("group", { name: "Applied filters" });
+  const chips = main.getByRole("group", { name: "Applied filters" });
   await expect(chips.getByRole("button")).toHaveCount(2);
   await chips.getByRole("button", { name: "Remove Bills included" }).click();
-  const grid = page.locator(".feed-grid");
+  const grid = main.locator(".feed-grid");
   await expect(grid.getByText("The Mill", { exact:true })).toBeVisible();
   await expect(grid.getByText("Oak House", { exact:true })).toHaveCount(0);
   await rent.fill("150");
@@ -2472,10 +2473,11 @@ test("Explore areas keeps mobile rent filters and distinguishes examples", async
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(areas.getByText(/Fallowfield/)).toHaveCount(0);
   await areas.getByRole("button", { name: /Salford Quays 1 example/ }).click();
-  await expect(page.locator(".feed-grid")).toContainText("The Mill");
+  const results = main.locator(".feed-grid");
+  await expect(results).toContainText("The Mill");
   await page.getByRole("button", { name: "Remove area Salford Quays" }).click();
   await expect(main.getByLabel("Max rent (£/wk)")).toHaveValue("130");
-  await expect(page.locator(".feed-grid")).not.toContainText("Oak House");
+  await expect(results).not.toContainText("Oak House");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

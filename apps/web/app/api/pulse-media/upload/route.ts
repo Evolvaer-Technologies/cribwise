@@ -1,3 +1,4 @@
+import { mediaKey } from "../object-key";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { pulseMediaUploadRequest, pulseMediaUploadResponse } from "@evolvaer/contracts";
@@ -49,12 +50,8 @@ export async function POST(request: Request) {
     if (prepared.error) return fail(403, "permission");
     const record = prepared.data;
     if (!record || typeof record !== "object") return fail(503, "unavailable");
-    const objectKey = String(record.objectKey ?? "");
-    if (!objectKey.startsWith(user.data.user.id + "/")) return fail(403, "permission");
-    const extension = body.mime === "image/jpeg" ? "jpg" : body.mime === "image/png" ? "png" :
-      body.mime === "image/webp" ? "webp" : body.mime === "image/avif" ? "avif" :
-      body.mime === "video/mp4" ? "mp4" : body.mime === "video/webm" ? "webm" : "mov";
-    const path = objectKey + "." + extension;
+    const path = mediaKey(user.data.user.id, body);
+    if (record.objectKey !== path) return fail(403, "permission");
     const signed = await client.storage.from("pulse-status-media").createSignedUploadUrl(path);
     if (signed.error || !signed.data) return fail(503, "storage");
     const response = pulseMediaUploadResponse.parse({

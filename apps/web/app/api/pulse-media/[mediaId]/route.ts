@@ -17,17 +17,25 @@ export async function GET(request: Request, context: { params: Promise<{ mediaId
       return new Response("Unavailable", { status: 404, headers: { "Cache-Control": "private, no-store" } });
     }
     const media = await client.from("cribwise_property_status_media")
-      .select("object_key,processed_object_key,upload_state,processing_state")
+      .select("processed_object_key,upload_state,processing_state")
       .eq("id", mediaId).eq("status_id", statusId).maybeSingle();
     if (media.error || !media.data || media.data.upload_state !== "processed" || media.data.processing_state !== "processed") {
       return new Response("Unavailable", { status: 404, headers: { "Cache-Control": "private, no-store" } });
     }
-    const objectKey = media.data.processed_object_key ?? media.data.object_key;
-    const signed = await client.storage.from("pulse-status-media").createSignedUrl(objectKey, 300);
+    const objectKey = media.data.processed_object_key;
+    const remaining = Math.floor((Date.parse(status.data.expires_at) - Date.now()) / 1000);
+    if (!objectKey || !Number.isFinite(remaining) || remaining < 2) {
+      return new Response("Unavailable", { status: 404, headers: { "Cache-Control": "private, no-store" } });
+    }
+    const signed = await client.storage.from("pulse-status-media").createSignedUrl(objectKey, Math.min(60, remaining - 1));
     if (signed.error || !signed.data?.signedUrl) {
       return new Response("Unavailable", { status: 503, headers: { "Cache-Control": "private, no-store" } });
     }
-    return Response.redirect(signed.data.signedUrl, 302);
+    return new Response(null, { status: 302, headers: {
+      Location: signed.data.signedUrl,
+      "Cache-Control": "private, no-store",
+      "Referrer-Policy": "no-referrer",
+    } });
   } catch {
     return new Response("Unavailable", { status: 503, headers: { "Cache-Control": "private, no-store" } });
   }

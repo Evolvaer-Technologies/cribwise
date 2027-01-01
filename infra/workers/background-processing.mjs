@@ -13,24 +13,8 @@ export async function reconcileBackgroundBatch({ dbUrl, limit = 4 }) {
   try {
     await client.query("set role kw_backend_worker");
     const lifecycle = await client.query("select private.reconcile_09e_lifecycle() as lifecycle");
-    const jobs = await client.query(
-      "select * from private.cribwise_outbox_claim($1::text[], $2)",
-      [["property_event","recommendation","notification","notification_digest","lifecycle","push"], limit],
-    );
-    let settled = 0;
-    for (const job of jobs.rows) {
-      const outcome = "success";
-      await client.query("select private.cribwise_outbox_settle($1,$2,$3)", [
-        job.id,
-        job.lease_token,
-        outcome,
-      ]);
-      settled++;
-    }
-    return {
-      lifecycle: lifecycle.rows[0]?.lifecycle ?? {},
-      settled,
-    };
+    // Leave queued work durable until a delivery handler can confirm success.
+    return { lifecycle: lifecycle.rows[0]?.lifecycle ?? {}, settled: 0 };
   } finally {
     client.release(true);
     await db.end();

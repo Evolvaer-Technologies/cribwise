@@ -20,7 +20,7 @@ import { normalizeLocalComparisons } from "@/lib/local-comparisons";
 import { comparison, draft } from "../fixtures";
 
 const mock = vi.hoisted(() => ({
-  change: vi.fn(), write: vi.fn().mockResolvedValue({ error: null }),
+  owner: "", change: vi.fn(), write: vi.fn().mockResolvedValue({ error: null }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/supabase-browser", () => ({
@@ -32,6 +32,11 @@ vi.mock("@/lib/supabase-browser", () => ({
       },
       updateUser: mock.write,
     },
+    rpc: async (name: string, args: {p_kind: string; p_item_id: string; p_payload: unknown}) => {
+      expect(name).toBe("save_cribwise_library_item");
+      const row = {user_id: mock.owner, kind: args.p_kind, item_id: args.p_item_id, payload: args.p_payload};
+      return mock.write([row]);
+    },
     from: () => ({
       select() { return this; }, eq() { return this; }, order() { return this; },
       range: async () => ({ data: [{ kind: "house", item_id: "oak" }, { kind: "example", item_id: "demo" }] }),
@@ -42,6 +47,7 @@ vi.mock("@/lib/supabase-browser", () => ({
 afterEach(() => { cleanup(); mock.write.mockClear(); });
 
 function switchTo(id: string | null) {
+  mock.owner = id ?? "";
   act(() => mock.change(id ? "SIGNED_IN" : "SIGNED_OUT", id ?
     { user: { id, user_metadata: { cribwise: { name: "Private name", budget: 299, shareBudget: false } } } } : null));
 }

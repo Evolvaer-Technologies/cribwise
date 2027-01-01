@@ -1,3 +1,4 @@
+import {validatePulse,validateQueue} from "./phase10.mjs";
 import { administration } from "./administration.mjs";
 import { postMoveTests } from "./post-move.mjs";
 import { livingTests } from "./living.mjs";
@@ -639,6 +640,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       ["10100000-0000-4000-8000-000000000001", randomUUID()]);
   });
 
+  await t.test("Phase 10 queue restart and contention", () => validateQueue(admin, connect));
   await t.test("Phase 09A housing intentions, watches and analytics enforce account isolation", async () => {
     const intentId = randomUUID();
     const intentKey = randomUUID();
@@ -724,13 +726,32 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       copyOf: null,
       media: [],
       cover: null,
-    }, pulseKey]);
-    await admin.query(`
-      insert into public.cribwise_property_status_media(
-        id,status_id,sort_order,kind,object_key,alt_text,overlay,zoom,x,y,
-        muted,is_cover,upload_state,size_bytes,mime_type,processing_state,processed_at
-      ) values($1,$2,0,'photo','pulse-status-media/rls-fixture','Example kitchen','',1,50,50,true,true,'processed',1024,'image/jpeg','processed',clock_timestamp())`,
-      [randomUUID(), pulseId]);
+    }, randomUUID()]);
+    const processor = await connect();
+    await processor.query("set role kw_backend_worker");
+    const mediaId = randomUUID();
+    const prepare = (client, mime, size) => client.query(
+      "select prepare_cribwise_pulse_media($1,$2,'photo','Kitchen','',$3,$4,1,50,50,true,p_is_cover=>true)",
+      [pulseId,mediaId,mime,size]);
+    await assert.rejects(prepare(member,"image/jpeg",1024), /unavailable/);
+    await assert.rejects(prepare(owner,"video/mp4",1024), /Unsupported/);
+    await assert.rejects(prepare(owner,"image/jpeg",67108865), /Invalid/);
+    const prepared = await prepare(owner,"image/jpeg",1024);
+    const objectKey = [a,pulseId,mediaId].join("/") + ".jpg";
+    assert.equal(prepared.rows[0].prepare_cribwise_pulse_media.objectKey,objectKey);
+    const confirm = hash => owner.query(
+      "select confirm_cribwise_pulse_media_upload($1,$2,$3,'image/jpeg',1024)", [pulseId,mediaId,hash]);
+    await assert.rejects(confirm("bad"), /Invalid/);
+    await confirm("a".repeat(64));
+    await assert.rejects(confirm("a".repeat(64)), /unavailable/);
+    const media = await processor.query("select * from private.cribwise_outbox_claim(array['property_status_media'],1)");
+    assert.equal(media.rows[0].payload.mediaId, mediaId);
+    assert.equal(media.rows[0].payload.objectKey,objectKey);
+    await processor.query(
+      "select private.complete_cribwise_pulse_media($1,$2,$3,'image/jpeg',1024,null,'fixture.jpg','thumb.jpg')",
+      [pulseId,mediaId,"a".repeat(64)]);
+    await processor.query("select private.cribwise_outbox_settle($1,$2,'success')",
+      [media.rows[0].id,media.rows[0].lease_token]);
     const published = await owner.query(
       "select cribwise_publish_property_status($1,$2) as id",
       [{
@@ -749,6 +770,12 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
       }, pulseKey],
     );
     assert.equal(published.rows[0].id, pulseId);
+    await assert.rejects(confirm("a".repeat(64)), /unavailable/);
+    await validatePulse({admin,member,processor,pulseId,publisher:a,tenant:b});
+    const discover = async () => (await member.query(
+      "select cribwise_pulse_discovery(null,'for-you',null,12,'{}') as result"
+    )).rows[0].result.items;
+    assert.ok(JSON.stringify(await discover()).includes(pulseId));
     const replayedPulse = await owner.query(
       "select cribwise_publish_property_status($1,$2) as id",
       [{
@@ -768,6 +795,7 @@ test("Kribwise database boundaries", { timeout: 60000 }, async (t) => {
     );
     assert.equal(replayedPulse.rows[0].id, pulseId);
     await admin.query("update kw_community.contributor_roles set verification_status='revoked' where account=$1", [a]);
+    assert.ok(!JSON.stringify(await discover()).includes(pulseId));
     await assert.rejects(owner.query(
       "select cribwise_publish_property_status($1,$2)",
       [{

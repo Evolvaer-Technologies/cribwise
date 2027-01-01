@@ -55,26 +55,33 @@ try {
   assert.equal(metrics.length, 6);
   assert.ok(metrics.every(m => m.p_status === 200 && m.p_sandbox));
   console.log("Six synthetic requests succeeded. Portal keyboard and mobile layout checks passed.");
-  if (process.argv.includes("--load")) {
+  for (const concurrency of process.argv.includes("--load") ? [1, 8, 24] : []) {
     const durations = [];
+    let throttled = 0;
     const start = performance.now();
-    await Promise.all(Array.from({length: 8}, async () => {
+    await Promise.all(Array.from({length: concurrency}, async () => {
       for (let n = 0; n < 15; n++) {
         const began = performance.now();
         const response = await fetch(origin + "/api/sandbox/v1/rents?limit=1", {
           headers: { Authorization: "Bearer " + key, "Idempotency-Key": randomUUID() },
           signal: AbortSignal.timeout(5000), redirect: "error",
         });
+        if (response.status === 429 && concurrency === 24) {
+          await response.text();
+          throttled++;
+          continue;
+        }
         assert.equal(response.status, 200);
         assert.equal(response.headers.get("x-kribwise-sandbox"), "true");
         assert.equal((await response.json()).data.length, 1);
         durations.push(performance.now() - began);
       }
     }));
+    assert.ok(durations.length > 0);
     durations.sort((a,b)=>a-b);
     const percentile = p => Math.ceil(durations[Math.ceil(p * durations.length) - 1]);
-    console.log(JSON.stringify({ requests: durations.length, concurrency: 8, p50Ms: percentile(.5),
-      p95Ms: percentile(.95), p99Ms: percentile(.99), rps: Math.round(120000/(performance.now()-start)) }));
+    console.log(JSON.stringify({ accepted: durations.length, throttled, concurrency, p50Ms: percentile(.5),
+      p95Ms: percentile(.95), p99Ms: percentile(.99), rps: Math.round(durations.length * 1000/(performance.now()-start)) }));
   }
 } finally {
   await browser?.close();

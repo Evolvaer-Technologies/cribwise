@@ -1,3 +1,4 @@
+import { mediaKey } from "../object-key";
 import { createClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
 import { z } from "zod";
@@ -44,14 +45,15 @@ export async function POST(request: Request) {
     });
     const user = await client.auth.getUser(token);
     if (user.error || !user.data.user) return fail(401, "unauthorized");
-    if (!body.objectKey.startsWith(user.data.user.id + "/")) return fail(403, "permission");
+    if (body.objectKey !== mediaKey(user.data.user.id, body)) return fail(403, "permission");
     const downloaded = await client.storage.from("pulse-status-media").download(body.objectKey);
-    if (downloaded.error || !downloaded.data) return fail(422, "invalid_media");
+    if (downloaded.error || !downloaded.data || downloaded.data.size !== body.size) return fail(422, "invalid_media");
     const bytes = new Uint8Array(await downloaded.data.arrayBuffer());
     if (bytes.byteLength !== body.size) return fail(422, "invalid_media");
     const detected = detectMime(bytes);
     if (!detected || detected !== body.mime) return fail(422, "invalid_media");
     const sha256 = createHash("sha256").update(bytes).digest("hex");
+    if (body.sha256 !== sha256) return fail(422, "invalid_media");
     const confirmed = await client.rpc("confirm_cribwise_pulse_media_upload", {
       p_status_id: body.statusId,
       p_media_id: body.mediaId,
