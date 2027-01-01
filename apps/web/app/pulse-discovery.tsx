@@ -305,6 +305,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
   const restored=useRef(false);
   const touch=useRef<{x:number;y:number}|null>(null);
   const [household,setHousehold]=useState("Shared household");
+  const [paused,setPaused]=useState(false);
 
   useEffect(()=>{
     if (!restored.current && !carousel) {
@@ -374,6 +375,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
 
   function open(group:PulsePropertyGroup,index=0) {
     setStatusIndex(index);
+    setPaused(false);
     setSelected(group);
     setMessage("");
     try { (realPulseDiscoveryEnabled?realPulseDiscoveryAdapter():pulseDiscoveryAdapter(sessionStorage)).markSeen(account,group.propertyKey,group.statuses[index].id); } catch {}
@@ -389,6 +391,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         limit,
       });
     } catch {}
+    setPaused(false);
     setSelected(undefined);
   }
   function step(delta:number) {
@@ -474,7 +477,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
               <small>{group.unseen?"Unseen update":"Previously viewed"}</small>
               <strong>{home.name}</strong>
               <span>{home.area} · £{home.rent}/wk</span>
-              <span>{group.statuses.length>1?`${group.statuses.length} updates`:group.statuses[0].category}</span>
+              <span>{group.statuses.length>1?`${group.statuses.length} active updates`:group.statuses[0].category}</span>
             </button>
           </article>;
         })}
@@ -545,12 +548,19 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         const compared=demo.marks.tray.includes(home.id);
         return <article key={group.propertyKey} data-unseen={group.unseen>0}>
           <button className="pulse-card-open" type="button" onClick={()=>open(group)} aria-label={`Open ${home.name}`}>
+            <span className="pulse-card-category">{group.statuses[0].category}</span>
+            <span className="pulse-card-state">{group.unseen?"Unseen":"Viewed"} · {group.statuses.length}</span>
             {photo?<Image src={photo} alt="" width={640} height={420} sizes="(max-width:640px) 92vw, 33vw"/>:<div className="pulse-card-media">Media unavailable</div>}
           </button>
           <div className="pulse-card-copy">
             <div><small>{group.unseen?"Unseen":"Previously viewed"} · {group.statuses.length} update{group.statuses.length===1?"":"s"}</small>
               <h2>{home.name}</h2></div>
-            <p>{home.area} · £{home.rent}/wk · {home.beds} bed</p>
+            <div className="pulse-card-rent">
+              £{home.rent}/wk
+              {group.statuses[0].category==="Price reduction" &&
+                <s>Previously £{home.rent+5}/wk</s>}
+            </div>
+            <p>{home.area} · {home.beds} bed</p>
             <p>{group.statuses[0].caption}</p>
             <details className="pulse-explanation"><summary>Why am I seeing this property?</summary>
               <p><strong>{group.explanation.intentionName??"No selected intention"}</strong></p>
@@ -585,27 +595,33 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         const end=event.changedTouches[0];
         const dx=end.clientX-start.x;
         const dy=end.clientY-start.y;
+        if(dy<-70&&Math.abs(dy)>Math.abs(dx)) {close();return;}
         if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy)) step(dx<0?1:-1);
       }}
       onKeyDown={event=>{
         if(event.key==="ArrowLeft")step(-1);
         if(event.key==="ArrowRight")step(1);
         if(event.key==="Escape")close();
+        if(event.key===" "){event.preventDefault();setPaused(value=>!value);}
       }}>
       <button type="button" className="pulse-viewer-close" onClick={close} aria-label="Close Pulse viewer">Close</button>
       <div className="pulse-viewer-progress" aria-label="Status progress">
         {selected.statuses.map((item,index)=><button key={item.id} aria-label={`Status ${index+1}`} aria-current={index===statusIndex?"step":undefined}
           onClick={()=>setStatusIndex(index)}><span /></button>)}
       </div>
-      <div className="pulse-viewer-media">
-        {statusMedia(status)?<Image src={statusMedia(status)!} alt={status.media[0]?.alt||`${current.name} update`} width={900} height={1200} priority/>:
-          <div role="status">Media unavailable · Property details remain accessible</div>}
-      </div>
-      <div className="pulse-viewer-copy">
-        <small>{status.category} · {status.synthetic?"Synthetic example":"Status"}</small>
-        <h2>{current.name}</h2>
-        <p>{current.area} · £{current.rent}/wk · {current.beds} bed</p>
-        <p>{status.caption}</p>
+      <div className="pulse-viewer-layout">
+        <div className="pulse-viewer-media">
+          {statusMedia(status)?<Image src={statusMedia(status)!} alt={status.media[0]?.alt||`${current.name} update`} width={900} height={1200} priority/>:
+            <div role="status">Media unavailable · Property details remain accessible</div>}
+        </div>
+        <div className="pulse-viewer-copy">
+          <small>{status.category} · {status.synthetic?"Synthetic example":"Status"}</small>
+          <h2>{current.name}</h2>
+          <p>{current.area} · £{current.rent}/wk · {current.beds} bed</p>
+          <p className="pulse-viewer-caption">{status.caption}</p>
+          <button type="button" className="pulse-viewer-pause" onClick={()=>setPaused(value=>!value)} aria-pressed={paused}>
+            {paused?"Resume playback":"Pause playback"}
+          </button>
         <p className="kw-caption">{status.publisher.label} · {status.publisher.verification} · Published {new Date(status.publishedAt).toLocaleString("en-GB")} · Ends {new Date(status.expiresAt).toLocaleString("en-GB")}</p>
         <div className="pulse-viewer-actions">
           <button type="button" onClick={()=>stepProperty(-1)}>Previous property</button>
@@ -638,6 +654,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
           <label>Reason<textarea rows={2} maxLength={500} value={reportReason} onChange={e=>setReportReason(e.target.value)} /></label>
           <button type="button" disabled={!reportReason.trim()} onClick={submitReport}>Submit preview report</button>
         </details>
+        </div>
       </div>
     </dialog>}
   </div>;

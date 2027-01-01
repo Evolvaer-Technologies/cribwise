@@ -230,11 +230,18 @@ export function PropertyPulse({
             {latest && <p><strong>Latest:</strong> {latest.caption}</p>}
             <div className="pp-pulse-list">
               {statuses.map((status, index) => (
-                <article key={status.id}>
+                <article key={status.id} data-unseen={!seen[index]}>
                   <div>
                     <strong>{status.category}</strong>
                     <small>{seen[index] ? "Seen" : "Unseen"} · Synthetic example</small>
                   </div>
+                  {status.media.length > 0 && (
+                    <img
+                      className="pp-pulse-thumb"
+                      src={listingPhoto(home?.image ?? 0)}
+                      alt=""
+                    />
+                  )}
                   <p>{status.caption}</p>
                   <small>Ends {new Date(status.expiresAt).toLocaleString("en-GB")}</small>
                   <button type="button" onClick={() => open(status)} aria-label={"Open " + status.category}>

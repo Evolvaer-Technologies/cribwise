@@ -1,13 +1,13 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, expect, it, vi } from "vitest";
 import { Resource } from "../ui";
-import { Compare, Passport } from "../housing";
+import { Compare, Passport, PulsePreview } from "../housing";
 import { Assistant, Feed } from "../social";
 import type { Services } from "../api";
 
 vi.mock("react-native", () => ({
   ActivityIndicator:"ActivityIndicator", Pressable:"Pressable", Text:"Text", TextInput:"TextInput",
-  View:"View", Switch:"Switch", Image:"Image", useWindowDimensions:()=>({width:320,fontScale:2}),
+  View:"View", Switch:"Switch", Image:"Image", Modal:"Modal", ScrollView:"ScrollView", useWindowDimensions:()=>({width:320,fontScale:2}),
 }));
 vi.mock("@expo/vector-icons/Ionicons",()=>({default:"Icon"}));
 vi.mock("../photos",()=>({photos:[]}));
@@ -63,4 +63,14 @@ it("labels question and AI consent controls and defaults to private guidance",as
   expect(output()).toContain("Housing question");
   expect(tree.root.findByProps({accessibilityLabel:"Allow AI assistance"}).props.value).toBe(false);
   expect(press("Ask assistant").props.accessibilityState.disabled).toBe(true);
+});
+
+it("opens the Pulse preview viewer with property actions",async()=>{
+  await act(async()=>{tree=create(<PulsePreview open={()=>{}}/>);});
+  expect(output()).toContain("Property updates");
+  await act(async()=>press("Open Oak House Pulse update").props.onPress());
+  expect(output()).toContain("Close Pulse viewer");
+  expect(output()).toContain("Oak House");
+  await act(async()=>press("Save property").props.onPress());
+  expect(output()).toContain("Saved property");
 });

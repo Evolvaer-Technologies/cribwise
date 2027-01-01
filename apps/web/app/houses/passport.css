@@ -126,6 +126,25 @@
 .pp-pulse-empty-media { min-height:12rem; display:grid; place-items:center }
 .pp-pulse-copy { display:grid; gap:.5rem; padding-top:.75rem }
 .pp-pulse-copy h2 { margin:0 }
+.pp-pulse { background:light-dark(#f8fafc,#111c2e); border-color:light-dark(#dce0ef,#1e293b); }
+.pp-pulse-list article {
+ position:relative;
+ border-radius:16px;
+ border-color:light-dark(#dce0ef,#1e293b);
+ background:light-dark(#fff,#111c2e);
+ overflow:hidden;
+}
+.pp-pulse-list article[data-unseen=true] { border-color:#5eead4; box-shadow:0 0 0 1px #5eead4 }
+.pp-pulse-thumb {
+ width:100%;
+ height:10rem;
+ object-fit:cover;
+ border-radius:12px;
+ background:#0b1120;
+}
+.pp-pulse-list button { background:#0d9488; border-color:#5eead4; color:#f8fafc }
+.pp-pulse-dialog { background:#0b1120; color:#f8fafc; border:1px solid #1e293b; }
+.pp-pulse-media { background:#080d18; border-radius:12px; }
 .pp-history { display:grid; gap:.5rem; margin:0; padding:0; list-style:none }
 .pp-history li { display:grid; gap:.2rem; border-top:1px solid var(--kw-line); padding:.65rem 0 }
 .pp-history small { color:var(--kw-muted) }

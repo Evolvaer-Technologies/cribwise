@@ -1,6 +1,6 @@
 import { photos } from "./photos";
 import { useState } from "react";
-import { Image, View, useWindowDimensions } from "react-native";
+import { Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { total, rankCosts } from "@evolvaer/client/pricing";
 import { examples } from "@evolvaer/client/examples";
 import type { Catalogue, Home } from "@evolvaer/client/homes";
@@ -125,6 +125,13 @@ export function Passport({ api, record, ask }: { api: Services; record: RecordLi
 
 export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
   const [filter,setFilter]=useState<"for-you"|"price"|"availability"|"viewing">("for-you");
+  const [selected,setSelected]=useState<{id:string;name:string;area:string;rent:number;category:string;caption:string}|null>(null);
+  const [paused,setPaused]=useState(false);
+  const [saved,setSaved]=useState(false);
+  const [compared,setCompared]=useState(false);
+  const { width }=useWindowDimensions();
+  const palette=usePalette();
+  const wide=width>=720;
   const updates=[
     {id:"oak",name:"Oak House",area:"Fallowfield",rent:142,category:"Property walkthrough",caption:"A refreshed kitchen and living room are ready for an example viewing."},
     {id:"mill",name:"The Mill",area:"Salford Quays",rent:128,category:"Price reduction",caption:"Example rent reduced by £5 per week."},
@@ -134,23 +141,89 @@ export function PulsePreview({ open }: { open: (record: RecordLink) => void }) {
     (filter==="availability"&&item.category==="New availability")||
     (filter==="viewing"&&item.category==="Property walkthrough"));
   return <>
-    <Card color={brand.blue}>
-      <Copy kind="headline" color="#fff">Pulse discovery · Preview</Copy>
-      <Copy color="#fff">Synthetic property updates. No live matching or publisher delivery.</Copy>
+    <Card color={brand.ink}>
+      <Copy kind="label" color="#5EEAD4">PULSE DISCOVERY</Copy>
+      <Copy kind="headline" color="#fff">Property updates</Copy>
+      <Copy color="#F8FAFC">Synthetic property updates. No live matching or publisher delivery.</Copy>
     </Card>
     <View style={{...row,flexWrap:"wrap"}}>
       {(["for-you","price","availability","viewing"] as const).map(name=>
         <Button key={name} label={name==="for-you"?"For you":name[0].toUpperCase()+name.slice(1)}
           selected={filter===name} secondary={filter!==name} onPress={()=>setFilter(name)} />)}
     </View>
-    {updates.map(item=><Card key={item.id}>
-      <Copy kind="label">{item.category} · Synthetic</Copy>
-      <Copy kind="headline">{item.name}</Copy>
-      <Copy>{item.area} · £{item.rent}/week</Copy>
-      <Copy>{item.caption}</Copy>
-      <Button secondary label="Open property"
-        onPress={()=>open({propertyId:item.id==="oak"?"oak":item.id==="mill"?"mill":"maple",label:item.name})} />
-    </Card>)}
+    <View style={{...row,alignItems:"stretch"}}>
+      {updates.map(item=>{
+        const photoIndex=item.id==="oak"?0:item.id==="mill"?1:2;
+        return <Pressable
+          key={item.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${item.name} Pulse update`}
+          onPress={()=>{setPaused(false);setSelected(item);}}
+          style={{width:wide?"48%":"48%",minWidth:wide?280:0}}>
+          <Card color={palette.surface}>
+            <View style={{height:220,borderRadius:12,overflow:"hidden",backgroundColor:"#0B1120",borderWidth:1,borderColor:"#5EEAD4"}}>
+              <Image source={photos[photoIndex]} resizeMode="cover"
+                style={{width:"100%",height:"100%"}} accessible={false}/>
+              <View style={{position:"absolute",left:8,top:8,backgroundColor:"#0B1120D9",borderRadius:18,paddingHorizontal:9,paddingVertical:6}}>
+                <Copy kind="note" color="#F8FAFC">{item.category}</Copy>
+              </View>
+              <View style={{position:"absolute",right:8,top:8,backgroundColor:"#5EEAD4",borderRadius:18,paddingHorizontal:8,paddingVertical:5}}>
+                <Copy kind="note" color="#0B1120">Unseen</Copy>
+              </View>
+            </View>
+            <Copy kind="headline">{item.name}</Copy>
+            <Copy kind="headline" color={palette.link}>£{item.rent}/week</Copy>
+            <Copy kind="note">{item.area} · Synthetic update</Copy>
+          </Card>
+        </Pressable>;
+      })}
+    </View>
     {!updates.length&&<Copy>No matching preview updates.</Copy>}
+    <Modal visible={!!selected} animationType="fade" transparent={false}
+      onRequestClose={()=>setSelected(null)} presentationStyle="fullScreen">
+      {selected&&<View style={{flex:1,backgroundColor:"#0B1120",paddingTop:12,paddingHorizontal:12}}>
+        <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",minHeight:52}}>
+          <View style={{flexDirection:"row",gap:6}}>
+            {updates.map((item,index)=><View key={item.id} style={{height:3,width:32,borderRadius:3,backgroundColor:item.id===selected.id?"#5EEAD4":"#94A3B866"}}/>)}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close Pulse viewer"
+            onPress={()=>setSelected(null)}
+            style={{minHeight:48,minWidth:48,borderRadius:24,alignItems:"center",justifyContent:"center",backgroundColor:"#111C2E"}}>
+            <Copy color="#F8FAFC">Close</Copy>
+          </Pressable>
+        </View>
+        <ScrollView contentContainerStyle={{paddingBottom:40,gap:14}}>
+          <View style={{height:420,borderRadius:16,overflow:"hidden",backgroundColor:"#111C2E",borderWidth:1,borderColor:"#1E293B"}}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={paused?"Resume Pulse playback":"Pause Pulse playback"}
+              onPress={()=>setPaused(value=>!value)}
+              onLongPress={()=>setPaused(true)}
+              style={{width:"100%",height:"100%"}}>
+              <Image source={photos[selected.id==="oak"?0:selected.id==="mill"?1:2]}
+                resizeMode="contain" style={{width:"100%",height:"100%"}} accessible={false}/>
+            </Pressable>
+          </View>
+          <View style={{gap:10,padding:4}}>
+            <Copy kind="label" color="#5EEAD4">{selected.category} · Synthetic</Copy>
+            <Copy kind="title" color="#F8FAFC">{selected.name}</Copy>
+            <Copy kind="headline" color="#CCFBF1">£{selected.rent}/week</Copy>
+            <Copy color="#F8FAFC">{selected.area}</Copy>
+            <Copy color="#F8FAFC">{selected.caption}</Copy>
+            <Copy kind="note" color="#94A3B8">Temporary update · Publisher verification is illustrative</Copy>
+            <Button label={paused?"Resume playback":"Pause playback"} secondary={false}
+              onPress={()=>setPaused(value=>!value)} />
+            <View style={{...row,justifyContent:"space-between"}}>
+              <Button label="Previous update" secondary onPress={()=>{const index=updates.findIndex(item=>item.id===selected.id);setSelected(updates[(index-1+updates.length)%updates.length]);setPaused(false);}} />
+              <Button label="Next update" secondary onPress={()=>{const index=updates.findIndex(item=>item.id===selected.id);setSelected(updates[(index+1)%updates.length]);setPaused(false);}} />
+            </View>
+            <Button label={saved?"Saved property":"Save property"} selected={saved} secondary={!saved} onPress={()=>setSaved(value=>!value)} />
+            <Button label={compared?"Added to compare":"Compare property"} selected={compared} secondary={!compared} onPress={()=>setCompared(value=>!value)} />
+            <Button label="View property" secondary
+              onPress={()=>{setSelected(null);open({propertyId:selected.id,label:selected.name});}} />
+          </View>
+        </ScrollView>
+      </View>}
+    </Modal>
   </>;
 }
