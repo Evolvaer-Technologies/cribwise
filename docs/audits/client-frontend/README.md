@@ -1,6 +1,8 @@
 # Client-facing frontend audit · 1 January 2027
 
-**Reviewed revision** `249cd08` on main, following `5b06ad1`. Local web frontend review only. The renter experience is ready for design review. Hold release sign-off pending the accessibility and integration checks below.
+**Client web design freeze** at `77a5a13` on main. Preserve this renter baseline during landlord and agent frontend work. Continue to address defects and accessibility regressions. Release approval remains pending live integration and device validation.
+
+The original review below covered `249cd08`. The follow-up retested the signed-in client routes after fixing the Community label.
 
 ## Finding Messages
 
@@ -42,10 +44,15 @@ All 51 combinations returned HTTP 200 with no document overflow or horizontally 
 | Social and household | `/community`, `/groups`, `/budget`, `/my-home` |
 | Account and contact | `/notifications`, `/profile`, `/onboarding`, `/messages`, `/viewings` |
 
+## Contrast retest at `77a5a13`
+
+The signed-in Community feed applied its general link colour to the Discover button. Its dark-mode text measured 2.82:1 against royal blue. Styling the child spans alone failed the signed-in retest because the parent also had the wrong colour. Excluding the button from that rule in `apps/web/app/community/community.css` restored white on #304FFE (5.71:1). The signed-in regression in `apps/web/tests/groups-smoke.mjs` checks both themes at 320 and 1280 px.
+
+From `apps/web`, `npm run typecheck`, `npm test` (960 tests) and `node tests/groups-smoke.mjs` passed after the correction. The [repeated signed-in Chromium sweep](viewport-retest.txt) returned HTTP 200, zero page overflow, no clipped navigation links and no automated axe violations for all 51 combinations. The earlier full browser suite and native results above remain baseline evidence. They were not repeated in full for this CSS fix.
+
 ## Open issues and handoff
 
-1. **Serious accessibility finding.** At 320 and 1280 px in dark mode the Community Discover label rendered at 2.82:1 (#a3b2ff on #304ffe). The expected minimum for this text is 4.5:1. See `apps/web/app/community/feed-header.tsx` and `community.css`. Make both nested spans inherit the button's white foreground and rerun axe in light and dark themes. This audit left Community unchanged.
-2. **Live communications remain blocked.** Before enabling real traffic, validate participant authorisation, verified property representation, revocation, moderation, message privacy, atomic slot reservations and notification preferences across separate renter and professional accounts. No live services were exercised. Existing mobile viewing notes are separate from the web conversation preview.
-3. **Outstanding device checks.** Chromium emulation and axe do not cover Safari, Firefox, real keyboards or screen reader usability on physical devices. Verify native iOS and Android separately. No production readiness, security or performance certification follows from these checks.
+1. **Live communications remain blocked.** Before enabling real traffic, validate participant authorisation, verified property representation, revocation, moderation, message privacy, atomic slot reservations and notification preferences across separate renter and professional accounts. No live services were exercised. Existing mobile viewing notes are separate from the web conversation preview.
+2. **Outstanding device checks.** Chromium emulation and axe do not cover Safari, Firefox, real keyboards or screen reader usability on physical devices. Verify native iOS and Android separately. No production readiness, security or performance certification follows from these checks.
 
-To roll back the navigation change, revert `249cd08` and rerun navigation and viewing tests. No data restoration is needed. Keep the example flag separate from live messaging.
+To roll back the contrast correction, revert `77a5a13` and repeat the signed-in checks. This would reopen the contrast finding. To roll back the navigation change, revert `249cd08` and rerun navigation and viewing tests. No data restoration is needed. Keep the example flag separate from live messaging.
