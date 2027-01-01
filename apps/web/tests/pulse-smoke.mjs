@@ -45,6 +45,7 @@ export async function checkStudio(page,origin,role) {
   assert.ok(await preview.isVisible());
   assert.ok((await preview.innerText()).includes(role+" example"));
   assert.ok(!await studio.locator("#pulse-edit").isVisible());
+  await checkMobileReview(page);
   await button("Edit update").click();
   assert.equal(await studio.getByLabel("Caption").inputValue(),role+" example");
   await page.setViewportSize({width:1280,height:844});
@@ -112,4 +113,19 @@ export async function checkStudio(page,origin,role) {
   await button("Withdraw").click();
   await studio.getByText("withdrawn · General update").waitFor();
   console.log("Pulse Studio passed for "+role);
+}
+
+export async function checkMobileReview(page) {
+  const composer=page.locator(".pulse-composer");
+  await composer.getByRole("button",{name:"Review",exact:true}).click();
+  const review=composer.locator("#pulse-review");
+  await review.waitFor();
+  assert.ok((await review.innerText()).includes("Oak House"));
+  assert.ok(!await composer.locator("#pulse-preview").isVisible());
+  await review.getByLabel(/I checked/).check();
+  await composer.getByRole("button",{name:"Renter preview"}).click();
+  await composer.getByRole("button",{name:"Review",exact:true}).click();
+  assert.ok(await review.getByLabel(/I checked/).isChecked());
+  await review.getByLabel(/I checked/).uncheck();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 }

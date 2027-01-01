@@ -12,7 +12,16 @@ export function Composer({initial,property,role,rows,files,service,done}:{
   done:(rows?:PulseRecord[])=>void;
 }) {
   const [draft,set]=useState(initial);
-  const [preview,setPreview]=useState(false);
+  const [step,setStep]=useState<"edit"|"preview"|"review">("edit");
+  const [saving,setSaving]=useState(false);
+  function navigate(next:typeof step) {
+    setStep(next);
+    requestAnimationFrame(()=>{
+      const panel=document.getElementById("pulse-"+next);
+      panel?.focus({preventScroll:true});
+      panel?.scrollIntoView({block:"start"});
+    });
+  }
   const [selected,select]=useState(0);
   const [busy,processing]=useState(false);
   const [error,fail]=useState("");
@@ -56,7 +65,10 @@ export function Composer({initial,property,role,rows,files,service,done}:{
   const caption="Take a look at "+home.name+" in "+home.area+".";
   const tags=home.beds+" bedrooms · "+property.type;
   const describe=(kind:string)=> (kind==="photo"?"Photo":"Video")+" of "+home.name+" · describe the visible features";
-  function submit(publish:boolean) {
+  async function submit(publish:boolean) {
+    if (saving || busy) return;
+    setSaving(true);
+    fail("");
     try {
       if (publish && !navigator.onLine) throw Error("Offline. Save a draft and try again when connected.");
       if (publish && draft.media.some(m=>m.id!=="sample" && !files.has(m.id))) throw Error("Reselect missing local media.");
@@ -64,17 +76,21 @@ export function Composer({initial,property,role,rows,files,service,done}:{
       const result = publish
         ? service.publish({draft,change,rights,reviewed},scenario)
         : service.save(draft);
-      void Promise.resolve(result).then(rows=>done(rows)).catch(e=>{
-        fail(e instanceof Error?e.message:"Unable to save. Try again.");
-      });
-    } catch (e) { fail(e instanceof Error?e.message:"Unable to save. Try again."); }
+      done(await result);
+    } catch (e) {
+      fail(e instanceof Error?e.message:"Unable to save. Try again.");
+    } finally {
+      setSaving(false);
+    }
   }
-  return <div className="pulse-columns pulse-composer" data-preview={preview}>
+  return <div className="pulse-columns pulse-composer" data-step={step}>
     <div className="compose-jump" role="group" aria-label="Pulse editor">
-      <button aria-pressed={!preview} aria-controls="pulse-edit" onClick={()=>setPreview(false)}>Edit update</button>
-      <button aria-pressed={preview} aria-controls="pulse-preview" onClick={()=>setPreview(true)}>Renter preview</button>
+      <button aria-pressed={step==="edit"} aria-controls="pulse-edit" onClick={()=>navigate("edit")} aria-label="Edit update">Edit</button>
+      <button aria-pressed={step==="preview"} aria-controls="pulse-preview" onClick={()=>navigate("preview")} aria-label="Renter preview">Preview</button>
+      <button aria-pressed={step==="review"} aria-controls="pulse-review" onClick={()=>navigate("review")}>Review</button>
     </div>
-    <div className="pulse-stack" id="pulse-edit" tabIndex={-1}>
+    <div className="pulse-stack" aria-busy={saving}>
+    <div className="pulse-stack" inert={saving} id="pulse-edit" tabIndex={-1}>
       <section className="compose-home">
         <PulseRing photo={home.origin==="demo"?listingPhoto(home.image):undefined} unseen={0}/>
         <div>
@@ -116,7 +132,15 @@ export function Composer({initial,property,role,rows,files,service,done}:{
           <option value="success">Success</option><option value="failure">Processing failure</option>
           <option value="report">Content reported</option><option value="restrict">Moderation restriction</option></select></label>
       </details>
-      <section><h2>Review & simulate</h2>
+      <button className="compose-next pulse-primary" onClick={()=>navigate("preview")}>Preview update →</button>
+    </div>
+      <section id="pulse-review" tabIndex={-1}>
+        <h2>Review & simulate</h2>
+        <div className="compose-summary">
+          <PulseRing photo={home.origin==="demo"?listingPhoto(home.image):undefined} unseen={0}/>
+          <div><strong>{home.name}</strong><p>{draft.category} · {draft.media.length} {draft.media.length===1?"item":"items"}</p></div>
+        </div>
+        {saving && <p role="status">Saving…</p>}
         <details className="compose-options">
           <summary>Schedule & expiry{draft.schedule||draft.until?" · Custom":" · Up to 7 days"}</summary>
         <label>Schedule (local time, optional)<input type="datetime-local" value={draft.schedule} onChange={e=>patch({schedule:e.target.value})}/></label>
@@ -128,9 +152,9 @@ export function Composer({initial,property,role,rows,files,service,done}:{
         {!online && <p role="status">Offline · You can still save a draft.</p>}
         {error && <p role="alert">{error}</p>}
         <div className="pulse-actions">
-          <button className="pulse-primary" disabled={busy||!online} onClick={()=>submit(true)}>Simulate publication</button>
-          <button disabled={busy} onClick={()=>submit(false)}>Save draft</button>
-          <button disabled={busy} onClick={()=>{if(!dirty||window.confirm("Discard unsaved Pulse changes?")) done();}}>Cancel</button>
+          <button className="pulse-primary" disabled={busy||saving||!online} onClick={()=>submit(true)}>Simulate publication</button>
+          <button disabled={busy||saving} onClick={()=>submit(false)}>Save draft</button>
+          <button disabled={busy||saving} onClick={()=>{if(!dirty||window.confirm("Discard unsaved Pulse changes?")) done();}}>Cancel</button>
         </div>
       </section>
     </div>
