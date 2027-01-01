@@ -343,3 +343,15 @@ body:has(.pulse-viewer[open]) { overflow:hidden }
 }
 .pulse-discovery > .pulse-section-heading { flex-direction:row; align-items:center; flex-wrap:wrap; gap:.5rem }
 .pulse-discovery .pulse-load[aria-expanded] { background:var(--yellow); color:var(--ink); font-weight:700 }
+
+.pulse-icon { position:relative; display:inline-grid; place-items:center; vertical-align:middle }
+.pulse-card-actions { grid-template-columns:repeat(4,minmax(44px,1fr)) }
+.pulse-card-actions :is(a,button),.pulse-direct :is(a,button),.pulse-viewer-actions button,
+.pulse-tools :is(button,a),.pulse-viewer-close,.pulse-viewer-pause {
+  min-width:44px; min-height:44px; padding:.5rem; display:inline-flex; align-items:center; justify-content:center;
+}
+.pulse-tools [role=tab] { padding:.5rem; flex:1 0 44px; max-width:5rem }
+.pulse-card-state { gap:.3rem }
+.pulse-viewer-pause { justify-self:start }
+.pulse-viewer-actions button { flex:1 }
+.pulse-tag { vertical-align:middle }

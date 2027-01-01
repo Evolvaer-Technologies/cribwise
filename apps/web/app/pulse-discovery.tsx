@@ -28,6 +28,7 @@ import { pulsePositionAdapter } from "./pulse-position";
 import { supabase } from "../lib/supabase-browser";
 import "./pulse-discovery.css";
 import { BrandLoader } from "./brand-loader";
+import { PulseIcon, categoryIcons } from "./pulse-icon";
 import { PulseRing } from "./pulse-ring";
 
 import { pulseDiscoveryEnabled } from "./pulse-flags";
@@ -551,7 +552,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
       <div role="tablist" aria-label="Pulse feed">
         {(["for-you","saved","price","availability","viewing"] as const).map((item,index)=>
           <button key={item} role="tab" aria-selected={filter===item} onClick={()=>setFilter(item)}>
-            {["For you","Saved updates","Price","Availability","Viewings"][index]}
+            <PulseIcon name={(["pulse","save","price","calendar","eye"] as const)[index]} label={["For you","Saved updates","Price","Availability","Viewings"][index]}/>
           </button>)}
       </div>
       {intentions.length>0&&<label>Housing intention
@@ -560,11 +561,11 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
           {intentions.map(row=><option value={row.id} key={row.id}>{row.name||"Untitled search"} · {row.state}</option>)}
         </select>
       </label>}
-      <Link href="/intentions">Edit intentions</Link>
+      <Link href="/intentions"><PulseIcon name="edit" label="Edit intentions"/></Link>
       <button type="button" onClick={()=>{void (realPulseDiscoveryEnabled
         ? realPulseDiscoveryPage(filter,intentionId==="all"?"all":intentionId,{cursor:null,limit}).then(page=>page.items).catch(()=>[])
         : Promise.resolve(pulseDiscoveryAdapter(sessionStorage).groups(account,filter,intentionId==="all"?"all":intentionId,requestLimit,demo.marks.house))
-      ).then(rows=>setGroups(rows));}}>Refresh</button>
+      ).then(rows=>setGroups(rows));}}><PulseIcon name="refresh" label="Refresh"/></button>
     </div>
     {!active.length?<section className="pulse-empty">
       <h2>No matching active updates</h2>
@@ -580,8 +581,8 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
         return <article key={group.propertyKey} data-unseen={group.unseen>0}>
           <button className="pulse-card-open" type="button" onClick={()=>open(group)}>
             <span className="sr-only">Open {home.name} · </span>
-            <span className="pulse-card-category">{group.statuses[0].category}</span>
-            <span className="pulse-card-state">{group.unseen?"Unseen":"Viewed"} · {group.statuses.length}</span>
+            <span className="pulse-card-category"><PulseIcon name={categoryIcons[group.statuses[0].category]} label={group.statuses[0].category}/></span>
+            <span className="pulse-card-state"><PulseIcon name={group.unseen?"unseen":"eye"} label={group.unseen?"Unseen":"Viewed"}/> {group.statuses.length}</span>
             {photo?<Image unoptimized={!group.statuses[0].synthetic} src={photo} alt="" width={640} height={420} sizes="(max-width:640px) 92vw, 33vw"/>:<div className="pulse-card-media">Media unavailable</div>}
           </button>
           <div className="pulse-card-copy">
@@ -602,10 +603,10 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
               <p>Budget · {group.explanation.budget} · Location · {group.explanation.location} · Availability · {group.explanation.availability}</p>
             </details>
             <div className="pulse-card-actions">
-              <button type="button" aria-pressed={savedProperty} onClick={()=>toggleLibrary(home,"house")}>{savedProperty?"Saved":"Save"}</button>
-              <button type="button" aria-pressed={compared} onClick={()=>toggleLibrary(home,"tray")}>{compared?"Added":"Compare"}</button>
-              <Link href={`/houses/demo-${home.id}`}>Details</Link>
-              <button type="button" onClick={()=>open(group)}>View updates</button>
+              <button type="button" aria-pressed={savedProperty} onClick={()=>toggleLibrary(home,"house")}><PulseIcon name={savedProperty?"saved":"save"} label={savedProperty?"Saved":"Save"}/></button>
+              <button type="button" aria-pressed={compared} onClick={()=>toggleLibrary(home,"tray")}><PulseIcon name={compared?"added":"compare"} label={compared?"Added":"Compare"}/></button>
+              <Link href={`/houses/demo-${home.id}`}><PulseIcon name="home" label="Details"/></Link>
+              <button type="button" onClick={()=>open(group)}><PulseIcon name="play" label="View updates"/></button>
             </div>
           </div>
         </article>;
@@ -659,7 +660,7 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
 
         if(event.key===" " && event.target===event.currentTarget){event.preventDefault();setPaused(value=>!value);}
       }}>
-      <button type="button" className="pulse-viewer-close" onClick={close} aria-label="Close Pulse viewer">Close</button>
+      <button type="button" className="pulse-viewer-close" onClick={close} aria-label="Close Pulse viewer"><PulseIcon name="close" label="Close"/></button>
       <div className="pulse-viewer-progress" aria-label="Status progress">
         {selected.statuses.map((item,index)=><button key={item.id} aria-label={`Status ${index+1}`} aria-current={index===statusIndex?"step":undefined}
           onClick={()=>setStatusIndex(index)}><span /></button>)}
@@ -681,28 +682,28 @@ export function PulseDiscoveryFeed({ carousel=false }: { carousel?:boolean }) {
             <span aria-live="polite">{statusIndex+1} / {selected.statuses.length}</span>
             <button type="button" aria-label="Next update" onClick={()=>step(1)}>›</button>
           </div>
-          <small><strong className="pulse-tag">{status.category}</strong>{status.synthetic?" · Example":""}</small>
+          <small><strong className="pulse-tag"><PulseIcon name={categoryIcons[status.category]} label={status.category}/></strong>{status.synthetic?" · Example":""}</small>
           <h2>{current.name} <span>£{current.rent}/wk</span></h2>
           <p>{current.area} · {current.beds} bed</p>
           <p className="pulse-viewer-caption">{status.caption}</p>
           <div className="pulse-direct">
-            <Link href={`/houses/demo-${current.id}`}>View property</Link>
-            <button type="button" aria-pressed={savedState.isSaved(current)} onClick={()=>toggleLibrary(current,"house")}>{savedState.isSaved(current)?"Saved":"Save"}</button>
-            <button type="button" aria-pressed={demo.marks.tray.includes(current.id)} onClick={()=>toggleLibrary(current,"tray")}>{demo.marks.tray.includes(current.id)?"Added":"Compare"}</button>
+            <Link href={`/houses/demo-${current.id}`}><PulseIcon name="home" label="View property"/></Link>
+            <button type="button" aria-pressed={savedState.isSaved(current)} onClick={()=>toggleLibrary(current,"house")}><PulseIcon name={savedState.isSaved(current)?"saved":"save"} label={savedState.isSaved(current)?"Saved":"Save"}/></button>
+            <button type="button" aria-pressed={demo.marks.tray.includes(current.id)} onClick={()=>toggleLibrary(current,"tray")}><PulseIcon name={demo.marks.tray.includes(current.id)?"added":"compare"} label={demo.marks.tray.includes(current.id)?"Added":"Compare"}/></button>
             {previewActions && propertyWatchingEnabled && !realPropertyWatchingEnabled &&
               <PulseWatch key={JSON.stringify([account,current.id])} account={account} home={current.id} pause={()=>setPaused(true)}/>}
           </div>
           {message&&<p role="status">{message}</p>}
           {status.media[0]?.kind!=="video"&&<button type="button" className="pulse-viewer-pause" onClick={()=>setPaused(value=>!value)} aria-pressed={paused}>
-            {paused?"Resume playback":"Pause playback"}
+            <PulseIcon name={paused?"play":"pause"} label={paused?"Resume playback":"Pause playback"}/>
           </button>}
           <p className="kw-caption">{status.publisher.label} · {status.publisher.verification} · Published {new Date(status.publishedAt).toLocaleString("en-GB")} · Ends {new Date(status.expiresAt).toLocaleString("en-GB")}</p>
         <div className="pulse-viewer-actions">
-          <button type="button" onClick={()=>stepProperty(-1)}>Previous property</button>
-          <button type="button" onClick={()=>stepProperty(1)}>Next property</button>
-          <button type="button" onClick={()=>void share(false)}>Share property</button>
-          <button type="button" onClick={()=>void share(true)}>Share status</button>
-          <button type="button" onClick={hide}>Hide property</button>
+          <button type="button" onClick={()=>stepProperty(-1)}><PulseIcon name="back" label="Previous property"/></button>
+          <button type="button" onClick={()=>stepProperty(1)}><PulseIcon name="next" label="Next property"/></button>
+          <button type="button" onClick={()=>void share(false)}><PulseIcon name="link" label="Share property"/></button>
+          <button type="button" onClick={()=>void share(true)}><PulseIcon name="share" label="Share status"/></button>
+          <button type="button" onClick={hide}><PulseIcon name="hide" label="Hide property"/></button>
         </div>
         {previewActions && <PulseHousehold key={JSON.stringify([account,current.id,status.id])}
           account={account} home={current.id} statusId={status.id} expiresAt={status.expiresAt} pause={()=>setPaused(true)}/>}

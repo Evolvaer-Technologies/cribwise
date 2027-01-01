@@ -3469,3 +3469,23 @@ for (const width of [360,1280]) {
     await expect(page).toHaveURL(/\/pulse$/);
   });
 }
+
+test("Pulse signal icons retain accessible names and touch targets", async ({page})=>{
+  await page.setViewportSize({width:320,height:740});
+  await page.goto("/pulse");
+  const tabs=page.getByRole("tablist",{name:"Pulse feed"});
+  await expect(tabs.locator("svg")).toHaveCount(5);
+  await tabs.getByRole("tab",{name:"Price"}).click();
+  const card=page.getByRole("article").filter({hasText:"The Mill"});
+  await expect(card.locator(".pulse-card-actions svg")).toHaveCount(4);
+  await expect(card.locator(".pulse-card-category svg")).toBeVisible();
+  for (const element of await card.locator(".pulse-card-actions > *").all()) {
+    const box=await element.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
+  await card.getByRole("button",{name:"View updates"}).click();
+  const viewer=page.getByRole("dialog",{name:"The Mill Pulse viewer"});
+  await expect(viewer.getByRole("link",{name:"View property"})).toHaveAttribute("href","/houses/demo-mill");
+  await viewer.getByRole("button",{name:"Close Pulse viewer"}).click();
+});

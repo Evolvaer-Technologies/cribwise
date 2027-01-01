@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { PulseIcon } from "./pulse-icon";
 import { usePropertyWatching } from "./property-watching";
 
 type PreviewProps = { account: string | null; home: string; pause: () => void };
@@ -13,7 +14,7 @@ export function PulseWatch({ account, home, pause }: PreviewProps) {
       pause();
       if (watch) unwatch();
       else save(home, null);
-    }}>{watch ? "Unwatch" : "Watch"} · preview</button>
+    }}><PulseIcon name={watch ? "added" : "bell"} label={watch ? "Unwatch · preview" : "Watch · preview"}/></button>
     {error && <span role="alert">{error}</span>}
   </>;
 }
