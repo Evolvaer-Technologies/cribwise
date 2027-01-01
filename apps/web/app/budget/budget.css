@@ -444,7 +444,7 @@
   padding:.55rem .9rem; min-height:44px; border-radius:2rem; color:white;
   background:#12121bd9; border:1px solid #ffffff52; font-weight:600;
 }
-.budget-jump span:first-child { display:flex; gap:.18rem; color:#ffda51 }
+.budget-jump span:first-child { display:flex; flex-wrap:wrap; max-width:6rem; gap:.18rem; color:#ffda51 }
 .budget-jump span:last-child { color:#ffda51; font-size:1.1rem }
 .budget-jump:hover { border-color:#ffda51 }
 .budget-control .budget-amount {

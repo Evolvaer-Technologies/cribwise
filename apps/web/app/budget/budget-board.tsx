@@ -11,6 +11,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { minimum, maximum } from "../onboarding/preferences";
 import { useEffect, useState, type CSSProperties } from "react";
+import { listingPhoto, type Listing } from "../houses/catalog";
 import { examples, money, people, useFlatDemo, type House } from "../flat-demo";
 import { useHousingProfiles } from "../housing-profiles";
 
@@ -293,9 +294,10 @@ function BudgetShortcuts() {
   </nav>;
 }
 
-export function BudgetBoard() {
+export function BudgetBoard({ shortlist }: { shortlist?: Listing[] }) {
   const renter = useExperience() === "renter";
-  const { hideBudget: hidden, budgets, houses } = useFlatDemo();
+  const { hideBudget: hidden, budgets, houses: defaults } = useFlatDemo();
+  const houses = shortlist ?? defaults;
   const { activeProfile, updateProfile } = useHousingProfiles();
   const [budgetOverride, setBudgetOverride] = useState<number | null>(null);
   const budget = budgetOverride ?? activeProfile?.weeklyBudget ?? budgets[0];
@@ -330,7 +332,7 @@ export function BudgetBoard() {
   return <div className="cw-wrap budget-workspace">
     <section className="budget-intro">
       <Image src="/landing/plan-budget.webp" alt="" width={960} height={540} sizes="(max-width: 1400px) 92vw, 1248px" preload />
-      <p className="cw-kicker">Budget · Example homes</p>
+      <p className="cw-kicker">Budget · {shortlist ? "Shortlisted examples" : "Example homes"}</p>
       <h1>What can I afford?</h1>
       <p>Set your share of rent and bills.</p>
       <a className="budget-jump" href="#budget-results">
@@ -413,7 +415,7 @@ export function BudgetBoard() {
           const house = houses[i];
           const cost = weeklyCost(house);
           const gap = limit - cost;
-          const photo = examples.indexOf(house);
+          const photo = shortlist ? shortlist[i].image : examples.indexOf(house);
           const breakdown = [
             { label: "Rent", value: pence(house.rent) },
             { label: "Bills", value: pence(house.bills) },
@@ -421,7 +423,7 @@ export function BudgetBoard() {
             { label: "Your limit", value: limit },
           ];
           return <li key={i}>
-            {photo >= 0 ? <Image src={`/houses/${photo}.png`} alt="" width={240} height={160} sizes="(max-width: 540px) 36vw, 160px" />
+            {photo >= 0 ? <Image src={listingPhoto(photo)} alt="" width={240} height={160} sizes="(max-width: 540px) 36vw, 160px" />
               : <span className="budget-placeholder">Example</span>}
             <div className="fit-overview">
               <h3><a href="#spending" onClick={() => setIndex(i)}>{house.name} <span aria-hidden="true">↘</span></a></h3>
@@ -454,7 +456,9 @@ export function BudgetBoard() {
             </details>
           </li>;
         })}</ul>
-        <Link href="/compare">Compare homes →</Link>
+        <Link href={shortlist ? "/compare?homes="+shortlist.map(home=>home.id).join(",")+"&sample=1" : "/compare"}>
+          {shortlist ? "Back to shortlist" : "Compare homes"} →
+        </Link>
       </section>
     </div>
     <ExplanationPanel area="budget" weeklyCosts={houses.map(h => weeklyCost(h) / 100)} basis={`Housing limit of ${money(budget)} per week. ${fits} of ${houses.length} example homes fit this limit.`} />

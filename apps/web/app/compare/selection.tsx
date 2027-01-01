@@ -23,6 +23,8 @@ export function Selection({ ids, feed, enabled }: { enabled: boolean; ids: strin
       </div>
       <div className="compare-actions">
         <Link className="cw-pill blue" href={feed.mode === "sample" ? "/houses?sample=1" : "/houses"}>{houses.length >= 2 ? "Edit selection" : "Browse homes"} →</Link>
+        {feed.mode === "sample" && houses.length >= 2 &&
+          <Link href={"/budget?homes="+houses.map(home=>home.id).join(",")+"&sample=1"}>Check my budget →</Link>}
         {feed.mode === "unavailable" && <RetryListings />}
         <Link href="/create">Compare my homes</Link>
       </div>

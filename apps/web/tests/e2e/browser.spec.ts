@@ -3615,3 +3615,34 @@ for (const width of [320, 1440]) {
     await expect(results.getByRole("combobox",{name:"Sort"})).toBeVisible();
   });
 }
+
+for (const width of [320, 1440]) {
+  test(`Saved examples carry through Compare and Budget at ${width}px`, async ({page}) => {
+    await page.setViewportSize({width,height:800});
+    await page.goto("/houses?sample=1");
+    const grid=page.locator(".feed-grid");
+    for (const name of ["Oak House","The Mill"]) {
+      await grid.getByRole("button",{name:"Save "+name}).click();
+    }
+    await page.getByRole("button",{name:"Saved (2)"}).click();
+    await page.getByRole("link",{name:/Compare saved examples/}).click();
+    await page.getByRole("link",{name:/Check my budget/}).click();
+    const results=page.locator("#budget-results");
+    await expect(results.locator("li")).toHaveCount(2);
+    await expect(results.locator("li").filter({hasText:"The Mill"})).toContainText("£146");
+    await expect(results.locator("li").filter({hasText:"Oak House"})).toContainText("£142");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await results.getByRole("link",{name:/Back to shortlist/}).click();
+    const board=page.getByRole("region",{name:"Homes under consideration"});
+    await expect(board).toContainText("The Mill");
+    await expect(board).toContainText("Oak House");
+  });
+}
+
+test("Budget only resolves complete, explicitly labelled example shortlists", async ({page})=>{
+  for (const query of ["homes=oak,mill","homes=oak,oak&sample=1","homes=oak,mill,unknown&sample=1"]) {
+    await page.goto("/budget?"+query);
+    await expect(page.getByRole("heading",{name:"Shortlist unavailable"})).toBeVisible();
+    await expect(page.locator("#budget-results")).toHaveCount(0);
+  }
+});

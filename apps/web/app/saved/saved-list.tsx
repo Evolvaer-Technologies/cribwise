@@ -122,6 +122,11 @@ export function SavedList({ feed }: { feed: Feed }) {
         {demoCount > 0 && (
           <Link href="/houses?sample=1&saved=1">Saved example homes ({demoCount}) →</Link>
         )}
+        {savedExampleHomes.length >= 2 && (
+          <Link href={"/compare?homes="+savedExampleHomes.map(home=>home.id).join(",")+"&sample=1"}>
+            Compare saved examples →
+          </Link>
+        )}
         {items.map(comparison => (
           <Link key={comparison.publicId} href={`/c/${comparison.publicId}`}>
             {comparison.title} →

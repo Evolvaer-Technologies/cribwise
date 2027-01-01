@@ -412,6 +412,10 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
           {!!catalog.length && <button className="cw-pill dark" onClick={() => { reset(); results.current?.focus(); }}>Show all houses</button>}
         </div>}
         {onlySaved && <SavedCosts homes={matches.slice(0, limit)} />}
+        {onlySaved && sample && matches.length >= 2 &&
+          <Link className="cw-pill blue" href={"/compare?homes="+matches.map(home=>home.id).join(",")+"&sample=1"}>
+            Compare saved examples ({matches.length}) →
+          </Link>}
         <div className="feed-grid" data-saved={onlySaved}>
           {matches.slice(0,limit).map(h => {
             const approved = entries.get(h.id)?.photos?.[0];
