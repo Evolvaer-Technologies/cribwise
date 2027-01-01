@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Experience } from "@/app/account/role";
 import { PersistentFeed } from "@/app/community/persistent-feed";
 import { communityRepository } from "@/lib/community";
 import { supabase } from "@/lib/supabase-browser";
@@ -406,4 +407,43 @@ test("guests cannot report or use moderation controls", async () => {
   render(<PersistentFeed />);
   await screen.findByText(item.body);
   expect(screen.queryByRole("button", { name: /Report post|Moderation|Hide|Remove/ })).toBeNull();
+});
+
+test("switching accounts clears the room and draft before the next memberships load", async () => {
+  groups.mockResolvedValueOnce({ data: [{ id: second, name: "Private flat 72" }] });
+  const user = userEvent.setup();
+  rpc.mockImplementation(name => request(name.endsWith("write") ? { data: id } : page([])));
+  const view = render(<PersistentFeed />);
+  await user.click(await screen.findByRole("button", { name: "Private flat 72" }));
+  await user.type(screen.getByLabelText("Your post"), "Room draft");
+  const pending = Promise.withResolvers<{data: {id:string;name:string}[]}>();
+  groups.mockReturnValueOnce(pending.promise);
+  session.userId = second;
+  view.rerender(<PersistentFeed />);
+  expect(screen.queryAllByText(/Private flat 72/)).toHaveLength(0);
+  const input = screen.getByLabelText("Your post") as HTMLTextAreaElement;
+  expect(input.value).toBe("");
+  await act(async () => pending.resolve({ data: [{ id, name: "New room" }] }));
+  expect(await screen.findByRole("button", {name:"New room"})).toBeTruthy();
+  expect(screen.getByRole("button",{name:"Everyone"}).getAttribute("aria-pressed")).toBe("true");
+  await user.type(input, "New public post");
+  await user.click(input.form!.querySelector<HTMLButtonElement>(".blue")!);
+  expect(rpc).toHaveBeenCalledWith("cribwise_community_write", {
+    p_action: expect.objectContaining({ expectedUser: second, groupId: undefined, body: "New public post" }),
+  });
+});
+
+test("leaving the renter role clears private room content even for the same account", async () => {
+  groups.mockResolvedValueOnce({ data: [{ id: second, name: "Private flat 72" }] });
+  const user = userEvent.setup();
+  const feed = (role: "renter" | "agent") =>
+    <Experience.Provider value={role}><PersistentFeed /></Experience.Provider>;
+  const view = render(feed("renter"));
+  await user.click(await screen.findByRole("button", { name: "Private flat 72" }));
+  await user.type(screen.getByLabelText("Your post"), "Private draft");
+  view.rerender(feed("agent"));
+  expect(screen.queryAllByText(/Private flat 72/)).toHaveLength(0);
+  expect((screen.getByLabelText("Your post") as HTMLTextAreaElement).value).toBe("");
+  view.rerender(feed("renter"));
+  expect((await screen.findByRole("button", {name:"Everyone"})).getAttribute("aria-pressed")).toBe("true");
 });

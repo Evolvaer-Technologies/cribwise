@@ -32,8 +32,19 @@ export type Controls = Scope & {
 
 export function PersistentFeed({ scope }: { scope?: FeedScope } = {}) {
   const { profile } = useAccount();
-  const renter = useExperience() === "renter";
+  const role = useExperience();
   const user = profile?.userId ?? null;
+  if (!profile) return <p role="status">Loading community…</p>;
+  // Reset memberships and the active room synchronously, before rendering a new audience.
+  return <AccountCommunity key={JSON.stringify([user, role, scope?.space?.slug, scope?.following])}
+    user={user} renter={role === "renter"} scope={scope} />;
+}
+
+function AccountCommunity({ user, renter, scope }: {
+  user: string | null;
+  renter: boolean;
+  scope?: FeedScope;
+}) {
   const repo = useMemo(() => supabase && communityRepository(supabase, user), [user]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [group, setGroup] = useState<Group>();
@@ -57,7 +68,7 @@ export function PersistentFeed({ scope }: { scope?: FeedScope } = {}) {
       active = false;
     };
   }, [repo, user, scope, renter]);
-  if (!profile || !repo) return <p role="status">Loading community…</p>;
+  if (!repo) return <p role="status">Loading community…</p>;
   return (
     <Feed
       key={JSON.stringify([user, group?.id])}
