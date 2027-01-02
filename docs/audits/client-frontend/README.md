@@ -4,9 +4,13 @@
 
 The original review below covered `249cd08`. The follow-up retested the signed-in client routes after fixing the Community label.
 
-## Finding Messages
+## Current navigation · 2 January 2027
 
-Signed-in renters can select Messages in the desktop header, the fifth mobile tab or Messages & viewings in the menu. Previously the feature flag hid all navigation, mobile used the label Inbox and bookings could take precedence over messages. The new `/messages` route selects conversations first. The original `/viewings` preview still handles reminder links and calendar-first entry. The account-aware header and menu use the existing session. No new account, database, API or deployment settings were added.
+Signed-in renters open Messages from the header or menu. The fifth mobile destination is Profile. Landlords and agents have an Inbox shortcut for both Messages and Viewings. See the [web freeze and walkthrough](../frontend-freeze.md). The screenshots and results below describe the earlier baseline.
+
+## Finding Messages at the original checkpoint
+
+At this earlier checkpoint renters could select Messages in the desktop header, mobile tabs or menu. Previously the feature flag hid all navigation, mobile used the label Inbox and bookings could take precedence over messages. The new `/messages` route selects conversations first. The original `/viewings` preview still handles reminder links and calendar-first entry. The account-aware header and menu use the existing session. No new account, database, API or deployment settings were added.
 
 | Chromium viewport | Signed-in shortcut | Screenshot |
 | --- | --- | --- |

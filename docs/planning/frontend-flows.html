@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kribwise · Frontend walkthroughs</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fc,#10111c);--ink:light-dark(#12121b,#f8f8ff);--card:light-dark(white,#26293c);--blue:light-dark(#304ffe,#a3b2ff);--line:light-dark(#d5daed,#494e66)}
+*{box-sizing:border-box}
+body{margin:auto;max-width:64rem;padding:clamp(.75rem,3vw,2rem);font:1rem/1.5 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,strong{font-family:Poppins,system-ui,sans-serif;line-height:1.2}
+h1{font-size:clamp(1.7rem,4vw,2.7rem);margin:.6rem 0}
+h2{font-size:1.45rem;margin:.6rem 0}
+header{border-radius:1.5rem;overflow:hidden;display:grid;grid-template-columns:3fr 2fr;background:#192252;color:white}
+header div{padding:clamp(1rem,3vw,2rem)}
+header strong{color:#ffda51;letter-spacing:.08em}
+img{width:100%;height:100%;min-height:0;object-fit:cover}
+fieldset{display:flex;padding:4px;margin:1.25rem 0;border:1px solid var(--line);background:var(--card);border-radius:2rem;min-width:0}
+button,a{font:inherit;font-weight:650;color:var(--blue);display:inline-flex;justify-content:center;align-items:center;min-height:44px;border-radius:2rem;padding:.45rem .9rem}
+button{border:none;cursor:pointer;background:transparent}
+fieldset button{flex:1;padding:.3rem;color:var(--ink)}
+button[aria-pressed=true]{background:#304ffe;color:white}
+a{background:var(--bg);text-decoration:none;font-size:.92rem}
+a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;justify-content:space-between}
+ol{padding:0;list-style:none}
+li{display:grid;grid-template-columns:2.6rem 1fr;gap:.75rem;position:relative;padding-bottom:1rem}
+li:not(:last-child):before{content:"";background:var(--line);width:2px;position:absolute;left:1.3rem;top:2rem;bottom:-1rem}
+.number{position:relative;display:grid;place-items:center;background:#304ffe;color:white;border-radius:50%;height:2.6rem;font-weight:bold;margin-top:1rem}
+article{padding:1rem;border-radius:1.25rem;background:var(--card);border:1px solid var(--line)}
+article:has(:checked){border-color:#219c70}
+article p{margin:.4rem 0 .8rem}
+label{min-height:44px;display:flex;align-items:center;gap:.3rem;cursor:pointer;font-size:.9rem}
+input{width:1.25rem;height:1.25rem;accent-color:#304ffe}
+.links{display:flex;gap:.5rem;flex-wrap:wrap}
+aside{border-left:5px solid #ffda51;padding:.75rem 1rem;background:var(--card);border-radius:.5rem}
+@media(max-width:600px){header{grid-template-columns:auto}img{height:7rem}li{grid-template-columns:1.75rem 1fr;gap:.4rem}.number{height:1.75rem;font-size:.85rem}li:not(:last-child):before{left:.875rem}fieldset button{font-size:.86rem}}
+</style>
+<header><div><strong>KRIBWISE · WEB</strong><h1>Walk the product</h1>Pick a role and follow the journey. Links open the local app in a new tab. Choosing a guide does not switch your account.</div>
+<img src="../../apps/web/public/landing/plan-houses.webp" alt=""></header>
+<main>
+<fieldset aria-label="Choose your walkthrough">
+<button aria-pressed="true">Renter</button><button aria-pressed="false">Landlord</button><button aria-pressed="false">Agent</button>
+</fieldset>
+<aside>Use a test account for each role and fictional details. Follow the in-app links within one tab to keep preview data. Use these shortcuts to start or revisit a step. Checks reset on reload.</aside>
+<div class="row"><h2 id="goal"></h2><output aria-live="polite"></output><button id="reset">Reset checks</button></div>
+<ol></ol>
+<h2>Where the two sides meet</h2>
+<p>Example property → enquiry → proposed time → professional response → renter confirmation.</p>
+<aside>In the example contact panel, use <b>Preview as</b> to change sides in the same tab. Request a time as the renter, confirm or suggest another as the professional, then switch back and inspect the appointment. This simulates one conversation. No call, booking or message reaches another account.</aside>
+</main>
+<script>
+const start=role=>["Choose your account","Choose "+role+" on the sign-up form, or sign in with an existing test account for this role. Follow the account confirmation prompt if shown.",["Sign up","/signup"],["Sign in","/login"]];
+const settings=["Review your preferences","Check your profile and notification choices. A preference alone does not prove delivery.",["Profile","/profile"],["Notifications","/notifications"]];
+const renter=[
+ start("Renter or resident"),
+ ["Set your search","Choose areas and a budget. Join a household or skip it. Review and continue to Homes. Housing intentions are a separate optional step.",["Onboarding","/onboarding"],["Intentions","/intentions"]],
+ ["Find a home","Browse examples, open a house-shaped Pulse status and follow its property action. If the feed is empty, start with the example property.",["Homes","/houses?sample=1"],["Pulse","/pulse"],["Example home","/houses/demo-oak"]],
+ ["Shortlist and compare","Check the evidence and save a home where offered. Compare two examples, change cost periods and use Ask Kriby to explore the costs. Check affordability separately.",["Saved","/saved"],["Compare","/compare"],["Budget","/budget"],["My comparisons","/my-comparisons"]],
+ ["Decide together · optional","Review a group shortlist and votes. Keep private decisions separate from community questions.",["Groups","/groups"],["Community","/community"]],
+ ["Contact the advertiser · preview","On an example home try Message, Call and Viewing. Propose a future time. Follow My viewings in the same tab. Signed-in renters can reopen Messages from the header or menu.",["Example home","/houses/demo-oak"],["Messages","/messages"],["Calendar","/viewings"]],
+ ["After moving · optional","Open My Home if enabled. Review household access before adding example expenses. A viewing does not create a residence.",["My Home","/my-home"]],settings];
+function pro(agent){return [
+ start(agent?"Property agent":"Landlord"),
+ ["Enter the workspace","Check the "+(agent?"agent":"landlord")+" welcome, then choose Continue to workspace. The home route should show listing tools. Groups is for renters.",["Welcome","/onboarding"],["Dashboard","/"]],
+ [agent?"Review representation":"Review your listings",agent?"Check the agency name and the portfolio of represented listings. A contributor review does not establish a mandate to act for an owner.":"Check the trading name and claims for your listings. Review claim status separately from contributor verification. Neither grants editing permission here.",["Verification","/profile#verification-title"],["Portfolio","/"]],
+ ["Prepare a listing · preview","Choose type → Details → Rent → Photos → Review. Enter a title, inspect the tenant preview and keep a draft. Return through the dashboard link to resume it. Photos are excluded. Refresh clears the draft.",["Prepare listing","/professional-listings/new"]],
+ ["Manage Pulse · preview","Use an eligible example in Studio. Inspect the status, expiry and audience preview. Cancel before publishing. The listing draft above does not become a public Pulse property.",["Pulse Studio","/pulse-studio"]],
+ ["Handle enquiries · preview","Open Inbox. Filter by unread or needs reply. Inspect the property and try a quick reply on a sample thread. Switch to Viewings to review pending and confirmed times.",["Inbox","/messages"],["Viewings","/viewings"]],
+ ["Review performance","Check the scope and date range. Treat example metrics as illustrative and suppressed values as unknown.",["Analytics","/professional-analytics"]],settings]}
+const flows=[renter,pro(false),pro(true)];
+const goals=["Find and assess a home","Manage your listings","Manage represented homes"];
+const buttons=[...document.querySelectorAll("fieldset button")];
+const checked=flows.map(()=>new Set());
+let current=0;
+function update(){
+ document.querySelector("output").textContent=checked[current].size+" of "+flows[current].length+" reviewed";
+}
+function render(index){
+ current=index;
+ buttons.forEach((button,i)=>button.setAttribute("aria-pressed",String(index===i)));
+ document.querySelector("#goal").textContent=goals[index];
+ const list=document.querySelector("ol");
+ list.replaceChildren();
+ flows[index].forEach(([name,description,...links],i)=>{
+  const item=document.createElement("li");
+  item.innerHTML='<span class="number" aria-hidden="true"></span><article><div class="row"><strong></strong><label><input type="checkbox">Reviewed</label></div><p></p><div class="links"></div></article>';
+  item.querySelector(".number").textContent=i+1;
+  item.querySelector("strong").textContent=name;
+  item.querySelector("p").textContent=description;
+  const box=item.querySelector("input");
+  box.checked=checked[index].has(i);
+  box.setAttribute("aria-label","Reviewed "+name);
+  box.onchange=()=>{if(box.checked)checked[index].add(i);else checked[index].delete(i);update()};
+  for(const [title,path] of links){
+   const link=document.createElement("a");
+   link.href="http://localhost:3000"+path;
+   link.target="_blank";
+   link.rel="noopener noreferrer";
+   link.textContent=title+" ↗";
+   item.querySelector(".links").append(link);
+  }
+  list.append(item);
+ });
+ update();
+}
+buttons.forEach((button,i)=>button.onclick=()=>render(i));
+document.querySelector("#reset").onclick=()=>{checked[current].clear();render(current)};
+render(0);
+</script>
+</html>
