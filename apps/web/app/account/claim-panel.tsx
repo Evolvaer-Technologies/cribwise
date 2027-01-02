@@ -17,34 +17,50 @@ export function ClaimPanel({ verification, claims }: DashboardData) {
     !!claims?.rejected || !!claims?.revoked;
   const pending = verification === "pending" || !!claims?.pending;
   const start = verification === "unverified" && claims?.total === 0;
+  let offset = 0;
   return <section className="claim-panel" aria-labelledby="claims-title">
     <div className="claim-account">
-      <span>Existing contributor review</span>
+      <span>Contributor review</span>
       <strong data-state={verification}>{labels[verification]}</strong>
     </div>
-    <h2 id="claims-title">Existing listing claims</h2>
-    <p>This review relates to existing listing claims; it is not an identity-verification badge.</p>
+    <h2 id="claims-title">Listing claims</h2>
     {!claims ? <div>
       <p role="status">Claim totals are unavailable.</p>
       <button type="button" className="cw-pill blue" onClick={() => location.reload()}>Retry</button>
     </div> : <>
-      {claims.total ? <>
-        <div className="claim-chart" aria-hidden="true">
-          {claimStates.map(state => claims[state] > 0 &&
-            <span key={state} data-state={state} style={{ flex: claims[state] }} />)}
+      {claims.total > 0 ? <div className="claim-breakdown">
+        <div className="claim-ring">
+          <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" strokeWidth="10">
+            <circle cx="50" cy="50" r="44" stroke="currentColor" opacity=".14"/>
+            {claimStates.map(state=>{
+              if (!claims[state]) return null;
+              const length = 100 * claims[state] / claims.total;
+              const start = offset;
+              offset += length;
+              return <circle key={state} data-state={state} cx="50" cy="50" r="44"
+                pathLength="100" stroke="var(--signal)" strokeDasharray={length+" 100"} strokeDashoffset={-start}/>;
+            })}
+          </svg>
+          <span><strong>{claims.total}</strong>Total</span>
         </div>
         <ul aria-label="Claims by review status">
           {claimStates.map(state => <li key={state} data-state={state}>
             {labels[state]} <strong>{claims[state]}</strong>
           </li>)}
         </ul>
-        <details>
-          <summary>What does verification cover?</summary>
-          <p>Each claim is reviewed separately. Listing management authority is unavailable here.</p>
-        </details>
-      </> : <p>{start ? "No claims yet for existing catalogue listings." : "No listing claims to display."}</p>}
+      </div> : <div className="claim-empty">
+        <svg viewBox="0 0 64 56" width="64" height="56" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
+          <path d="M5 50V13L31 4v46m0-32h15v9M2 50h31M13 20h8m-8 9h8m-8 9h8"/>
+          <circle cx="45" cy="38" r="10"/><path d="M52 45l8 8"/>
+        </svg>
+        <p>No claims yet. Find a published listing you let or represent to request a review.</p>
+      </div>}
+      <details>
+        <summary>What does verification cover?</summary>
+        <p>A reviewed claim is not an identity-verification badge. Listing management authority is unavailable here.</p>
+      </details>
       <Link href="/profile#verification-title" className="cw-pill blue">
-        {attention ? "Check review" : pending ? "Review request" : start ? "Review existing claims" : "Account details"} →
+        {attention ? "Check review" : pending ? "Review request" : start ? "Find a listing" : "Account details"} →
       </Link>
     </>}
   </section>;

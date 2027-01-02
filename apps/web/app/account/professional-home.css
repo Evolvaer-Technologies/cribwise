@@ -1,22 +1,21 @@
 .professional { padding-block:1rem 6rem; color:var(--copy) }
 .professional-hero { position:relative; isolation:isolate; overflow:hidden; border-radius:1.75rem; background:#12121b; color:white }
-.professional-hero img { object-fit:cover; z-index:-2 }
 .professional-hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#12121bfa 10%,#12121bc9 52%,#12121b12) }
 .professional-hero>div { padding:clamp(1.5rem,5vw,5rem) }
 .professional-hero .cw-kicker { color:var(--yellow) }
 .professional-hero h1 { max-width:15ch; font:700 clamp(2rem,5vw,4.75rem)/1.07 Poppins,sans-serif; letter-spacing:-.05em; margin:1rem 0 1.6rem; overflow-wrap:anywhere }
 .professional-hero .cw-pill { color:#12121b; background:var(--yellow) }
-.professional nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin:1.25rem 0 }
-.professional nav a { display:flex; align-items:center; gap:.85rem; background:var(--card); padding:1rem; border-radius:1.25rem; min-height:7rem; color:var(--muted); font-size:.9rem }
-.professional nav img { width:24%; aspect-ratio:1; object-fit:cover; border-radius:.85rem }
-.professional nav strong { display:block; color:var(--copy); font-size:1.1rem; margin-bottom:.25rem }
-.professional nav b { margin-left:auto; color:var(--accent); font-size:1.4rem }
-.professional nav a:is(:hover,:focus-visible) { outline:3px solid var(--accent) }
+.professional[data-welcome=true] nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin:1.25rem 0 }
+.professional[data-welcome=true] nav a { display:flex; align-items:center; gap:.85rem; background:var(--card); padding:1rem; border-radius:1.25rem; min-height:7rem; color:var(--muted); font-size:.9rem }
+.professional[data-welcome=true] nav img { width:24%; aspect-ratio:1; object-fit:cover; border-radius:.85rem }
+.professional[data-welcome=true] nav strong { display:block; color:var(--copy); font-size:1.1rem; margin-bottom:.25rem }
+.professional[data-welcome=true] nav b { margin-left:auto; color:var(--accent); font-size:1.4rem }
+.professional[data-welcome=true] nav a:is(:hover,:focus-visible) { outline:3px solid var(--accent) }
 @media(max-width:1050px) {
-  .professional nav { grid-template-columns:1fr }
-  .professional nav img { max-width:6rem }
+  .professional[data-welcome=true] nav { grid-template-columns:1fr }
+  .professional[data-welcome=true] nav img { max-width:6rem }
   .professional-hero::before { background:#12121bb8 }
-  .professional nav a { padding:.75rem; gap:.65rem }
+  .professional[data-welcome=true] nav a { padding:.75rem; gap:.65rem }
 }
 
 .professional .professional-summary { color:white; margin:0 0 1.5rem; max-width:38ch }
@@ -37,11 +36,6 @@
 .professional[data-welcome=false] .professional-overview {
   display:grid; grid-template-columns:minmax(0,1.45fr) minmax(22rem,1fr); gap:1rem;
 }
-.professional[data-welcome=false] .professional-hero { display:flex; align-items:center }
-.professional[data-welcome=false] .professional-hero>div { padding:clamp(1.25rem,3vw,3rem) }
-.professional[data-welcome=false] .professional-hero h1 {
-  font-size:clamp(1.8rem,3.6vw,3.5rem); margin:.75rem 0 1rem;
-}
 .professional .claim-panel {
   padding:clamp(1rem,2vw,1.75rem); background:var(--card); border-radius:1.75rem;
   border:1px solid light-dark(#dfe3ef,#41445b); font-size:.94rem;
@@ -59,8 +53,6 @@
 }
 .claim-account strong::before { margin-right:.4rem }
 .professional .claim-panel h2 { font:700 1.5rem/1.25 Poppins,sans-serif; letter-spacing:-.035em; margin:1rem 0 .8rem }
-.claim-chart { display:flex; gap:3px; height:.85rem; border-radius:1rem; overflow:hidden }
-.claim-chart span { background:var(--signal) }
 .claim-panel ul { display:grid; grid-template-columns:1fr 1fr; gap:.65rem 1rem; margin:1rem 0 .25rem; padding:0 }
 .claim-panel li strong { margin-left:auto }
 .claim-panel details { margin-bottom:.6rem }
@@ -69,16 +61,11 @@
 .professional .claim-panel .cw-pill { width:100%; min-height:46px }
 @media(max-width:900px) {
   .professional[data-welcome=false] .professional-overview { grid-template-columns:100% }
-  .professional[data-welcome=false] .professional-hero h1 { font-size:clamp(1.6rem,6.5vw,2.4rem) }
   .professional .claim-panel { font-size:.88rem }
 }
 @media(max-width:360px) {
   .claim-panel ul { column-gap:.65rem }
   .claim-panel li { gap:.3rem; font-size:.82rem }
-}
-.professional[data-welcome=false] .professional-hero .cw-kicker {
-  display:inline-block; background:#12121b; color:var(--yellow);
-  padding:.4rem .75rem; border-radius:2rem; font-size:.76rem;
 }
 
 .portfolio { margin-block:2rem; overflow-wrap:anywhere }
@@ -125,4 +112,45 @@
 @media(max-width:360px) {
   .portfolio-grid article { padding:.9rem }
   .portfolio-facts { padding:.65rem; grid-template-columns:1fr 1fr 1.6fr }
+}
+
+.workspace-title,.workspace-resources { display:flex; align-items:center; flex-wrap:wrap; gap:1rem }
+.workspace-title { justify-content:space-between; padding-block:1rem 1.6rem }
+#portfolio-title { scroll-margin-top:6rem }
+.claim-empty { display:flex; gap:1rem; align-items:center; margin-block:1.5rem }
+.claim-empty svg { color:var(--yellow); flex:none }
+.professional .claim-empty p { margin:0 }
+.workspace-title h1 { font:700 clamp(1.65rem,4vw,2.6rem)/1.2 Poppins,sans-serif; letter-spacing:-.045em; margin:.4rem 0 0 }
+.professional-overview .claim-panel {
+  background:linear-gradient(125deg,#12121b,#202b72); color:white;
+  --muted:#dae1ff; --accent:#ffda51; --paper:#323d71;
+}
+.professional-overview .claim-account { border-color:#ffffff38 }
+.professional-overview .claim-panel .cw-pill { color:var(--ink); background:var(--yellow) }
+.claim-breakdown { display:grid; grid-template-columns: minmax(6rem,35%) 1fr; align-items:center; gap:clamp(.65rem,2vw,2rem); margin-block:1rem }
+.claim-ring { display:grid; place-items:center; max-width:10rem; width:100%; justify-self:center }
+.claim-ring svg,.claim-ring span { grid-area:1/1 }
+.claim-ring svg { width:100%; transform:rotate(-90deg) }
+.claim-ring span { text-align:center; font-size:.8rem }
+.claim-ring strong { display:block; font:700 clamp(1.5rem,3vw,2.25rem)/1.1 Poppins,sans-serif }
+.claim-breakdown ul { grid-template-columns:1fr; margin:0 }
+.claim-breakdown li strong { font-variant-numeric:tabular-nums }
+.claim-breakdown [data-state=revoked] { --signal:#abb6ff }
+.workspace-tools { background:var(--card); border:1px solid light-dark(#dfe3ef,#41445b); border-radius:1.75rem; padding:clamp(1rem,2vw,1.75rem); display:grid; align-content:start; gap:.35rem }
+.workspace-tools h2 { font:700 1.3rem Poppins,sans-serif; margin:0 0 .65rem }
+.workspace-tools a { display:flex; align-items:center; gap:.65rem; min-height:4rem; border-radius:1rem; padding:.75rem; font-weight:600 }
+.workspace-tools svg { background:var(--paper); color:var(--accent); padding:.5rem; width:2.45rem; height:2.45rem; flex:none; border-radius:.8rem }
+.workspace-tools a span:first-of-type { flex:1 }
+.workspace-tools small { display:block; font-weight:500; color:var(--muted); font-size:.76rem }
+.workspace-tools a:is(:hover,:focus-visible) { background:var(--paper); outline:2px solid var(--accent) }
+.workspace-resources a { display:flex; align-items:center; min-height:44px; color:var(--accent); font-weight:600 }
+.workspace-resources { margin-top:1rem; gap:.25rem 1.5rem }
+.professional .workspace-note { color:var(--muted); font-size:.85rem }
+@media(max-width:540px) {
+  .workspace-title .cw-pill { width:100% }
+  .claim-empty { display:grid; gap:.75rem; margin-block:1rem }
+  .workspace-tools a { min-height:3rem; padding:.4rem 0; gap:.5rem; font-size:.9rem }
+  .workspace-tools svg { width:2rem; height:2rem; padding:.35rem }
+  .workspace-tools a span:last-child { display:none }
+  .claim-account { font-size:.8rem }
 }

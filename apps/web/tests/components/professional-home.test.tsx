@@ -29,8 +29,11 @@ test.each(["landlord", "agent"] as const)("%s workspace describes unavailable pu
   expect(screen.getByRole("link", { name: "Continue to workspace →" }).getAttribute("href")).toBe("/");
 
   rerender(<ProfessionalHome role={role} setup={false} dashboard={dashboard} passports={false} />);
-  expect(screen.getByRole("heading", { name: `Your ${role} workspace.` })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Existing listing claims" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: role==="agent" ? "Agent dashboard" : "Landlord dashboard" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Listing claims" })).toBeTruthy();
+  expect(screen.getByRole("navigation",{name:"Property tools"}).querySelector('a[href="/messages"]')).toBeTruthy();
+  expect(screen.getByText(/No claims yet/)).toBeTruthy();
+  expect(screen.queryByRole("link",{name:/Viewings/})).toBeNull();
   expect(screen.getByText(/not an identity-verification badge/)).toBeTruthy();
   expect(screen.getByRole("link", { name: /Browse advertised homes/ }).getAttribute("href")).toBe("/houses");
   expect(screen.queryByRole("link", { name: /Create listing/ })).toBeNull();
@@ -50,8 +53,8 @@ test.each(["landlord", "agent"] as const)("%s navigation distinguishes browsing 
 test("the listing preparation preview is explicitly gated", () => {
   vi.stubEnv("NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED", "false");
   const view = render(<ProfessionalHome role="landlord" setup={false} dashboard={dashboard} passports={false} />);
-  expect(screen.queryByRole("link", { name: /Try listing preparation/ })).toBeNull();
+  expect(screen.queryByRole("link", { name: /Prepare listing/ })).toBeNull();
   vi.stubEnv("NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED", "true");
   view.rerender(<ProfessionalHome role="landlord" setup={false} dashboard={dashboard} passports={false} />);
-  expect(screen.getByRole("link", { name: /Try listing preparation · Preview/ }).getAttribute("href")).toBe("/professional-listings/new");
+  expect(screen.getByRole("link", { name: /Prepare listing · Preview/ }).getAttribute("href")).toBe("/professional-listings/new");
 });

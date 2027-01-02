@@ -138,16 +138,17 @@ try {
   for (const role of ["landlord", "agent"]) {
     accountRole = role;
     await page.goto(origin + "/onboarding?step=3");
-    await page.getByRole("heading", { name: "Where would you like to start?" }).waitFor();
+    await page.getByRole("heading", { name: `Welcome to your ${role} workspace.` }).waitFor();
     assert.match(await page.locator(".professional-hero").innerText(), role === "agent" ? /agent/i : /landlord/i);
     assert.equal(await page.locator('a[href^="/groups"], .setup-create').count(), 0);
-    await page.getByRole("link", { name: /Skip to home/ }).click();
+    await page.getByRole("link", { name: /Continue to workspace/ }).click();
+    await page.getByRole("heading", {name:role==="agent" ? "Agent dashboard" : "Landlord dashboard"}).waitFor();
     const verificationLink = page.getByRole("link", { name: role === "landlord" ? /Review request/ : /Find a listing/ });
     await verificationLink.waitFor();
-    const panel = page.locator(".claim-panel");
+    const panel = page.locator(".professional-overview .claim-panel");
     if (role === "landlord") {
       const portfolio = page.locator(".portfolio");
-      await portfolio.getByRole("heading", { name: "My listings" }).waitFor();
+      await portfolio.getByRole("heading", { name: "Claims for your listings" }).waitFor();
       await portfolio.locator("article").first().getByText("Fixture Court").waitFor();
       assert.equal(await portfolio.locator("article").count(), 2);
       await portfolio.getByLabel("Claim status").selectOption("verified");
@@ -162,7 +163,7 @@ try {
     } else {
       assert.equal(await page.locator(".portfolio").count(), 0);
       await panel.getByRole("link", { name: /Find a listing/ }).waitFor();
-      assert.equal(await panel.locator(".claim-chart").count(), 0);
+      assert.equal(await panel.locator(".claim-ring circle[data-state]").count(), 0);
     }
     for (const width of [320, 390, 1280]) {
       await page.setViewportSize({ width, height: 812 });
@@ -170,13 +171,18 @@ try {
       assert.equal(await page.locator('a[href^="/groups"]').count(), 0);
       if (width !== 390) {
         await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
+        if (process.env.KW_DASHBOARD_SCREENSHOTS) {
+          await page.locator(".workspace-title h1").click();
+          await page.evaluate(()=>document.fonts.ready.then(()=>true));
+          await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/"+role+"-"+width+".png"});
+        }
         const report = await new AxeBuilder({ page }).include(".professional").analyze();
         assert.deepEqual(report.violations.map(v => [v.id, v.nodes.map(n => n.target)]), []);
       }
     }
     if (process.env.KW_ROLE_SCREENSHOT && role === "landlord") {
       await page.setViewportSize({ width: 375, height: 812 });
-      await page.locator(".professional-hero h1").click();
+      await page.locator(".workspace-title h1").click();
       await page.waitForLoadState("networkidle");
       await page.screenshot({ path: process.env.KW_ROLE_SCREENSHOT });
     }
@@ -212,10 +218,10 @@ try {
     assert.equal(await page.locator('a[href^="/groups"], .profile-grid').count(), 0);
     await page.goto(origin + "/groups?invite=" + user.id);
     await page.waitForURL(origin + "/");
-    await page.locator(".professional-hero").waitFor();
+    await page.locator(".workspace-title").waitFor();
     if (role === "agent") {
       const cards = page.locator(".portfolio");
-      await cards.getByText("Represented listings").waitFor();
+      await cards.getByText("Claims for represented listings").waitFor();
       await cards.getByText("Listing unavailable").waitFor();
       assert.equal(await cards.locator("article").count(), 2);
       assert.equal(await cards.locator("a").count(), 1);
@@ -252,10 +258,10 @@ try {
   accountRole = "landlord";
   await page.goto(origin + "/");
   const portfolio = page.locator(".portfolio");
-  await portfolio.getByText("My listings").waitFor();
+  await portfolio.getByText("Claims for your listings").waitFor();
   await portfolio.getByRole("searchbox").fill("private filter");
   await switchAccount(memberId, "agent");
-  await portfolio.getByText("Represented listings").waitFor();
+  await portfolio.getByText("Claims for represented listings").waitFor();
   assert.equal(await portfolio.getByRole("searchbox").inputValue(), "");
   assert.equal(await portfolio.getByText("Claim · verified").count(), 0);
   await switchAccount(user.id, "renter");

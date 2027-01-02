@@ -1,4 +1,5 @@
 import { previewEnabled as viewingPreview } from "../viewings/model";
+import { professionalAnalyticsEnabled, realProfessionalAnalyticsEnabled } from "../professional-analytics/service";
 import { StudioSummary } from "../pulse-studio/dashboard";
 import { studioEnabled } from "../pulse-studio/service";
 import { Portfolio } from "./portfolio";
@@ -11,6 +12,47 @@ import "./professional-home.css";
 
 export function ProfessionalHome({ role, setup, dashboard, passports }: { passports: boolean; dashboard: DashboardData; role: "landlord" | "agent"; setup: boolean }) {
   const agent = role === "agent";
+  const prepare = process.env.NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED === "true";
+  if (!setup) {
+    const tools = [
+      { title: "Messages", href: "/messages", note: viewingPreview ? "Preview" : "Unavailable", path: "M3 4h18v13H9l-6 4zM7 9h10M7 13h6" },
+      ...(viewingPreview ? [{ title: "Viewings", href: "/viewings", note: "Preview", path: "M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 15h3" }] : []),
+      { title: "Analytics and demand", href: "/professional-analytics", note: !professionalAnalyticsEnabled ? "Unavailable" : realProfessionalAnalyticsEnabled ? undefined : "Preview", path: "M4 3v17h17M9 15v-4m5 4V5m5 10V8" },
+      { title: "Notifications", href: "/notifications", path: "M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zM10 20h4" },
+    ];
+    return <div className="landing cw-home">
+      <div className="cw-wrap professional" data-welcome="false">
+        <header className="workspace-title">
+          <h1>{agent ? "Agent dashboard" : "Landlord dashboard"}</h1>
+          {prepare ? <Link className="cw-pill blue" href="/professional-listings/new">
+            Prepare listing · Preview →
+          </Link> : !!dashboard.records?.length && <a className="cw-pill blue" href="#portfolio-title">
+            View portfolio ↓
+          </a>}
+        </header>
+        <div className="professional-overview">
+          <ClaimPanel {...dashboard} />
+          <nav aria-label="Property tools" className="workspace-tools">
+            <h2>Quick actions</h2>
+            {tools.map(tool=><Link href={tool.href} key={tool.href}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={tool.path}/></svg>
+              <span>{tool.title}{tool.note && <small>{tool.note}</small>}</span>
+              <span aria-hidden="true">↗</span>
+            </Link>)}
+          </nav>
+        </div>
+        {!!dashboard.records?.length && <Portfolio records={dashboard.records} agent={agent} passports={passports} />}
+        {studioEnabled && <StudioSummary role={role}/>}
+        <div className="workspace-resources">
+          <Link href="/community/discover">Local discussions ↗</Link>
+          <Link href="/houses">Browse advertised homes ↗</Link>
+          {!dashboard.claims && <Link href="/profile#verification-title">Contributor review ↗</Link>}
+        </div>
+        <p className="workspace-note">Direct publishing and live enquiries aren’t available yet.</p>
+      </div>
+      <Kriby /><SiteFooter />
+    </div>;
+  }
   const actions = [
     { title: "Existing listing claims", text: "Review claims for listings already in the public catalogue.", href: "/profile#verification-title", image: "plan-houses" },
     { title: "Analytics and demand", text: "Explore simulated professional performance and aggregate demand.", href: "/professional-analytics", image: "plan-examples" },
@@ -21,38 +63,31 @@ export function ProfessionalHome({ role, setup, dashboard, passports }: { passpo
     <div className="cw-wrap professional" data-welcome={setup}>
       <div className="professional-overview">
         <section className="professional-hero">
-          {!setup && <Image src={agent ? "/landing/plan-examples.webp" : "/landing/plan-houses.webp"} fill priority alt="" sizes="(max-width: 900px) 100vw, 60vw" />}
           <div>
-            <p className="cw-kicker">{agent ? "Property agent" : "Landlord"} · {setup ? "Welcome" : "Workspace"}</p>
-            <h1>{setup ? agent ? "Welcome to your agent workspace." : "Welcome to your landlord workspace." :
-              agent ? "Your agent workspace." : "Your landlord workspace."}</h1>
+            <p className="cw-kicker">{agent ? "Property agent" : "Landlord"} · Welcome</p>
+            <h1>{agent ? "Welcome to your agent workspace." : "Welcome to your landlord workspace."}</h1>
             <p className="professional-summary">{agent
               ? "A place for the properties and listings you represent."
               : "A place for the properties and listings you let."}</p>
-            {setup && <Link href="/" className="cw-pill">Continue to workspace →</Link>}
+            <Link href="/" className="cw-pill">Continue to workspace →</Link>
           </div>
         </section>
-        {!setup && <ClaimPanel {...dashboard} />}
       </div>
       <section className="professional-publishing" aria-labelledby="professional-publishing-title">
         <h2 className="display" id="professional-publishing-title">Create and manage listings</h2>
         <p>Direct listing creation and publishing are not available yet. Existing listing claims are separate from publishing your own listings.</p>
-        {process.env.NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED === "true" &&
+        {prepare &&
           <Link className="cw-pill blue" href="/professional-listings/new">Try listing preparation · Preview →</Link>}
         <p>Messaging for enquiries is also unavailable; no enquiries can be sent from this workspace yet.</p>
       </section>
-      {!setup && viewingPreview && <Link className="cw-pill blue" href="/viewings">Messages &amp; viewings · Preview →</Link>}
-      {!setup && studioEnabled && <StudioSummary role={role}/>}
-      {!setup && dashboard.records?.length ? <Portfolio records={dashboard.records} agent={agent} passports={passports} /> : null}
       <nav aria-label="Property tools">
-        {(setup ? actions : [...actions, { title: "Notifications", text: "Check your latest updates.", href: "/notifications", image: "moving-day" }]).map(action => <Link key={action.href} href={action.href} prefetch={false}>
+        {actions.map(action => <Link key={action.href} href={action.href} prefetch={false}>
           <Image src={`/landing/${action.image}.webp`} width={112} height={112} alt="" />
           <span><strong className="display">{action.title}</strong>{action.text}</span>
           <b aria-hidden="true">↗</b>
         </Link>)}
       </nav>
-      {setup && <p>Signing up does not verify your identity or give you authority over a listing.</p>}
+      <p>Signing up does not verify your identity or give you authority over a listing.</p>
     </div>
-    {!setup && <><Kriby /><SiteFooter /></>}
   </div>;
 }
