@@ -50,7 +50,7 @@ Once connected, a signed-in member can add a new comparison or choose a saved ac
 
 Visit `/login` to log in or switch to sign up. The `/signup` link opens the same screen with sign up selected. Both modes use the same Supabase project as private groups. Set the two public variables in `apps/web/.env.local` and restart or rebuild the web app. Without them the forms show a preview with submission disabled.
 
-On the mobile web navigation, visitors can open Messages to find the sign-in prompt. Messaging requires an account and is currently available only as a preview when enabled.
+In the mobile web header, visitors can open Messages to find the sign-in prompt. Messaging requires an account and is currently available only as a preview when enabled.
 
 ### Social sign-in
 

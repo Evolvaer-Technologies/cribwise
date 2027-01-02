@@ -27,9 +27,11 @@ it.each([true, false])("updates account links as the session changes, Living ena
     '#cw-nav a[href="/messages"],a[href="/saved"],a[href="/my-comparisons"],a[href="/profile"],a[href^="/groups"],a[href="/notifications"],a[href="/my-home"]'
   );
   expect(privateLinks()).toHaveLength(0);
-  expect(container.querySelector('.mobile-nav a[href="/messages"]')).toBeTruthy();
+  expect(container.querySelector('.cw-header a[href="/messages"]')?.classList.contains("cw-messages-guest")).toBe(true);
+  expect(container.querySelector('.mobile-nav a[href="/messages"]')).toBeNull();
   session.profile = { userId: "member" };
   rerender(<Navigation />);
+  expect(container.querySelector('.cw-header a[href="/messages"]')?.classList.contains("cw-messages-guest")).toBe(false);
   expect(quick()).toEqual(["Homes", "Compare", "Community", enabled ? "My Home" : "Budget", "Messages"]);
   expect(container.querySelector(".mobile-nav [aria-current]")?.textContent).toBe("Homes");
   for (const href of ["/saved", "/my-comparisons", "/profile", "/groups", "/groups?private=1", "/notifications"]) {
@@ -40,7 +42,7 @@ it.each([true, false])("updates account links as the session changes, Living ena
   session.profile = { userId: null };
   rerender(<Navigation />);
   expect(privateLinks()).toHaveLength(0);
-  expect(quick()).toEqual(["Home", "Homes", "Compare", "Community", "Budget", "Messages"]);
+  expect(quick()).toEqual(["Home", "Homes", "Compare", "Community", "Budget"]);
 });
 
 it("keeps the signed-in Messages shortcuts available when previews are disabled", ()=>{

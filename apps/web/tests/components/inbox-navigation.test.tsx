@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/viewings" }));
 
 afterEach(cleanup);
 
-it.each(["renter", "landlord", "agent"] as const)("keeps mobile Inbox navigation available across %s session changes", role => {
+it.each(["renter", "landlord", "agent"] as const)("limits Inbox navigation to signed-in %s sessions", role => {
   function menus() {
     return <Experience.Provider value={role}>
       <nav><PrimaryLinks active="viewings" signedIn={!!session.profile?.userId} /></nav>
@@ -29,8 +29,8 @@ it.each(["renter", "landlord", "agent"] as const)("keeps mobile Inbox navigation
   session.profile = null;
   const { container, rerender } = render(menus());
   const tabs = () => Array.from(container.querySelectorAll(".mobile-nav a"), a => a.textContent);
-  expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(1);
-  expect(tabs()).toHaveLength(6);
+  expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(0);
+  expect(tabs()).toHaveLength(5);
   session.profile = { userId: "member" };
   rerender(menus());
   expect(container.querySelectorAll('a[href="/messages"][aria-current="page"]')).toHaveLength(2);
@@ -39,7 +39,7 @@ it.each(["renter", "landlord", "agent"] as const)("keeps mobile Inbox navigation
     : ["Home", "Homes", "Pulse", "Messages", "Profile"]);
   session.profile = null;
   rerender(menus());
-  expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(1);
+  expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(0);
 });
 
 function Controls() {

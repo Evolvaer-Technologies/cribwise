@@ -2400,8 +2400,19 @@ body:has(.rental-hero) .cw-header {
 }
 #cw-nav details a { padding-inline-start: 1.5rem; }
 .cw-header .cw-messages { display:none }
-@media(min-width:761px) {
+@media(max-width:760px) {
   .cw-header .cw-messages {
+    display:grid; place-items:center; flex:none; width:44px; height:44px;
+    border-radius:50%; color:inherit;
+  }
+  .cw-header .cw-messages span { display:none }
+  .cw-header .cw-messages[aria-current="page"] { background:var(--blue) }
+}
+@media(max-width:440px) {
+  .cw-header .cw-brand span { display:none }
+}
+@media(min-width:761px) {
+  .cw-header .cw-messages:not(.cw-messages-guest) {
     display:inline-flex; align-items:center; gap:.45rem; min-height:44px; padding:.5rem .85rem;
     border-radius:2rem; background:var(--blue); color:white; font-weight:600;
   }

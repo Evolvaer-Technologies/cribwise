@@ -414,7 +414,7 @@ test("mobile menu exposes the primary routes and Escape returns focus", async ({
     await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
   }
   await expect(page.getByRole("navigation", { name: "Quick navigation" }).locator("a"))
-    .toHaveText(["Home", "Homes", "Pulse", "Compare", "Community", "Messages"]);
+    .toHaveText(["Home", "Homes", "Pulse", "Compare", "Community"]);
 
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
@@ -3458,26 +3458,43 @@ test("mobile Pulse tab opens the story rail and full example feed", async ({page
   await expect(page.locator("#pulse-results article")).toHaveCount(16);
   for(const width of [320,375,430,760]){
     await page.setViewportSize({width,height:740});
-    await expect(nav.locator("a")).toHaveCount(6);
+    await expect(nav.locator("a")).toHaveCount(5);
     const icons=await nav.locator("svg").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
     expect(Math.max(...icons)-Math.min(...icons)).toBeLessThan(1);
   }
 });
 
-test("guest mobile Messages opens the sign-in prompt", async ({page}) => {
+test("guest mobile header Messages opens the sign-in prompt", async ({page}) => {
   await page.setViewportSize({width:320,height:740});
-  await page.goto("/houses");
-  const nav = page.getByRole("navigation", {name:"Quick navigation"});
-  const message = nav.getByRole("link", {name:"Messages & viewings"});
-  await expect(message).toBeVisible();
-  for (const width of [320,375,430,760]) {
-    await page.setViewportSize({width,height:740});
-    const sizes = await nav.locator("a").evaluateAll(links => links.map(link => {
-      const {width, height} = link.getBoundingClientRect();
-      return {width, height};
-    }));
-    expect(sizes.every(size => size.width >= 44 && size.height >= 44)).toBe(true);
+  const header = page.locator("header.cw-header");
+  const message = header.getByRole("link", {name:"Messages",exact:true});
+  for (const route of ["/", "/houses"]) {
+    await page.goto(route);
+    for (const width of [320,360,375,380,381,390,400,420,430,440,441,450,480,760]) {
+      await page.setViewportSize({width,height:740});
+      await expect(message).toBeVisible();
+      const box = await message.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      for (const [label, control] of [
+        ["menu", header.getByRole("button", {name:"Menu"})],
+        ["appearance", header.getByRole("button", {name:/Appearance/})],
+        ["brand", header.getByRole("link", {name:"Kribwise home"})],
+        ["signup", header.getByRole("link", {name:"Join free"})],
+      ] as const) {
+        const other = await control.boundingBox();
+        expect(other).not.toBeNull();
+        expect(Math.abs((box!.y + box!.height / 2) - (other!.y + other!.height / 2)), `${route} ${width}px ${label}`).toBeLessThan(2);
+        expect(box!.x + box!.width <= other!.x || other!.x + other!.width <= box!.x).toBe(true);
+      }
+    }
   }
+  await page.setViewportSize({width:1280,height:740});
+  await expect(message).toBeHidden();
+  await page.setViewportSize({width:320,height:740});
   await message.click();
   await expect(page).toHaveURL(/\/messages$/);
   await expect(page.getByText("Log in to access your conversations and viewings.")).toBeVisible();
