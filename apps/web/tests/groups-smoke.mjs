@@ -1,3 +1,4 @@
+import { checkProfessionalNavigation } from "./professional-navigation.mjs";
 import { checkStudio } from "./pulse-smoke.mjs";
 // Private, synthetic browser session with intercepted Supabase calls.
 import { checkIntentions } from "./intentions-smoke.mjs";
@@ -58,6 +59,11 @@ try {
     if (url.origin !== "http://127.0.0.1:34822") return route.abort();
     const path = url.pathname;
     if (accountRole !== "renter" && /group/i.test(path)) professionalGroupRequests.push(path);
+    if (path.endsWith("/get_cribwise_notification_preferences")) {
+      return route.fulfill({json:{categories:["listing","evidence"],emailEnabled:false,pushEnabled:false,
+        emailFrequency:"weekly",quietStart:null,quietEnd:null,timezone:"UTC",digestTime:"09:00:00",
+        financialThresholdPercent:10}});
+    }
     if (path.endsWith("/cribwise_listings")) {
       assert.equal(url.searchParams.get("published"), "eq.true");
       const listings = [offer, { ...offer, id: user.id, beds: 3, image_url:"https://example.invalid/cover.png" }, { ...offer, id: "10100000-0000-4000-8000-000000000001" }];
@@ -274,6 +280,7 @@ try {
     await page.locator("#ask").waitFor();
     assert.equal(await page.locator(".room-preview, .room-picker").count(), 0);
     await checkStudio(page,origin,role);
+    await checkProfessionalNavigation(page,origin,role);
   }
   await page.emulateMedia({ colorScheme: "dark" });
   // Simulate another tab replacing the active session without reloading this page.

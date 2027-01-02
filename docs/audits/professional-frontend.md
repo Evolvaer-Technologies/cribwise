@@ -1,0 +1,41 @@
+# Professional web frontend audit
+
+2 January 2027 · Application snapshot `main` at `1d92001` · Local Chromium
+
+**Decision — proceed to backend development. Hold public release.** Landlords and agents can navigate the preview. Three visual and navigation issues remain. A working preview does not demonstrate live delivery, publication, ownership, or isolation of production accounts.
+
+## Runtime evidence
+
+The signed-in test builds Next.js locally with the flags in `apps/web/tests/browser-server.mjs`. Chromium intercepts Supabase requests with synthetic identities and fixtures. The test server deliberately lacks the live catalogue configuration, and catalogue 503s appeared in the logs. The browser used fixture listings. No production records, live delivery or publishing were tested.
+
+| Journey | Result and evidence | Boundary |
+| --- | --- | --- |
+| Role and onboarding | Both roles reached the correct workspace from onboarding step 3. Access errors, unknown roles, account switching and professional group redirects passed in `tests/groups-smoke.mjs`. | No real signup, email verification or staff approval. |
+| Dashboard navigation | [Landlord](professional-dashboard/landlord-1280.png) and [agent](professional-dashboard/agent-320.png) each opened all seven destinations at 320px dark and 1280px light. No horizontal page overflow or group links on those paths. Dashboard also checked at 390px. | The new checks cover route entry, not every operation for both roles. |
+| Portfolio and review | Verified and pending claims, missing catalogue records, agent claim submission and revoked claim filtering passed. [Portfolio](professional-dashboard/portfolio-1280.png) | Claims and contributor review confer no editing or publishing rights. |
+| Listings | Both roles reached the feature-gated editor. Landlord flow covered room terms, photos, review, tenant preview, resume and account change. [Tenant preview](professional-listing/listing-tenant-320.png) | In-memory drafts. Photos do not survive leaving the editor. |
+| Messages and viewings | Both roles opened the correct tab. Landlord preview covered request, confirmation, rescheduling, message filters and editable replies. [Inbox](professional-dashboard/enquiries-320.png) · [Calendar](professional-dashboard/viewings-320.png) | The test toggled perspectives in a single simulated session. No two-account delivery or slot locking. |
+| Analytics | Both roles opened the page. Landlord comparison controls and scoped accessibility scans passed in both themes at 320px and 1280px. Renter access was rejected. [Analytics](professional-dashboard/analytics-1280.png) | Simulated linked conversions. Live attribution and cohort privacy require server validation. |
+| Pulse | Both roles completed draft, simulated publication, preview, and withdrawal. [Studio](professional-dashboard/studio-320.png) | Local simulation. Real authority, uploads, expiry jobs and engagement were not exercised. |
+| Profile and notifications | Both roles edited and cleared a private business preview and opened display-name editing. Both reached the expanded delivery preferences via settings. [Settings](professional-dashboard/settings-agent-1280.png) | No live writes. Business card clears on navigation. |
+
+## Remaining frontend findings
+
+1. **Medium — floating assistant overlap.** At 1280 × 812, the assistant covers the right end of the record selector in the [landlord screenshot](professional-dashboard/landlord-1280.png). Scrolling moves the control clear. Reserve space or reposition the launcher when controls intersect it. Retest mouse and keyboard interaction at common heights.
+2. **Medium — theme drift.** Compare the [dark inbox](professional-dashboard/enquiries-320.png) and [agent dashboard](professional-dashboard/agent-320.png). The shared inbox uses the older surface tokens in `app/viewings/inbox.css` and `viewings.css`. Align both professional tabs and recheck the shared renter flow. The mobile active link in `app/styles.css` also retains the earlier mint treatment.
+3. **Low — navigation context.** `app/mobile-nav.tsx` supplies four professional shortcuts. Messages is in the header and Viewings in dashboard tools. Neither gets a bottom navigation selection. The professional branch of `app/primary-links.tsx` omits current-page state on several links. Choose a fifth shortcut if retaining the five-item design, then test active states and keyboard focus.
+
+**Local preview configuration.** Unauthenticated HTTP checks at localhost port 3000 returned 200 for /, /messages, /viewings, /professional-analytics, /pulse-studio, /profile and /notifications. The listing editor returned 404. Its route and dashboard action require `NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED=true`. The isolated browser server enables it. No local or production flags were changed. HTTP responses alone establish no user permissions.
+
+## Before live use
+
+Start with a server-side permission matrix for account role, contributor review, listing claim, representation, expiry and revocation. Test cross-account denial, concurrent claims and revoked representation before enabling writes. Then address private draft and media persistence, participant-specific messaging, atomic appointment changes, delivery preferences, Pulse lifecycle and permission-aware analytics. Keep private verification evidence out of public business profiles.
+
+## Reproduction
+
+Run from `apps/web` with existing dependencies. Use the same local port sequentially for the two browser runs.
+
+- `npm run typecheck` passed. `npm test` passed all 1,016 tests in 138 files.
+- `KW_DASHBOARD_SCREENSHOTS=/tmp/kw-pro-audit node tests/groups-smoke.mjs` passed, including a local production build, scoped axe checks and 28 navigation checks from `tests/professional-navigation.mjs`. Create the screenshot directory first. The seven paths are listing preparation, messages, viewings, analytics, profile, notifications and Studio.
+- `../../node_modules/.bin/playwright test tests/e2e/browser.spec.ts -g 'professional analytics is role-gated|Viewing calendar and inbox|Viewing availability|Messages gives guests|Contact shortcuts|Property contact preview|guest mobile header Messages|onboarding guest reviews|onboarding shortcuts open Pulse'` passed 15 selected tests.
+- No full Playwright run, physical devices, Safari, Firefox, screen reader testing, production security assessment or database migration execution. The screenshots linked above are representative, not a visual-diff baseline.
