@@ -32,7 +32,7 @@ function DemandRow({ title, rows }: { title: string; rows: DemandBucket[] }) {
     {rows.map(row => <div className="pa-demand-bucket" key={row.label}>
       <span>{row.label}</span>
       {row.suppressed ? <strong>Suppressed</strong> :
-        <><div aria-hidden="true"><i style={{ width: `${row.value/maximum*100}%` }} /></div>
+        <><div aria-hidden="true"><span className="pa-fill" style={{ width: `${row.value/maximum*100}%` }} /></div>
           <strong>{row.value}</strong></>}
       <small>{row.suppressed ? "Below reporting threshold" : `${row.sampleSize} observations`}</small>
     </div>)}
@@ -40,16 +40,22 @@ function DemandRow({ title, rows }: { title: string; rows: DemandBucket[] }) {
 }
 
 export default function ProfessionalAnalyticsPage() {
+  return <div className="landing cw-home"><div className="cw-wrap pa-page">
+    <AnalyticsWorkspace/>
+  </div></div>;
+}
+
+function AnalyticsWorkspace() {
   const role = useExperience();
   const { profile } = useAccount();
   const account = profile?.userId;
-  if (!professionalAnalyticsEnabled) return <div className="pa-page"><p>Professional analytics is unavailable.</p>
+  if (!professionalAnalyticsEnabled) return <div className="pa-state"><p>Professional analytics is unavailable.</p>
     <Link href="/">Back to workspace</Link></div>;
-  if (role === "pending") return <p role="status" className="pa-page">Loading workspace…</p>;
-  if (role !== "landlord" && role !== "agent") return <div className="pa-page"><p role="alert">
+  if (role === "pending") return <p role="status" className="pa-state">Loading workspace…</p>;
+  if (role !== "landlord" && role !== "agent") return <div className="pa-state"><p role="alert">
     Professional analytics requires a landlord or agent workspace.
   </p><Link href="/houses">Browse homes</Link></div>;
-  if (!account) return <p role="status" className="pa-page">Sign in to review analytics.</p>;
+  if (!account) return <p role="status" className="pa-state">Sign in to review analytics.</p>;
 
   return <Dashboard key={account} account={account}/>;
 }
@@ -85,9 +91,9 @@ function Dashboard({ account }: { account: string }) {
     return()=>{active=false;};
   },[account,filter]);
 
-  if (liveError) return <div className="pa-page"><p role="alert">{liveError}</p>
+  if (liveError) return <div className="pa-state"><p role="alert">{liveError}</p>
     <button onClick={()=>setFilter({...filter})}>Retry analytics</button></div>;
-  if (loading || !report) return <p className="pa-page" role="status">Loading live analytics…</p>;
+  if (loading || !report) return <p className="pa-state" role="status">Loading live analytics…</p>;
 
   function prepareExport() {
     setNotice("");
@@ -99,12 +105,12 @@ function Dashboard({ account }: { account: string }) {
     .filter(item => item.state === "published" && Date.parse(item.expiresAt ?? "") > Date.parse(report.generatedAt))
     .sort((a,b)=>Date.parse(a.expiresAt ?? "")-Date.parse(b.expiresAt ?? ""))[0];
   const homeName = (id: string) => report.properties.find(home=>home.listingId===id)?.name;
-  return <div className="pa-page">
-    <header className="pa-banner">
-      <div><p className="pa-kicker">{report.synthetic?"PRIVATE PROFESSIONAL WORKSPACE · SIMULATED":"PRIVATE PROFESSIONAL WORKSPACE · LIVE AGGREGATE"}</p>
+  return <>
+    <header className="workspace-title">
+      <div><p className="pa-kicker">{report.synthetic?"Professional workspace · Simulated":"Professional workspace · Live aggregate"}</p>
         <h1>Analytics and demand</h1>
-        <p>{report.synthetic?"Illustrative portfolio performance and Kribwise platform demand. Not live market intelligence.":"Authorised Kribwise platform performance and aggregate demand. Not whole-market intelligence."}</p></div>
-      <Link href="/" className="pa-link">← Professional workspace</Link>
+        <p>{report.synthetic?"Example figures only. Not live market intelligence.":"Authorised Kribwise platform performance and aggregate demand. Not whole-market intelligence."}</p></div>
+      <Link href="/" className="cw-pill blue">← Dashboard</Link>
     </header>
 
     <div className="pa-tools" aria-label="Analytics filters">
@@ -186,7 +192,7 @@ function Dashboard({ account }: { account: string }) {
         <DemandRow title="Common requirements" rows={report.demand.requirements}/>
       </div>
     </section>
-  </div>;
+  </>;
 }
 
 function EngagementTrend({ points }: { points: ProfessionalAnalyticsReport["trend"] }) {
@@ -203,7 +209,7 @@ function EngagementTrend({ points }: { points: ProfessionalAnalyticsReport["tren
     <p aria-live="polite">{label} · Peak {maximum}</p>
     <div className="pa-bars" aria-hidden="true">
       {points.map(point=><span key={point.date} title={point.date+" · "+point[series]}>
-        <i style={{height:point[series]/(maximum || 1)*100+"%"}}/>
+        <span className="pa-fill" style={{height:point[series]/(maximum || 1)*100+"%"}}/>
       </span>)}
     </div>
     <p>{points[0].date} – {points.at(-1)?.date}</p>

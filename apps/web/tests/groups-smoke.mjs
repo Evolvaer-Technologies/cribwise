@@ -272,16 +272,21 @@ try {
   await page.goto(origin + "/professional-analytics");
   const overview = page.getByRole("region",{name:"Enquiries and viewings"});
   await overview.getByText("46%").waitFor();
-  for (const width of [320,1280]) {
+  for (const width of [320,1280]) for (const colorScheme of ["light","dark"]) {
     await page.setViewportSize({width,height:width===320?1140:920});
-    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    await page.emulateMedia({colorScheme});
     await overview.getByRole("button",{name:"Pulse views"}).click();
-    await overview.evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+    const palette = await page.locator(".pa-page").evaluate(el=>{
+      const css = getComputedStyle(el);
+      return ["--paper","--card","--copy","--accent"].map(token=>css.getPropertyValue(token).trim());
+    });
+    assert.ok(palette.every(Boolean));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     const audit = await new AxeBuilder({page}).include(".pa-page").analyze();
     assert.deepEqual(audit.violations.map(issue=>[issue.id,issue.nodes.slice(0,3).map(node=>node.target)]),[]);
     if(process.env.KW_DASHBOARD_SCREENSHOTS)
-      await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/analytics-"+width+".png"});
+      await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS + "/analytics-"+width+"-"+colorScheme+".png"});
   }
   await page.goto(origin + "/viewings");
   const inbox = page.locator(".viewing-inbox");
