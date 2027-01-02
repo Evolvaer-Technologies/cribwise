@@ -16,6 +16,12 @@ These decisions supersede claim-first or deferred-publication proposals elsewher
 
 An experimental preparation preview is available only when `NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED=true` at build time. Professionals can explicitly keep a titled draft, resume it from the dashboard, update it or confirm its removal. Drafts retain listing fields in tab memory only. Unapplied suggestions and speech input are excluded. Reload, sign-out, account changes and professional role changes clear the drafts. No photo uploads, publication or server writes occur. The portfolio uses a separate read-only catalogue lookup for published listing photos, falls back to a building symbol when unavailable, and keeps availability unconfirmed regardless of the advertised move month. It suggests explicitly labelled titles and areas and an unambiguous numeric monthly rent from English text for a single offer; other details and multiple room prices require manual entry. The existing browser speech control uses the browser language and asks for consent because speech may be sent to a browser speech provider. This preview is not the publishing service.
 
+### Professional messages preview
+
+With the viewing preview enabled, signed-in professionals can start a local example enquiry from an empty /messages inbox. Refreshing clears it. Each demo property has a single conversation. Search narrows the conversation counts. Unread counts threads with unseen messages, while Needs reply includes any thread whose last message came from the renter. Upcoming viewing includes future pending and confirmed visits. Reading or answering keeps the open conversation visible even when it leaves its queue.
+
+Quick replies append editable text within the 600-character limit. Only Send preview adds a message to the in-memory thread. Live messaging still requires separate participant-specific threads, server-side representation checks, access revocation, delivery and retention controls.
+
 ### Professional viewings preview
 
 With the existing viewing preview enabled, /viewings opens the schedule for agents and landlords. Pending and Confirmed count future appointments. Time changes is a subset of Confirmed with an active proposed time. Both parties still use the original confirmed date until a change is accepted. Queue buttons clear date selections and the next appointment shortcut jumps to the earliest confirmed slot in local time. The messages route continues to open conversations.

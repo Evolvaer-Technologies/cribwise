@@ -7,6 +7,7 @@ import { useExperience } from "../account/role";
 import { catalog, listingPhoto } from "../houses/catalog";
 import { PropertyContact, useInboxUnread, useViewingPreview } from "./preview";
 import { reminderDue, viewingStatus, type Conversation } from "./model";
+import { enquiryFilters, matchesEnquiry, type EnquiryFilter } from "./enquiries";
 import "./inbox.css";
 
 const filters = ["All", "Upcoming", "Pending", "Confirmed", "Cancelled", "Declined", "Past"] as const;
@@ -59,6 +60,8 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
   const unread = useInboxUnread();
   const role = useExperience();
   const [mode, setMode] = useState<"Message"|"Viewing"|undefined>(messagesFirst ? "Message" : undefined);
+  const [enquiry,setEnquiry] = useState<EnquiryFilter>("All");
+  const [opened,setOpened] = useState("");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
@@ -106,10 +109,17 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
 
   const next = bookings.find(item=>professional ? item.status==="Confirmed" : item.reminder);
   const term = query.trim().toLowerCase();
-  const rows = calendar ? matches.map(item=>item.home) : homes.filter(home=>
+  const managing = professional && side==="professional" && !calendar;
+  const example = managing && !homes.length ? catalog.find(home=>home.origin==="demo") : undefined;
+  const searched = homes.filter(home=>
     !term || home.name.toLowerCase().includes(term) || home.area.toLowerCase().includes(term) ||
     store.threads[home.id].messages.some(message=>message.body.toLowerCase().includes(term)));
-  const active = rows.find(home=>home.id===selected) ?? rows[0];
+  const conversations = (value:EnquiryFilter)=>searched.filter(home=>
+    matchesEnquiry(store.threads[home.id],value,store.unread(home.id,side),now));
+  const rows = calendar ? matches.map(item=>item.home) : managing ? conversations(enquiry) : searched;
+  // Reading or replying can remove the open conversation from its queue.
+  const pinned = managing && enquiry!=="All" ? searched.find(home=>home.id===opened) : undefined;
+  const active = pinned ?? rows.find(home=>home.id===selected) ?? rows[0];
   return <div className="cw-wrap viewing-inbox">
     <header className="view-banner">
       <p>Example workspace · Clears on refresh</p>
@@ -162,12 +172,21 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
           <p>{professional
             ? calendar ? "Open an example home to offer viewing times." : "Example property conversations will appear here."
             : calendar ? "Choose a home and request a time to visit." : "Message a landlord or agent from a property page."}</p>
+          {example && <button type="button" className="cw-pill blue" onClick={()=>{
+            store.update(example.id,"renter",{type:"message",body:"Example enquiry · Could I arrange a viewing at "+example.name+"?"});
+          }}>Try an example enquiry</button>}
         </div> :
       <div className="view-columns">
         <div className="view-list">
           {!calendar && <>
             <input type="search" className="view-search" aria-label="Search conversations"
-              placeholder="Search homes, areas or messages" value={query} onChange={e=>setQuery(e.target.value)}/>
+              placeholder={managing ? "Search enquiries" : "Search homes, areas or messages"} value={query} onChange={e=>{setQuery(e.target.value);setOpened("");}}/>
+            {managing && <div className="enquiry-filters" role="group" aria-label="Conversation filters">
+              {enquiryFilters.map(value=><button key={value} type="button" aria-pressed={value===enquiry}
+                onClick={()=>{setEnquiry(value);setOpened("");}}>
+                {value} <strong>{conversations(value).length}</strong>
+              </button>)}
+            </div>}
             {unread>0 && <small>{unread} unread {unread===1 ? "message" : "messages"}</small>}
           </>}
           {calendar && <>
@@ -180,15 +199,23 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
           </>}
           {professional && calendar && (day || filter!=="All") &&
             <button className="view-clear" onClick={()=>showQueue("All")}>Show all viewings</button>}
-          {!rows.length && <p role="status">{calendar ? "No viewings match these filters." : "No matching conversations."}</p>}
+          {!rows.length && <p role="status">{calendar ? "No viewings match these filters." : pinned ? "No more matches. Conversation still open." : "No matching conversations."}</p>}
+          {managing && (query || enquiry!=="All") && <button type="button" className="view-clear"
+            onClick={()=>{setEnquiry("All");setOpened("");setQuery("");}}>Clear filters</button>}
           {rows.map(home=>{
             const count = calendar ? 0 : store.unread(home.id,side);
             const booking = bookings.find(item=>item.home===home);
             return <button key={home.id} className="view-row" aria-pressed={active===home}
-              onClick={()=>{if (!calendar) store.markRead(home.id,side); setSelected(home.id);document.getElementById("view-detail")?.focus();}}>
+              onClick={()=>{
+                if (managing) setOpened(home.id);
+                if (!calendar) store.markRead(home.id,side);
+                setSelected(home.id);
+                requestAnimationFrame(()=>document.getElementById("view-detail")?.focus());
+              }}>
               <Image src={listingPhoto(home.image)} width={54} height={54} alt=""/>
               <span><strong>{home.name}</strong>
                 <span>{calendar && booking ? booking.status+" · "+new Date(booking.start).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : latest(store.threads[home.id])}</span>
+                {managing && <small>{home.area}</small>}
                 {booking?.changing && <small>New time proposed</small>}
                 {booking?.reminder && <small>Within 24 hours</small>}
               </span>
@@ -196,7 +223,8 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
             </button>;
           })}
         </div>
-        {active && <div id="view-detail" tabIndex={-1}>
+        {active && <div id="view-detail" tabIndex={-1}
+          onFocusCapture={()=>{if (managing) setOpened(active.id);}}>
           <PropertyContact key={active.id} home={active} inbox={calendar ? "Viewing" : "Message"}/>
         </div>}
       </div>}

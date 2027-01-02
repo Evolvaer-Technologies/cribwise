@@ -9,6 +9,7 @@ import { catalog, listingPhoto, type Listing } from "../houses/catalog";
 import { previewEnabled, transition, viewingStatus, type Action, type Conversation, type Side } from "./model";
 import { ViewingPreparation } from "./preparation";
 import { Schedule } from "./schedule";
+import { replies } from "./enquiries";
 import "./viewings.css";
 
 type Inbox = {
@@ -87,6 +88,7 @@ function Contact({home, store, initial, inbox, start}: {home: Listing; store: In
   useEffect(() => {
     if (inbox) { setPanel(inbox); setCalling(false); }
   }, [inbox]);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState("");
   const [calling, setCalling] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -144,9 +146,20 @@ function Contact({home, store, initial, inbox, start}: {home: Listing; store: In
         <div ref={log} onFocus={read} onClick={read} tabIndex={0} role="log" aria-label="Example conversation">
           {thread?.messages.map(({sender,body},i)=><p key={i} data-mine={sender===side}><strong>{sender===side ? "You" : labels[sender]}</strong>{body}</p>)}
         </div>
+        {inbox && initial==="professional" && side==="professional" &&
+          <div className="enquiry-replies" role="group" aria-label="Quick replies">
+            <small>Quick replies · Edit before sending</small>
+            {replies.map(([label,text])=>{
+              const next = draft ? draft+"\n"+text : text;
+              return <button type="button" key={label} disabled={next.length>600} onClick={()=>{
+                setDraft(next);
+                composer.current?.focus();
+              }}>{label}</button>;
+            })}
+          </div>}
         <form onSubmit={e=>{e.preventDefault(); send({type:"message",body:draft}); setDraft("");}}>
-          <label>Message {other}<textarea onFocus={read} required rows={2} maxLength={600} value={draft}
-            placeholder="Is this home still available?" onChange={e=>setDraft(e.target.value)}/></label>
+          <label>Message {other}<textarea ref={composer} onFocus={read} required rows={2} maxLength={600} value={draft}
+            placeholder={side==="professional" ? "Write a reply…" : "Is this home still available?"} onChange={e=>setDraft(e.target.value)}/></label>
           <button disabled={!draft.trim()}>Send preview</button>
         </form>
       </>}

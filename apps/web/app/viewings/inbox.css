@@ -76,3 +76,16 @@
   .view-queues { gap:.35rem }
   .view-queues button { font-size:.8125rem; padding:.65rem .3rem; text-align:center; justify-items:center }
 }
+
+.enquiry-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem }
+.enquiry-filters button {
+  display:flex; align-items:center; justify-content:space-between; gap:.35rem; padding:.5rem .75rem;
+  background:var(--subtle); font-size:.875rem; text-align:left;
+}
+.enquiry-filters button[aria-pressed=true] { background:var(--blue); color:white }
+.enquiry-filters strong { font-variant-numeric:tabular-nums }
+.enquiry-filters button[aria-pressed=true] strong { color:var(--yellow) }
+.enquiry-replies { display:flex; flex-wrap:wrap; gap:.45rem }
+.enquiry-replies small { width:100% }
+.enquiry-replies button { font-size:.875rem; border-radius:2rem; background:var(--subtle) }
+.view-empty .cw-pill { margin-top:1rem; background:var(--blue); color:white; cursor:pointer }

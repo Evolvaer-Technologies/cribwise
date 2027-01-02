@@ -272,6 +272,12 @@ try {
   await page.goto(origin + "/viewings");
   const inbox = page.locator(".viewing-inbox");
   await inbox.getByText("No viewing requests yet.").waitFor();
+  await page.goto(origin + "/messages");
+  await inbox.getByRole("button",{name:"Try an example enquiry"}).click();
+  await inbox.getByRole("log").getByText(/Example enquiry/).waitFor();
+  await inbox.getByRole("button",{name:/Unread.*1/}).waitFor();
+  await page.reload();
+  await inbox.getByText("No conversations yet.").waitFor();
   await page.goto(origin + "/houses/demo-oak");
   const contact = page.locator(".view-contact");
   await contact.getByRole("button",{name:"Viewings",exact:true}).click();
@@ -314,6 +320,41 @@ try {
   await queues.getByRole("button",{name:/0.*Time changes/}).waitFor();
   await queues.getByRole("button",{name:/1.*Confirmed/}).click();
   await inbox.getByRole("button",{name:"5 March 2099"}).waitFor();
+  await inbox.getByRole("tab",{name:/Messages/}).click();
+  const composer = contact.getByRole("textbox");
+  await composer.fill("Could I visit Oak House this week?");
+  await contact.getByRole("button",{name:"Send preview"}).click();
+  await contact.getByRole("combobox").selectOption("professional");
+  const filters = inbox.getByRole("group",{name:"Conversation filters"});
+  await filters.getByRole("button",{name:/Unread.*1/}).click();
+  await inbox.getByRole("button",{name:/Oak House.*1 unread/}).click();
+  await filters.getByRole("button",{name:/Unread.*0/}).waitFor();
+  await contact.getByText("Could I visit Oak House this week?").waitFor();
+  await filters.getByRole("button",{name:/Needs reply.*1/}).click();
+  await composer.fill("Hello!");
+  await contact.getByRole("button",{name:"Viewing times"}).click();
+  assert.match(await composer.inputValue(),/^Hello!\nWhich days/);
+  assert.equal(await contact.getByRole("log").locator("p").count(),1);
+  for (const width of [320,1280]) {
+    await page.setViewportSize({width,height:900});
+    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    const audit = await new AxeBuilder({page}).include(".viewing-inbox").analyze();
+    assert.deepEqual(audit.violations.map(issue=>[issue.id,issue.nodes.map(node=>node.target)]),[]);
+    if (process.env.KW_DASHBOARD_SCREENSHOTS) {
+      await inbox.locator(".view-switch").evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+      await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/enquiries-"+width+".png"});
+      if (width===320) {
+        await composer.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+        await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/reply-320.png"});
+      }
+    }
+  }
+  await contact.getByRole("button",{name:"Send preview"}).click();
+  await filters.getByRole("button",{name:/Needs reply.*0/}).waitFor();
+  await filters.getByRole("button",{name:/Upcoming viewing.*1/}).click();
+  await composer.fill("x".repeat(600));
+  assert.ok(await contact.getByRole("button",{name:"Viewing times"}).isDisabled());
   await page.goto(origin + "/");
   const portfolio = page.locator(".portfolio:not(.draft-shelf)");
   await portfolio.getByText("Claims for your listings").waitFor();
