@@ -196,3 +196,24 @@ test("photo step rejects oversized batches and empty files before opening them",
   await user.upload(input,new File([],"empty.jpg",{type:"image/jpeg"}));
   expect(screen.getByRole("alert").textContent).toContain("8 MB");
 });
+
+test("offer terms stay separate and invalid costs never appear as zero", async () => {
+  const user = userEvent.setup();
+  render(<ListingPreview />);
+  await user.click(step("Rent"));
+  await user.click(screen.getByText(/Property · Tenancy/));
+  await user.type(screen.getByLabelText(/Minimum tenancy/), "0");
+  await user.type(screen.getByLabelText(/Refundable deposit/), "-1");
+  const bills = screen.getByLabelText(/^Bills/);
+  await user.selectOptions(bills, "Excluded");
+  await user.type(screen.getByLabelText(/Estimated extra bills/), "45");
+  await user.selectOptions(bills, "Included");
+  await user.selectOptions(bills, "Excluded");
+  expect((screen.getByLabelText(/Estimated extra bills/) as HTMLInputElement).value).toBe("");
+  await selectType(user,/^Individual room/);
+  expect((screen.getByLabelText(/Refundable deposit/) as HTMLInputElement).value).toBe("");
+  await selectType(user,/^Whole property/);
+  await user.click(step("Review"));
+  expect(screen.getByText("Check duration")).toBeTruthy();
+  expect(screen.getByText("Check amount")).toBeTruthy();
+});

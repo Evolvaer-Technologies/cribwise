@@ -64,3 +64,22 @@
   .listing-preview-modes button { flex:1 1 auto }
   .listing-draft a { margin:0 }
 }
+
+.listing-options { margin-block:.75rem; border-top:1px solid var(--kw-line); min-width:0 }
+.listing-options summary { cursor:pointer; min-height:48px; padding-block:.8rem; color:var(--accent); font-weight:600 }
+.amenity-options,.review-features { display:flex; flex-wrap:wrap; gap:.45rem; padding:0; margin-block:.6rem; list-style:none }
+.amenity-options button,.review-features li {
+  border:1px solid var(--kw-line); background:var(--paper); padding:.45rem .85rem; border-radius:2rem; font-weight:500;
+}
+.amenity-options button[aria-pressed=true] { background:var(--blue); color:white }
+.terms-grid,.terms-review { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; margin-block:1rem }
+.professional-listing-preview .terms-grid label { min-width:0; margin:0; align-content:start }
+.terms-grid input { min-height:48px }
+.terms-grid small { color:var(--muted) }
+.terms-review { padding:1rem; border-radius:1rem; background:var(--paper); grid-template-columns:repeat(3,minmax(0,1fr)) }
+.terms-review dt { font-size:.85rem; color:var(--muted) }
+.terms-review dd { font-weight:600; margin:0 }
+@media(max-width:600px) {
+  .terms-grid { grid-template-columns:minmax(0,1fr) }
+  .terms-review { grid-template-columns:repeat(2,minmax(0,1fr)); padding:.7rem; font-size:.9rem }
+}

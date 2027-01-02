@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useDrafts, type Draft, type Room } from "../drafts";
+import { emptyTerms, OfferTerms, PropertyFeatures, TermsReview, type Features } from "./terms";
 import { ListingPhotos } from "./photos";
 import { useRef, useState } from "react";
 import { VoiceInput } from "../../community/voice-input";
@@ -40,8 +41,10 @@ export function ListingPreview({draft}:{draft?:Draft}) {
   const [title, setTitle] = useState(draft?.title ?? "");
   const [area, setArea] = useState(draft?.area ?? "");
   const [description, setDescription] = useState(draft?.description ?? "");
+  const [features,setFeatures] = useState<Features>(draft?.features ?? {amenities:[],pets:"",smoking:""});
+  const [terms,setTerms] = useState<Draft["terms"]>(draft?.terms ?? {whole:emptyTerms,room:emptyTerms});
   const [rents, setRents] = useState(draft?.rents ?? { whole: "", room: "" });
-  const [rooms, setRooms] = useState<Room[]>(draft?.rooms ?? [{ id: 1, name: "", rent: "" }, { id: 2, name: "", rent: "" }]);
+  const [rooms, setRooms] = useState<Room[]>(draft?.rooms ?? [{ id: 1, name: "", rent: "", terms: emptyTerms }, { id: 2, name: "", rent: "", terms: emptyTerms }]);
   const [nextRoom, setNextRoom] = useState(()=>Math.max(...rooms.map(room=>room.id))+1);
   const [words, setWords] = useState("");
   const [listening, setListening] = useState(false);
@@ -53,7 +56,7 @@ export function ListingPreview({draft}:{draft?:Draft}) {
     if (kind !== "rooms") setRents(current => ({ ...current, [kind]: value }));
   }
 
-  function changeRoom(id: number, patch: Partial<Pick<Room, "name" | "rent">>) {
+  function changeRoom(id: number, patch: Partial<Pick<Room, "name" | "rent" | "terms">>) {
     setRooms(current => current.map(room => room.id === id ? { ...room, ...patch } : room));
   }
 
@@ -134,21 +137,26 @@ export function ListingPreview({draft}:{draft?:Draft}) {
       <label>Listing title<input maxLength={80} value={title} onChange={event => setTitle(event.target.value)} /></label>
       <label>Area<input maxLength={100} value={area} onChange={event => setArea(event.target.value)} /></label>
       <label>Description<textarea maxLength={600} rows={5} value={description} onChange={event => setDescription(event.target.value)} /></label>
+      <PropertyFeatures value={features} change={setFeatures}/>
     </section>}
     {step===2 && <section>
       <h2>{kind==="rooms" ? "Price each room" : "Set the monthly rent"}</h2>
-      {kind !== "rooms" ? <label>Monthly rent (£) {kind === "whole" ? "for the property" : "for the room"}
+      {kind !== "rooms" ? <><label>Monthly rent (£) {kind === "whole" ? "for the property" : "for the room"}
         <input type="number" min="0.01" max="9999999.99" step="0.01" inputMode="decimal" value={rent} onChange={event => setRent(event.target.value)} />
-      </label> : <fieldset>
+      </label>
+      <OfferTerms label={kind==="room" ? "Room" : "Property"} value={terms[kind]}
+        change={next=>setTerms({...terms,[kind]:next})}/>
+      </> : <fieldset>
         <legend>Rooms and monthly rents</legend>
         {rooms.map((room, index) => <div key={room.id} className="listing-preview-room">
           <label>Room {index + 1} name<input maxLength={80} value={room.name} onChange={event => changeRoom(room.id, { name: event.target.value })} /></label>
           <label>Room {index + 1} monthly rent (£)<input type="number" min="0.01" max="9999999.99" step="0.01" inputMode="decimal"
             value={room.rent} onChange={event => changeRoom(room.id, { rent: event.target.value })} /></label>
+          <OfferTerms label={"Room "+(index+1)} value={room.terms} change={next=>changeRoom(room.id,{terms:next})}/>
           {rooms.length > 2 && <button type="button" onClick={() => setRooms(current => current.filter(item => item.id !== room.id))}>Remove room {index + 1}</button>}
         </div>)}
         <button type="button" disabled={rooms.length >= 20} onClick={() => {
-          setRooms(current => [...current, { id: nextRoom, name: "", rent: "" }]); setNextRoom(current => current + 1);
+          setRooms(current => [...current, { id: nextRoom, name: "", rent: "", terms: emptyTerms }]); setNextRoom(current => current + 1);
         }}>Add another room</button>
       </fieldset>}
       <p>Use a positive amount with up to two decimal places.</p>
@@ -162,9 +170,17 @@ export function ListingPreview({draft}:{draft?:Draft}) {
       <ListingPhotos files={photos}/>
       <p>{types.find(([value])=>value===kind)?.[1]} · {area.trim() || "Area missing"}</p>
       <h3>{title.trim() || "Title missing"}</h3>
-      {kind==="rooms" ? rooms.map((room,index)=><div className="review-rent" key={room.id}>
+      {features.amenities.length>0 && <ul className="review-features" aria-label="Shared amenities">
+        {features.amenities.map(item=><li key={item}>{item}</li>)}
+      </ul>}
+      {features.pets && <p>Pets · {features.pets}</p>}
+      {features.smoking && <p>Indoor smoking · {features.smoking}</p>}
+      {kind==="rooms" ? rooms.map((room,index)=><div key={room.id}>
+        <div className="review-rent">
         <span>{room.name.trim() || "Room "+(index+1)}</span><strong>{price(room.rent)}</strong>
-      </div>) : <strong>{price(rent)}</strong>}
+        </div>
+        <TermsReview value={room.terms}/>
+      </div>) : <><strong>{price(rent)}</strong><TermsReview value={terms[kind]}/></>}
       <p>{description.trim() || "No description entered"}</p>
       <p>Nothing is published. Photos are excluded from drafts.</p>
     </section>}
@@ -174,13 +190,13 @@ export function ListingPreview({draft}:{draft?:Draft}) {
     </div>
       {store && <div className="listing-draft">
         <button type="button" disabled={listening || !title.trim()} onClick={()=>{
-          const next = {id,kind,title,area,description,rents,rooms};
+          const next = {id,kind,title,area,description,rents,rooms,features,terms};
           store.save(next);
           setSaved(next);
         }}>{draft || saved ? "Update draft" : "Keep draft in this tab"}</button>
         {!title.trim() && <small>Add a title to keep a draft.</small>}
         {saved && <p role="status">{saved.title===title && saved.area===area && saved.kind===kind &&
-          saved.description===description && saved.rooms===rooms && saved.rents===rents ? "Draft kept in this tab." : "Changes not yet kept."}</p>}
+          saved.features===features && saved.terms===terms && saved.description===description && saved.rooms===rooms && saved.rents===rents ? "Draft kept in this tab." : "Changes not yet kept."}</p>}
         <Link href="/#drafts">Back to dashboard →</Link>
       </div>}
 

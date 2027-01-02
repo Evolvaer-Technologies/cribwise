@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { createContext, useContext, useState, type ReactNode } from "react";
 
-export type Room = { id: number; name: string; rent: string };
+import type { Features, Terms } from "./new/terms";
+
+export type Room = { id: number; name: string; rent: string; terms: Terms };
 export type Draft = {
   id: string; kind: "whole" | "room" | "rooms";
   title: string; area: string; description: string;
+  features: Features; terms: Record<"whole" | "room",Terms>;
   rents: {whole:string; room:string}; rooms: Room[];
 };
 type Store = { items: Draft[]; save: (draft: Draft)=>void; remove: (id:string)=>void };

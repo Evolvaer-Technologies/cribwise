@@ -284,7 +284,10 @@ try {
       const audit=await new AxeBuilder({page}).include(".professional-listing-preview").analyze();
       assert.deepEqual(audit.violations.map(issue=>[issue.id,issue.nodes.map(node=>node.target)]),[]);
       if (process.env.KW_DASHBOARD_SCREENSHOTS) {
-        await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+        if (["details","rent","review"].includes(name)) {
+          await wizard.locator(name==="review"?".review-rent":".listing-options").first()
+            .evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-100,behavior:"instant"}));
+        } else await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
         await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/listing-"+name+"-"+width+".png"});
       }
     }
@@ -294,10 +297,21 @@ try {
   await wizard.getByRole("button",{name:/Multiple rooms/}).click();
   await step("Next · Details →");
   await page.getByLabel("Listing title").fill("Private draft");
+  await wizard.getByText("Amenities and house rules").click();
+  await wizard.getByRole("button",{name:/Garden/}).click();
+  await wizard.getByLabel("Pets").selectOption("By agreement");
   await checkStep("details");
   assert.equal(await page.getByRole("main").count(),1);
   await step("Rent");
   await page.getByLabel("Room 1 monthly rent").fill("722.50");
+  const firstTerms = wizard.locator(".listing-options").first();
+  await firstTerms.locator("summary").click();
+  await firstTerms.getByLabel("Furnishing").selectOption("Furnished");
+  await firstTerms.getByLabel("Available from").fill("2028-09-01");
+  await firstTerms.getByLabel("Minimum tenancy").fill("44");
+  await firstTerms.getByLabel("Refundable deposit").fill("0");
+  await firstTerms.getByRole("combobox",{name:"Bills",exact:true}).selectOption("Partly included");
+  await firstTerms.getByLabel("Estimated extra bills").fill("57.90");
   await checkStep("rent");
   await step("Photos");
   const picker = wizard.locator('input[type=file]');
@@ -312,6 +326,10 @@ try {
   await wizard.getByText("£722.50 / month").waitFor();
   await wizard.getByText("Rent missing").waitFor();
   await wizard.getByRole("button",{name:"View photo 1"}).waitFor();
+  await wizard.getByText("£57.90").waitFor();
+  await wizard.getByText("£0.00").waitFor();
+  await wizard.getByText("44 weeks").waitFor();
+  await wizard.getByText("Garden",{exact:true}).waitFor();
   await checkStep("review");
   await page.getByRole("button",{name:/Keep draft/}).click();
   await page.getByRole("link",{name:/Back to dashboard/}).click();
@@ -323,7 +341,12 @@ try {
   assert.equal(await wizard.locator(".photo-tile").count(),0);
   await step("Rent");
   assert.equal(await page.getByLabel("Room 1 monthly rent").inputValue(),"722.50");
+  await firstTerms.locator("summary").click();
+  assert.equal(await firstTerms.getByLabel("Available from").inputValue(),"2028-09-01");
+  assert.equal(await firstTerms.getByLabel("Estimated extra bills").inputValue(),"57.90");
   await step("Details");
+  await wizard.getByText("Amenities and house rules").click();
+  assert.equal(await wizard.getByLabel("Pets").inputValue(),"By agreement");
   await page.getByLabel("Listing title").fill("Updated draft");
   await page.getByRole("button",{name:"Update draft"}).click();
   await page.getByRole("link",{name:/Back to dashboard/}).click();
