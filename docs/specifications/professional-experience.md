@@ -16,6 +16,12 @@ These decisions supersede claim-first or deferred-publication proposals elsewher
 
 An experimental preparation preview is available only when `NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED=true` at build time. Professionals can explicitly keep a titled draft, resume it from the dashboard, update it or confirm its removal. Drafts retain listing fields in tab memory only. Unapplied suggestions and speech input are excluded. Reload, sign-out, account changes and professional role changes clear the drafts. No photo uploads, publication or server writes occur. The portfolio uses a separate read-only catalogue lookup for published listing photos, falls back to a building symbol when unavailable, and keeps availability unconfirmed regardless of the advertised move month. It suggests explicitly labelled titles and areas and an unambiguous numeric monthly rent from English text for a single offer; other details and multiple room prices require manual entry. The existing browser speech control uses the browser language and asks for consent because speech may be sent to a browser speech provider. This preview is not the publishing service.
 
+### Dashboard filters
+
+Search private drafts by title or area. Progress uses the same details and rent checks as Review, excluding temporary photos. A draft can need both checks. Filters stay local and changing one cancels any open discard confirmation.
+
+The separate claim list combines claim status, search and public record presence. Record presence is meaningful only after a successful catalogue lookup. Missing records do not imply a withdrawn listing, a failed claim or a change in availability. No filter grants editing or publishing rights.
+
 ### Guided listing preparation
 
 The preparation route offers Type, Details, Rent, Photos and Review. Users can revisit steps or keep an incomplete titled draft. The review shows the current property type and its monthly prices. Missing or invalid prices remain explicit. The review cannot publish or create an enquiry.

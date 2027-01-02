@@ -25,6 +25,7 @@ export function Portfolio({ records, agent, passports }: {
 }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
+  const [recordFilter,setRecordFilter] = useState("");
   const [limit, setLimit] = useState(12);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
@@ -52,6 +53,7 @@ export function Portfolio({ records, agent, passports }: {
   const query = search.trim().toLowerCase();
   const matches = records.filter(({ listingId, status }) => {
     const row = listings?.get(listingId);
+    if (listings && recordFilter && (recordFilter==="found")!==Boolean(row)) return false;
     return (!filter || filter === status) &&
       [listingId, row?.name, row?.area, row?.source].join(" ").toLowerCase().includes(query);
   });
@@ -62,16 +64,22 @@ export function Portfolio({ records, agent, passports }: {
     {listings === null && <div role="alert">Couldn’t load public listings.{" "}
       <button className="cw-pill blue" onClick={() => { setResult(undefined); setAttempt(n => n + 1); }}>Retry listings</button>
     </div>}
-    <div className="portfolio-tools">
+    <div className="portfolio-tools claim-tools">
       <input type="search" aria-label="Search claims" placeholder="Name, area, source or reference"
         value={search} onChange={e => { setSearch(e.target.value); setLimit(12); }} />
       <select aria-label="Claim status" value={filter} onChange={e => { setFilter(e.target.value); setLimit(12); }}>
         <option value="">All claims</option>
         {claimStates.map(state => <option key={state} value={state}>{state[0].toUpperCase() + state.slice(1)}</option>)}
       </select>
+      <select aria-label="Public listing record" disabled={!listings} value={recordFilter}
+        onChange={e=>{setRecordFilter(e.target.value);setLimit(12);}}>
+        <option value="">All records</option>
+        <option value="found">Record found</option>
+        <option value="missing">Record missing</option>
+      </select>
     </div>
     <div className="portfolio-results"><p role="status">{matches.length ? `${matches.length} of ${records.length} claims` : "No matching claims"}</p>
-      {(search || filter) && <button type="button" onClick={()=>{setSearch("");setFilter("");setLimit(12);}}>Reset filters</button>}
+      {(search || filter || recordFilter) && <button type="button" onClick={()=>{setSearch("");setFilter("");setRecordFilter("");setLimit(12);}}>Reset filters</button>}
     </div>
     <div className="portfolio-grid">
       {matches.slice(0, limit).map(({ listingId, status, reviewedAt }) => {

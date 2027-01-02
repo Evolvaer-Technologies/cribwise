@@ -254,3 +254,21 @@ test("private tenant preview hides editor prompts and preserves unfinished value
   expect(screen.getByText("Check amount")).toBeTruthy();
   expect(screen.getByText("Check monthly rent")).toBeTruthy();
 });
+
+test("draft search combines with progress and cancels stale discard confirmation", async () => {
+  const user = userEvent.setup();
+  render(<DraftProvider><ListingPreview/><DraftShelf/></DraftProvider>);
+  await user.click(step("Details"));
+  await user.type(screen.getByLabelText("Listing title"),"Oak House");
+  await user.type(screen.getByLabelText("Area"),"Leeds");
+  await user.click(screen.getByRole("button",{name:/Keep draft in this tab/}));
+  await user.click(step("Discard"));
+  await user.type(screen.getByLabelText("Search drafts"),"LEEDS");
+  expect(screen.queryByText("Confirm discard")).toBeNull();
+  await user.selectOptions(screen.getByLabelText("Draft progress"),"Rent");
+  expect(screen.getByText("Check rent")).toBeTruthy();
+  await user.selectOptions(screen.getByLabelText("Draft progress"),"complete");
+  expect(screen.getByText("No matching drafts")).toBeTruthy();
+  await user.click(step("Reset draft filters"));
+  expect(screen.getByText("Oak House")).toBeTruthy();
+});

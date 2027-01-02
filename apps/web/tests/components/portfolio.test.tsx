@@ -23,6 +23,13 @@ test("agent sees claim states even when the published record is missing", async 
   expect(screen.getAllByText("Listing unavailable")).toHaveLength(3);
   expect(screen.getAllByText("Availability unconfirmed")).toHaveLength(4);
   expect(screen.getByRole("link").getAttribute("href")).toBe("/houses/" + home.id);
+  const recordFilter = screen.getByLabelText("Public listing record");
+  fireEvent.change(recordFilter,{target:{value:"missing"}});
+  expect(screen.getAllByRole("article")).toHaveLength(3);
+  expect(screen.queryByRole("link")).toBeNull();
+  fireEvent.change(recordFilter,{target:{value:"found"}});
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button",{name:"Reset filters"}));
   for (const state of claimStates) {
     fireEvent.change(screen.getByLabelText("Claim status"), { target: { value: state } });
     expect(screen.getAllByRole("article")).toHaveLength(1);
@@ -40,6 +47,7 @@ test("failed lookup preserves landlord history and retries with Passport disable
   vi.mocked(publishedListings).mockRejectedValueOnce(Error()).mockResolvedValue([home]);
   render(<Portfolio records={records} agent={false} passports={false} />);
   await screen.findByRole("alert");
+  expect(screen.getByLabelText("Public listing record").hasAttribute("disabled")).toBe(true);
   expect(screen.getByText("Claims for your listings")).toBeTruthy();
   expect(screen.queryByText("Listing unavailable")).toBeNull();
   expect(screen.getByText("Claim · rejected")).toBeTruthy();

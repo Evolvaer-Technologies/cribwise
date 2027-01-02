@@ -1,8 +1,9 @@
 "use client";
 
+import { draftChecks, validRent } from "../checks";
 import Link from "next/link";
 import { useDrafts, type Draft, type Room } from "../drafts";
-import { emptyTerms, validTerms, OfferTerms, PropertyFeatures, TermsReview, type Features } from "./terms";
+import { emptyTerms, OfferTerms, PropertyFeatures, TermsReview, type Features } from "./terms";
 import { ListingPhotos } from "./photos";
 import { useRef, useState } from "react";
 import { VoiceInput } from "../../community/voice-input";
@@ -16,10 +17,6 @@ const types = [
   ["room","Individual room","A single room in a shared home","M3 20h18M6 20V4h12v16M14 12h1"],
   ["rooms","Multiple rooms","Set a rent for each room","M2 4h20v16H2zM12 4v16M2 12h10M16 9h2m-2 5h2"],
 ] as const;
-
-function validRent(value:string) {
-  return /^\d{1,7}(?:\.\d{1,2})?$/.test(value) && /[1-9]/.test(value);
-}
 
 function price(value:string) {
   if (!value) return "Rent missing";
@@ -58,16 +55,8 @@ export function ListingPreview({draft}:{draft?:Draft}) {
   const [status, setStatus] = useState("");
   const rent = kind === "rooms" ? "" : rents[kind];
 
-  const missing = [!title.trim() && "title", !area.trim() && "area", !description.trim() && "description"].filter(Boolean);
-  const offers = kind==="rooms" ? rooms : [{rent,terms:terms[kind]}];
-  const issues = offers.flatMap((offer,index)=>{
-    const fields = [!validRent(offer.rent) && "rent", !validTerms(offer.terms) && "terms"].filter(Boolean);
-    if (!fields.length) return [];
-    return [(kind==="rooms" ? "Room "+(index+1)+" · " : "")+fields.join(" and ")];
-  });
   const checks = [
-    {label:"Details", hint:missing.length ? "Add "+missing.join(", ") : ""},
-    {label:"Rent", hint:issues.length ? "Check "+issues.join(", ") : ""},
+    ...draftChecks({title,area,description,kind,rooms,rents,terms}),
     {label:"Photos", hint:photos.length ? "" : "Add a cover photo"},
   ];
   const complete = checks.filter(check=>!check.hint).length;

@@ -343,6 +343,18 @@ try {
   await page.getByRole("button",{name:/Keep draft/}).click();
   await page.getByRole("link",{name:/Back to dashboard/}).click();
   const drafts = page.locator(".draft-shelf");
+  await drafts.getByLabel("Draft progress").selectOption("Rent");
+  await drafts.getByText("Check Room 2 · rent").waitFor();
+  for (const width of [320,1280]) {
+    await page.setViewportSize({width,height:860});
+    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    await drafts.evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    const audit = await new AxeBuilder({page}).include(".draft-shelf").analyze();
+    assert.deepEqual(audit.violations.map(issue=>issue.id),[]);
+    if (process.env.KW_DASHBOARD_SCREENSHOTS)
+      await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/drafts-"+width+".png"});
+  }
   await drafts.getByText("Private draft",{exact:true}).waitFor();
   assert.equal(await portfolio.getByText("Private draft").count(),0);
   await drafts.getByText(/Resume draft/).click();
