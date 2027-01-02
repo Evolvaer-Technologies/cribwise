@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useExperience } from "../account/role";
 import { catalog, listingPhoto } from "../houses/catalog";
 import { PropertyContact, useInboxUnread, useViewingPreview } from "./preview";
@@ -55,6 +55,12 @@ function latest(thread: Conversation) {
   return thread.messages.at(-1)?.body ?? "Start a message";
 }
 
+export function InboxFrame({children}:{children:ReactNode}) {
+  return <div className="landing cw-home inbox-page">
+    <div className="cw-wrap viewing-inbox">{children}</div>
+  </div>;
+}
+
 export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} = {}) {
   const store = useViewingPreview();
   const unread = useInboxUnread();
@@ -81,8 +87,8 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
     const timer = window.setInterval(()=>setNow(Date.now()),15000);
     return ()=>window.clearInterval(timer);
   },[]);
-  if (!store || role==="pending") return <p role="status">Loading preview…</p>;
-  if (role!=="renter" && role!=="agent" && role!=="landlord") return <p role="alert">Account unavailable.</p>;
+  if (!store || role==="pending") return <InboxFrame><p role="status">Loading preview…</p></InboxFrame>;
+  if (role!=="renter" && role!=="agent" && role!=="landlord") return <InboxFrame><p role="alert">Account unavailable.</p></InboxFrame>;
   const homes = catalog.filter(home=>home.origin==="demo" && store.threads[home.id]);
   const bookings = homes.flatMap(home=>{
     const viewing = store.threads[home.id].viewing;
@@ -120,7 +126,7 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
   // Reading or replying can remove the open conversation from its queue.
   const pinned = managing && enquiry!=="All" ? searched.find(home=>home.id===opened) : undefined;
   const active = pinned ?? rows.find(home=>home.id===selected) ?? rows[0];
-  return <div className="cw-wrap viewing-inbox">
+  return <InboxFrame>
     <header className="view-banner">
       <p>Example workspace · Clears on refresh</p>
       <h1>{professional ? (role==="agent" ? "Agent" : "Landlord")+" · "+(calendar ? "Viewings" : "Messages") : "Messages & viewings"}</h1>
@@ -229,5 +235,5 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
         </div>}
       </div>}
     </div>
-  </div>;
+  </InboxFrame>;
 }

@@ -343,14 +343,16 @@ try {
   await inbox.getByText("March 2099").waitFor();
   await inbox.getByRole("button",{name:/Next viewing/}).click();
   await inbox.getByRole("button",{name:"1 February 2099",pressed:true}).waitFor();
-  for (const width of [320,1280]) {
+  for (const width of [320,1280]) for (const colorScheme of ["light","dark"]) {
     await page.setViewportSize({width,height:900});
-    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    await page.emulateMedia({colorScheme});
+    assert.equal(await inbox.locator(".view-contact").first().evaluate(el=>getComputedStyle(el).backgroundColor),
+      colorScheme==="dark" ? "rgb(38, 41, 60)" : "rgb(255, 255, 255)");
     await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     const results = await new AxeBuilder({page}).include(".viewing-inbox").analyze();
     assert.deepEqual(results.violations.map(issue=>[issue.id,issue.nodes.map(node=>node.target)]),[]);
-    if (process.env.KW_DASHBOARD_SCREENSHOTS) {
+    if (process.env.KW_DASHBOARD_SCREENSHOTS && colorScheme===(width===320?"dark":"light")) {
       await inbox.evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
       await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/viewings-"+width+".png"});
       if (width===320) {
@@ -384,13 +386,15 @@ try {
   await contact.getByRole("button",{name:"Viewing times"}).click();
   assert.match(await composer.inputValue(),/^Hello!\nWhich days/);
   assert.equal(await contact.getByRole("log").locator("p").count(),1);
-  for (const width of [320,1280]) {
+  for (const width of [320,1280]) for (const colorScheme of ["light","dark"]) {
     await page.setViewportSize({width,height:900});
-    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    await page.emulateMedia({colorScheme});
+    assert.equal(await inbox.locator(".view-contact").first().evaluate(el=>getComputedStyle(el).backgroundColor),
+      colorScheme==="dark" ? "rgb(38, 41, 60)" : "rgb(255, 255, 255)");
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     const audit = await new AxeBuilder({page}).include(".viewing-inbox").analyze();
     assert.deepEqual(audit.violations.map(issue=>[issue.id,issue.nodes.map(node=>node.target)]),[]);
-    if (process.env.KW_DASHBOARD_SCREENSHOTS) {
+    if (process.env.KW_DASHBOARD_SCREENSHOTS && colorScheme===(width===320?"dark":"light")) {
       await inbox.locator(".view-switch").evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
       await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/enquiries-"+width+".png"});
       if (width===320) {

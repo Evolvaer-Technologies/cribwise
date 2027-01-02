@@ -1,7 +1,17 @@
-.cw-wrap.viewing-inbox { max-width:68rem; grid-template-columns:minmax(0,1fr) }
-.view-banner { border-radius:var(--kw-radius); padding:clamp(1rem,4vw,2.5rem); background:var(--blue); color:white }
-.view-banner h1 { font:700 clamp(1.55rem,5vw,3rem)/1.2 Poppins,sans-serif; margin:.45rem 0 1rem }
-.view-banner a { display:inline-flex; align-items:center; padding:.55rem 1rem; min-height:44px; border-radius:2rem; background:var(--yellow); color:var(--ink); font-weight:700 }
+.inbox-page { min-height:100dvh }
+.cw-wrap.viewing-inbox { width:min(86%,68rem);
+  --kw-surface:var(--card);
+  --kw-copy:var(--copy);
+  --kw-muted:var(--muted);
+  --kw-link:var(--accent);
+  --kw-line:light-dark(#dfe3ef,#494e66);
+  --subtle:light-dark(#f3f5fc,#30354c);
+  --kw-radius:1.5rem;
+  font-size:1rem;
+  max-width:68rem; grid-template-columns:minmax(0,1fr) }
+.view-banner { border-radius:var(--kw-radius); padding:clamp(1rem,4vw,2.5rem); background:linear-gradient(125deg,var(--ink),#202b72); color:white }
+.viewing-inbox .view-banner h1 { font:700 clamp(1.55rem,5vw,3rem)/1.2 Poppins,sans-serif; margin:.45rem 0 1rem }
+.viewing-inbox .view-banner a { display:inline-flex; align-items:center; padding:.55rem 1rem; min-height:44px; border-radius:2rem; background:var(--yellow); color:var(--ink); font-weight:700 }
 .view-switch,.view-columns,.view-list { display:grid; gap:.8rem; align-items:start; grid-template-columns:minmax(0,1fr) }
 .view-columns { grid-template-columns:minmax(0,2fr) minmax(0,3fr) }
 .view-switch { grid-template-columns:repeat(2,1fr); padding:.3rem; border-radius:2rem; background:var(--subtle); max-width:30rem; width:100%; gap:.3rem }
@@ -23,10 +33,12 @@
 .view-banner a:focus-visible { outline-color:white }
 #view-detail { scroll-margin-block:6rem }
 @media(max-width:760px) {
+  .cw-wrap.viewing-inbox { width:92% }
   .view-columns { grid-template-columns:minmax(0,1fr) }
   .view-switch { font-size:.87rem }
 }
-.viewing-inbox .view-banner :is(p,h1) { color:white }
+.viewing-inbox .view-banner p { color:var(--yellow); margin-bottom:.75rem; font-weight:600 }
+.viewing-inbox .view-banner h1 { color:white }
 
 .view-switch button {
   display:flex; align-items:center; justify-content:center; gap:clamp(.25rem,1vw,.6rem);

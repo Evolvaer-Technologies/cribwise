@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useAccount } from "../account-session";
-import { ViewingInbox } from "../viewings/inbox";
+import { InboxFrame, ViewingInbox } from "../viewings/inbox";
 import { previewEnabled } from "../viewings/model";
 
 export function Messages() {
   const { profile } = useAccount();
-  if (!profile) return <p role="status">Checking account…</p>;
+  if (!profile) return <InboxFrame><p role="status">Checking account…</p></InboxFrame>;
   if (profile.userId && previewEnabled) return <ViewingInbox messagesFirst />;
-  return <div className="cw-wrap viewing-inbox">
+  return <InboxFrame>
     <header className="view-banner">
       <h1>Messages</h1>
       {profile.userId ? <>
@@ -20,5 +20,5 @@ export function Messages() {
         <Link href="/login">Log in</Link>
       </>}
     </header>
-  </div>;
+  </InboxFrame>;
 }
