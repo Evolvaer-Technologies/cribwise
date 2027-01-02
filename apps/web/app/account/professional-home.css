@@ -190,3 +190,27 @@
 .draft-progress li { display:flex; gap:.5rem; align-items:baseline; font-size:.9rem }
 .portfolio .draft-progress span { flex:none; text-align:center; border-radius:50%; width:1.4rem; line-height:1.4rem; font-weight:700; background:var(--yellow); color:#12121b }
 .draft-progress [data-done=true] span { background:var(--blue); color:white }
+
+.professional-publishing .listing-start {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));
+  gap:.85rem; margin-block:1rem;
+}
+.listing-start a {
+  display:flex; align-items:center; gap:.9rem; padding:.85rem;
+  background:var(--paper); border:1px solid light-dark(#dfe3ef,#494e66);
+  border-radius:1.2rem; font-size:.95rem;
+}
+.listing-start img {
+  width:24%; max-width:6rem; aspect-ratio:1; height:auto; object-fit:cover; border-radius:.85rem;
+}
+.listing-start strong {
+  display:block; margin-bottom:.25rem; color:var(--accent); font:600 1rem/1.35 Poppins,sans-serif;
+}
+.listing-start a:is(:hover,:focus-visible) { outline:3px solid var(--accent); outline-offset:2px }
+@media(max-width:420px) {
+  .professional-publishing { padding:.8rem }
+  .listing-start a { align-items:flex-start; gap:.65rem; padding:.7rem }
+}
+@media(max-width:760px) {
+  .professional[data-welcome=true] .professional-publishing p { padding-inline-end:3.5rem }
+}

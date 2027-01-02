@@ -125,3 +125,9 @@ The confirmation screen previously linked returning users to ordinary login, whi
 Renter walkthrough — choose Renter or resident, verify the account, open setup, review areas and weekly budget, optionally skip Groups, then review privacy and continue to Homes. The welcome shortcuts can bypass setup. The guest browser test saved £160 per week and saw it again on review. It does not establish live account persistence or personalised ranking.
 
 Local checks passed — web type checking, 1,026 unit tests, ten selected signup and onboarding Chromium tests, plus setup login at 320px dark and 1280px light. Authentication used mocks. Staging email verification, provider redirects and cross-device continuation remain open. No schema, provider configuration or permission change. Revert the SO-2 follow-up commit to restore the previous login routing.
+
+## SO-6 follow-up · First professional listing
+
+The [landlord welcome](../audits/professional-dashboard/welcome-landlord-320.png) and [agent welcome](../audits/professional-dashboard/welcome-agent-1280.png) offer two independent paths. Review an existing listing through Profile, or open the flag-gated draft preview. A pending review needs no repeat request. Missing history directs users to retry in Profile. The agent copy distinguishes representation from letting a property. Neither route grants publication rights. Drafts clear on refresh.
+
+Web type checking and 1,031 unit tests passed. The local signed-in Chromium smoke suite exercised both roles, checked the new section at 320px dark and 1280px light for overflow, scoped axe violations and notice overlap, and opened the claim review and draft editor. All 28 professional navigation checks passed. Synthetic accounts and example data only. No database changes. Disable the existing listing preview flag to hide drafts or revert this UI commit to restore the previous welcome.

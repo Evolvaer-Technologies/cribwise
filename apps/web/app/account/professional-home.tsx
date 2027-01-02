@@ -56,8 +56,15 @@ export function ProfessionalHome({ role, setup, dashboard, passports }: { passpo
       <Kriby /><SiteFooter />
     </div>;
   }
+  const {claims, verification} = dashboard;
+  const claim = !claims
+    ? ["Check claim history", "History unavailable. Open your profile to retry."]
+    : claims.pending || verification === "pending"
+    ? ["Review pending request", "Your request is under review. No need to submit again."]
+    : claims.total === 0 && verification === "unverified"
+    ? ["Find an existing listing", agent ? "Search for a home you represent and request a review." : "Search for a home you let and request a review."]
+    : ["View review status", "Check contributor and listing reviews in your profile."];
   const actions = [
-    { title: "Existing listing claims", text: "Review claims for listings already in the public catalogue.", href: "/profile#verification-title", image: "plan-houses" },
     { title: "Analytics and demand", text: "Explore simulated professional performance and aggregate demand.", href: "/professional-analytics", image: "plan-examples" },
     { title: "Local discussions", text: "See what renters are asking in your area.", href: "/community/discover", image: "plan-community" },
     { title: "Browse advertised homes", text: "Explore the public catalogue separately from your workspace.", href: "/houses", image: "plan-examples" },
@@ -77,11 +84,20 @@ export function ProfessionalHome({ role, setup, dashboard, passports }: { passpo
         </section>
       </div>
       <section className="professional-publishing" aria-labelledby="professional-publishing-title">
-        <h2 className="display" id="professional-publishing-title">Create and manage listings</h2>
-        <p>Direct listing creation and publishing are not available yet. Existing listing claims are separate from publishing your own listings.</p>
-        {prepare &&
-          <Link className="cw-pill blue" href="/professional-listings/new">Try listing preparation · Preview →</Link>}
-        <p>Messaging for enquiries is also unavailable; no enquiries can be sent from this workspace yet.</p>
+        <h2 className="display" id="professional-publishing-title">Where would you like to start?</h2>
+        <div className="listing-start">
+          <Link href="/profile#verification-title">
+            <Image src="/landing/plan-houses.webp" width={112} height={112} alt="" />
+            <span><strong>{claim[0]} →</strong>{claim[1]}</span>
+          </Link>
+          {prepare && <Link href="/professional-listings/new">
+            <Image src="/landing/moving-day.webp" width={112} height={112} alt="" />
+            <span><strong>Prepare a draft · Preview →</strong>
+              {agent ? "Practise preparing a listing for a client." : "Try adding your property details and rent."} Refreshing clears drafts.
+            </span>
+          </Link>}
+        </div>
+        <p>Listing publication and live enquiries are unavailable.</p>
       </section>
       <nav aria-label="Property tools">
         {actions.map(action => <Link key={action.href} href={action.href} prefetch={false}>

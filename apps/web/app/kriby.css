@@ -126,7 +126,7 @@
 }
 
 /* Give dense workspaces a stationary launcher outside the controls. */
-body:has(.professional[data-welcome=false], .viewing-inbox) .kriby-launch {
+body:has(.professional[data-welcome], .viewing-inbox) .kriby-launch {
   flex-direction:column;
   justify-content:center;
   gap:0;
@@ -148,7 +148,7 @@ body:has(.professional[data-welcome=false], .viewing-inbox) .kriby-launch {
   }
 }
 @media (min-width:761px), (max-height:439px) {
-  .landing:has(.kriby-launch) .professional[data-welcome=false],
+  body:has(.kriby-launch) .landing .professional[data-welcome],
   body:has(.kriby-launch) .cw-wrap.viewing-inbox {
     width:min(86%,78rem,100% - 10rem - 2 * env(safe-area-inset-right));
   }

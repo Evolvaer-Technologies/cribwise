@@ -170,6 +170,31 @@ try {
     await page.getByRole("heading", { name: `Welcome to your ${role} workspace.` }).waitFor();
     assert.match(await page.locator(".professional-hero").innerText(), role === "agent" ? /agent/i : /landlord/i);
     assert.equal(await page.locator('a[href^="/groups"], .setup-create').count(), 0);
+    const choices = page.locator(".listing-start");
+    for (const width of [320,1280]) {
+      await page.setViewportSize({width,height:900});
+      await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+      await page.evaluate(()=>document.fonts.ready.then(()=>true));
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      const launcher = await page.locator(".kriby-launch").boundingBox();
+      assert.ok(launcher);
+      assert.ok(await page.locator(".professional-publishing p").evaluate((notice,box)=>{
+        const range=document.createRange();
+        range.selectNodeContents(notice);
+        return Array.from(range.getClientRects()).every(rect=>
+          rect.right<=box.x || rect.bottom<=box.y || rect.top>=box.y+box.height);
+      },launcher));
+      const audit=await new AxeBuilder({page}).include(".professional-publishing").analyze();
+      assert.deepEqual(audit.violations.map(issue=>issue.id),[]);
+      if(process.env.KW_DASHBOARD_SCREENSHOTS)
+        await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/welcome-"+role+"-"+width+".png",fullPage:true});
+    }
+    await choices.getByRole("link",{name:role==="agent"?/Find an existing listing/:/Review pending request/}).click();
+    await page.locator("#verification-title").waitFor();
+    await page.goto(origin+"/onboarding");
+    await choices.getByRole("link",{name:/Prepare a draft/}).press("Enter");
+    await page.locator(".listing-steps").waitFor();
+    await page.goto(origin+"/onboarding");
     await page.getByRole("link", { name: /Continue to workspace/ }).click();
     await page.getByRole("heading", {name:role==="agent" ? "Agent dashboard" : "Landlord dashboard"}).waitFor();
     const verificationLink = page.getByRole("link", { name: role === "landlord" ? /Review request/ : /Find a listing/ });
