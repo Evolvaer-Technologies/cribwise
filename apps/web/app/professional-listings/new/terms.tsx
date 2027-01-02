@@ -49,9 +49,18 @@ function cost(input:string) {
   const minor = parsePence(input);
   return minor === null ? "Check amount" : money.format(minor/100);
 }
+export function validTerms(value:Terms) {
+  return [value.deposit,value.estimate].every(amount=>!amount.trim() || parsePence(amount)!==null)
+    && validWeeks(value.weeks);
+}
+
+function validWeeks(input:string) {
+  return !input || (/^\d+$/.test(input) && Number.isSafeInteger(Number(input)) && Number(input)>0);
+}
+
 function duration(input:string) {
   if (!input) return "Not specified";
-  if (!/^\d+$/.test(input) || !Number.isSafeInteger(Number(input)) || Number(input)<1) return "Check duration";
+  if (!validWeeks(input)) return "Check duration";
   return Number(input)+(Number(input)===1 ? " week" : " weeks");
 }
 function Amount({label,value,change}:{label:string;value:string;change:(next:string)=>void}) {

@@ -83,3 +83,13 @@
   .terms-grid { grid-template-columns:minmax(0,1fr) }
   .terms-review { grid-template-columns:repeat(2,minmax(0,1fr)); padding:.7rem; font-size:.9rem }
 }
+
+.draft-checks { margin-block:1rem; padding:1rem; border-radius:1rem; background:var(--paper) }
+.check-meter { display:flex; gap:.35rem; margin-block:.65rem }
+.check-meter span { flex:1; height:.35rem; border-radius:1rem; background:var(--muted) }
+.draft-checks button { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.65rem; width:100%; padding-block:.65rem; text-align:left }
+.draft-checks button + button { border-top:1px solid light-dark(#dfe3ef,#41445b) }
+.draft-checks small { display:block; font-size:.875rem }
+.draft-checks button > b { color:var(--accent) }
+.draft-checks button > span:first-child { display:grid; place-items:center; width:1.5rem; height:1.5rem; border-radius:50%; font-weight:700; background:var(--yellow,#ffda51); color:#12121b }
+.draft-checks [data-complete=true],.draft-checks button > span:first-child[data-complete=true] { background:var(--blue); color:white }

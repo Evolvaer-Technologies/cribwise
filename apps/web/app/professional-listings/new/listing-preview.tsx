@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useDrafts, type Draft, type Room } from "../drafts";
-import { emptyTerms, OfferTerms, PropertyFeatures, TermsReview, type Features } from "./terms";
+import { emptyTerms, validTerms, OfferTerms, PropertyFeatures, TermsReview, type Features } from "./terms";
 import { ListingPhotos } from "./photos";
 import { useRef, useState } from "react";
 import { VoiceInput } from "../../community/voice-input";
@@ -17,9 +17,13 @@ const types = [
   ["rooms","Multiple rooms","Set a rent for each room","M2 4h20v16H2zM12 4v16M2 12h10M16 9h2m-2 5h2"],
 ] as const;
 
+function validRent(value:string) {
+  return /^\d{1,7}(?:\.\d{1,2})?$/.test(value) && /[1-9]/.test(value);
+}
+
 function price(value:string) {
   if (!value) return "Rent missing";
-  if (!/^\d{1,7}(?:\.\d{1,2})?$/.test(value) || !/[1-9]/.test(value)) return "Check monthly rent";
+  if (!validRent(value)) return "Check monthly rent";
   const [whole,fraction] = value.split(".");
   return "£"+Number(whole).toLocaleString("en-GB")+(fraction ? "."+fraction.padEnd(2,"0") : "")+" / month";
 }
@@ -51,6 +55,20 @@ export function ListingPreview({draft}:{draft?:Draft}) {
   const [suggestions, setSuggestions] = useState<ReturnType<typeof suggestListingDetails>>();
   const [status, setStatus] = useState("");
   const rent = kind === "rooms" ? "" : rents[kind];
+
+  const missing = [!title.trim() && "title", !area.trim() && "area", !description.trim() && "description"].filter(Boolean);
+  const offers = kind==="rooms" ? rooms : [{rent,terms:terms[kind]}];
+  const issues = offers.flatMap((offer,index)=>{
+    const fields = [!validRent(offer.rent) && "rent", !validTerms(offer.terms) && "terms"].filter(Boolean);
+    if (!fields.length) return [];
+    return [(kind==="rooms" ? "Room "+(index+1)+" · " : "")+fields.join(" and ")];
+  });
+  const checks = [
+    {label:"Details", hint:missing.length ? "Add "+missing.join(", ") : ""},
+    {label:"Rent", hint:issues.length ? "Check "+issues.join(", ") : ""},
+    {label:"Photos", hint:photos.length ? "" : "Add a cover photo"},
+  ];
+  const complete = checks.filter(check=>!check.hint).length;
 
   function setRent(value: string) {
     if (kind !== "rooms") setRents(current => ({ ...current, [kind]: value }));
@@ -167,6 +185,17 @@ export function ListingPreview({draft}:{draft?:Draft}) {
     </section>}
     {step===4 && <section className="listing-review">
       <h2>Review your draft</h2>
+      <div className="draft-checks">
+        <strong>Preview checklist · {complete} of {checks.length} complete</strong>
+        <div aria-hidden="true" className="check-meter">
+          {checks.map(check=><span key={check.label} data-complete={!check.hint}/>)}
+        </div>
+        {checks.map(({label,hint},index)=><button key={label} type="button" onClick={()=>go(index+1)}>
+          <span aria-hidden="true" data-complete={!hint}>{hint ? "!" : "✓"}</span>
+          <span><b>{label}</b>{" "}<small>{hint || "Complete"}</small></span>{" "}
+          <b>Edit<span aria-hidden="true"> →</span></b>
+        </button>)}
+      </div>
       <ListingPhotos files={photos}/>
       <p>{types.find(([value])=>value===kind)?.[1]} · {area.trim() || "Area missing"}</p>
       <h3>{title.trim() || "Title missing"}</h3>

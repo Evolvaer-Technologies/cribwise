@@ -285,7 +285,7 @@ try {
       assert.deepEqual(audit.violations.map(issue=>[issue.id,issue.nodes.map(node=>node.target)]),[]);
       if (process.env.KW_DASHBOARD_SCREENSHOTS) {
         if (["details","rent","review"].includes(name)) {
-          await wizard.locator(name==="review"?".review-rent":".listing-options").first()
+          await wizard.locator(name==="review"?".draft-checks":".listing-options").first()
             .evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-100,behavior:"instant"}));
         } else await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
         await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/listing-"+name+"-"+width+".png"});

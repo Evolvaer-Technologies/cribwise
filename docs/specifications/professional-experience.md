@@ -22,6 +22,8 @@ The preparation route offers Type, Details, Rent, Photos and Review. Users can r
 
 Details holds shared amenities and rules for pets and indoor smoking. Rent keeps furnishing, availability date, minimum stay in weeks, refundable deposit and bills separate for each offer. Extra monthly bills are estimates and clearing the bills choice or selecting Included removes the estimate. A blank deposit stays unspecified even when another room has a £0 deposit. These optional fields stay in the in-memory draft and never change public availability.
 
+Review links back to Details, Rent and Photos. The preview checklist checks title, area, description, positive rent for each selected offer, valid optional amounts and durations, and a local cover photo. It allows incomplete drafts. Resuming a draft requires reselecting photos. Checklist completion grants no publishing permission.
+
 The editor previews up to four local JPEG, PNG, WebP or AVIF files of 8 MB each. The first is the cover. Users can change the cover, enlarge or remove photos. The browser decodes images locally and releases preview URLs on removal or unmount. Files are excluded from drafts and must be reselected after leaving the editor. These limits apply only to this frontend preview. Server upload validation and storage permissions remain outstanding.
 
 ## What exists today

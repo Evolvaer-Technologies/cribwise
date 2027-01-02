@@ -215,5 +215,24 @@ test("offer terms stay separate and invalid costs never appear as zero", async (
   await selectType(user,/^Whole property/);
   await user.click(step("Review"));
   expect(screen.getByText("Check duration")).toBeTruthy();
+  expect(step("Rent Check rent and terms Edit")).toBeTruthy();
   expect(screen.getByText("Check amount")).toBeTruthy();
+});
+
+test("review shortcuts update progress without requiring optional terms", async () => {
+  const user = userEvent.setup();
+  render(<ListingPreview />);
+  await user.click(step("Review"));
+  expect(screen.getByText(/0 of 3 complete/)).toBeTruthy();
+  await user.click(step("Details Add title, area, description Edit"));
+  await user.type(screen.getByLabelText("Listing title"), "Oak House");
+  await user.type(screen.getByLabelText("Area"), "Bristol");
+  await user.type(screen.getByLabelText("Description"), "Sunny flat");
+  await user.click(step("Review"));
+  await user.click(step("Rent Check rent Edit"));
+  await user.type(screen.getByLabelText("Monthly rent (£) for the property"), "875");
+  await user.click(step("Review"));
+  expect(screen.getByText(/2 of 3 complete/)).toBeTruthy();
+  await user.click(step("Photos Add a cover photo Edit"));
+  expect(screen.getByText("Show the space")).toBeTruthy();
 });
