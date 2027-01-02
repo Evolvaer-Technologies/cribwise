@@ -117,3 +117,11 @@ The isolated server logged catalogue 503s with no live catalogue configured. Bro
 No database, API, storage, AI or publishing changes. Migrations 002 and 105–106 remain dependencies. The frontend session check cannot authorise a write. Require atomic claim preconditions, replay protection, listing-specific authority, member revocation checks and participant permissions before protected workflows. An external role review can still require a reload. Keep editing, private enquiries and publication disabled. See [Pulse readiness](../specifications/pulse-readiness.md) for media, retention, moderation, AI and distribution requirements.
 
 Next review the housing intention frontend against existing profiles and preferences. Then follow the approved sequence through isolated publishing UI, feed, viewer, Passport, saves and comparison, sharing and monitoring, analytics, responsive consolidation, regression and freeze. No Pulse implementation is included. Rollback restores the prior role reader and generic failure handling without data changes.
+
+## SO-2 follow-up · Resume setup after email verification
+
+The confirmation screen previously linked returning users to ordinary login, which defaults to private Groups. For signup without an invitation, Already verified now links to `/login?mode=onboarding`. Password and configured OAuth login resume `/onboarding` without writing a role. The existing role boundary chooses renter setup or professional welcome. A group invitation takes priority, and ordinary login keeps its previous destination. The mode only selects a fixed internal path.
+
+Renter walkthrough — choose Renter or resident, verify the account, open setup, review areas and weekly budget, optionally skip Groups, then review privacy and continue to Homes. The welcome shortcuts can bypass setup. The guest browser test saved £160 per week and saw it again on review. It does not establish live account persistence or personalised ranking.
+
+Local checks passed — web type checking, 1,026 unit tests, ten selected signup and onboarding Chromium tests, plus setup login at 320px dark and 1280px light. Authentication used mocks. Staging email verification, provider redirects and cross-device continuation remain open. No schema, provider configuration or permission change. Revert the SO-2 follow-up commit to restore the previous login routing.

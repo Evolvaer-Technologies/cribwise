@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import LoginPage from "@/app/login/page";
 import { AccountForm } from "@/app/account/account-form";
 
 const signInWithOAuth = vi.hoisted(() => vi.fn());
@@ -12,7 +13,7 @@ const resetPasswordForEmail = vi.hoisted(() => vi.fn());
 const rpc = vi.hoisted(() => vi.fn());
 const replace = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
-vi.mock("@/app/library", () => ({ useLibrary: vi.fn() }));
+vi.mock("@/app/library", () => ({ useLibrary: () => ({ signedIn: true }) }));
 vi.mock("@/lib/supabase-browser", () => ({
   supabase: { auth: { signInWithOAuth, signInWithPassword, signUp, resend, resetPasswordForEmail }, rpc },
 }));
@@ -30,11 +31,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function showForm(login: boolean, facebook: boolean) {
+function showForm(login: boolean, facebook: boolean, destination = "/groups?invite=sample") {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://auth.example.invalid");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "test");
   vi.stubGlobal("fetch", async () => Response.json({ external: { google: true, apple: true, facebook } }));
-  render(<AccountForm login={login} destination="/groups?invite=sample" />);
+  render(<AccountForm login={login} destination={destination} />);
 }
 
 test.each([true, false])("Facebook preserves invitation and login mode %s", async login => {
@@ -204,4 +205,36 @@ test.each([true, false])("confirmation resend preserves invite and limits repeat
   fireEvent.click(screen.getByRole("button", { name: "Use another email" }));
   expect((screen.getByLabelText("Email address") as HTMLInputElement).value).toBe("");
   expect(signUp).toHaveBeenCalledTimes(1);
+});
+
+test("verified signup offers a return to setup without a group invitation", async () => {
+  signUp.mockResolvedValue({ data: { session: null }, error: null });
+  showForm(false, false, "/onboarding");
+  await userEvent.type(screen.getByLabelText("Email address"), "member@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "valid-password");
+  await userEvent.type(screen.getByLabelText("Confirm password"), "valid-password");
+  await userEvent.click(screen.getByRole("button", {name:"Create account"}));
+  expect(screen.getByRole("link", {name:/Already verified/}).getAttribute("href")).toBe("/login?mode=onboarding");
+});
+
+test.each([
+  ["onboarding", undefined, "/onboarding"],
+  ["onboarding", "group+test", "/groups?invite=group%2Btest"],
+  [undefined, undefined, "/groups?private=1"],
+  ["https://example.invalid", undefined, "/groups?private=1"],
+])("login mode %s and invitation %s lead to %s", async (mode,invite,target) => {
+  signInWithPassword.mockResolvedValue({data:{session:{user:{id:"member"}}},error:null});
+  render(await LoginPage({searchParams:Promise.resolve({mode,invite})}));
+  await userEvent.type(screen.getByLabelText("Email address"), "member@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "valid-password");
+  await userEvent.click(screen.getByRole("button",{name:"Log in"}));
+  expect(replace).toHaveBeenCalledWith(target);
+  expect(rpc).not.toHaveBeenCalled();
+});
+
+test("social login records a fixed setup return without creating a new role", async () => {
+  signInWithOAuth.mockResolvedValue({error:null});
+  showForm(true,true,"/onboarding");
+  await userEvent.click(await screen.findByRole("button",{name:"Facebook"}));
+  expect(JSON.parse(sessionStorage.getItem("cribwise-oauth")!)).toMatchObject({login:true,resumeSetup:true});
 });

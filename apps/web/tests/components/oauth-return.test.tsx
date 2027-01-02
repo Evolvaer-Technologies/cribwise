@@ -108,3 +108,14 @@ test.each([true, false])("cancelled OAuth keeps the invitation on a local retry,
   expect(router.replace).not.toHaveBeenCalled();
   expect(sessionStorage.getItem("cribwise-oauth")).toBeNull();
 });
+
+test.each([
+  [true, "/onboarding"],
+  [false, "/groups?private=1"],
+  ["https://example.invalid", "/groups?private=1"],
+] as const)("OAuth login resumes setup only for a boolean flag %s", async (resumeSetup,target) => {
+  sessionStorage.setItem("cribwise-oauth", JSON.stringify({login:true,resumeSetup}));
+  render(<AuthReturn />);
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith(target));
+  expect(rpc).not.toHaveBeenCalled();
+});

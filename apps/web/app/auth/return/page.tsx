@@ -28,7 +28,8 @@ export default function AuthReturn() {
         const flow = resetting ? null : JSON.parse(sessionStorage.getItem("cribwise-oauth") ?? "null");
         const query = typeof flow?.invite === "string" && flow.invite
           ? "?invite=" + encodeURIComponent(flow.invite) : "";
-        fallback = (flow?.login ? "/login" : "/signup") + query;
+        const resumeSetup = flow?.login === true && flow.resumeSetup === true && !query;
+        fallback = resumeSetup ? "/login?mode=onboarding" : (flow?.login ? "/login" : "/signup") + query;
         const hash = new URLSearchParams(location.hash.slice(1));
         const reason = hash.get("error") ?? new URLSearchParams(location.search).get("error");
         if (!supabase || reason !== null) {
@@ -66,7 +67,7 @@ export default function AuthReturn() {
         sessionStorage.removeItem("cribwise-oauth");
         sessionStorage.removeItem("cribwise-contributor-role");
         const invited = query && (flow.login || flow.contributorRole === "renter");
-        router.replace(invited ? "/groups" + query : flow.login ? "/groups?private=1" : "/onboarding");
+        router.replace(invited ? "/groups" + query : flow.login && !resumeSetup ? "/groups?private=1" : "/onboarding");
       } catch {
         if (active) {
           sessionStorage.removeItem("cribwise-oauth");

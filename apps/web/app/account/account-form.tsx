@@ -88,7 +88,10 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
     setBusy(provider);
     try {
       const invite = new URL(target, location.origin).searchParams.get("invite");
-      sessionStorage.setItem("cribwise-oauth", JSON.stringify({ login, invite, contributorRole }));
+      sessionStorage.setItem("cribwise-oauth", JSON.stringify({
+        login, invite, contributorRole,
+        resumeSetup: login && target === "/onboarding" ? true : undefined,
+      }));
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
@@ -186,7 +189,7 @@ export function AccountForm({ login, destination, children }: { login: boolean; 
       <button type="button" disabled={resending} onClick={() => {
         setConfirmation(""); setError(""); setResent(false); setCooldown(0); setVisible(false);
       }}>Use another email</button>
-      <Link href={target.startsWith("/groups?") ? target.replace("/groups?", "/login?") : "/login"}>Already verified? Log in</Link>
+      <Link href={target.startsWith("/groups?") ? target.replace("/groups?", "/login?") : "/login?mode=onboarding"}>Already verified? Log in</Link>
     </div>
   );
 
