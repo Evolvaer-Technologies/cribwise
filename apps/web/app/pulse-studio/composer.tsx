@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { pulseCategories, type PulseCategory, type PulseDraft, type PulseRecord, type PulseService } from "@evolvaer/contracts";
 import { MediaEditor, type Files } from "./media";
-import { audience, proposal, type Professional, type Property } from "./service";
+import { realPublishingEnabled, windowFor, audience, proposal, type Professional, type Property } from "./service";
 import { PulseHomeStatus } from "../pulse-home-status";
 import { listingPhoto } from "../houses/catalog";
+import { LocalTime } from "./management";
 import { PulseViewer } from "./viewer";
 
 type Scenario = Parameters<PulseService["publish"]>[1];
@@ -58,6 +59,7 @@ export function Composer({initial,property,role,rows,files,service,done}:{
   const [label,kind]=pulseCategories[draft.category];
   const change=proposal(draft,confirmed);
   const example=audience[segment];
+  const timing=windowFor(draft,Date.now());
   const duplicate=rows.some(r=>r.id!==draft.id && r.listingId===home.id && draft.caption.trim() &&
     r.caption.trim().toLowerCase()===draft.caption.trim().toLowerCase());
   const mismatch=[...draft.caption.matchAll(/£([\d.]+)/g)].some(m=>Number(m[1])!==home.rent) ||
@@ -135,7 +137,7 @@ export function Composer({initial,property,role,rows,files,service,done}:{
       <button className="compose-next pulse-primary" onClick={()=>navigate("preview")}>Preview update →</button>
     </div>
       <section id="pulse-review" tabIndex={-1}>
-        <h2>Review & simulate</h2>
+        <h2>{realPublishingEnabled?"Review publication":"Review & simulate"}</h2>
         <div className="compose-summary">
           <PulseHomeStatus imageUrl={home.origin==="demo"?listingPhoto(home.image):undefined} size="compact" variant="property"/>
           <div><strong>{home.name}</strong><p>{draft.category} · {draft.media.length} {draft.media.length===1?"item":"items"}</p></div>
@@ -147,12 +149,16 @@ export function Composer({initial,property,role,rows,files,service,done}:{
         <label>End earlier (optional)<input type="datetime-local" value={draft.until} onChange={e=>patch({until:e.target.value})}/></label>
         <p>Up to seven days. Viewing deadlines end a Pulse automatically.</p>
         </details>
+        <div className="studio-window">
+          <span>Starts {draft.schedule ? <LocalTime at={timing.start}/> : "on publication"}</span>
+          <span>Estimated expiry · {timing.expires>timing.start ? <LocalTime at={timing.expires}/> : "Check dates"}</span>
+        </div>
         <label><input type="checkbox" checked={rights} onChange={e=>permit(e.target.checked)}/> I have permission to show this media. No private, discriminatory or inappropriate content.</label>
         <label><input type="checkbox" checked={reviewed} onChange={e=>review(e.target.checked)}/> I checked the current listing and all claims for accuracy.</label>
         {!online && <p role="status">Offline · You can still save a draft.</p>}
         {error && <p role="alert">{error}</p>}
         <div className="pulse-actions">
-          <button className="pulse-primary" disabled={busy||saving||!online} onClick={()=>submit(true)}>Simulate publication</button>
+          <button className="pulse-primary" disabled={busy||saving||!online} onClick={()=>submit(true)}>{realPublishingEnabled ? "Submit for publication" : "Simulate publication"}</button>
           <button disabled={busy||saving} onClick={()=>submit(false)}>Save draft</button>
           <button disabled={busy||saving} onClick={()=>{if(!dirty||window.confirm("Discard unsaved Pulse changes?")) done();}}>Cancel</button>
         </div>

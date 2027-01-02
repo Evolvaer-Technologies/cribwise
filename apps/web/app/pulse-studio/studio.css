@@ -38,7 +38,7 @@
   background:var(--blue);
   border-color:var(--blue);
 }
-.studio header button { background:var(--yellow); color:var(--ink); border:none }
+.studio > header > button { background:var(--yellow); color:var(--ink); border:none }
 .studio button:disabled { background:var(--canvas); color:var(--secondary); cursor:not-allowed }
 .studio :is(button,a,input,summary,select,textarea):focus-visible,
 .pulse-picker:focus-within { outline:3px solid var(--blue); outline-offset:3px }
@@ -186,3 +186,37 @@
 .studio .compose-sources label:nth-child(2) { background:var(--yellow); color:var(--ink) }
 .compose-options { border-block:1px solid var(--line); padding-inline:.5rem }
 .studio .compose-options summary { min-height:44px; padding-block:.75rem; margin:0 }
+
+.cw-wrap.studio {
+  --surface:var(--card); --text:var(--copy); --secondary:var(--muted);
+  --border:light-dark(#dfe3ef,#41445b); --line:var(--border);
+  --canvas:var(--paper); --subtle:light-dark(#f3f5fc,#30354c);
+  margin-block:0; padding-block:1rem 8rem;
+}
+.studio > a { display:inline-flex; align-items:center; min-height:44px; color:var(--accent); font-weight:700 }
+.studio > header { background:linear-gradient(125deg,var(--ink),#202b72); border:0; border-radius:1.5rem; color:white; padding:clamp(1.25rem,3vw,2.4rem) }
+.studio > header strong { color:var(--yellow) }
+.studio > header h1 { font-size:clamp(2rem,4vw,3rem) }
+.studio-queues,.studio-timing { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.65rem }
+.studio .studio-queues button { display:grid; border-radius:1rem; text-align:left; gap:.2rem; font-size:.92rem }
+.studio-queues b { font:700 1.5rem Poppins,sans-serif }
+.studio-queues button[aria-pressed=true] b { color:var(--yellow) }
+.studio-timing { grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:.8rem }
+.studio-timing > div { display:grid; align-content:start; gap:.35rem; background:var(--card); color:var(--muted); padding:1rem; border:1px solid var(--line); border-radius:1rem; font-size:.9rem }
+.studio-timing strong,.studio-property strong { color:var(--accent) }
+.studio-timing b { color:var(--copy); font-size:1rem }
+.studio-property { display:flex; align-items:center; gap:.85rem }
+.studio-property > div { min-width:0 }
+.studio-property h3 { margin:.2rem 0 }
+.studio-window { display:grid; gap:.4rem; border-radius:1rem; background:var(--subtle); padding:.9rem; font-size:.9rem }
+.studio-window time { font-weight:600 }
+.studio button.studio-clear { margin-bottom:1rem; color:var(--accent) }
+@media(max-width:760px) {
+  .cw-wrap.studio { width:92% }
+  .studio-queues { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.4rem }
+  .studio .studio-queues button { grid-column:span 2 }
+  .studio .studio-queues button:nth-last-child(-n+2) { grid-column:span 3 }
+  .studio .studio-queues button { padding:.6rem .3rem; text-align:center; font-size:.81rem }
+  .studio-timing { grid-template-columns:minmax(0,1fr); gap:.4rem }
+  .studio-timing > div { padding:.75rem; gap:.1rem }
+}

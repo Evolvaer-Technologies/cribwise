@@ -105,6 +105,25 @@ export async function checkStudio(page,origin,role) {
   await studio.getByLabel(/I checked/).check();
   await button("Simulate publication").click();
   await studio.getByText("published · General update").waitFor();
+  const queues=studio.getByRole("group",{name:"Filter statuses"});
+  await queues.getByRole("button",{name:/1.*Published/}).click();
+  await studio.getByText("32 views · 4 saves").waitFor();
+  assert.equal(await studio.locator(".studio-window time").count(),2);
+  for(const width of [320,1280]){
+    await page.setViewportSize({width,height:1080});
+    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.ok(await queues.locator("button span").evaluateAll(labels=>labels.every(label=>
+      label.clientHeight<=Math.ceil(parseFloat(getComputedStyle(label).lineHeight)))));
+    const audit=await new AxeBuilder({page}).include(".studio").analyze();
+    assert.deepEqual(audit.violations.map(v=>[v.id,v.nodes.slice(0,2).map(n=>[n.target,n.failureSummary])]),[]);
+    if(process.env.KW_DASHBOARD_SCREENSHOTS && role==="landlord"){
+      await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/studio-"+width+".png"});
+      await studio.locator(".studio-record").evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+      await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/status-"+width+".png"});
+    }
+  }
   await button("Preview").click();
   await button("Share").click();
   await studio.getByText(/Nothing was sent/).waitFor();
@@ -115,6 +134,7 @@ export async function checkStudio(page,origin,role) {
   page.once("dialog",d=>d.accept());
   await button("Withdraw").click();
   await studio.getByText("withdrawn · General update").waitFor();
+  await studio.getByText("No active expiry").waitFor();
   console.log("Pulse Studio passed for "+role);
 }
 

@@ -12,6 +12,8 @@ import { ClaimCheck } from "./selection";
 import { Composer } from "./composer";
 import { blocked, createDraft, examples, realPublishingEnabled, realPulseService, simulator, studioEnabled, type Professional } from "./service";
 import { Facts, PulseViewer } from "./viewer";
+import { PulseHomeStatus } from "../pulse-home-status";
+import { StudioOverview, LocalTime } from "./management";
 import "./studio.css";
 
 export default function PulseStudio() {
@@ -22,6 +24,7 @@ export default function PulseStudio() {
   if (role==="unavailable") return <button onClick={()=>location.reload()}>Workspace unavailable · Retry</button>;
   if (role==="expired" || !account) return <Link href="/login">Sign in to check Studio access</Link>;
   if (role!=="landlord" && role!=="agent") return <p role="alert">Pulse Studio requires a landlord or agent workspace.</p>;
+  if (realPublishingEnabled && !supabase) return <p role="alert">Publishing service unavailable.</p>;
   return <Studio key={account+role} account={account} role={role}/>;
 }
 
@@ -89,24 +92,26 @@ function Studio({account,role}:{account:string;role:Professional}) {
     history.replaceState(history.state,"",location.pathname);
     window.scrollTo(0,0);
   }
+  const now=Date.now();
   const property=catalog.find(p=>p.home.id===draft?.listingId);
 
   const query=search.trim().toLowerCase();
   const options=catalog.filter(p=>(!availability || p.availability===availability) &&
     [p.home.name,p.home.area,p.home.id,p.claim].join(" ").toLowerCase().includes(query));
-  const matches=rows.filter(row=>(!filter || row.state===filter) && (!category || row.category===category) &&
+  const scoped=rows.filter(row=> (!category || row.category===category) &&
     (!listing || row.listingId===listing) &&
     [row.caption,row.detail,row.category,row.tags,catalog.find(p=>p.home.id===row.listingId)?.home.name].join(" ").toLowerCase().includes(query));
+  const matches=scoped.filter(row=>!filter || row.state===filter);
   function invalidate(permission:boolean,full:boolean) {
     revoke(permission); occupy(full);
     catalog[0]={...catalog[0],authority:permission?"revoked":role==="agent"?"agent":"owner",availability:full?"occupied":"available"};
     try { if(service) set(service.list()); } catch { fail("Unable to refresh example permissions."); }
   }
-  return <div className="studio">
+  return <div className="landing cw-home"><div className="cw-wrap studio">
     <Link href="/">← Professional workspace</Link>
     <header>
-      <div><strong>PRIVATE SIMULATION · {role.toUpperCase()}</strong>
-        <h1>Pulse Studio</h1><p>No uploads or live publication. Tab-only drafts. Local files clear when you leave Studio.</p>
+      <div><strong>{realPublishingEnabled?"PUBLISHING WORKSPACE":"PRIVATE SIMULATION"} · {role.toUpperCase()}</strong>
+        <h1>Pulse Studio</h1><p>{realPublishingEnabled ? "Publishing can upload media and submit a real status." : "Tab-only simulation. No uploads or live publication."}</p>
       </div>
       {!draft && <button onClick={()=>reset(!selecting)}>{selecting?"Manage statuses":"Create Pulse"}</button>}
     </header>
@@ -114,14 +119,17 @@ function Studio({account,role}:{account:string;role:Professional}) {
     {!service && !error && <p role="status">Loading Studio…</p>}
     {service && (draft && property ? <Composer key={draft.id} initial={draft} property={property} {...{role,rows,service}}
       files={files.current} done={next=>{if(next)set(next);reset();}}/> : <>
+      {!selecting && <StudioOverview rows={scoped} now={now} simulation={!realPublishingEnabled}
+        filter={filter} choose={value=>{filterBy(value);view("");}}
+        name={id=>catalog.find(item=>item.home.id===id)?.home.name ?? "Property unavailable"}/>}
       <div className="pulse-actions">
-        <b>{rows.filter(r=>r.state==="published").length} active · {rows.filter(r=>r.state==="draft").length} drafts</b>
+        <small>Local time</small>
         <span>Limits · {pulseLimits.active} open · {pulseLimits.daily} per day · {pulseLimits.cooldownMinutes} min cooldown</span>
       </div>
-      <details><summary>Test permission changes · {catalog[0].home.name}</summary>
+      {!realPublishingEnabled && <details><summary>Test permission changes · {catalog[0].home.name}</summary>
         <label><input type="checkbox" checked={revoked} onChange={e=>invalidate(e.target.checked,occupied)}/> Revoke example permission</label>
         <label><input type="checkbox" checked={occupied} onChange={e=>invalidate(revoked,e.target.checked)}/> Mark example occupied</label>
-      </details>
+      </details>}
       <h2>{selecting?"Choose an example property":"Your statuses"}</h2>
       {selecting && claim && <ClaimCheck records={dashboard?.records ?? []}/>}
       <div className="pulse-actions">
@@ -146,23 +154,30 @@ function Studio({account,role}:{account:string;role:Professional}) {
             {blocked(p,role) || "Select "+p.home.name+" · Verified"}</button>
         </article>)}
       </div>:<>
+        {(search || filter || category || listing) && <button className="studio-clear" onClick={()=>reset()}>Clear filters</button>}
         {!matches.length && <p role="status">{rows.length?"No statuses match these filters.":"No statuses yet. Choose Create Pulse to get started."}</p>}
         <div className="pulse-grid">{matches.map(row=>{
           const p=catalog.find(item=>item.home.id===row.listingId);
           const editable=["draft","failed"].includes(row.state);
           function manage(action:Parameters<PulseService["manage"]>[1]) {
-            if (!window.confirm(action+" this simulated status?")) return;
+            if (!window.confirm(action+(realPublishingEnabled?" this status?":" this simulated status?"))) return;
             try {
               void Promise.resolve(service!.manage(row.id,action)).then(next=>{set(next);view("");})
                 .catch(()=>fail("Status changed. Refresh and try again."));
             } catch {fail("Status changed. Refresh and try again.");}
           }
-          return <article key={row.id}>
+          return <article key={row.id} className="studio-record">
+            <div className="studio-property">
+              {p && !realPublishingEnabled && <PulseHomeStatus size="compact" variant="property" imageUrl={listingPhoto(p.home.image)}/>}
+              <div>
             <strong role="status">{row.state} · {row.category}</strong>
             <h3>{p?.home.name ?? "Missing property"}</h3>
+            </div></div>
             <p>{row.caption || "Untitled draft"}</p>
-            {row.start>0 && <small>{new Date(row.start).toLocaleString("en-GB")} → {new Date(row.expires).toLocaleString("en-GB")}</small>}
-            {row.state==="published" && <p>Example engagement · 32 views · 4 saves</p>}
+            {["processing","scheduled","published","expired"].includes(row.state) && <div className="studio-window">
+              <span>{row.state==="published" || row.state==="expired" ? "Started" : "Starts"} <LocalTime at={row.start}/></span>
+              <span>{row.expires>0 && row.expires<=now ? "Expired" : "Expires"} <LocalTime at={row.expires}/></span>
+            </div>}
             {row.reason && <p>{row.reason}</p>}
             {row.moderation!=="clear" && <p>Moderation · {row.moderation}</p>}
             <details><summary>History</summary>{row.history.map((h,i)=><p key={i}>{h.state} · {new Date(h.at).toLocaleString("en-GB")}</p>)}</details>
@@ -181,5 +196,5 @@ function Studio({account,role}:{account:string;role:Professional}) {
         })}</div>
       </>}
     </>)}
-  </div>;
+  </div></div>;
 }

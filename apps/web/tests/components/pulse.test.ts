@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { studioStats } from "@/app/pulse-studio/management";
 import { beforeEach, expect, test } from "vitest";
 import { pulseCategories, pulseLimits, type PulseCategory, type PulseRequest } from "@evolvaer/contracts";
 import { audience, blocked, createDraft, examples, proposal, simulator, validate } from "@/app/pulse-studio/service";
@@ -151,4 +152,21 @@ test("moderation holds cannot be published by editing the held record",()=>{
   expect(service.publish(input,"restrict")[0].state).toBe("restricted");
   expect(()=>service.save(draft)).toThrow();
   expect(service.manage(draft.id,"appeal")[0].state).toBe("restricted");
+});
+
+test("Studio separates upcoming starts and active expiry from ended or moderated statuses",()=>{
+  const {service,input,tick}=setup();
+  input.draft.schedule=iso(start+day);
+  service.publish(input,"success");
+  const scheduled=tick(1000);
+  const before=studioStats([scheduled],start+1000,true);
+  expect(before.nextStart?.start).toBe(start+day);
+  expect(before.engagement).toBeNull();
+  const active=tick(day);
+  const earlier={...active,id:"earlier",expires:start+2*day};
+  const rows=[active,earlier,{...active,moderation:"reported" as const},{...active,state:"withdrawn" as const}];
+  expect(studioStats(rows,start+day,true).nextExpiry?.id).toBe("earlier");
+  expect(studioStats(rows,start+day,true).engagement).toEqual({views:64,saves:8});
+  expect(studioStats(rows,start+day,false).engagement).toBeNull();
+  expect(studioStats(rows,start+9*day,true).nextExpiry).toBeUndefined();
 });

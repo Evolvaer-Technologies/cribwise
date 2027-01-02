@@ -16,6 +16,12 @@ These decisions supersede claim-first or deferred-publication proposals elsewher
 
 An experimental preparation preview is available only when `NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED=true` at build time. Professionals can explicitly keep a titled draft, resume it from the dashboard, update it or confirm its removal. Drafts retain listing fields in tab memory only. Unapplied suggestions and speech input are excluded. Reload, sign-out, account changes and professional role changes clear the drafts. No photo uploads, publication or server writes occur. The portfolio uses a separate read-only catalogue lookup for published listing photos, falls back to a building symbol when unavailable, and keeps availability unconfirmed regardless of the advertised move month. It suggests explicitly labelled titles and areas and an unambiguous numeric monthly rent from English text for a single offer; other details and multiple room prices require manual entry. The existing browser speech control uses the browser language and asks for consent because speech may be sent to a browser speech provider. This preview is not the publishing service.
 
+### Pulse Studio management
+
+The Studio overview counts statuses within the property, search and category selection. State buttons narrow the list. The next expiry covers clear, currently published statuses. The next scheduled start excludes blocked and elapsed windows. Times use the browser’s local zone. Review uses the existing seven-day cap, custom end and viewing deadline rules.
+
+Example engagement sums fixed walkthrough values (32 views and four saves per active example). These values are unrelated to the analytics fixtures. Live status engagement remains unavailable pending an authorised aggregate service. Publication flags and server checks remain in place. Enabling the real publishing flag without a configured client shows an unavailable state.
+
 ### Professional analytics preview
 
 The preview at /professional-analytics uses deterministic example cohorts for equal-length periods. The enquiry trend compares current and prior counts. Viewing request conversion measures the share of enquiries followed by a linked request, excluding direct requests. It says nothing about confirmed visits or attendance. Suppress comparisons below the cohort threshold and hide conversion if either outcome group is too small.
