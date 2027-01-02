@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useAccount } from "../account-session";
 import { useExperience } from "../account/role";
 import {
+  exampleProperties,
   professionalAnalyticsEnabled,
   realProfessionalAnalyticsEnabled,
   professionalAnalyticsScopeLabel,
@@ -13,6 +14,7 @@ import {
   type AnalyticsFilter,
 } from "./service";
 import type { ProfessionalAnalyticsReport, AnalyticsDataRange, AnalyticsMetric, AnalyticsScope, DemandBucket } from "@evolvaer/contracts";
+import { Performance } from "./performance";
 import "./professional-analytics.css";
 
 function MetricCard({ metric }: { metric: AnalyticsMetric }) {
@@ -30,9 +32,9 @@ function DemandRow({ title, rows }: { title: string; rows: DemandBucket[] }) {
     {rows.map(row => <div className="pa-demand-bucket" key={row.label}>
       <span>{row.label}</span>
       {row.suppressed ? <strong>Suppressed</strong> :
-        <><div aria-label={`${row.label}: ${row.value}`}><i style={{ width: `${row.value/maximum*100}%` }} /></div>
+        <><div aria-hidden="true"><i style={{ width: `${row.value/maximum*100}%` }} /></div>
           <strong>{row.value}</strong></>}
-      <small>{row.suppressed ? "Below 10 minimum cohort" : `${row.sampleSize} illustrative observations`}</small>
+      <small>{row.suppressed ? "Below reporting threshold" : `${row.sampleSize} observations`}</small>
     </div>)}
   </section>;
 }
@@ -115,14 +117,15 @@ function Dashboard({ account }: { account: string }) {
       </select></label>
       <label>Property<select value={filter.propertyId} onChange={event => setFilter({...filter,propertyId:event.target.value})}>
         <option value="all">All properties</option>
-        {report.properties.map(property => <option value={property.listingId} key={property.listingId}>{property.name}</option>)}
+        {(report.synthetic ? exampleProperties : report.properties).map(property => <option value={property.listingId} key={property.listingId}>{property.name}</option>)}
       </select></label>
-      <label>Status category<select value={filter.category} onChange={event => setFilter({...filter,category:event.target.value})}>
+      <label>{report.synthetic ? "Pulse category" : "Status category"}<select value={filter.category} onChange={event => setFilter({...filter,category:event.target.value})}>
         <option value="all">All categories</option>
         {["Property walkthrough","Price reduction","New availability","Viewing opportunity","General update"].map(category =>
           <option key={category}>{category}</option>)}
       </select></label>
     </div>
+    <Performance report={report} propertyId={filter.propertyId}/>
     <section className="pa-section" aria-labelledby="portfolio-metrics">
       <div className="pa-section-heading"><div>
         <p className="pa-kicker">{report.synthetic?"Simulated":"Live"} {filter.range} performance</p>
@@ -136,16 +139,16 @@ function Dashboard({ account }: { account: string }) {
 
     <section className="pa-section" aria-labelledby="property-performance">
       <h2 id="property-performance">Property performance</h2>
-      <p>Totals and unique users are separate. Active and historical statuses remain distinguishable.</p>
+
       {!report.properties.length && <p>Property breakdown unavailable.</p>}
       <div className="pa-property-grid">{report.properties.map(property =>
         <article key={property.listingId}>
           <strong>{property.name}</strong>
           <span>{property.area} · {property.category}</span>
           <p>{property.activeStatuses} active status{property.activeStatuses === 1 ? "" : "es"}</p>
-          <div className="pa-property-metrics">{property.metrics.slice(0,5).map(metric =>
+          <div className="pa-property-metrics">{property.metrics.map(metric =>
             <div key={metric.key}><span>{metric.label}</span><b>{metric.suppressed?"Suppressed":metric.total.toLocaleString("en-GB")}</b></div>)}</div>
-          <small>Recent change history remains separate from Pulse engagement.</small>
+
         </article>)}</div>
     </section>
 
@@ -166,14 +169,14 @@ function Dashboard({ account }: { account: string }) {
 
     <section className="pa-demand" aria-labelledby="demand-title">
       <div className="pa-section-heading"><div>
-        <p className="pa-kicker">Anonymised Kribwise demand</p>
+        <p className="pa-kicker">{report.synthetic ? "Simulated" : "Aggregate"} Kribwise demand</p>
         <h2 id="demand-title">Aggregate demand intelligence</h2>
       </div><span>{report.demand.sampleSize} sample observations</span></div>
       <p>{report.demand.methodology}</p>
       <p><strong>Data range:</strong> {report.demand.dateRange.from} to {report.demand.dateRange.to} ·
         <strong> Freshness:</strong> {new Date(report.demand.freshness).toLocaleString("en-GB")} ·
         <strong> Minimum cohort:</strong> {report.demand.minimumCohort}</p>
-      <p className="pa-notice">Cohorts below 10 are suppressed. No exact location, private budget, workplace or individual viewing history is shown.</p>
+      <p className="pa-notice">Cohorts below {report.demand.minimumCohort} are suppressed. No exact location, private budget, workplace or individual viewing history is shown.</p>
       <div className="pa-demand-grid">
         <DemandRow title="Geographic demand" rows={report.demand.geography}/>
         <DemandRow title="Property types" rows={report.demand.propertyTypes}/>

@@ -269,6 +269,20 @@ try {
   }
   accountRole = "landlord";
   await page.goto(origin + "/");
+  await page.goto(origin + "/professional-analytics");
+  const overview = page.getByRole("region",{name:"Enquiries and viewings"});
+  await overview.getByText("46%").waitFor();
+  for (const width of [320,1280]) {
+    await page.setViewportSize({width,height:width===320?1140:920});
+    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    await overview.getByRole("button",{name:"Pulse views"}).click();
+    await overview.evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    const audit = await new AxeBuilder({page}).include(".pa-page").analyze();
+    assert.deepEqual(audit.violations.map(issue=>[issue.id,issue.nodes.slice(0,3).map(node=>node.target)]),[]);
+    if(process.env.KW_DASHBOARD_SCREENSHOTS)
+      await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/analytics-"+width+".png"});
+  }
   await page.goto(origin + "/viewings");
   const inbox = page.locator(".viewing-inbox");
   await inbox.getByText("No viewing requests yet.").waitFor();

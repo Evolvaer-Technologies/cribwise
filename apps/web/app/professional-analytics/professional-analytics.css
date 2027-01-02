@@ -63,3 +63,24 @@
 .pa-trend td,.pa-trend th { padding-block:.4rem; border-bottom:1px solid var(--border) }
 .pa-expiry { display:inline-block; background:var(--yellow); color:var(--ink); border-radius:1rem; padding:.6rem .9rem; font-weight:700 }
 .pa-status-grid progress { width:100%; accent-color:var(--blue) }
+
+.pa-section .pa-kicker,.pa-demand .pa-kicker,.pa-metric strong { color:var(--accent) }
+.pa-highlights { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; margin-block:1rem }
+.pa-highlights article { padding:1rem; background:var(--canvas); border-radius:1rem }
+.pa-performance h3 { font:600 1.05rem Poppins,sans-serif; margin-bottom:.6rem }
+.pa-highlights strong { font:700 1.6rem Poppins,sans-serif; color:var(--accent) }
+.pa-conversion { display:flex; gap:1rem; align-items:center; flex-wrap:wrap }
+.pa-conversion p { flex:1 1 8rem }
+.pa-conversion strong { width:6rem; height:6rem; padding:.55rem; border-radius:50% }
+.pa-conversion span { display:grid; place-items:center; height:100%; background:var(--canvas); border-radius:50% }
+.pa-rank { display:grid; align-items:center; grid-template-columns:minmax(5rem,27%) 1fr auto; gap:.6rem; padding-block:.4rem; font-size:.92rem }
+.pa-rank span { overflow-wrap:anywhere }
+.pa-rank i { height:.8rem; border-radius:1rem; background:var(--blue) }
+.pa-rank:first-of-type i { background:var(--yellow) }
+.pa-rank small { grid-column:2/-1; justify-self:end }
+.pa-section button:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+@media(max-width:680px) {
+  .pa-highlights { grid-template-columns:minmax(0,1fr) }
+  .pa-performance .pa-series { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); font-size:.85rem }
+}
+.pa-banner :is(h1,p:not(.pa-kicker)) { color:white }

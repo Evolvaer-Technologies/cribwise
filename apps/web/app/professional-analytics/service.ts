@@ -28,6 +28,19 @@ const fixtureIds = [
 const names = ["Oak House","The Mill","Harbour Loft","Kelvin Court"];
 const areas = ["Fallowfield","Salford Quays","Harbourside","West End"];
 const minimumCohort = 10;
+export const exampleProperties = names.map((name,index)=>({name,listingId:fixtureIds[index]}));
+
+// Independent synthetic enquiry cohorts. Linked counts exclude direct viewing requests.
+export function exampleEnquiries(range:AnalyticsDataRange, propertyId:string) {
+  const days = parseInt(range,10);
+  const scale = (count:number)=>Math.round(count*days/30);
+  const selected = fixtureIds.flatMap((id,index)=>propertyId==="all" || propertyId===id ? [index] : []);
+  const sum = (values:number[])=>selected.reduce((total,index)=>total+scale(values[index]),0);
+  return {
+    previous:sum([18,11,6,3]), current:sum([22,13,7,4]),
+    linked:sum([11,6,3,1]), requests:sum([17,12,6,3]),
+  };
+}
 
 function bucket(label: string, value: number) {
   return { label, value, sampleSize: value, suppressed: value < minimumCohort };
@@ -56,7 +69,8 @@ export function professionalAnalyticsReportFixture(
       total: Math.max(0, point.total - index * 11 - (pointIndex % 3) * 2),
       unique: Math.max(0, point.unique - index * 2),
     }));
-    const totalBase = [1840, 1260, 680, 420][index];
+    const totalBase = Math.round([1840, 1260, 680, 420][index]*days/30);
+    const enquiries = exampleEnquiries(filter.range,fixtureIds[index]);
     return {
       listingId: fixtureIds[index],
       name,
@@ -70,8 +84,8 @@ export function professionalAnalyticsReportFixture(
         metric("saves","Property saves",Math.round(totalBase * 0.07)),
         metric("comparisons","Comparison additions",Math.round(totalBase * 0.05)),
         metric("group_shares","Group shares",Math.round(totalBase * 0.025)),
-        metric("enquiries","Enquiries",Math.round(totalBase * 0.018)),
-        metric("viewings","Viewing requests",Math.round(totalBase * 0.012)),
+        metric("enquiries","Enquiries",enquiries.current),
+        metric("viewings","Viewing requests",enquiries.requests),
       ],
       trend: propertyTrend,
     };
@@ -102,20 +116,13 @@ export function professionalAnalyticsReportFixture(
     },
   ].filter((status) => properties.some(home => home.listingId === status.listingId) && Date.parse(status.publishedAt) >= from.getTime() && (filter.category === "all" || status.category === filter.category));
 
+  const portfolioMetrics = (properties[0]?.metrics ?? []).map(({key,label},index)=>
+    metric(key,label,properties.reduce((sum,property)=>sum+property.metrics[index].total,0)));
   const report = {
     range: filter.range,
     scope: filter.scope,
-    portfolioMetrics: [
-      metric("impressions","Impressions",4200),
-      metric("qualified_views","Qualified status views",1320),
-      metric("details","Property details visits",610),
-      metric("saves","Property saves",245),
-      metric("comparisons","Comparison additions",184),
-      metric("group_shares","Group shares",72),
-      metric("enquiries","Enquiries",46),
-      metric("viewings","Viewing requests",38),
-    ],
-    trend,
+    portfolioMetrics,
+    trend: filter.propertyId==="all" ? trend : properties[0]?.trend ?? [],
     properties,
     statuses,
     demand:{
@@ -199,7 +206,7 @@ export async function professionalAnalyticsReportLive(
     label:metricLabels[row.eventName]??row.eventName,
     total:row.total??0,
     unique:row.unique??0,
-    suppressed:row.suppressed,
+    suppressed:row.suppressed || row.total===null || row.unique===null,
   }));
   const geography=(demand.buckets?.geography??[]).map(bucket);
   const bedrooms=(demand.buckets?.bedrooms??[]).map(bucket);
