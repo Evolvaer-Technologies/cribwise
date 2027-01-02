@@ -9,6 +9,25 @@ import { setTimeout as pause } from "node:timers/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "@playwright/test";
 
+async function checkLauncher(page, control) {
+  await control.evaluate(el=>{
+    const launch = document.querySelector(".kriby-launch");
+    const anchor = Math.min(innerHeight - parseFloat(getComputedStyle(launch).bottom), innerHeight-100);
+    window.scrollBy({top:el.getBoundingClientRect().bottom-anchor,behavior:"instant"});
+    el.focus({preventScroll:true});
+  });
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  const box = await page.locator(".kriby-launch").boundingBox();
+  const target = await control.boundingBox();
+  const nav = await page.locator(".mobile-nav").boundingBox();
+  if (nav) assert.ok(box.x >= nav.x+nav.width+6);
+  else assert.ok(box.x >= target.x+target.width);
+  assert.ok(box.y>=0 && box.y+box.height<=page.viewportSize().height);
+  assert.ok(box.x>=target.x+target.width || box.y+box.height<=target.y || target.y+target.height<=box.y,
+    JSON.stringify({box,target}));
+  await control.click({trial:true});
+}
+
 const origin = "http://127.0.0.1:34821";
 const server = spawn(process.execPath, ["tests/browser-server.mjs", "--living-smoke"], {
   stdio: ["ignore", "pipe", "inherit"],
@@ -165,6 +184,7 @@ try {
       await photo.scrollIntoViewIfNeeded();
       await photo.evaluate(el=>el.decode());
       assert.equal(await portfolio.locator(".portfolio-cover svg").count(),1);
+      await checkLauncher(page,portfolio.getByLabel("Claim status"));
       await portfolio.getByLabel("Claim status").selectOption("verified");
       assert.equal(await portfolio.locator("a").getAttribute("href"), "/houses/" + memberId);
       await portfolio.getByLabel("Claim status").selectOption("");
@@ -360,6 +380,7 @@ try {
         await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/appointment-320.png"});
       }
     }
+    await checkLauncher(page,inbox.getByRole("button",{name:"Next month"}));
   }
   await contact.getByText("Reschedule").click();
   await contact.getByLabel(/Preferred date/).fill("2099-03-05T14:30");

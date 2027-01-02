@@ -124,3 +124,32 @@
   }
   body:has(.mobile-nav) .kriby-launch svg { width:21px; height:21px }
 }
+
+/* Give dense workspaces a stationary launcher outside the controls. */
+body:has(.professional[data-welcome=false], .viewing-inbox) .kriby-launch {
+  flex-direction:column;
+  justify-content:center;
+  gap:0;
+  width:4rem;
+  height:3.25rem;
+  padding:0;
+  right:max(.5rem,env(safe-area-inset-right));
+  font-size:.63rem;
+  border-radius:1rem;
+  white-space:nowrap;
+}
+@media (max-width:760px) and (min-height:440px) {
+  body:has(.professional[data-welcome=false], .viewing-inbox):has(.kriby-launch) .mobile-nav {
+    right:calc(4.5rem + max(.5rem,env(safe-area-inset-right)));
+    border-top-right-radius:1rem;
+  }
+  body:has(.professional[data-welcome=false], .viewing-inbox):has(.mobile-nav) .kriby-launch {
+    bottom:calc(.5rem + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width:761px), (max-height:439px) {
+  .landing:has(.kriby-launch) .professional[data-welcome=false],
+  body:has(.kriby-launch) .cw-wrap.viewing-inbox {
+    width:min(86%,78rem,100% - 10rem - 2 * env(safe-area-inset-right));
+  }
+}
