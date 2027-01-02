@@ -154,3 +154,25 @@
   .workspace-tools a span:last-child { display:none }
   .claim-account { font-size:.8rem }
 }
+
+.portfolio-results,.draft-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem }
+.portfolio-results button,.draft-actions :is(a,button),.portfolio-card summary {
+  display:flex; align-items:center; min-height:44px; color:var(--accent); font-weight:600; cursor:pointer;
+}
+.draft-actions { margin-top:auto }
+.draft-shelf article { border-top:4px solid var(--yellow) }
+.draft-shelf h3 { font:600 1.2rem Poppins,sans-serif }
+.portfolio-card { overflow:hidden }
+.portfolio-cover {
+  margin:-1.2rem -1.2rem 0; display:grid; place-items:center; height:9rem;
+  color:var(--accent); background:linear-gradient(125deg,var(--paper),color-mix(in srgb,var(--blue) 14%,var(--paper)));
+}
+.portfolio-cover img { width:100%; height:9rem; object-fit:cover }
+.portfolio-card .portfolio-meta { gap:.5rem; flex-wrap:wrap }
+.portfolio-card .portfolio-availability { display:flex; align-items:center; gap:.45rem; font-weight:600 }
+.portfolio-availability::before { content:""; width:.65rem; height:.65rem; border-radius:50%; border:2px solid currentColor; flex:none }
+.portfolio-card summary { justify-content:space-between; list-style:none }
+.portfolio-card summary::after { content:"+"; font-size:1.25rem }
+.portfolio-card details[open] summary::after { content:"−" }
+.portfolio-card code { font-size:.85rem; overflow-wrap:anywhere }
+@media(max-width:360px) { .portfolio-cover { margin:-.9rem -.9rem 0 } }

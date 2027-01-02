@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { DraftProvider } from "../professional-listings/drafts";
 import { StudioSelection } from "../pulse-studio/selection";
 import { usePathname, useRouter } from "next/navigation";
 import { useAccount } from "../account-session";
@@ -42,7 +43,10 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
   return <Experience.Provider value={role}>
     <RefreshContributor.Provider value={() => setRevision(value => value + 1)}>
       <StudioSelection.Provider value={{id:selection,select}}>
-      <Dashboard.Provider value={result?.account === account ? result?.dashboard ?? null : null}>{children}</Dashboard.Provider>
+      <Dashboard.Provider value={result?.account === account ? result?.dashboard ?? null : null}>
+        {process.env.NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED === "true" && account && (role==="landlord" || role==="agent")
+          ? <DraftProvider key={account+":"+role}>{children}</DraftProvider> : children}
+      </Dashboard.Provider>
       </StudioSelection.Provider>
     </RefreshContributor.Provider>
   </Experience.Provider>;

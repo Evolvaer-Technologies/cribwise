@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
+import { DraftProvider, DraftShelf } from "@/app/professional-listings/drafts";
 import { ListingPreview } from "@/app/professional-listings/new/listing-preview";
 import { ListingPreviewAccess } from "@/app/professional-listings/new/preview-access";
 import { Experience } from "@/app/account/role";
@@ -107,7 +108,7 @@ test("preview access is limited to signed-in professionals", () => {
   const view = render(<Experience.Provider value="renter"><ListingPreviewAccess /></Experience.Provider>);
   expect(screen.getByText(/for landlord and agent accounts/)).toBeTruthy();
   view.rerender(<Experience.Provider value="landlord"><ListingPreviewAccess /></Experience.Provider>);
-  expect(within(screen.getByRole("main")).getByRole("heading", { name: "Prepare a listing · Preview" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Prepare a listing · Preview" })).toBeTruthy();
   session.profile = { userId: null };
   view.rerender(<Experience.Provider value="renter"><ListingPreviewAccess /></Experience.Provider>);
   expect(screen.getByRole("link", { name: "Log in" })).toBeTruthy();
@@ -120,4 +121,23 @@ test("switching accounts discards the previous account's preview", async () => {
   session.profile = { userId: "another-account" };
   view.rerender(<Experience.Provider value="agent"><ListingPreviewAccess /></Experience.Provider>);
   expect((screen.getByLabelText("Listing title") as HTMLInputElement).value).toBe("");
+});
+
+test("drafts require a title, discard confirmation and a valid session draft to resume", async ()=>{
+  const user = userEvent.setup();
+  const view = render(<DraftProvider><ListingPreview/><DraftShelf/></DraftProvider>);
+  const keep = screen.getByRole("button",{name:/Keep draft in this tab/});
+  expect(keep.hasAttribute("disabled")).toBe(true);
+  await user.type(screen.getByLabelText("Listing title"),"Garden flat");
+  await user.click(keep);
+  const href = screen.getByRole("link",{name:/Resume draft/}).getAttribute("href")!;
+  expect(href).not.toContain("Garden");
+  await user.click(screen.getByText("Discard"));
+  expect(screen.getByText("Garden flat")).toBeTruthy();
+  await user.click(screen.getByText("Confirm discard"));
+  expect(screen.queryByText("Garden flat")).toBeNull();
+  view.rerender(<DraftProvider><Experience.Provider value="landlord">
+    <ListingPreviewAccess id={href.split("=")[1]}/>
+  </Experience.Provider></DraftProvider>);
+  expect(screen.getByText(/Draft unavailable/)).toBeTruthy();
 });

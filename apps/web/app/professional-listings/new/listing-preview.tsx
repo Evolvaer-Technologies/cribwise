@@ -1,23 +1,25 @@
 "use client";
 
+import Link from "next/link";
+import { useDrafts, type Draft, type Room } from "../drafts";
 import { useState } from "react";
 import { VoiceInput } from "../../community/voice-input";
 import { suggestListingDetails } from "../../../lib/professional-listing-dictation";
 import "../../listing-message.css";
 import "./listing-preview.css";
 
-type Kind = "whole" | "room" | "rooms";
-type Room = { id: number; name: string; rent: string };
-
-export function ListingPreview() {
+export function ListingPreview({draft}:{draft?:Draft}) {
+  const store = useDrafts();
+  const [saved,setSaved] = useState<Draft>();
+  const [id] = useState(()=>draft?.id ?? crypto.randomUUID());
   const [mode, setMode] = useState<"manual" | "kriby">("manual");
-  const [kind, setKind] = useState<Kind>("whole");
-  const [title, setTitle] = useState("");
-  const [area, setArea] = useState("");
-  const [description, setDescription] = useState("");
-  const [rents, setRents] = useState({ whole: "", room: "" });
-  const [rooms, setRooms] = useState<Room[]>([{ id: 1, name: "", rent: "" }, { id: 2, name: "", rent: "" }]);
-  const [nextRoom, setNextRoom] = useState(3);
+  const [kind, setKind] = useState<Draft["kind"]>(draft?.kind ?? "whole");
+  const [title, setTitle] = useState(draft?.title ?? "");
+  const [area, setArea] = useState(draft?.area ?? "");
+  const [description, setDescription] = useState(draft?.description ?? "");
+  const [rents, setRents] = useState(draft?.rents ?? { whole: "", room: "" });
+  const [rooms, setRooms] = useState<Room[]>(draft?.rooms ?? [{ id: 1, name: "", rent: "" }, { id: 2, name: "", rent: "" }]);
+  const [nextRoom, setNextRoom] = useState(()=>Math.max(...rooms.map(room=>room.id))+1);
   const [words, setWords] = useState("");
   const [listening, setListening] = useState(false);
   const [suggestions, setSuggestions] = useState<ReturnType<typeof suggestListingDetails>>();
@@ -32,9 +34,9 @@ export function ListingPreview() {
     setRooms(current => current.map(room => room.id === id ? { ...room, ...patch } : room));
   }
 
-  return <main className="cw-wrap professional-listing-preview">
+  return <div className="cw-wrap professional-listing-preview">
     <h1 className="display">Prepare a listing · Preview</h1>
-    <p role="status"><strong>Preview only.</strong> Nothing is saved or published. Your entries disappear when you leave or reload this page. Photo uploads and enquiries are not available here.</p>
+    <p role="status"><strong>Preview only.</strong> {store ? "Drafts stay in this tab until refresh, sign-out or role change. Only listing fields are kept." : "Nothing is saved or published."} Photo uploads and enquiries are not available here.</p>
     <div role="group" aria-label="How to enter listing details" className="listing-preview-modes">
       <button type="button" aria-pressed={mode === "manual"} disabled={listening} onClick={() => setMode("manual")}>Enter manually</button>
       <button type="button" aria-pressed={mode === "kriby"} disabled={listening} onClick={() => setMode("kriby")}>Describe to Kriby</button>
@@ -116,7 +118,18 @@ export function ListingPreview() {
         }}>Add another room</button>
       </fieldset>}
       <label>Description<textarea maxLength={600} rows={5} value={description} onChange={event => setDescription(event.target.value)} /></label>
+      {store && <div className="listing-draft">
+        <button type="button" disabled={listening || !title.trim()} onClick={()=>{
+          const next = {id,kind,title,area,description,rents,rooms};
+          store.save(next);
+          setSaved(next);
+        }}>{draft || saved ? "Update draft" : "Keep draft in this tab"}</button>
+        {!title.trim() && <small>Add a title to keep a draft.</small>}
+        {saved && <p role="status">{saved.title===title && saved.area===area && saved.kind===kind &&
+          saved.description===description && saved.rooms===rooms && saved.rents===rents ? "Draft kept in this tab." : "Changes not yet kept."}</p>}
+        <Link href="/#drafts">Back to dashboard →</Link>
+      </div>}
       <p>Publication is not available in this preview. No details are sent to Kribwise.</p>
     </section>
-  </main>;
+  </div>;
 }

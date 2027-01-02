@@ -2,6 +2,7 @@ import { previewEnabled as viewingPreview } from "../viewings/model";
 import { professionalAnalyticsEnabled, realProfessionalAnalyticsEnabled } from "../professional-analytics/service";
 import { StudioSummary } from "../pulse-studio/dashboard";
 import { studioEnabled } from "../pulse-studio/service";
+import { DraftShelf } from "../professional-listings/drafts";
 import { Portfolio } from "./portfolio";
 import { ClaimPanel, type DashboardData } from "./claim-panel";
 import Image from "next/image";
@@ -41,6 +42,7 @@ export function ProfessionalHome({ role, setup, dashboard, passports }: { passpo
             </Link>)}
           </nav>
         </div>
+        {prepare && <DraftShelf />}
         {!!dashboard.records?.length && <Portfolio records={dashboard.records} agent={agent} passports={passports} />}
         {studioEnabled && <StudioSummary role={role}/>}
         <div className="workspace-resources">

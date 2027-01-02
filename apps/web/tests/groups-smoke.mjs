@@ -51,12 +51,16 @@ try {
     const req = route.request();
     const url = new URL(req.url());
     if (url.origin === origin) return route.continue();
+    if (url.href === "https://example.invalid/cover.png" && req.resourceType()==="image") {
+      assert.equal(req.headers().referer, undefined);
+      return route.fulfill({path:"public/houses/0.png",contentType:"image/png"});
+    }
     if (url.origin !== "http://127.0.0.1:34822") return route.abort();
     const path = url.pathname;
     if (accountRole !== "renter" && /group/i.test(path)) professionalGroupRequests.push(path);
     if (path.endsWith("/cribwise_listings")) {
       assert.equal(url.searchParams.get("published"), "eq.true");
-      const listings = [offer, { ...offer, id: user.id, beds: 3 }, { ...offer, id: "10100000-0000-4000-8000-000000000001" }];
+      const listings = [offer, { ...offer, id: user.id, beds: 3, image_url:"https://example.invalid/cover.png" }, { ...offer, id: "10100000-0000-4000-8000-000000000001" }];
       return route.fulfill({ json: listings });
     }
     if (path.endsWith("/cribwise_request_contributor_verification")) {
@@ -147,10 +151,14 @@ try {
     await verificationLink.waitFor();
     const panel = page.locator(".professional-overview .claim-panel");
     if (role === "landlord") {
-      const portfolio = page.locator(".portfolio");
+      const portfolio = page.locator(".portfolio:not(.draft-shelf)");
       await portfolio.getByRole("heading", { name: "Claims for your listings" }).waitFor();
       await portfolio.locator("article").first().getByText("Fixture Court").waitFor();
       assert.equal(await portfolio.locator("article").count(), 2);
+      const photo = portfolio.locator(".portfolio-cover img");
+      await photo.scrollIntoViewIfNeeded();
+      await photo.evaluate(el=>el.decode());
+      assert.equal(await portfolio.locator(".portfolio-cover svg").count(),1);
       await portfolio.getByLabel("Claim status").selectOption("verified");
       assert.equal(await portfolio.locator("a").getAttribute("href"), "/houses/" + memberId);
       await portfolio.getByLabel("Claim status").selectOption("");
@@ -175,6 +183,10 @@ try {
           await page.locator(".workspace-title h1").click();
           await page.evaluate(()=>document.fonts.ready.then(()=>true));
           await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/"+role+"-"+width+".png"});
+          if (role==="landlord") {
+            await page.locator(".portfolio").evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+            await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/portfolio-"+width+".png"});
+          }
         }
         const report = await new AxeBuilder({ page }).include(".professional").analyze();
         assert.deepEqual(report.violations.map(v => [v.id, v.nodes.map(n => n.target)]), []);
@@ -257,11 +269,33 @@ try {
   }
   accountRole = "landlord";
   await page.goto(origin + "/");
-  const portfolio = page.locator(".portfolio");
+  const portfolio = page.locator(".portfolio:not(.draft-shelf)");
   await portfolio.getByText("Claims for your listings").waitFor();
+  await page.getByRole("link",{name:/Prepare listing/}).click();
+  await page.getByLabel("Listing title").fill("Private draft");
+  assert.equal(await page.getByRole("main").count(),1);
+  await page.getByLabel("Listing type").selectOption("rooms");
+  await page.getByLabel("Room 1 monthly rent").fill("722.50");
+  await page.getByRole("button",{name:/Keep draft/}).click();
+  await page.getByRole("link",{name:/Back to dashboard/}).click();
+  const drafts = page.locator(".draft-shelf");
+  await drafts.getByText("Private draft",{exact:true}).waitFor();
+  assert.equal(await portfolio.getByText("Private draft").count(),0);
+  await drafts.getByText(/Resume draft/).click();
+  assert.equal(await page.getByLabel("Room 1 monthly rent").inputValue(),"722.50");
+  await page.getByLabel("Listing title").fill("Updated draft");
+  await page.getByRole("button",{name:"Update draft"}).click();
+  await page.getByRole("link",{name:/Back to dashboard/}).click();
+  await drafts.getByText("Updated draft").waitFor();
+  const scan = await new AxeBuilder({page}).include(".draft-shelf").analyze();
+  assert.deepEqual(scan.violations.map(v=>v.id),[]);
+  assert.equal(await drafts.locator("article").count(),1);
+  await drafts.getByText("Discard").click();
+  await drafts.getByText("Keep draft").click();
   await portfolio.getByRole("searchbox").fill("private filter");
   await switchAccount(memberId, "agent");
   await portfolio.getByText("Claims for represented listings").waitFor();
+  assert.equal(await drafts.count(),0);
   assert.equal(await portfolio.getByRole("searchbox").inputValue(), "");
   assert.equal(await portfolio.getByText("Claim · verified").count(), 0);
   await switchAccount(user.id, "renter");

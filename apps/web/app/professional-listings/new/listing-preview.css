@@ -8,3 +8,6 @@
 .listing-preview-modes button { border:1px solid var(--muted); border-radius:2rem; padding:.5rem 1rem }
 .listing-preview-modes button[aria-pressed=true] { background:var(--blue); color:white; border-color:var(--blue) }
 .listing-preview-room { border-top:1px solid var(--muted) }
+.listing-draft { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin-block:1rem }
+.listing-draft button { background:var(--blue); color:white; font-weight:600; padding:.65rem 1rem; border-radius:2rem }
+.listing-draft a { display:inline-flex; align-items:center; min-height:44px; color:var(--accent); font-weight:600 }

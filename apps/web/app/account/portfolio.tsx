@@ -2,10 +2,23 @@
 
 import { CheckPulse } from "../pulse-studio/selection";
 import { studioEnabled } from "../pulse-studio/service";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { publishedListings, type VerificationListing } from "../profile/verification-listings";
+import { publishedListings, publicHttps, type VerificationListing } from "../profile/verification-listings";
 import { claimStates, type Claim } from "./claim-summary";
+
+function Cover({src}: {src?:string}) {
+  const [failed,setFailed] = useState(false);
+  return <div className="portfolio-cover" aria-hidden="true">
+    {src && publicHttps(src) && !failed ?
+      <Image src={src} width={480} height={180} alt="" unoptimized loading="lazy"
+        referrerPolicy="no-referrer" onError={()=>setFailed(true)}/> :
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+        <path d="M6 55h52M12 55V17L35 8v47m0-34 17 5v29M19 23h8m-8 9h8m-8 9h8m14-9h5m-5 9h5"/>
+      </svg>}
+  </div>;
+}
 
 export function Portfolio({ records, agent, passports }: {
   records: Claim[]; agent: boolean; passports: boolean;
@@ -44,7 +57,7 @@ export function Portfolio({ records, agent, passports }: {
   });
   return <section className="portfolio" aria-labelledby="portfolio-title">
     <h2 className="display" id="portfolio-title">{agent ? "Claims for represented listings" : "Claims for your listings"}</h2>
-    <p>Read-only claims · Publishing authority unconfirmed</p>
+    <p>Read-only · Move-in dates are advertised, not confirmed.</p>
     {listings === undefined && <p role="status">Loading public listings…</p>}
     {listings === null && <div role="alert">Couldn’t load public listings.{" "}
       <button className="cw-pill blue" onClick={() => { setResult(undefined); setAttempt(n => n + 1); }}>Retry listings</button>
@@ -57,11 +70,14 @@ export function Portfolio({ records, agent, passports }: {
         {claimStates.map(state => <option key={state} value={state}>{state[0].toUpperCase() + state.slice(1)}</option>)}
       </select>
     </div>
-    <p role="status">{matches.length ? `${matches.length} of ${records.length} claims` : "No matching claims"}</p>
+    <div className="portfolio-results"><p role="status">{matches.length ? `${matches.length} of ${records.length} claims` : "No matching claims"}</p>
+      {(search || filter) && <button type="button" onClick={()=>{setSearch("");setFilter("");setLimit(12);}}>Reset filters</button>}
+    </div>
     <div className="portfolio-grid">
       {matches.slice(0, limit).map(({ listingId, status, reviewedAt }) => {
         const row = listings?.get(listingId);
-        return <article key={listingId}>
+        return <article key={listingId} className="portfolio-card">
+          <Cover key={row?.image_url} src={row?.image_url}/>
           <div className="portfolio-meta">
             <strong data-state={status}>Claim · {status}</strong>
             <small>Ref · {listingId.slice(-8)}</small>
@@ -76,8 +92,13 @@ export function Portfolio({ records, agent, passports }: {
             </dl>
             <small>{row.source}</small>
           </>}
-          <p>Availability unconfirmed</p>
-          {reviewedAt && <small>Reviewed {new Date(reviewedAt).toLocaleDateString("en-GB")}</small>}
+          <p className="portfolio-availability">Availability unconfirmed</p>
+          <details>
+            <summary>Claim details</summary>
+            <p>Listing reference</p><code>{listingId}</code>
+            {reviewedAt && <p>Reviewed {new Date(reviewedAt).toLocaleDateString("en-GB")}</p>}
+            <p>{status==="pending" ? "Awaiting review." : status==="verified" ? "Claim reviewed. Editing and publishing are unavailable." : "Check your contributor review for next steps."}</p>
+          </details>
           <div className="portfolio-links">
           {row && (passports
             ? <Link className="cw-pill blue" prefetch={false} href={`/houses/${listingId}`}>Property Passport →</Link>

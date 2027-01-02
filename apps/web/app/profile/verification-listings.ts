@@ -2,7 +2,7 @@ import { stagingId } from "../../lib/data-origin";
 import { supabase } from "../../lib/supabase-browser";
 
 export type VerificationListing = {
-  id: string; name: string; area: string; source: string; listing_url: string;
+  id: string; name: string; area: string; source: string; listing_url: string; image_url?: string;
   beds: number; weeks: number; move: string; published: boolean;
 };
 
@@ -22,10 +22,11 @@ export function supported(row: VerificationListing) {
     publicHttps(row.listing_url);
 }
 
-export async function publishedListings(id?: string, batch?: { ids: string[]; signal: AbortSignal }) {
+export async function publishedListings(id?: string, batch?: { ids: string[]; signal: AbortSignal }): Promise<VerificationListing[]> {
   if (!supabase || (id && !reference.test(id))) throw new Error("Catalogue unavailable");
-  let query = supabase.from("cribwise_listings")
-    .select("id,name,area,source,listing_url,beds,weeks,move,published").eq("published", true);
+  const table = supabase.from("cribwise_listings");
+  const fields = "id,name,area,source,listing_url,beds,weeks,move,published";
+  let query = (batch ? table.select(`${fields},image_url`) : table.select(fields)).eq("published",true);
   if (batch) {
     if (!batch.ids.length || batch.ids.length > 40 || !batch.ids.every(value => reference.test(value))) throw new Error("Invalid batch");
     query = query.in("id", batch.ids);
