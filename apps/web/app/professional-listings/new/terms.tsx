@@ -93,15 +93,16 @@ export function OfferTerms({label,value,change}:{label:string;value:Terms;change
   </details>;
 }
 
-export function TermsReview({value}:{value:Terms}) {
+export function TermsReview({value,preview=false}:{value:Terms;preview?:boolean}) {
+  const amount = (input:string)=>preview && parsePence(input)===null ? "Not specified" : cost(input);
   const extra = value.bills==="Excluded" || value.bills==="Partly included";
   return <dl className="terms-review">
     <div><dt>Furnishing</dt><dd>{value.furnishing || "Not specified"}</dd></div>
     <div><dt>Available from</dt><dd>{value.available ?
       new Date(value.available+"T00:00:00Z").toLocaleDateString("en-GB",{dateStyle:"medium",timeZone:"UTC"}) : "Not specified"}</dd></div>
-    <div><dt>Minimum stay</dt><dd>{duration(value.weeks)}</dd></div>
-    <div><dt>Refundable deposit</dt><dd>{cost(value.deposit)}</dd></div>
+    <div><dt>Minimum stay</dt><dd>{preview && !validWeeks(value.weeks) ? "Not specified" : duration(value.weeks)}</dd></div>
+    <div><dt>Refundable deposit</dt><dd>{amount(value.deposit)}</dd></div>
     <div><dt>Bills</dt><dd>{value.bills || "Not specified"}</dd></div>
-    {extra && <div><dt>Extra bills (est. / month)</dt><dd>{cost(value.estimate)}</dd></div>}
+    {extra && <div><dt>Extra bills (est. / month)</dt><dd>{amount(value.estimate)}</dd></div>}
   </dl>;
 }

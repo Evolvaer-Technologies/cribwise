@@ -24,6 +24,8 @@ Details holds shared amenities and rules for pets and indoor smoking. Rent keeps
 
 Review links back to Details, Rent and Photos. The preview checklist checks title, area, description, positive rent for each selected offer, valid optional amounts and durations, and a local cover photo. It allows incomplete drafts. Resuming a draft requires reselecting photos. Checklist completion grants no publishing permission.
 
+In Review, Tenant preview shows a private approximation of the listing using local photos, area, amenities and terms. Selecting a room changes the displayed price and terms. Missing or invalid rents are unavailable. Return to Draft review for validation prompts. This view never opens a public property record, records a property view, sends enquiries or publishes the draft.
+
 The editor previews up to four local JPEG, PNG, WebP or AVIF files of 8 MB each. The first is the cover. Users can change the cover, enlarge or remove photos. The browser decodes images locally and releases preview URLs on removal or unmount. Files are excluded from drafts and must be reselected after leaving the editor. These limits apply only to this frontend preview. Server upload validation and storage permissions remain outstanding.
 
 ## What exists today

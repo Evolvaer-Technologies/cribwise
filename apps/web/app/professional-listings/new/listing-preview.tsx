@@ -31,9 +31,11 @@ function price(value:string) {
 export function ListingPreview({draft}:{draft?:Draft}) {
   const store = useDrafts();
   const [step,setStep] = useState(draft ? 1 : 0);
+  const [tenantView,setTenantView] = useState(false);
   const [photos,setPhotos] = useState<File[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   function go(index:number) {
+    setTenantView(false);
     setStep(index);
     heading.current?.focus();
     heading.current?.scrollIntoView?.({block:"start"});
@@ -184,6 +186,11 @@ export function ListingPreview({draft}:{draft?:Draft}) {
       <ListingPhotos files={photos} change={setPhotos}/>
     </section>}
     {step===4 && <section className="listing-review">
+      <div className="listing-preview-modes" role="group" aria-label="Preview mode">
+        <button type="button" aria-pressed={!tenantView} onClick={()=>setTenantView(false)}>Draft review</button>
+        <button type="button" aria-pressed={tenantView} onClick={()=>setTenantView(true)}>Tenant preview</button>
+      </div>
+      {tenantView ? <TenantPreview {...{title,area,description,kind,features,rooms,terms,rents,photos}}/> : <>
       <h2>Review your draft</h2>
       <div className="draft-checks">
         <strong>Preview checklist · {complete} of {checks.length} complete</strong>
@@ -199,11 +206,7 @@ export function ListingPreview({draft}:{draft?:Draft}) {
       <ListingPhotos files={photos}/>
       <p>{types.find(([value])=>value===kind)?.[1]} · {area.trim() || "Area missing"}</p>
       <h3>{title.trim() || "Title missing"}</h3>
-      {features.amenities.length>0 && <ul className="review-features" aria-label="Shared amenities">
-        {features.amenities.map(item=><li key={item}>{item}</li>)}
-      </ul>}
-      {features.pets && <p>Pets · {features.pets}</p>}
-      {features.smoking && <p>Indoor smoking · {features.smoking}</p>}
+      <SharedFeatures features={features}/>
       {kind==="rooms" ? rooms.map((room,index)=><div key={room.id}>
         <div className="review-rent">
         <span>{room.name.trim() || "Room "+(index+1)}</span><strong>{price(room.rent)}</strong>
@@ -212,6 +215,7 @@ export function ListingPreview({draft}:{draft?:Draft}) {
       </div>) : <><strong>{price(rent)}</strong><TermsReview value={terms[kind]}/></>}
       <p>{description.trim() || "No description entered"}</p>
       <p>Nothing is published. Photos are excluded from drafts.</p>
+      </>}
     </section>}
     <div className="listing-controls">
       {step>0 && <button type="button" data-back disabled={listening} onClick={()=>go(step-1)}>← Back</button>}
@@ -230,4 +234,39 @@ export function ListingPreview({draft}:{draft?:Draft}) {
       </div>}
 
   </div></div>;
+}
+
+
+function SharedFeatures({features}:{features:Features}) {
+  return <>
+      {features.amenities.length>0 && <ul className="review-features" aria-label="Shared amenities">
+        {features.amenities.map(item=><li key={item}>{item}</li>)}
+      </ul>}
+      {features.pets && <p>Pets · {features.pets}</p>}
+      {features.smoking && <p>Indoor smoking · {features.smoking}</p>}
+  </>;
+}
+
+function TenantPreview({title,area,description,kind,features,rooms,terms,rents,photos}:Omit<Draft,"id"> & {photos:File[]}) {
+  const [selected,setSelected] = useState(0);
+  const offer = kind==="rooms" ? rooms[selected] : {rent:rents[kind],terms:terms[kind]};
+  return <article className="tenant-preview" aria-label="Private tenant preview">
+    <p className="cw-kicker">Private preview · Unpublished</p>
+    {photos.length ? <ListingPhotos files={photos}/> : <div className="tenant-placeholder">No photos yet</div>}
+    <h2>{title.trim() || "Untitled property"}</h2>
+    <p>{area.trim() || "Location unavailable"} · {types.find(([value])=>value===kind)?.[1]}</p>
+    {kind==="rooms" && <label>Choose a room
+      <select value={selected} onChange={event=>setSelected(Number(event.target.value))}>
+        {rooms.map((room,index)=><option key={room.id} value={index}>
+          {room.name.trim() || "Room "+(index+1)}
+        </option>)}
+      </select>
+    </label>}
+    <div aria-live="polite" aria-atomic="true">
+      <strong className="tenant-price">{validRent(offer.rent) ? price(offer.rent) : "Rent unavailable"}</strong>
+      <TermsReview value={offer.terms} preview/>
+    </div>
+    {description.trim() && <p className="tenant-description">{description.trim()}</p>}
+    <SharedFeatures features={features}/>
+  </article>;
 }

@@ -284,8 +284,8 @@ try {
       const audit=await new AxeBuilder({page}).include(".professional-listing-preview").analyze();
       assert.deepEqual(audit.violations.map(issue=>[issue.id,issue.nodes.map(node=>node.target)]),[]);
       if (process.env.KW_DASHBOARD_SCREENSHOTS) {
-        if (["details","rent","review"].includes(name)) {
-          await wizard.locator(name==="review"?".draft-checks":".listing-options").first()
+        if (["details","rent","review","tenant"].includes(name)) {
+          await wizard.locator(name==="tenant"?".tenant-preview":name==="review"?".draft-checks":".listing-options").first()
             .evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-100,behavior:"instant"}));
         } else await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
         await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/listing-"+name+"-"+width+".png"});
@@ -331,6 +331,15 @@ try {
   await wizard.getByText("44 weeks").waitFor();
   await wizard.getByText("Garden",{exact:true}).waitFor();
   await checkStep("review");
+  await step("Tenant preview");
+  const tenant = wizard.getByRole("article",{name:"Private tenant preview"});
+  await tenant.getByText("£722.50 / month").waitFor();
+  await tenant.getByText("£57.90").waitFor();
+  await checkStep("tenant");
+  await tenant.getByLabel("Choose a room").selectOption("1");
+  await tenant.getByText("Rent unavailable").waitFor();
+  assert.equal(await tenant.getByText("£57.90").count(),0);
+  await step("Draft review");
   await page.getByRole("button",{name:/Keep draft/}).click();
   await page.getByRole("link",{name:/Back to dashboard/}).click();
   const drafts = page.locator(".draft-shelf");

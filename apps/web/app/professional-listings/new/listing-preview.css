@@ -93,3 +93,20 @@
 .draft-checks button > b { color:var(--accent) }
 .draft-checks button > span:first-child { display:grid; place-items:center; width:1.5rem; height:1.5rem; border-radius:50%; font-weight:700; background:var(--yellow,#ffda51); color:#12121b }
 .draft-checks [data-complete=true],.draft-checks button > span:first-child[data-complete=true] { background:var(--blue); color:white }
+
+.listing-review .listing-preview-modes { margin-bottom:1rem }
+.tenant-preview .listing-photos { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem }
+.tenant-preview .listing-photos > div:first-child { grid-column:1/-1 }
+.tenant-preview .listing-photos .photo-tile button img { aspect-ratio:2/1 }
+.tenant-preview .listing-photos > div:not(:first-child) button img { aspect-ratio:1.4 }
+.tenant-placeholder { display:grid; place-items:center; min-height:9rem; background:var(--paper); border-radius:1rem }
+.tenant-preview h2 { margin-top:1rem }
+.tenant-price { display:block; color:var(--accent); font-size:1.3rem; margin-top:1rem }
+.tenant-description { white-space:pre-wrap }
+
+/* Stack labels above values even when the surrounding landing layout styles dl rows. */
+.professional-listing-preview .terms-review > div { display:block; min-width:0 }
+.professional-listing-preview .terms-review dd { text-align:left }
+@media (max-width:420px) {
+  .professional-listing-preview .terms-review { grid-template-columns:1fr }
+}

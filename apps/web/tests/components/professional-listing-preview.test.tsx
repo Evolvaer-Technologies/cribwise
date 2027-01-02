@@ -236,3 +236,21 @@ test("review shortcuts update progress without requiring optional terms", async 
   await user.click(step("Photos Add a cover photo Edit"));
   expect(screen.getByText("Show the space")).toBeTruthy();
 });
+
+test("private tenant preview hides editor prompts and preserves unfinished values", async () => {
+  const user = userEvent.setup();
+  render(<ListingPreview />);
+  await user.click(step("Rent"));
+  await user.type(screen.getByLabelText("Monthly rent (£) for the property"), "0");
+  await user.click(screen.getByText(/Property · Tenancy/));
+  await user.type(screen.getByLabelText(/Refundable deposit/), "-3");
+  await user.click(step("Review"));
+  await user.click(step("Tenant preview"));
+  expect(screen.getByText("No photos yet")).toBeTruthy();
+  expect(screen.getByText("Rent unavailable")).toBeTruthy();
+  expect(screen.queryByText("Check amount")).toBeNull();
+  expect(screen.queryByText(/Preview checklist/)).toBeNull();
+  await user.click(step("Draft review"));
+  expect(screen.getByText("Check amount")).toBeTruthy();
+  expect(screen.getByText("Check monthly rent")).toBeTruthy();
+});
