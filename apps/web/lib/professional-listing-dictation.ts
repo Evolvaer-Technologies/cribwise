@@ -4,8 +4,9 @@ export function suggestMonthlyRent(text: string): string | undefined {
     return;
   if (/[-−]\s*£/.test(input) || [...input.matchAll(/£|\bpounds?\b/gi)].length !== 1) return;
 
+  if (/[-−–—]\s*\d|\d\s+\d|\b(?:minus|negative)\b/i.test(input)) return;
   const matches = [...input.matchAll(
-    /(?:£\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*pounds?)\s*(?:(?:a|per)\s+|\/\s*)?(?:month(?:ly)?|pcm)\b/gi,
+    /(?:£\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)|(?<![\w.,+−-])((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s*pounds?)\s*(?:(?:a|per)\s+|\/\s*)?(?:month(?:ly)?|pcm)\b/gi,
   )];
   if (matches.length !== 1) return;
 

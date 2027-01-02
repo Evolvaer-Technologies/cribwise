@@ -2,14 +2,37 @@
 
 import Link from "next/link";
 import { useDrafts, type Draft, type Room } from "../drafts";
-import { useState } from "react";
+import { ListingPhotos } from "./photos";
+import { useRef, useState } from "react";
 import { VoiceInput } from "../../community/voice-input";
 import { suggestListingDetails } from "../../../lib/professional-listing-dictation";
 import "../../listing-message.css";
 import "./listing-preview.css";
 
+const steps = ["Type","Details","Rent","Photos","Review"];
+const types = [
+  ["whole","Whole property","One rent for the entire home","M3 11 12 3l9 8v10H3zM9 21v-8h6v8"],
+  ["room","Individual room","A single room in a shared home","M3 20h18M6 20V4h12v16M14 12h1"],
+  ["rooms","Multiple rooms","Set a rent for each room","M2 4h20v16H2zM12 4v16M2 12h10M16 9h2m-2 5h2"],
+] as const;
+
+function price(value:string) {
+  if (!value) return "Rent missing";
+  if (!/^\d{1,7}(?:\.\d{1,2})?$/.test(value) || !/[1-9]/.test(value)) return "Check monthly rent";
+  const [whole,fraction] = value.split(".");
+  return "£"+Number(whole).toLocaleString("en-GB")+(fraction ? "."+fraction.padEnd(2,"0") : "")+" / month";
+}
+
 export function ListingPreview({draft}:{draft?:Draft}) {
   const store = useDrafts();
+  const [step,setStep] = useState(draft ? 1 : 0);
+  const [photos,setPhotos] = useState<File[]>([]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  function go(index:number) {
+    setStep(index);
+    heading.current?.focus();
+    heading.current?.scrollIntoView?.({block:"start"});
+  }
   const [saved,setSaved] = useState<Draft>();
   const [id] = useState(()=>draft?.id ?? crypto.randomUUID());
   const [mode, setMode] = useState<"manual" | "kriby">("manual");
@@ -34,16 +57,35 @@ export function ListingPreview({draft}:{draft?:Draft}) {
     setRooms(current => current.map(room => room.id === id ? { ...room, ...patch } : room));
   }
 
-  return <div className="cw-wrap professional-listing-preview">
-    <h1 className="display">Prepare a listing · Preview</h1>
-    <p role="status"><strong>Preview only.</strong> {store ? "Drafts stay in this tab until refresh, sign-out or role change. Only listing fields are kept." : "Nothing is saved or published."} Photo uploads and enquiries are not available here.</p>
+  return <div className="landing"><div className="cw-wrap professional-listing-preview">
+    <div className="listing-top">
+      <h1 className="display" ref={heading} tabIndex={-1}>Prepare a listing · Preview</h1>
+      <p>{store ? "Drafts clear on refresh, sign-out or role change." : "Nothing is saved or published."}</p>
+    </div>
+    <nav className="listing-steps" aria-label="Listing steps">
+      {steps.map((name,index)=><button key={name} type="button" disabled={listening}
+        aria-current={step===index ? "step" : undefined} onClick={()=>go(index)}>
+        <span aria-hidden="true">{index+1}</span><b>{name}</b>
+      </button>)}
+    </nav>
+    {step===0 && <section>
+      <h2>What are you letting?</h2>
+      <div className="listing-types" role="group" aria-label="Listing type">
+        {types.map(([value,label,hint,path])=><button type="button" key={value} aria-pressed={kind===value}
+          onClick={()=>{setKind(value);setSuggestions(undefined);setStatus("");}}>
+          <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d={path}/></svg>
+          <strong>{label}</strong><span>{hint}</span>
+        </button>)}
+      </div>
+    </section>}
+    {step===1 && <section>
+    <h2>Describe the property</h2>
     <div role="group" aria-label="How to enter listing details" className="listing-preview-modes">
       <button type="button" aria-pressed={mode === "manual"} disabled={listening} onClick={() => setMode("manual")}>Enter manually</button>
       <button type="button" aria-pressed={mode === "kriby"} disabled={listening} onClick={() => setMode("kriby")}>Describe to Kriby</button>
     </div>
-    {mode === "kriby" && <section aria-labelledby="listing-kriby-title">
-      <h2 id="listing-kriby-title">Describe your listing</h2>
-      <p>Type or dictate using your browser’s language settings. Kriby can suggest labelled titles and areas and an explicit numeric monthly rent from English text. Check every suggestion and enter other details yourself. Avoid personal information in your description.</p>
+    {mode === "kriby" && <div className="listing-assist">
+      <p>Type or dictate in English. Check each suggestion before applying it. Leave out personal details.</p>
       <label>What would you like to list?
         <textarea maxLength={600} rows={4} readOnly={listening} value={words} onChange={event => {
           setWords(event.target.value); setSuggestions(undefined); setStatus("");
@@ -88,21 +130,13 @@ export function ListingPreview({draft}:{draft?:Draft}) {
       }}>Use text as description</button>
       {!!description.trim() && <p>Clear the existing description first to use this text.</p>}
       {status && <p role="status">{status}</p>}
-    </section>}
-    <section aria-labelledby="listing-fields-title">
-      <h2 id="listing-fields-title">Listing details</h2>
+    </div>}
       <label>Listing title<input maxLength={80} value={title} onChange={event => setTitle(event.target.value)} /></label>
       <label>Area<input maxLength={100} value={area} onChange={event => setArea(event.target.value)} /></label>
-      <label>Listing type<select value={kind} onChange={event => {
-        const value = event.target.value;
-        if (value === "whole" || value === "room" || value === "rooms") {
-          setKind(value); setSuggestions(undefined); setStatus("");
-        }
-      }}>
-        <option value="whole">Whole property</option>
-        <option value="room">Individual room</option>
-        <option value="rooms">Multiple rooms in one property</option>
-      </select></label>
+      <label>Description<textarea maxLength={600} rows={5} value={description} onChange={event => setDescription(event.target.value)} /></label>
+    </section>}
+    {step===2 && <section>
+      <h2>{kind==="rooms" ? "Price each room" : "Set the monthly rent"}</h2>
       {kind !== "rooms" ? <label>Monthly rent (£) {kind === "whole" ? "for the property" : "for the room"}
         <input type="number" min="0.01" max="9999999.99" step="0.01" inputMode="decimal" value={rent} onChange={event => setRent(event.target.value)} />
       </label> : <fieldset>
@@ -117,7 +151,27 @@ export function ListingPreview({draft}:{draft?:Draft}) {
           setRooms(current => [...current, { id: nextRoom, name: "", rent: "" }]); setNextRoom(current => current + 1);
         }}>Add another room</button>
       </fieldset>}
-      <label>Description<textarea maxLength={600} rows={5} value={description} onChange={event => setDescription(event.target.value)} /></label>
+      <p>Use a positive amount with up to two decimal places.</p>
+    </section>}
+    {step===3 && <section>
+      <h2>Show the space</h2>
+      <ListingPhotos files={photos} change={setPhotos}/>
+    </section>}
+    {step===4 && <section className="listing-review">
+      <h2>Review your draft</h2>
+      <ListingPhotos files={photos}/>
+      <p>{types.find(([value])=>value===kind)?.[1]} · {area.trim() || "Area missing"}</p>
+      <h3>{title.trim() || "Title missing"}</h3>
+      {kind==="rooms" ? rooms.map((room,index)=><div className="review-rent" key={room.id}>
+        <span>{room.name.trim() || "Room "+(index+1)}</span><strong>{price(room.rent)}</strong>
+      </div>) : <strong>{price(rent)}</strong>}
+      <p>{description.trim() || "No description entered"}</p>
+      <p>Nothing is published. Photos are excluded from drafts.</p>
+    </section>}
+    <div className="listing-controls">
+      {step>0 && <button type="button" data-back disabled={listening} onClick={()=>go(step-1)}>← Back</button>}
+      {step<4 && <button type="button" disabled={listening} onClick={()=>go(step+1)}>Next · {steps[step+1]} →</button>}
+    </div>
       {store && <div className="listing-draft">
         <button type="button" disabled={listening || !title.trim()} onClick={()=>{
           const next = {id,kind,title,area,description,rents,rooms};
@@ -129,7 +183,6 @@ export function ListingPreview({draft}:{draft?:Draft}) {
           saved.description===description && saved.rooms===rooms && saved.rents===rents ? "Draft kept in this tab." : "Changes not yet kept."}</p>}
         <Link href="/#drafts">Back to dashboard →</Link>
       </div>}
-      <p>Publication is not available in this preview. No details are sent to Kribwise.</p>
-    </section>
-  </div>;
+
+  </div></div>;
 }

@@ -272,17 +272,58 @@ try {
   const portfolio = page.locator(".portfolio:not(.draft-shelf)");
   await portfolio.getByText("Claims for your listings").waitFor();
   await page.getByRole("link",{name:/Prepare listing/}).click();
+  const wizard = page.locator(".professional-listing-preview");
+  const step = name=>wizard.getByRole("button",{name,exact:true}).click();
+  async function checkStep(name) {
+    for (const width of [320,1280]) {
+      await page.setViewportSize({width,height:860});
+      await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      assert.ok(await wizard.locator(".listing-steps button").evaluateAll(steps=>
+        steps.every(step=>step.scrollWidth<=step.clientWidth+1)));
+      const audit=await new AxeBuilder({page}).include(".professional-listing-preview").analyze();
+      assert.deepEqual(audit.violations.map(issue=>[issue.id,issue.nodes.map(node=>node.target)]),[]);
+      if (process.env.KW_DASHBOARD_SCREENSHOTS) {
+        await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+        await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/listing-"+name+"-"+width+".png"});
+      }
+    }
+  }
+  await wizard.waitFor();
+  await checkStep("type");
+  await wizard.getByRole("button",{name:/Multiple rooms/}).click();
+  await step("Next · Details →");
   await page.getByLabel("Listing title").fill("Private draft");
+  await checkStep("details");
   assert.equal(await page.getByRole("main").count(),1);
-  await page.getByLabel("Listing type").selectOption("rooms");
+  await step("Rent");
   await page.getByLabel("Room 1 monthly rent").fill("722.50");
+  await checkStep("rent");
+  await step("Photos");
+  const picker = wizard.locator('input[type=file]');
+  await picker.setInputFiles({name:"broken.png",mimeType:"image/png",buffer:Buffer.from("broken")});
+  await wizard.getByRole("alert").waitFor();
+  await picker.setInputFiles(["public/houses/0.png","public/houses/1.png"]);
+  await wizard.getByText("Make cover").waitFor();
+  await checkStep("photos");
+  await step("Make cover");
+  await wizard.getByRole("button",{name:"Remove photo 2"}).click();
+  await step("Review");
+  await wizard.getByText("£722.50 / month").waitFor();
+  await wizard.getByText("Rent missing").waitFor();
+  await wizard.getByRole("button",{name:"View photo 1"}).waitFor();
+  await checkStep("review");
   await page.getByRole("button",{name:/Keep draft/}).click();
   await page.getByRole("link",{name:/Back to dashboard/}).click();
   const drafts = page.locator(".draft-shelf");
   await drafts.getByText("Private draft",{exact:true}).waitFor();
   assert.equal(await portfolio.getByText("Private draft").count(),0);
   await drafts.getByText(/Resume draft/).click();
+  await step("Photos");
+  assert.equal(await wizard.locator(".photo-tile").count(),0);
+  await step("Rent");
   assert.equal(await page.getByLabel("Room 1 monthly rent").inputValue(),"722.50");
+  await step("Details");
   await page.getByLabel("Listing title").fill("Updated draft");
   await page.getByRole("button",{name:"Update draft"}).click();
   await page.getByRole("link",{name:/Back to dashboard/}).click();

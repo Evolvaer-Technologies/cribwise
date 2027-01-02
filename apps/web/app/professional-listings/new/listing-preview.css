@@ -1,4 +1,4 @@
-.professional-listing-preview { max-width:52rem; padding-block:2rem 6rem; color:var(--copy) }
+.professional-listing-preview { max-width:52rem; padding-block:1rem 10rem; color:var(--copy) }
 .professional-listing-preview section { background:var(--card); border:1px solid light-dark(#dfe3ef,#41445b); border-radius:1.25rem; padding:1.25rem; margin-block:1rem }
 .professional-listing-preview label { display:grid; gap:.4rem; margin-block:1rem; font-weight:600 }
 .professional-listing-preview :is(input,textarea,select) { width:100%; min-width:0; color:var(--copy); background:var(--paper); border:1px solid var(--muted); border-radius:.6rem; padding:.7rem; font:inherit }
@@ -11,3 +11,56 @@
 .listing-draft { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin-block:1rem }
 .listing-draft button { background:var(--blue); color:white; font-weight:600; padding:.65rem 1rem; border-radius:2rem }
 .listing-draft a { display:inline-flex; align-items:center; min-height:44px; color:var(--accent); font-weight:600 }
+
+.cw-wrap.professional-listing-preview { width:min(92%,52rem); margin:auto; overflow-wrap:anywhere }
+.listing-top { padding:clamp(1rem,4vw,2rem); background:linear-gradient(120deg,#12121b,#202b72); color:white; border-radius:1.5rem }
+.listing-top h1 { color:white; font:700 clamp(1.45rem,4vw,2rem)/1.2 Poppins,sans-serif; margin:0; scroll-margin-top:6rem }
+.listing-top p { color:var(--yellow); margin:.65rem 0 0; font-size:.9rem }
+.professional-listing-preview h2 { font:700 clamp(1.2rem,3vw,1.55rem)/1.3 Poppins,sans-serif; margin:0 0 1rem }
+.professional-listing-preview button { cursor:pointer }
+.professional-listing-preview :focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+.listing-steps { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; margin-top:1rem }
+.listing-steps button { display:grid; justify-items:center; gap:.4rem; font-size:clamp(.75rem,2vw,.92rem); font-weight:600; color:var(--muted) }
+.listing-steps span { display:grid; place-items:center; width:2rem; height:2rem; border-radius:50%; background:var(--card); border:1px solid currentColor }
+.listing-steps [aria-current] { color:var(--accent) }
+.listing-steps [aria-current] span { background:var(--blue); color:white; border-color:var(--blue) }
+.listing-types { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem }
+.listing-types button { display:grid; align-content:start; text-align:left; gap:.6rem; border:2px solid transparent; background:var(--paper); border-radius:1rem; padding:1rem }
+.listing-types svg { color:var(--accent) }
+.listing-types span { font-size:.86rem; color:var(--muted) }
+.listing-types [aria-pressed=true] { background:var(--blue); color:white }
+.listing-types [aria-pressed=true] svg { color:var(--yellow) }
+.listing-types [aria-pressed=true] span { color:white }
+.listing-controls,.review-rent { display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; justify-content:space-between }
+.listing-controls button,.listing-preview-room button,.professional-listing-preview fieldset>button { padding:.65rem 1rem; font-weight:600; border-radius:2rem; color:var(--accent) }
+.listing-controls button:not([data-back]) { margin-left:auto; background:var(--blue); color:white }
+.listing-draft { border-top:1px solid var(--muted); padding-top:1rem }
+.listing-draft button { color:var(--ink); background:var(--yellow) }
+.listing-draft small { color:var(--muted) }
+.listing-draft a { margin-left:auto }
+.professional-listing-preview fieldset { min-width:0; border:0; padding:0 }
+.listing-assist,.listing-review p { margin-top:1rem; white-space:pre-line }
+.listing-assist button:not(.cw-pill,.voice-input),.listing-photos button:not(.photo-tile button) { color:var(--accent); font-weight:600; text-decoration:underline }
+.listing-preview-room { padding-bottom:.75rem }
+.listing-picker { border:2px dashed var(--accent); border-radius:1rem; place-items:center; background:var(--paper); padding:1rem; cursor:pointer; color:var(--accent) }
+.listing-picker { position:relative }
+.listing-picker input { position:absolute; inset:0; height:100%; opacity:0; cursor:pointer }
+.listing-picker:focus-within { outline:3px solid var(--accent); outline-offset:3px }
+.listing-photos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem }
+.listing-photos .photo-tile { position:relative; display:grid; grid-column:auto; grid-row:auto }
+.listing-photos .photo-tile button img { width:100%; aspect-ratio:1.5; object-fit:cover; border-radius:1rem; display:block }
+.listing-photos .photo-close { position:absolute; top:.4rem; right:.4rem; border-radius:50%; background:var(--ink); color:white; width:44px; height:44px; font-size:1.5rem }
+.listing-photos dialog { margin:auto; padding:0; max-width:94vw; border:0; background:transparent }
+.listing-photos dialog::backdrop { background:#000c }
+.listing-photos dialog img { max-height:85vh; width:auto; object-fit:contain }
+.listing-review h3,.review-rent { margin-block:.75rem }
+@media(max-width:600px) {
+  .professional-listing-preview section { padding:.85rem; margin-block:.8rem }
+  .listing-steps b { font-size:.75rem; white-space:nowrap }
+  .listing-top h1 { font-size:1.22rem }
+  .listing-types,.listing-photos { grid-template-columns:minmax(0,1fr) }
+  .listing-types button { grid-template-columns:auto minmax(0,1fr); gap:.15rem .65rem; padding:.65rem }
+  .listing-types svg { grid-row:span 2; align-self:center }
+  .listing-preview-modes button { flex:1 1 auto }
+  .listing-draft a { margin:0 }
+}
