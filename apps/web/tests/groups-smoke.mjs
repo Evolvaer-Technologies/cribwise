@@ -269,6 +269,52 @@ try {
   }
   accountRole = "landlord";
   await page.goto(origin + "/");
+  await page.goto(origin + "/viewings");
+  const inbox = page.locator(".viewing-inbox");
+  await inbox.getByText("No viewing requests yet.").waitFor();
+  await page.goto(origin + "/houses/demo-oak");
+  const contact = page.locator(".view-contact");
+  await contact.getByRole("button",{name:"Viewings",exact:true}).click();
+  await contact.getByRole("combobox").selectOption("renter");
+  await contact.getByLabel(/Preferred date/).fill("2099-02-01T10:30");
+  await contact.getByRole("button",{name:"Request viewing"}).click();
+  await contact.getByRole("combobox").selectOption("professional");
+  await contact.getByRole("link",{name:/My viewings/}).click();
+  const queues = inbox.getByRole("group",{name:"Viewing queues"});
+  await queues.getByRole("button",{name:/1.*Pending/}).click();
+  await inbox.getByRole("button",{name:"Confirm",exact:true}).click();
+  await queues.getByRole("button",{name:/1.*Confirmed/}).click();
+  await inbox.getByRole("button",{name:"Next month"}).click();
+  await inbox.getByText("March 2099").waitFor();
+  await inbox.getByRole("button",{name:/Next viewing/}).click();
+  await inbox.getByRole("button",{name:"1 February 2099",pressed:true}).waitFor();
+  for (const width of [320,1280]) {
+    await page.setViewportSize({width,height:900});
+    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    const results = await new AxeBuilder({page}).include(".viewing-inbox").analyze();
+    assert.deepEqual(results.violations.map(issue=>[issue.id,issue.nodes.map(node=>node.target)]),[]);
+    if (process.env.KW_DASHBOARD_SCREENSHOTS) {
+      await inbox.evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+      await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/viewings-"+width+".png"});
+      if (width===320) {
+        await contact.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+        await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/appointment-320.png"});
+      }
+    }
+  }
+  await contact.getByText("Reschedule").click();
+  await contact.getByLabel(/Preferred date/).fill("2099-03-05T14:30");
+  await contact.getByRole("button",{name:"Suggest new time"}).click();
+  await queues.getByRole("button",{name:/1.*Time changes/}).click();
+  await inbox.getByRole("button",{name:"1 February 2099"}).waitFor();
+  await contact.getByRole("combobox").selectOption("renter");
+  await contact.getByRole("button",{name:"Accept new time"}).click();
+  await queues.getByRole("button",{name:/0.*Time changes/}).waitFor();
+  await queues.getByRole("button",{name:/1.*Confirmed/}).click();
+  await inbox.getByRole("button",{name:"5 March 2099"}).waitFor();
+  await page.goto(origin + "/");
   const portfolio = page.locator(".portfolio:not(.draft-shelf)");
   await portfolio.getByText("Claims for your listings").waitFor();
   await page.getByRole("link",{name:/Prepare listing/}).click();

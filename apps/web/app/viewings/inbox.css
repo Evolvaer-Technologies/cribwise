@@ -61,3 +61,18 @@
 @media(max-width:360px) {
   .view-banner a { font-size:.9rem; padding-inline:.8rem }
 }
+
+.view-queues { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; margin-bottom:1rem }
+.view-queues button {
+  display:grid; justify-items:start; align-content:start; gap:.25rem; padding:1rem;
+  background:var(--subtle); color:var(--kw-copy); border-radius:1rem; text-align:left;
+  font-weight:600; cursor:pointer; overflow-wrap:anywhere;
+}
+.view-queues strong { font:700 1.6rem/1.2 Poppins,sans-serif; color:var(--accent) }
+.view-queues button[aria-pressed=true] { background:var(--blue); color:white }
+.view-queues button[aria-pressed=true] strong { color:var(--yellow) }
+.view-queues button:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+@media(max-width:480px) {
+  .view-queues { gap:.35rem }
+  .view-queues button { font-size:.8125rem; padding:.65rem .3rem; text-align:center; justify-items:center }
+}

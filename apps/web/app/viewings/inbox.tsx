@@ -10,7 +10,8 @@ import { reminderDue, viewingStatus, type Conversation } from "./model";
 import "./inbox.css";
 
 const filters = ["All", "Upcoming", "Pending", "Confirmed", "Cancelled", "Declined", "Past"] as const;
-type Filter = typeof filters[number];
+type Filter = typeof filters[number] | "Time changes";
+const queues = ["Pending","Confirmed","Time changes"] as const;
 const localDate = (date: Date) => date.toDateString();
 
 function Calendar({ starts, day, select }: {
@@ -61,6 +62,7 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
+  const [jump,setJump] = useState(0);
   const [day, setDay] = useState("");
   const [now, setNow] = useState(Date.now);
   useEffect(()=>{
@@ -84,13 +86,25 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
     return viewing ? [{home, start:viewing.start, status:viewingStatus(viewing,now),
       reminder:reminderDue(viewing,now), changing:viewing.state==="Confirmed" && viewing.start>now && (viewing.proposal?.start ?? 0)>now}] : [];
   }).sort((a,b)=>a.start-b.start);
-  const calendar = (mode ?? (bookings.length ? "Viewing" : "Message")) === "Viewing";
-  const matches = bookings.filter(({status,start})=>
-    (!day || day===localDate(new Date(start))) &&
-    (filter==="All" || filter===status || (filter==="Upcoming" && (status==="Pending" || status==="Confirmed"))));
+  const professional = role==="agent" || role==="landlord";
+  const calendar = (mode ?? (professional || bookings.length ? "Viewing" : "Message")) === "Viewing";
+  const counts = {
+    Pending: bookings.filter(item=>item.status==="Pending").length,
+    Confirmed: bookings.filter(item=>item.status==="Confirmed").length,
+    "Time changes": bookings.filter(item=>item.changing).length,
+  };
+  const filtered = bookings.filter(({status,changing})=>
+    filter==="All" || filter===status || (filter==="Time changes" && changing) ||
+    (filter==="Upcoming" && (status==="Pending" || status==="Confirmed")));
+  const matches = filtered.filter(({start})=>!day || day===localDate(new Date(start)));
+  function showQueue(value:Filter) {
+    setFilter(value);
+    setDay("");
+    setSelected("");
+  }
   const side = store.perspective ?? (role==="renter" ? "renter" : "professional");
 
-  const next = bookings.find(item=>item.reminder);
+  const next = bookings.find(item=>professional ? item.status==="Confirmed" : item.reminder);
   const term = query.trim().toLowerCase();
   const rows = calendar ? matches.map(item=>item.home) : homes.filter(home=>
     !term || home.name.toLowerCase().includes(term) || home.area.toLowerCase().includes(term) ||
@@ -99,16 +113,17 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
   return <div className="cw-wrap viewing-inbox">
     <header className="view-banner">
       <p>Example workspace · Clears on refresh</p>
-      <h1>Messages &amp; viewings</h1>
+      <h1>{professional ? (role==="agent" ? "Agent" : "Landlord")+" · "+(calendar ? "Viewings" : "Messages") : "Messages & viewings"}</h1>
       <Link href="/houses?sample=1">Browse example homes →</Link>
     </header>
     {next && <button className="view-next" onClick={()=>{
-      setDay(""); setFilter("All"); setSelected(next.home.id); setMode("Viewing");
+      if (professional) setJump(n=>n+1);
+      setDay(professional ? localDate(new Date(next.start)) : ""); setFilter("All"); setSelected(next.home.id); setMode("Viewing");
       requestAnimationFrame(()=>document.getElementById("view-detail")?.focus());
     }}>
       <span>Next viewing · {next.home.name}</span>
       <time dateTime={new Date(next.start).toISOString()}>
-        {new Date(next.start).toLocaleString("en-GB",{weekday:"short",hour:"2-digit",minute:"2-digit"})} →
+        {new Date(next.start).toLocaleString("en-GB",professional ? {dateStyle:"medium",timeStyle:"short"} : {weekday:"short",hour:"2-digit",minute:"2-digit"})} →
       </time>
     </button>}
     <div className="view-switch" role="tablist" aria-label="Inbox">
@@ -135,10 +150,18 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
       })}
     </div>
     <div id="inbox-panel" role="tabpanel" tabIndex={0} aria-labelledby={calendar ? "tab-Viewing" : "tab-Message"}>
+      {professional && calendar && <div className="view-queues" role="group" aria-label="Viewing queues">
+        {queues.map(value=><button key={value} type="button" aria-pressed={filter===value}
+          onClick={()=>showQueue(filter===value ? "All" : value)}>
+          <strong>{counts[value]}</strong>{value}
+        </button>)}
+      </div>}
       {!(calendar ? bookings.length : homes.length) ?
         <div className="view-empty" role="status">
           <strong>{calendar ? "No viewing requests yet." : "No conversations yet."}</strong>
-          <p>{calendar ? "Choose a home and request a time to visit." : "Message a landlord or agent from a property page."}</p>
+          <p>{professional
+            ? calendar ? "Open an example home to offer viewing times." : "Example property conversations will appear here."
+            : calendar ? "Choose a home and request a time to visit." : "Message a landlord or agent from a property page."}</p>
         </div> :
       <div className="view-columns">
         <div className="view-list">
@@ -148,11 +171,15 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
             {unread>0 && <small>{unread} unread {unread===1 ? "message" : "messages"}</small>}
           </>}
           {calendar && <>
-            <Calendar starts={bookings.map(item=>item.start)} day={day} select={setDay}/>
-            <label>Viewings <select value={filter} onChange={e=>setFilter(e.target.value as Filter)}>
+            <Calendar key={professional ? filter+":"+jump : "calendar"}
+              starts={(professional ? filtered : bookings).map(item=>item.start)} day={day} select={setDay}/>
+            <label>Viewings <select value={filter} onChange={e=>professional ? showQueue(e.target.value as Filter) : setFilter(e.target.value as Filter)}>
+              {professional && <option>Time changes</option>}
               {filters.map(value=><option key={value}>{value}</option>)}
             </select></label>
           </>}
+          {professional && calendar && (day || filter!=="All") &&
+            <button className="view-clear" onClick={()=>showQueue("All")}>Show all viewings</button>}
           {!rows.length && <p role="status">{calendar ? "No viewings match these filters." : "No matching conversations."}</p>}
           {rows.map(home=>{
             const count = calendar ? 0 : store.unread(home.id,side);
