@@ -10,6 +10,7 @@ import { useAccount } from "./account-session";
 const links = {
   pulse: ["/pulse", "Pulse", "M2 12h5l3-9 4 18 3-9h5"],
   homes: ["/houses", "Homes", "M3 21V6l10-3v18M13 9h8v12H2M7 9h2m-2 4h2m8 0h1M7 21v-4h2v4"],
+  browse: ["/houses", "Browse", "M3 21V6l10-3v18M13 9h8v12H2M7 9h2m-2 4h2m8 0h1M7 21v-4h2v4"],
   home: ["/", "Home", "M3 10 12 3l9 7v11h-7v-7h-4v7H3z"],
   compare: ["/compare", "Compare", "M3 4h7v16H3zM14 4h7v16h-7z"],
   community: ["/community", "Community", "M5 4h14q2 0 2 2v10q0 2-2 2h-9l-6 4v-4q-1 0-1-2V6q0-2 2-2M8 9h8m-8 4h5"],
@@ -25,7 +26,7 @@ export function MobileNav() {
   const role = useExperience();
   const personal = process.env.NEXT_PUBLIC_LIVING_ENABLED === "true" ? living : budget;
   const destinations = profile?.userId && role !== "renter"
-    ? [home, homes, pulseDiscoveryEnabled ? links.pulse : community, links.profile]
+    ? [home, links.browse, pulseDiscoveryEnabled ? links.pulse : community, links.profile]
     : profile?.userId
     ? [homes, ...(pulseDiscoveryEnabled ? [links.pulse, compare, community] : [compare, community, personal]), links.profile]
     : [home, homes, ...(pulseDiscoveryEnabled ? [links.pulse, compare, community] : [compare, community, budget])];

@@ -92,8 +92,9 @@ export function ListingVerification({ account, profile, claims, onChange }: {
   }
 
   return <section className="profile-verification verify-flow" aria-labelledby="verification-title">
-    <h2 id="verification-title">{profile.role === "agent" ? "Agent" : "Landlord"} verification</h2>
-    <p role="status">Account · {status[profile.verificationStatus]}</p>
+    <h2 id="verification-title">Existing listing claim review</h2>
+    <p>This process concerns existing catalogue claims and does not provide an identity-verification badge.</p>
+    <p role="status">Contributor review · {status[profile.verificationStatus]}</p>
     {!eligible ? <p>{!claims ? "Claim history unavailable. Reload your profile to retry." :
       claims.pending ? "A listing claim is awaiting review. No further submission is needed." :
       "New requests are unavailable for this account. Existing claims are unchanged."}</p> : <>

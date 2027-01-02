@@ -93,14 +93,14 @@ const filters = {
   "Garden": (h: Listing) => h.garden,
   "Under 15 min commute": (h: Listing) => parseInt(h.commute) < 15,
   "51 weeks": (h: Listing) => h.weeks === 51,
-  "Verified landlord or agent": (h: Listing) => h.verifiedContributor === true,
+  "Reviewed listing claim": (h: Listing) => h.verifiedContributor === true,
 };
 const filterIcons = {
   "Bills included": "bills", Garden: "leaf", "Under 15 min commute": "clock", "51 weeks": "calendar",
-  "Verified landlord or agent": "pin",
+  "Reviewed listing claim": "pin",
 } satisfies Record<keyof typeof filters, keyof typeof factIcons>;
 const initial = { where: "", move: "", beds: "", rent: "" };
-const verificationFilter = "Verified landlord or agent";
+const verificationFilter = "Reviewed listing claim";
 
 
 export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?: SearchRecord[]; feed: Feed; where: string; demoSelected: boolean }) {
@@ -344,7 +344,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
       </div>
       {!onlySaved && <PulseDiscoveryCarousel />}
       {!verificationAvailable && <p id="verification-filter-status" role="status">
-        {sample ? "Verification is not available for example homes." : "Verified landlord or agent filtering is temporarily unavailable. Please try again later."}
+        {sample ? "Verification is not available for example homes." : "Reviewed listing claim filtering is temporarily unavailable. Please try again later."}
       </p>}
       {discovery && <Discovery catalog={catalog} records={discovery}
         compare={{ ready, tray, toggle: id => void toggle(id, "tray") }} term={search} showRecords={!onlySaved && !withinBudget && !activeFilters.length && !source && !query.move && !query.beds && !query.rent}
@@ -444,7 +444,7 @@ export function HouseFeed({ feed, where, demoSelected, discovery }: { discovery?
                   <h3>{discovery ? <Link prefetch={false} href={homePath(h)}>{h.name}</Link> : h.name}</h3>
                   <span className="listing-total"><small>Rent + bills</small><strong className="display">{money(cost)}</strong>/wk</span>
                 </div>
-                {verificationAvailable && h.verifiedContributor && <span className="verified-contributor-badge">✓ Verified landlord or agent</span>}
+                {verificationAvailable && h.verifiedContributor && <span className="verified-contributor-badge">Reviewed listing claim · Not publisher identity verification</span>}
                 <p className="feed-area"><FactIcon name="pin" />{h.area}</p>
                 <div className="feed-facts">
                   <span><FactIcon name="bed" />{!discovery && h.beds === 1 ? "Studio" : h.beds+" bed"}</span>

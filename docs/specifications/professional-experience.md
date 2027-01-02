@@ -1,8 +1,20 @@
 # Landlord and property agent experience
 
-**Read-only portfolio complete locally · SO-6 local frontend checks passed · Staging pending**
+**Direct publishing and private enquiries approved in principle · Implementation and staging pending**
 
-Give landlords a clear way to check the homes they let and agents a way to work on listings they represent. Keep rental search independent. The [master PRD](../master/Kribwise_PRODUCT_REQUIREMENTS_v2.0.md) excludes acting as a letting agent, handling funds, executing tenancy agreements and guaranteeing availability. Native publication and private enquiries need an explicit scope decision.
+Give landlords and agents a way to create their own listings. Keep rental search independent. The [master PRD](../master/Kribwise_PRODUCT_REQUIREMENTS_v2.0.md) excludes acting as a letting agent, handling funds, executing tenancy agreements and guaranteeing availability. Direct publication and private enquiries are approved product directions, but are not implemented yet.
+
+## Updated product decisions
+
+These decisions supersede claim-first or deferred-publication proposals elsewhere in this document:
+
+- Authenticated landlords and agents can publish without waiting for verification. A separate identity-verification provider will be selected later. Only provider-verified accounts may receive the role-coloured account badge; an existing listing claim is not proof of identity.
+- Support whole properties, individual rooms, and multiple individually priced rooms in one property. Rent is monthly and photos are uploaded directly. Do not invent missing costs or merge uncertain property identities.
+- Publishers can enter details manually or describe a listing to Kriby by typing or dictating. Speech is transcribed in the spoken language, not translated. Suggestions must be grounded in the description, editable, and explicitly reviewed before use; they must never overwrite entered details.
+- Enquiries are private, in-app conversations. Retain them for 12 months after the last message. When a participant deletes their account, remove their account identity while retaining the other participant's conversation until expiry. Message content may itself identify a person, so removing an account reference alone must not be described as complete anonymisation.
+- Publishing, uploads, enquiries, identity badges and their operational safeguards remain unavailable until implemented and validated. No staging deployment or production migration is implied by these decisions.
+
+An experimental preparation preview is available only when `NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED=true` at build time. It keeps inputs in page memory, does not upload photos or publish, and clears on reload. It suggests explicitly labelled titles and areas and an unambiguous numeric monthly rent from English text for a single offer; other details and multiple room prices require manual entry. The existing browser speech control uses the browser language and asks for consent because speech may be sent to a browser speech provider. This preview is not the publishing service.
 
 ## What exists today
 
@@ -60,7 +72,7 @@ Future managed actions require server-returned permissions for that account and 
 
 ### D. Private enquiries
 
-**Proposed, blocked by service and product approval.** Renter opens an eligible listing, sees the intended recipient and listing, drafts a question and explicitly sends it. No contact details, search history, affordability, group or My Home data are added automatically. Without a permitted recipient, retain the authorised source link where available. Never display a successful delivery without acknowledgement.
+**Approved direction; implementation pending.** Renter opens an eligible listing, sees the intended recipient and listing, drafts a question and explicitly sends it. No contact details, search history, affordability, group or My Home data are added automatically. Without a permitted recipient, retain the authorised source link where available. Never display a successful delivery without acknowledgement.
 
 - Recipient opens an assigned thread, replies or closes it. Distinguish sending, sent, failed and closed. An idempotent retry must not duplicate a message. No automated marketing, attachment uploads or applicant scoring in the pilot.
 - Authorise every read and write against participants, listing scope and current mandate. Reassignment never transfers historical messages automatically. On revocation stop delivery, clear previews and reject stale deep links.

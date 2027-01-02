@@ -17,7 +17,7 @@ const home = { id: records[1].listingId, name: "Orchard", area: "Chester", move:
 test("agent sees claim states even when the published record is missing", async () => {
   vi.mocked(publishedListings).mockResolvedValue([home]);
   render(<Portfolio records={records} agent passports />);
-  expect(screen.getByText("Represented listings")).toBeTruthy();
+  expect(screen.getByText("Claims for represented listings")).toBeTruthy();
   expect(screen.getByText(/Loading public/)).toBeTruthy();
   await screen.findByText("Orchard");
   expect(screen.getAllByText("Listing unavailable")).toHaveLength(3);
@@ -38,7 +38,7 @@ test("failed lookup preserves landlord history and retries with Passport disable
   vi.mocked(publishedListings).mockRejectedValueOnce(Error()).mockResolvedValue([home]);
   render(<Portfolio records={records} agent={false} passports={false} />);
   await screen.findByRole("alert");
-  expect(screen.getByText("My listings")).toBeTruthy();
+  expect(screen.getByText("Claims for your listings")).toBeTruthy();
   expect(screen.queryByText("Listing unavailable")).toBeNull();
   expect(screen.getByText("Claim · rejected")).toBeTruthy();
   fireEvent.click(screen.getByText("Retry listings"));

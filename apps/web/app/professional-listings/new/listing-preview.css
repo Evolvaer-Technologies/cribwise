@@ -1,0 +1,10 @@
+.professional-listing-preview { max-width:52rem; padding-block:2rem 6rem; color:var(--copy) }
+.professional-listing-preview section { background:var(--card); border:1px solid light-dark(#dfe3ef,#41445b); border-radius:1.25rem; padding:1.25rem; margin-block:1rem }
+.professional-listing-preview label { display:grid; gap:.4rem; margin-block:1rem; font-weight:600 }
+.professional-listing-preview :is(input,textarea,select) { width:100%; min-width:0; color:var(--copy); background:var(--paper); border:1px solid var(--muted); border-radius:.6rem; padding:.7rem; font:inherit }
+.professional-listing-preview button { min-height:44px }
+.professional-listing-preview button:disabled { opacity:.55 }
+.listing-preview-modes { display:flex; flex-wrap:wrap; gap:.5rem }
+.listing-preview-modes button { border:1px solid var(--muted); border-radius:2rem; padding:.5rem 1rem }
+.listing-preview-modes button[aria-pressed=true] { background:var(--blue); color:white; border-color:var(--blue) }
+.listing-preview-room { border-top:1px solid var(--muted) }

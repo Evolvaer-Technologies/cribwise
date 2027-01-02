@@ -39,7 +39,7 @@ it.each(["renter", "landlord", "agent"] as const)("limits Inbox navigation to si
   expect(container.querySelector('.mobile-nav a[href="/profile"]')).toBeTruthy();
   expect(tabs()).toEqual(role === "renter"
     ? ["Homes", "Pulse", "Compare", "Community", "Profile"]
-    : ["Home", "Homes", "Pulse", "Profile"]);
+    : ["Home", "Browse", "Pulse", "Profile"]);
   session.profile = null;
   rerender(menus());
   expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(0);

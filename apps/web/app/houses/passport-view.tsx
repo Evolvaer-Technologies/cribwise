@@ -560,7 +560,7 @@ export function PassportView({
         </div>
         <div>
           <strong>Verification</strong>
-          <span>{demo ? "Synthetic · unverified" : home?.verifiedContributor ? "Contributor verified" : "Not independently verified"}</span>
+          <span>{demo ? "Synthetic · unverified" : home?.verifiedContributor ? "Listing claim reviewed · Publisher identity not verified by this label" : "Not independently verified"}</span>
         </div>
         <div>
           <strong>Identity</strong>

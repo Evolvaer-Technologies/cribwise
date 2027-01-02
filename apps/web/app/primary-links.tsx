@@ -38,7 +38,7 @@ export function PrimaryLinks({ active, signedIn }: { active?: Destination; signe
   const inboxLabel = count ? `${messages} · ${count} unread` : undefined;
   if (signedIn && role !== "renter") return <>
     <Link href="/">Home</Link>
-    <Link href="/houses">Listings</Link>
+    <Link href="/houses">Browse homes</Link>
     {pulseDiscoveryEnabled && <Link href="/pulse" aria-current={active==="pulse"?"page":undefined}>Pulse</Link>}
     <Link href="/community">Community</Link>
     <Link aria-label={inboxLabel} href="/messages" aria-current={active==="viewings"?"page":undefined}>{messages}{badge}</Link>

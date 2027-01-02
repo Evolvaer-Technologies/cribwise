@@ -43,7 +43,7 @@ export function Portfolio({ records, agent, passports }: {
       [listingId, row?.name, row?.area, row?.source].join(" ").toLowerCase().includes(query);
   });
   return <section className="portfolio" aria-labelledby="portfolio-title">
-    <h2 className="display" id="portfolio-title">{agent ? "Represented listings" : "My listings"}</h2>
+    <h2 className="display" id="portfolio-title">{agent ? "Claims for represented listings" : "Claims for your listings"}</h2>
     <p>Read-only claims · Publishing authority unconfirmed</p>
     {listings === undefined && <p role="status">Loading public listings…</p>}
     {listings === null && <div role="alert">Couldn’t load public listings.{" "}

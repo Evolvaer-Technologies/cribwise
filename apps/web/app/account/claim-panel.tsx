@@ -19,10 +19,11 @@ export function ClaimPanel({ verification, claims }: DashboardData) {
   const start = verification === "unverified" && claims?.total === 0;
   return <section className="claim-panel" aria-labelledby="claims-title">
     <div className="claim-account">
-      <span>Account verification</span>
+      <span>Existing contributor review</span>
       <strong data-state={verification}>{labels[verification]}</strong>
     </div>
-    <h2 id="claims-title">Listing claims</h2>
+    <h2 id="claims-title">Existing listing claims</h2>
+    <p>This review relates to existing listing claims; it is not an identity-verification badge.</p>
     {!claims ? <div>
       <p role="status">Claim totals are unavailable.</p>
       <button type="button" className="cw-pill blue" onClick={() => location.reload()}>Retry</button>
@@ -41,9 +42,9 @@ export function ClaimPanel({ verification, claims }: DashboardData) {
           <summary>What does verification cover?</summary>
           <p>Each claim is reviewed separately. Listing management authority is unavailable here.</p>
         </details>
-      </> : <p>{start ? "No claims yet. Find a published listing to get started." : "No listing claims to display."}</p>}
+      </> : <p>{start ? "No claims yet for existing catalogue listings." : "No listing claims to display."}</p>}
       <Link href="/profile#verification-title" className="cw-pill blue">
-        {attention ? "Check verification" : pending ? "Review request" : start ? "Find a listing" : "Account details"} →
+        {attention ? "Check review" : pending ? "Review request" : start ? "Review existing claims" : "Account details"} →
       </Link>
     </>}
   </section>;

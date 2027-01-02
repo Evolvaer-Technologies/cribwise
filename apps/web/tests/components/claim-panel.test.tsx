@@ -32,5 +32,5 @@ test.each(["pending", "verified", "rejected", "revoked"] as const)("separates %s
   expect(container.textContent).not.toContain("private");
   expect(screen.getByRole("link").getAttribute("href")).toBe("/profile#verification-title");
   expect(screen.getByRole("link").textContent).toContain(status === "pending" ? "Review request" :
-    status === "verified" ? "Account details" : "Check verification");
+    status === "verified" ? "Account details" : "Check review");
 });

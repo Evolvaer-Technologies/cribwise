@@ -23,7 +23,7 @@ const unavailable: Feed = { mode: "published", verification: "unavailable", list
 
 test("verification filter selects verified homes and clears when status becomes unavailable", async () => {
   const view = render(<HouseFeed where="" demoSelected={false} feed={available} />, { wrapper: SessionProvider });
-  const button = screen.getByRole("button", { name: "Verified landlord or agent" });
+  const button = screen.getByRole("button", { name: "Reviewed listing claim" });
   const results = screen.getByRole("region", { name: "House results" });
   expect(within(results).getByRole("heading", { name: "Verified home" })).toBeTruthy();
   expect(within(results).getByRole("heading", { name: "Other home" })).toBeTruthy();
@@ -32,7 +32,7 @@ test("verification filter selects verified homes and clears when status becomes 
   await userEvent.click(gardenButton);
   expect(button.getAttribute("aria-pressed")).toBe("true");
   expect(within(results).queryByRole("heading", { name: "Other home" })).toBeNull();
-  expect(within(results).getByText("✓ Verified landlord or agent")).toBeTruthy();
+  expect(within(results).getByText("Reviewed listing claim · Not publisher identity verification")).toBeTruthy();
 
   view.rerender(<HouseFeed where="" demoSelected={false} feed={unavailable} />);
   expect(button.hasAttribute("disabled")).toBe(true);
@@ -40,7 +40,7 @@ test("verification filter selects verified homes and clears when status becomes 
   expect(gardenButton.getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByText(/filtering is temporarily unavailable/)).toBeTruthy();
   expect(within(results).getByRole("heading", { name: "Other home" })).toBeTruthy();
-  expect(within(results).queryByText("✓ Verified landlord or agent")).toBeNull();
+  expect(within(results).queryByText("Reviewed listing claim · Not publisher identity verification")).toBeNull();
 
   view.rerender(<HouseFeed where="" demoSelected={false} feed={available} />);
   expect(button.getAttribute("aria-pressed")).toBe("false");
@@ -49,6 +49,6 @@ test("verification filter selects verified homes and clears when status becomes 
 
 test("example homes cannot be filtered as verified", () => {
   render(<HouseFeed where="" demoSelected feed={{ mode: "sample", listings: [] }} />, { wrapper: SessionProvider });
-  expect(screen.getByRole("button", { name: "Verified landlord or agent" }).hasAttribute("disabled")).toBe(true);
+  expect(screen.getByRole("button", { name: "Reviewed listing claim" }).hasAttribute("disabled")).toBe(true);
   expect(screen.getByText("Verification is not available for example homes.")).toBeTruthy();
 });

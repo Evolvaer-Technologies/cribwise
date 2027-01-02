@@ -72,7 +72,7 @@ export function ContributorRole({ account, profile, onChange }: {
   return <section className="profile-verification" aria-labelledby="contributor-role-title">
     <h2 id="contributor-role-title">Community role</h2>
     <p>Current role: <strong>{profile.role}</strong>. This label appears on your contributions, including anonymous posts; it is not verification.</p>
-    <p>Changes require staff review. If approved, identity verification and listing authority must be reviewed again.
+    <p>Changes require staff review. If approved, contributor review and listing authority must be reviewed again.
       Your current role will also appear on past contributions.</p>
     {profile.roleRequest && <p>Most recent request: {profile.roleRequest.requestedRole} — {profile.roleRequest.status}.</p>}
     {!pending && <form onSubmit={submit}>
