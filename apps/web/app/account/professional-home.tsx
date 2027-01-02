@@ -13,12 +13,20 @@ import "./professional-home.css";
 
 export function ProfessionalHome({ role, setup, dashboard, passports }: { passports: boolean; dashboard: DashboardData; role: "landlord" | "agent"; setup: boolean }) {
   const agent = role === "agent";
+  const agencyProfile = "/profile#business-profile";
   const prepare = process.env.NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED === "true";
   if (!setup) {
     const tools = [
+      ...(agent && dashboard.records?.length ? [{
+        title: "Represented listings", href: "#portfolio-title", note: "Claim history",
+        path: "M3 21h18M5 21V4h9v17m0-12h5v12M8 8h3m-3 4h3m-3 4h3",
+      }] : []),
       { title: "Messages", href: "/messages", note: viewingPreview ? "Preview" : "Unavailable", path: "M3 4h18v13H9l-6 4zM7 9h10M7 13h6" },
       ...(viewingPreview ? [{ title: "Viewings", href: "/viewings", note: "Preview", path: "M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 15h3" }] : []),
       { title: "Analytics and demand", href: "/professional-analytics", note: !professionalAnalyticsEnabled ? "Unavailable" : realProfessionalAnalyticsEnabled ? undefined : "Preview", path: "M4 3v17h17M9 15v-4m5 4V5m5 10V8" },
+      ...(agent ? [{ title: "Agency profile", href: agencyProfile, note: "Private preview",
+        path: "M3 5h18v14H3zM6 9h4v4H6zM6 16h5m3-7h4m-4 4h4",
+      }] : []),
       { title: "Account settings", href: "/profile", path: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0" },
       { title: "Notifications", href: "/notifications", path: "M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zM10 20h4" },
     ];
@@ -86,6 +94,10 @@ export function ProfessionalHome({ role, setup, dashboard, passports }: { passpo
       <section className="professional-publishing" aria-labelledby="professional-publishing-title">
         <h2 className="display" id="professional-publishing-title">Where would you like to start?</h2>
         <div className="listing-start">
+          {agent && <Link href={agencyProfile}>
+            <Image src="/landing/plan-group.webp" width={112} height={112} alt="" />
+            <span><strong>Preview your agency →</strong>Try an agency name, service area and introduction in private.</span>
+          </Link>}
           <Link href="/profile#verification-title">
             <Image src="/landing/plan-houses.webp" width={112} height={112} alt="" />
             <span><strong>{claim[0]} →</strong>{claim[1]}</span>

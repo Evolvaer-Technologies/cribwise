@@ -189,6 +189,14 @@ try {
       if(process.env.KW_DASHBOARD_SCREENSHOTS)
         await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/welcome-"+role+"-"+width+".png",fullPage:true});
     }
+    const agencyLink=choices.getByRole("link",{name:/Preview your agency/});
+    assert.equal(await agencyLink.count(),role==="agent"?1:0);
+    if (role==="agent") {
+      await agencyLink.press("Enter");
+      await page.locator("#business-profile details[open]").waitFor();
+      await page.getByLabel("Agency name").fill("Fictional agency");
+      await page.goto(origin+"/onboarding");
+    }
     await choices.getByRole("link",{name:role==="agent"?/Find an existing listing/:/Review pending request/}).click();
     await page.locator("#verification-title").waitFor();
     await page.goto(origin+"/onboarding");
@@ -197,6 +205,14 @@ try {
     await page.goto(origin+"/onboarding");
     await page.getByRole("link", { name: /Continue to workspace/ }).click();
     await page.getByRole("heading", {name:role==="agent" ? "Agent dashboard" : "Landlord dashboard"}).waitFor();
+    if (role==="agent") {
+      const tools=page.getByRole("navigation",{name:"Property tools"});
+      assert.equal(await tools.getByRole("link",{name:/Represented listings/}).count(),0);
+      await tools.getByRole("link",{name:/Agency profile/}).click();
+      await page.locator("#business-profile details[open]").waitFor();
+      assert.equal(await page.getByLabel("Agency name").inputValue(),"");
+      await page.goto(origin+"/");
+    }
     const verificationLink = page.getByRole("link", { name: role === "landlord" ? /Review request/ : /Find a listing/ });
     await verificationLink.waitFor();
     const panel = page.locator(".professional-overview .claim-panel");
@@ -307,7 +323,10 @@ try {
     await page.locator(".workspace-title").waitFor();
     if (role === "agent") {
       const cards = page.locator(".portfolio");
+      await page.getByRole("link",{name:/Represented listings/}).press("Enter");
+      await page.waitForURL(origin+"/#portfolio-title");
       await cards.getByText("Claims for represented listings").waitFor();
+      await cards.getByText(/permission to act for a client/).waitFor();
       await cards.getByText("Listing unavailable").waitFor();
       assert.equal(await cards.locator("article").count(), 2);
       assert.equal(await cards.locator("a").count(), 1);

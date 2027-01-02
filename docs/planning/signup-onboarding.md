@@ -131,3 +131,11 @@ Local checks passed — web type checking, 1,026 unit tests, ten selected signup
 The [landlord welcome](../audits/professional-dashboard/welcome-landlord-320.png) and [agent welcome](../audits/professional-dashboard/welcome-agent-1280.png) offer two independent paths. Review an existing listing through Profile, or open the flag-gated draft preview. A pending review needs no repeat request. Missing history directs users to retry in Profile. The agent copy distinguishes representation from letting a property. Neither route grants publication rights. Drafts clear on refresh.
 
 Web type checking and 1,031 unit tests passed. The local signed-in Chromium smoke suite exercised both roles, checked the new section at 320px dark and 1280px light for overflow, scoped axe violations and notice overlap, and opened the claim review and draft editor. All 28 professional navigation checks passed. Synthetic accounts and example data only. No database changes. Disable the existing listing preview flag to hide drafts or revert this UI commit to restore the previous welcome.
+
+## SO-6 follow-up · Agent representation
+
+[Agent onboarding](../audits/professional-dashboard/welcome-agent-320.png) and dashboard quick actions link to [Agency profile](http://localhost:3000/profile#business-profile). The editor reuses the private business preview. Leaving the profile clears its contents. It does not change the personal display name, verify the agency or associate a listing with a company.
+
+The represented listings shortcut appears only with claim records and leads to the read-only portfolio. Records are scoped to the current account. The current claim contract cannot distinguish privately owned homes from agency-managed inventory or prove a client mandate. Preserve that distinction until the backend supports verified relationships.
+
+Web typecheck and 1,031 unit tests passed. Synthetic Chromium checks covered keyboard entry from onboarding, clearing the preview, the dashboard link with and without claims, scoped accessibility checks and existing landlord and renter flows. The local walkthrough guide passed at 320, 390 and 1280 pixels in both themes. No schema or permission changes. Revert this frontend commit to remove these entry points.

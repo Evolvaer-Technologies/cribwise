@@ -61,6 +61,9 @@ test("the listing preparation preview is explicitly gated", () => {
 test.each(["landlord","agent"] as const)("%s welcome separates existing claims from unpublished drafts", role => {
   vi.stubEnv("NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED","true");
   render(<ProfessionalHome role={role} setup dashboard={dashboard} passports={false}/>);
+  const agency = screen.queryByRole("link",{name:/Preview your agency/});
+  if (role==="agent") expect(agency?.getAttribute("href")).toBe("/profile#business-profile");
+  else expect(agency).toBeNull();
   const claim = screen.getByRole("link",{name:/Find an existing listing/});
   expect(claim.getAttribute("href")).toBe("/profile#verification-title");
   expect(claim.textContent).toContain(role==="agent" ? "you represent" : "you let");
