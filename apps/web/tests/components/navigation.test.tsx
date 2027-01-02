@@ -6,12 +6,14 @@ import { Messages } from "@/app/messages/messages";
 import { SiteFooter, SiteHeader } from "@/app/site-frame";
 
 const session = vi.hoisted(() => ({ profile: null as { userId: string | null } | null }));
+const navigation = vi.hoisted(() => ({ path: "/houses/demo-mill" }));
 vi.mock("@/app/account-session", () => ({ useAccount: () => session }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/houses/demo-mill" }));
+vi.mock("next/navigation", () => ({ usePathname: () => navigation.path }));
 
 afterEach(() => {
   cleanup();
   session.profile = null;
+  navigation.path = "/houses/demo-mill";
   vi.unstubAllEnvs();
 });
 
@@ -32,7 +34,9 @@ it.each([true, false])("updates account links as the session changes, Living ena
   session.profile = { userId: "member" };
   rerender(<Navigation />);
   expect(container.querySelector('.cw-header a[href="/messages"]')?.classList.contains("cw-messages-guest")).toBe(false);
-  expect(quick()).toEqual(["Homes", "Compare", "Community", enabled ? "My Home" : "Budget", "Messages"]);
+  expect(quick()).toEqual(["Homes", "Compare", "Community", enabled ? "My Home" : "Budget", "Profile"]);
+  expect(container.querySelector('.mobile-nav a[href="/profile"]')).toBeTruthy();
+  expect(container.querySelector('.mobile-nav a[href="/messages"]')).toBeNull();
   expect(container.querySelector(".mobile-nav [aria-current]")?.textContent).toBe("Homes");
   for (const href of ["/saved", "/my-comparisons", "/profile", "/groups", "/groups?private=1", "/notifications"]) {
     expect(container.querySelector(`#cw-nav a[href="${href}"]`)).toBeTruthy();
@@ -45,12 +49,20 @@ it.each([true, false])("updates account links as the session changes, Living ena
   expect(quick()).toEqual(["Home", "Homes", "Compare", "Community", "Budget"]);
 });
 
+it("marks Profile as the current mobile destination", () => {
+  session.profile = {userId:"member"};
+  navigation.path = "/profile";
+  const {container} = render(<Navigation/>);
+  expect(container.querySelector('.mobile-nav a[href="/profile"]')?.getAttribute("aria-current")).toBe("page");
+});
+
 it("keeps the signed-in Messages shortcuts available when previews are disabled", ()=>{
   session.profile = {userId:"member"};
   const {container} = render(<Navigation/>);
-  for (const selector of [".cw-messages", "#cw-nav a", ".mobile-nav a"]) {
+  for (const selector of [".cw-messages", "#cw-nav a"]) {
     expect(container.querySelector(selector+'[href="/messages"]')?.textContent).toContain("Messages");
   }
+  expect(container.querySelector('.mobile-nav a[href="/messages"]')).toBeNull();
 });
 
 it("explains unavailable messaging without rendering example threads", ()=>{

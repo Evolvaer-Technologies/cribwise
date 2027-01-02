@@ -7,6 +7,7 @@ import { useAccount } from "./account-session";
 import { supabase } from "../lib/supabase-browser";
 import { PrimaryLinks, type Destination } from "./primary-links";
 import { ThemeSwitch } from "./theme-switch";
+import { useInboxUnread } from "./viewings/preview";
 
 function Brand() {
   return <Link className="cw-brand" href="/" aria-label="Kribwise home">
@@ -17,6 +18,8 @@ function Brand() {
 
 export function SiteHeader({ active }: { active?: Destination }) {
   const { profile } = useAccount();
+  const unread = useInboxUnread();
+  const count = profile?.userId ? unread : 0;
   const [signingOut, setSigningOut] = useState(false);
   const [failed, setFailed] = useState(false);
   async function signOut() {
@@ -70,11 +73,12 @@ export function SiteHeader({ active }: { active?: Destination }) {
           : <Link className="cw-mobile-login" href="/login">Log in</Link>}
       </nav>
       <Link className={`cw-messages${profile?.userId ? "" : " cw-messages-guest"}`} href="/messages"
-        aria-label="Messages" aria-current={active === "viewings" ? "page" : undefined}>
+        aria-label={"Messages" + (count ? ` · ${count} unread` : "")} aria-current={active === "viewings" ? "page" : undefined}>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/>
         </svg>
         <span>Messages</span>
+        {count > 0 && <b className="inbox-count" aria-hidden="true">{count > 99 ? "99+" : count}</b>}
       </Link>
       <ThemeSwitch />
       {profile?.userId ? <>

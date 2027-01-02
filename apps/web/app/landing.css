@@ -2399,13 +2399,14 @@ body:has(.rental-hero) .cw-header {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 #cw-nav details a { padding-inline-start: 1.5rem; }
-.cw-header .cw-messages { display:none }
+.cw-header .cw-messages { display:none; position:relative }
 @media(max-width:760px) {
   .cw-header .cw-messages {
     display:grid; place-items:center; flex:none; width:44px; height:44px;
     border-radius:50%; color:inherit;
   }
   .cw-header .cw-messages span { display:none }
+  .cw-header .cw-messages .inbox-count { position:absolute; top:0; right:0; margin:0 }
   .cw-header .cw-messages[aria-current="page"] { background:var(--blue) }
 }
 @media(max-width:440px) {

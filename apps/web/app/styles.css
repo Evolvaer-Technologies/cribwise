@@ -2593,7 +2593,6 @@ input[type=range] {
 }
 
 @media (max-width: 420px) {
-  .mobile-nav a[href="/messages"] span,
   .mobile-nav:has(> a[href="/pulse"]) a[href="/community"] span {
     font-size: max(.625rem, 2.75vw);
     letter-spacing: -.035em;

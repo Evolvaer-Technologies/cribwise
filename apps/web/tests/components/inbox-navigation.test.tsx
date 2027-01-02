@@ -10,6 +10,7 @@ import { ViewingReminders } from "@/app/notifications/viewing-reminders";
 
 import { ViewingInbox } from "@/app/viewings/inbox";
 import { Messages } from "@/app/messages/messages";
+import { SiteHeader } from "@/app/site-frame";
 
 const session = vi.hoisted(() => ({ profile: null as { userId: string | null } | null }));
 vi.mock("@/app/account-session", () => ({ useAccount: () => session }));
@@ -33,10 +34,12 @@ it.each(["renter", "landlord", "agent"] as const)("limits Inbox navigation to si
   expect(tabs()).toHaveLength(5);
   session.profile = { userId: "member" };
   rerender(menus());
-  expect(container.querySelectorAll('a[href="/messages"][aria-current="page"]')).toHaveLength(2);
+  expect(container.querySelectorAll('a[href="/messages"][aria-current="page"]')).toHaveLength(1);
+  expect(container.querySelector('.mobile-nav a[href="/messages"]')).toBeNull();
+  expect(container.querySelector('.mobile-nav a[href="/profile"]')).toBeTruthy();
   expect(tabs()).toEqual(role === "renter"
-    ? ["Homes", "Pulse", "Compare", "Community", "Messages"]
-    : ["Home", "Homes", "Pulse", "Messages", "Profile"]);
+    ? ["Homes", "Pulse", "Compare", "Community", "Profile"]
+    : ["Home", "Homes", "Pulse", "Profile"]);
   session.profile = null;
   rerender(menus());
   expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(0);
@@ -60,7 +63,7 @@ function Controls() {
 it("keeps both badges and confirmed viewing reminders in the signed-in preview", ()=>{
   session.profile = {userId:"member"};
   const ui = ()=><ViewingPreviewProvider>
-    <Controls/><PrimaryLinks signedIn={!!session.profile}/><MobileNav/><ViewingReminders/>
+    <Controls/><SiteHeader/><MobileNav/><ViewingReminders/>
   </ViewingPreviewProvider>;
   const {container, getByText, rerender} = render(ui());
   const click = (label:string)=>fireEvent.click(getByText(label));
@@ -68,6 +71,7 @@ it("keeps both badges and confirmed viewing reminders in the signed-in preview",
   const reminder = ()=>container.querySelector('a[href="/viewings#viewing-oak"]');
   click("Receive");
   expect(badges()).toHaveLength(2);
+  expect(container.querySelector('.cw-messages .inbox-count')?.textContent).toBe("1");
   click("Read");
   expect(badges()).toHaveLength(0);
   click("Request");
@@ -83,6 +87,7 @@ it("keeps both badges and confirmed viewing reminders in the signed-in preview",
   rerender(ui());
   expect(reminder()).toBeNull();
   expect(badges()).toHaveLength(0);
+  expect(container.querySelector('.cw-messages .inbox-count')).toBeNull();
 });
 
 it("opens the selected reminder even when another viewing is earlier", ()=>{
