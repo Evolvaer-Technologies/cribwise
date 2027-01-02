@@ -60,3 +60,9 @@ From `apps/web`, `npm run typecheck`, `npm test` (960 tests) and `node tests/gro
 2. **Outstanding device checks.** Chromium emulation and axe do not cover Safari, Firefox, real keyboards or screen reader usability on physical devices. Verify native iOS and Android separately. No production readiness, security or performance certification follows from these checks.
 
 To roll back the contrast correction, revert `77a5a13` and repeat the signed-in checks. This would reopen the contrast finding. To roll back the navigation change, revert `249cd08` and rerun navigation and viewing tests. No data restoration is needed. Keep the example flag separate from live messaging.
+
+## Compare to viewing · Renter walkthrough
+
+[Compare Oak House and The Mill](http://localhost:3000/compare?homes=oak,mill&sample=1) reuses the contact preview for eligible example cards. Message Oak House, request January at Oak House and February at The Mill, then follow My viewings from The Mill. The existing reminder fragment selects the requested home and opens its month without filtering out other bookings. These simulated actions clear on refresh. No external contact or booking occurs.
+
+Web typecheck, 1,031 Vitest cases and 15 selected Chromium regressions passed locally. The two-home case ran at 320, 768 and 1280 pixels. A scoped axe scan and launcher clearance check covered 320, 390, 768, 1024 and 1280 pixels. [Phone](compare-preview-320.png) · [Desktop](compare-preview-1280.png). Physical devices and live accounts remain untested. No schema change. Revert this UI commit to restore generic calendar entry.

@@ -14,6 +14,7 @@ import { CompareHero } from "./compare-hero";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ProfileComparisonInsight, weeklyTotal, type Focus } from "./comparison-insight";
+import { ContactShortcuts } from "../viewings/preview";
 import { CardPulse } from "../houses/property-pulse";
 import { catalog, listingPhoto } from "../houses/catalog";
 import { examples, money, people, total, useFlatDemo, type House } from "../flat-demo";
@@ -416,6 +417,7 @@ export function HouseBreakdown({
               </div>
             </div>
             {sample&&<CardPulse home={sample} account={profile?.userId??null}/>}
+            {renter && sample && <ContactShortcuts key={sample.id} home={sample}/>}
             {expanded && <dl>
               <div><dt>Weekly rent</dt><dd>{money(h.rent)}</dd></div>
               <div><dt>Weekly bills</dt><dd>{h.bills ? money(h.bills) : "Included"}</dd></div>

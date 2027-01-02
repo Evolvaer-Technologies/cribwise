@@ -15,10 +15,10 @@ type Filter = typeof filters[number] | "Time changes";
 const queues = ["Pending","Confirmed","Time changes"] as const;
 const localDate = (date: Date) => date.toDateString();
 
-function Calendar({ starts, day, select }: {
-  starts: number[]; day: string; select: (date: string) => void;
+function Calendar({ starts, day, select, initialStart }: {
+  starts: number[]; initialStart?: number; day: string; select: (date: string) => void;
 }) {
-  const [month, setMonth] = useState(() => new Date(day || (starts[0] ?? Date.now())));
+  const [month, setMonth] = useState(() => new Date(day || (initialStart ?? starts[0] ?? Date.now())));
   const year = month.getFullYear();
   const index = month.getMonth();
   const offset = (new Date(year,index,1).getDay()+6)%7;
@@ -79,6 +79,7 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
     const target = catalog.find(home=>home.origin==="demo" && location.hash==="#viewing-"+home.id);
     if (target && store?.threads[target.id]?.viewing) {
       setSelected(target.id);
+      setJump(n=>n+1);
       setMode("Viewing");
       document.getElementById("view-detail")?.focus();
     }
@@ -196,7 +197,8 @@ export function ViewingInbox({messagesFirst = false}: {messagesFirst?: boolean} 
             {unread>0 && <small>{unread} unread {unread===1 ? "message" : "messages"}</small>}
           </>}
           {calendar && <>
-            <Calendar key={professional ? filter+":"+jump : "calendar"}
+            <Calendar key={(professional ? filter : "calendar")+":"+jump}
+              initialStart={filtered.find(item=>item.home.id===selected)?.start}
               starts={(professional ? filtered : bookings).map(item=>item.start)} day={day} select={setDay}/>
             <label>Viewings <select value={filter} onChange={e=>professional ? showQueue(e.target.value as Filter) : setFilter(e.target.value as Filter)}>
               {professional && <option>Time changes</option>}

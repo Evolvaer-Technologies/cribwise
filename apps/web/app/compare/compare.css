@@ -203,6 +203,19 @@
   display:flex;
   flex-direction:column;
 }
+.house-cards .contact-shortcuts {
+  --kw-link:var(--accent);
+  --kw-surface:var(--card);
+  --kw-line:var(--rule);
+  margin:.25rem;
+}
+@media(max-width:760px) {
+  .house-cards .contact-shortcuts { margin-right:4rem }
+  .house-cards .contact-shortcuts button { flex-basis:5.75rem; gap:.25rem }
+}
+@media(min-width:761px) {
+  .house-cards .contact-shortcuts { margin:auto 1.75rem 1rem 1rem; max-width:21rem }
+}
 .house-cards article:has([data-low=true]) {
   border-color:light-dark(#219c70,#63dcae);
   background:light-dark(#f3fcf8,#142c29);

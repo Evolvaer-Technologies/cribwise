@@ -113,7 +113,7 @@ function Contact({home, store, initial, inbox, start}: {home: Listing; store: In
           <small>£{home.rent}/wk · {home.beds} {home.beds===1 ? "bed" : "beds"}</small>
         </span>
       </Link> : <strong>Contact landlord or agent</strong>}
-      {!inbox && <Link href="/viewings">My viewings →</Link>}
+      {!inbox && <Link href={viewing ? "/viewings#viewing-"+home.id : "/viewings"}>My viewings →</Link>}
     </header>
     <small>Preview only · Nothing is sent, dialled or reserved. Clears on refresh.</small>
     <div className="view-actions">

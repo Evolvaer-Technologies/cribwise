@@ -126,7 +126,7 @@
 }
 
 /* Give dense workspaces a stationary launcher outside the controls. */
-body:has(.professional[data-welcome], .viewing-inbox) .kriby-launch {
+body:has(.professional[data-welcome], .viewing-inbox, .house-cards .contact-shortcuts) .kriby-launch {
   flex-direction:column;
   justify-content:center;
   gap:0;

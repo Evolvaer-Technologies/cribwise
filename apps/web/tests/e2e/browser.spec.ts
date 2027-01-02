@@ -3794,7 +3794,7 @@ for (const width of [320, 1280]) {
     await click("Request viewing");
     await expect(panel.getByRole("status")).toContainText("Requested");
     await panel.getByRole("link",{name:/My viewings/}).click();
-    await expect(page).toHaveURL(/\/viewings$/);
+    await expect(page).toHaveURL(/\/viewings#viewing-oak$/);
     await expect(panel.getByRole("link",{name:/Oak House.*£/})).toHaveAttribute("href","/houses/demo-oak");
     await expect(panel.getByRole("status").locator("time")).toContainText("1 Feb 2099");
     await side("professional");
@@ -3982,3 +3982,47 @@ test("Messages gives guests a login path and keeps examples separate", async ({p
   await page.goto("/viewings#messages");
   await expect(page.getByRole("tab",{name:/Messages/})).toHaveAttribute("aria-selected","true");
 });
+
+for (const width of [320,768,1280]) {
+  test(`Compare keeps example messages and viewing requests with the right property at ${width}px`,async ({page})=>{
+    await page.setViewportSize({width,height:844});
+    await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+    await page.goto("/compare?homes=oak,mill&sample=1");
+    const cards=page.getByRole("region",{name:"Homes under consideration"});
+    const oak=cards.getByRole("group",{name:"Preview contact for Oak House"});
+    const mill=cards.getByRole("group",{name:"Preview contact for The Mill"});
+    await expect(oak).toBeVisible();
+    await expect(mill).toBeVisible();
+    const launcher=await page.locator(".kriby-launch").boundingBox();
+    const viewingButton=await mill.getByRole("button",{name:"Viewing"}).boundingBox();
+    expect(viewingButton!.x+viewingButton!.width).toBeLessThan(launcher!.x);
+    expect(await cards.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    const message=oak.getByRole("button",{name:"Message"});
+    await message.press("Enter");
+    const thread=page.getByRole("dialog",{name:"Oak House contact preview"});
+    await thread.getByRole("textbox").fill("Could I see the garden?");
+    await thread.getByRole("button",{name:"Send preview"}).click();
+    await expect(thread.getByRole("log")).toContainText("Could I see the garden?");
+    await page.keyboard.press("Escape");
+    await expect(message).toBeFocused();
+    await oak.getByRole("button",{name:"Viewing"}).click();
+    await thread.getByLabel(/Preferred date/).fill("2099-01-01T10:30");
+    await thread.getByRole("button",{name:"Request viewing"}).click();
+    await expect(thread.getByRole("status")).toContainText("Requested");
+    await page.keyboard.press("Escape");
+    await mill.getByRole("button",{name:"Viewing"}).click();
+    const booking=page.getByRole("dialog",{name:"The Mill contact preview"});
+    await booking.getByRole("button",{name:"Message",exact:true}).click();
+    await expect(booking.getByRole("textbox")).toBeVisible();
+    await expect(booking.getByRole("log",{includeHidden:true})).toBeEmpty();
+    await booking.getByRole("button",{name:"Book viewing"}).click();
+    await booking.getByLabel(/Preferred date/).fill("2099-02-01T10:30");
+    await booking.getByRole("button",{name:"Request viewing"}).click();
+    await expect(booking.getByRole("status")).toContainText("Requested");
+    await booking.getByRole("link",{name:/My viewings/}).click();
+    await expect(page).toHaveURL(/\/viewings#viewing-mill$/);
+    await expect(page.getByRole("region",{name:"Viewing calendar"})).toContainText("February 2099");
+    await expect(page.locator("#view-detail")).toContainText("The Mill");
+    await expect(page.locator("#view-detail")).toContainText("1 Feb 2099");
+  });
+}
