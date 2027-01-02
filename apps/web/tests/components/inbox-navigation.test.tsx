@@ -34,15 +34,24 @@ it.each(["renter", "landlord", "agent"] as const)("limits Inbox navigation to si
   expect(tabs()).toHaveLength(5);
   session.profile = { userId: "member" };
   rerender(menus());
-  expect(container.querySelectorAll('a[href="/messages"][aria-current="page"]')).toHaveLength(1);
-  expect(container.querySelector('.mobile-nav a[href="/messages"]')).toBeNull();
+  expect(container.querySelectorAll('a[href="/messages"][aria-current="page"]')).toHaveLength(role === "renter" ? 1 : 2);
   expect(container.querySelector('.mobile-nav a[href="/profile"]')).toBeTruthy();
   expect(tabs()).toEqual(role === "renter"
     ? ["Homes", "Pulse", "Compare", "Community", "Profile"]
-    : ["Home", "Browse", "Pulse", "Profile"]);
+    : ["Home", "Browse", "Pulse", "Inbox", "Profile"]);
   session.profile = null;
   rerender(menus());
   expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(0);
+});
+
+it("waits for a professional role before adding the mobile inbox", () => {
+  session.profile = {userId:"member"};
+  const {container, rerender} = render(<Experience.Provider value="pending"><MobileNav /></Experience.Provider>);
+  expect(container.querySelector('a[href="/messages"]')).toBeNull();
+  rerender(<Experience.Provider value="agent"><MobileNav /></Experience.Provider>);
+  expect(container.querySelector('a[href="/messages"]')?.getAttribute("aria-current")).toBe("page");
+  rerender(<Experience.Provider value="renter"><MobileNav /></Experience.Provider>);
+  expect(container.querySelector('a[href="/messages"]')).toBeNull();
 });
 
 function Controls() {

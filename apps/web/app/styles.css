@@ -2480,6 +2480,20 @@ input[type=range] {
     background: light-dark(transparent, rgba(16, 185, 129, 0.15));
   }
 
+  body:not(:has(.signup)) .mobile-nav[data-professional] {
+    background: light-dark(white, #10111c);
+  }
+
+  .mobile-nav[data-professional] > a[aria-current="page"] {
+    color: light-dark(#304ffe, #ffda51);
+    background: light-dark(#edf0ff, #242c55);
+    box-shadow: inset 0 3px currentColor;
+  }
+
+  .mobile-nav[data-professional] a:focus-visible {
+    outline: 3px solid light-dark(#304ffe, #ffda51);
+  }
+
   .mobile-nav a:focus-visible {
     outline-offset: -3px
   }

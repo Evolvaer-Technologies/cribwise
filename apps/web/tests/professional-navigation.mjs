@@ -19,11 +19,22 @@ export async function checkProfessionalNavigation(page,origin,role) {
       await page.goto(origin+"/");
       const dashboard=page.locator(".professional");
       await dashboard.getByRole("heading",{name:title+" dashboard"}).waitFor();
+      const shortcuts=page.locator(".mobile-nav a");
+      if (width===320) {
+        assert.equal(await shortcuts.count(),5);
+        assert.equal(await shortcuts.evaluateAll(items=>items.every(el=>el.clientWidth>=44 && el.scrollWidth<=el.clientWidth)),true);
+        assert.equal(await page.locator(".mobile-nav [aria-current]").innerText(),"Home");
+      }
       const link=dashboard.locator('a[href="'+route+'"]');
-      await link.click();
+      if (width===320 && route==="/messages") {
+        const inbox=page.locator('.mobile-nav a[href="/messages"]');
+        await inbox.focus();
+        await inbox.press("Enter");
+      } else await link.click();
       await page.waitForURL(origin+route);
       await page.locator(selector).waitFor();
       if(route==="/messages" || route==="/viewings"){
+        assert.equal(await page.locator(".mobile-nav [aria-current]").textContent(),"Inbox");
         const tab=page.getByRole("tab",{selected:true});
         assert.match(await tab.innerText(),route==="/messages"?/Messages/:/Viewings/);
       }

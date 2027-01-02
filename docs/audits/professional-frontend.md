@@ -2,7 +2,7 @@
 
 2 January 2027 · Application snapshot `main` at `1d92001` · Local Chromium
 
-**Decision — proceed to backend development. Hold public release.** Landlords and agents can navigate the preview. Three visual and navigation issues remain. A working preview does not demonstrate live delivery, publication, ownership, or isolation of production accounts.
+**Decision — proceed to backend development. Hold public release.** Landlords and agents can navigate the preview. The three original layout findings are tracked below. A working preview does not demonstrate live delivery, publication, ownership, or isolation of production accounts.
 
 ## Runtime evidence
 
@@ -19,11 +19,11 @@ The signed-in test builds Next.js locally with the flags in `apps/web/tests/brow
 | Pulse | Both roles completed draft, simulated publication, preview, and withdrawal. [Studio](professional-dashboard/studio-320.png) | Local simulation. Real authority, uploads, expiry jobs and engagement were not exercised. |
 | Profile and notifications | Both roles edited and cleared a private business preview and opened display-name editing. Both reached the expanded delivery preferences via settings. [Settings](professional-dashboard/settings-agent-1280.png) | No live writes. Business card clears on navigation. |
 
-## Remaining frontend findings
+## Frontend findings and follow-up
 
 1. **Launcher clearance — resolved in tested layouts.** The [dashboard](professional-dashboard/landlord-1280.png) and shared inbox reserve a desktop margin and a separate [mobile slot](professional-dashboard/viewings-320.png). Signed-in Chromium checked focus and pointer actionability after scrolling the claim selector and calendar control. Web type checking, 1,016 unit tests, groups smoke and 20 selected Playwright tests passed locally with synthetic accounts. Physical devices remain untested.
-2. **Theme follow-up — inbox resolved.** Messages and Viewings now share the landing palette across account states. See [mobile enquiries](professional-dashboard/enquiries-320.png) and [desktop calendar](professional-dashboard/viewings-1280.png). Mobile navigation colour remains open.
-3. **Low — navigation context.** `app/mobile-nav.tsx` supplies four professional shortcuts. Messages is in the header and Viewings in dashboard tools. Neither gets a bottom navigation selection. The professional branch of `app/primary-links.tsx` omits current-page state on several links. Choose a fifth shortcut if retaining the five-item design, then test active states and keyboard focus.
+2. **Theme follow-up — inbox resolved.** Messages and Viewings now share the landing palette across account states. See [mobile enquiries](professional-dashboard/enquiries-320.png) and [desktop calendar](professional-dashboard/viewings-1280.png).
+3. **Professional navigation.** Signed-in landlords and agents get Home, Browse, Pulse, Inbox and Profile. Local opens Community when Pulse discovery is disabled. Inbox opens Messages and stays selected for Viewings. The mobile active marker and keyboard outline use royal blue in light mode and yellow in dark mode. The primary menu also marks the current destination. This changes navigation only. Preview flags and access controls still apply.
 
 **Local preview configuration.** Unauthenticated HTTP checks at localhost port 3000 returned 200 for /, /messages, /viewings, /professional-analytics, /pulse-studio, /profile and /notifications. The listing editor returned 404. Its route and dashboard action require `NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED=true`. The isolated browser server enables it. No local or production flags were changed. HTTP responses alone establish no user permissions.
 
@@ -43,3 +43,7 @@ Run from `apps/web` with existing dependencies. Use the same local port sequenti
 ## Inbox verification
 
 Web type checking, 1,016 unit tests and the signed-in groups smoke suite passed locally. Both tabs passed scoped axe, card colour and horizontal overflow checks at 320 and 1280 pixels in light and dark mode. Ten Playwright guest, calendar and contact regression cases passed. Catalogue 503s used the existing fixture fallback. Preview permissions and storage are unchanged.
+
+## Navigation verification
+
+Local type checking and 1,017 web unit tests passed. The synthetic Chromium smoke suite passed 28 professional route checks across two roles and two widths, including keyboard entry to Inbox at 320px and selection on both inbox routes. Six additional guest and mobile Playwright cases passed. [Mobile Inbox](professional-dashboard/enquiries-320.png) shows the separate Kriby launcher. Physical devices and production accounts were outside this check.

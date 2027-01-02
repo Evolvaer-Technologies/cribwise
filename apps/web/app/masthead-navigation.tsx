@@ -7,7 +7,8 @@ import { SiteHeader } from "./site-frame";
 export function MastheadNavigation() {
   const path = usePathname();
   let active: Destination | undefined;
-  if (path === "/houses" || path.startsWith("/houses/") || path === "/examples") active = "houses";
+  if (path === "/") active = "home";
+  else if (path === "/houses" || path.startsWith("/houses/") || path === "/examples") active = "houses";
   else if (path === "/viewings" || path === "/messages") active = "viewings";
   else if (path === "/pulse") active = "pulse";
   else if (path === "/compare" || path.startsWith("/c/") || path === "/create") active = "compare";

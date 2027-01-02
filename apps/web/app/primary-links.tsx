@@ -29,7 +29,7 @@ const memberDestinations = [
   ["account", "/profile", "Profile & preferences"],
 ] as const;
 
-export type Destination = typeof more[number][0] | typeof destinations[number][0] | typeof memberDestinations[number][0];
+export type Destination = "home" | typeof more[number][0] | typeof destinations[number][0] | typeof memberDestinations[number][0];
 
 export function PrimaryLinks({ active, signedIn }: { active?: Destination; signedIn: boolean }) {
   const role = useExperience();
@@ -37,13 +37,13 @@ export function PrimaryLinks({ active, signedIn }: { active?: Destination; signe
   const badge = count > 0 && <b className="inbox-count" aria-hidden="true">{count>99 ? "99+" : count}</b>;
   const inboxLabel = count ? `${messages} · ${count} unread` : undefined;
   if (signedIn && role !== "renter") return <>
-    <Link href="/">Home</Link>
-    <Link href="/houses">Browse homes</Link>
+    <Link href="/" aria-current={active==="home"?"page":undefined}>Home</Link>
+    <Link href="/houses" aria-current={active==="houses"?"page":undefined}>Browse homes</Link>
     {pulseDiscoveryEnabled && <Link href="/pulse" aria-current={active==="pulse"?"page":undefined}>Pulse</Link>}
-    <Link href="/community">Community</Link>
+    <Link href="/community" aria-current={active==="community"?"page":undefined}>Community</Link>
     <Link aria-label={inboxLabel} href="/messages" aria-current={active==="viewings"?"page":undefined}>{messages}{badge}</Link>
-    <Link href="/notifications">Notifications</Link>
-    <Link href="/profile">Profile</Link>
+    <Link href="/notifications" aria-current={active==="notifications"?"page":undefined}>Notifications</Link>
+    <Link href="/profile" aria-current={active==="account"?"page":undefined}>Profile</Link>
   </>;
   function renderLinks(items: readonly (readonly [Destination, string, string])[]) {
     return items.map(([key, href, label]) =>

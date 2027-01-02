@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { useAccount } from "./account-session";
 
 const links = {
+  inbox: ["/messages", "Inbox", "M4 4h16v14H8l-4 3V4Zm0 1 8 7 8-7"],
   pulse: ["/pulse", "Pulse", "M2 12h5l3-9 4 18 3-9h5"],
   homes: ["/houses", "Homes", "M3 21V6l10-3v18M13 9h8v12H2M7 9h2m-2 4h2m8 0h1M7 21v-4h2v4"],
   browse: ["/houses", "Browse", "M3 21V6l10-3v18M13 9h8v12H2M7 9h2m-2 4h2m8 0h1M7 21v-4h2v4"],
@@ -25,18 +26,20 @@ export function MobileNav() {
   const { home, homes, compare, community, budget, living } = links;
   const role = useExperience();
   const personal = process.env.NEXT_PUBLIC_LIVING_ENABLED === "true" ? living : budget;
+  const professional = !!profile?.userId && (role === "landlord" || role === "agent");
+  const current = professional && path === "/viewings" ? "/messages" : path;
   const destinations = profile?.userId && role !== "renter"
-    ? [home, links.browse, pulseDiscoveryEnabled ? links.pulse : community, links.profile]
+    ? [home, links.browse, pulseDiscoveryEnabled ? links.pulse : community, ...(professional ? [links.inbox] : []), links.profile]
     : profile?.userId
     ? [homes, ...(pulseDiscoveryEnabled ? [links.pulse, compare, community] : [compare, community, personal]), links.profile]
     : [home, homes, ...(pulseDiscoveryEnabled ? [links.pulse, compare, community] : [compare, community, budget])];
   if (["/login", "/signup", "/auth/return", "/onboarding"].includes(path)) return null;
-  return <nav className="mobile-nav" aria-label="Quick navigation">
+  return <nav className="mobile-nav" aria-label="Quick navigation" data-professional={professional || undefined}>
     {destinations.map(([href, label, icon]) =>
-      <Link key={href} href={href} aria-current={path === href || path.startsWith(href + "/") ? "page" : undefined}>
+      <Link key={href} href={href} aria-current={current === href || current.startsWith(href + "/") ? "page" : undefined}>
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
-        <span>{label}</span>
+        <span>{professional && href === "/community" ? "Local" : label}</span>
       </Link>)}
   </nav>;
 }
