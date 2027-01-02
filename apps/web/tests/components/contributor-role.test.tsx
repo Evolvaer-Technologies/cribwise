@@ -70,3 +70,17 @@ test("profile reports a failed role lookup", async () => {
   render(<ProfileOverview editBudget={false} />);
   expect(await screen.findByText("Community role information is temporarily unavailable.")).toBeTruthy();
 });
+
+test("business preview clears on role change and never submits verification evidence", async () => {
+  const { Experience } = await import("@/app/account/role");
+  rpc.mockResolvedValueOnce({data:{...profile,claims:[]},error:null});
+  const view=render(<Experience.Provider value="landlord"><ProfileOverview editBudget={false}/></Experience.Provider>);
+  await screen.findByText("Listing claims");
+  await userEvent.click(screen.getByText("Edit preview"));
+  await userEvent.type(screen.getByLabelText("Trading name"),"Private example");
+  expect(screen.getByText("Private example")).toBeTruthy();
+  view.rerender(<Experience.Provider value="agent"><ProfileOverview editBudget={false}/></Experience.Provider>);
+  expect(screen.queryByText("Private example")).toBeNull();
+  expect((screen.getByLabelText("Agency name") as HTMLInputElement).value).toBe("");
+  expect(rpc).toHaveBeenCalledTimes(1);
+});

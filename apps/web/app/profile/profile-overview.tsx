@@ -1,6 +1,7 @@
 "use client";
 
 import { IntentLink } from "../intentions/entry";
+import { ProfessionalSettings } from "./professional-settings";
 import { ListingVerification } from "./listing-verification";
 import { claimSummary, type ClaimSummary } from "../account/claim-summary";
 import { useExperience } from "../account/role";
@@ -56,6 +57,7 @@ export function ProfileOverview({ editBudget }: { editBudget: boolean }) {
 function Overview({ profile, editBudget }: { profile: Profile; editBudget: boolean }) {
   const role = useExperience();
   const renter = role === "renter";
+  const professional = profile.userId && (role==="agent" || role==="landlord") ? role : null;
   const { activeProfile } = useHousingProfiles();
   const trigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState<Section | null>(renter && editBudget ? "budget" : null);
@@ -78,6 +80,11 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
   useEffect(() => {
     if (verification && location.hash === "#verification-title") document.getElementById("verification-title")?.scrollIntoView();
   }, [verification]);
+  useEffect(() => {
+    if (professional && location.hash === "#business-profile") {
+      document.getElementById("business-profile")?.scrollIntoView?.({block:"start"});
+    }
+  }, [professional]);
   const areas = activeProfile?.preferredAreas ?? profile.preferredAreas;
   const budget = activeProfile ? activeProfile.weeklyBudget : prefs.budget;
   const values = {
@@ -96,8 +103,12 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
     if (editBudget && location.search) window.history.replaceState(null, "", "/profile");
   }
 
-  return <div className="cw-wrap profile-body">
-    <section className="profile-banner">
+  return <div className={professional ? "cw-wrap profile-body professional" : "cw-wrap profile-body"}>
+    {professional ? <header className="workspace-title">
+      <div><p className="cw-kicker">{professional==="agent"?"Agent":"Landlord"} settings</p>
+        <h1>{name}</h1>{profile.email && <p>{profile.email}</p>}</div>
+      <Link href="/" className="cw-pill blue">← Dashboard</Link>
+    </header> : <section className="profile-banner">
       <Image alt="" src="/landing/moving-day.webp" fill sizes="(max-width: 960px) 94vw, 928px" priority />
       <span className="display" aria-hidden="true">{name[0].toUpperCase()}</span>
       <div>
@@ -106,7 +117,13 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
         {profile.email && <p>{profile.email}</p>}
         {!profile.userId && <p>Changes last for this visit. <Link href="/login">Log in</Link></p>}
       </div>
-    </section>
+    </section>}
+    {professional && <>
+      {notice && <p role="status">{notice}</p>}
+      <ProfessionalSettings key={professional} role={professional} verification={verification} claims={claims}
+        unavailable={contributorError || !supabase}
+        editName={button=>{trigger.current=button;setNotice("");setEditing("details");}}/>
+    </>}
     {renter && activeProfile && <section className="profile-plan" aria-label="Active housing profile">
       <div>
         <span>Active housing profile</span>
@@ -201,6 +218,7 @@ function Overview({ profile, editBudget }: { profile: Profile; editBudget: boole
 
 function Editor({ section, profile, close }: { section: Section; profile: Profile; close: (saved: boolean) => void }) {
   const { savePreferences } = useAccount();
+  const renter = useExperience()==="renter";
   const { activeProfile, updateProfile } = useHousingProfiles();
   const dialog = useRef<HTMLDialogElement>(null);
   const prefs = profile.preferences ?? defaults;
@@ -228,7 +246,7 @@ function Editor({ section, profile, close }: { section: Section; profile: Profil
     const next = { ...prefs };
     if (section === "details") {
       next.name = String(fields.get("name")).trim();
-      next.year = String(fields.get("label"));
+      if (renter) next.year = String(fields.get("label"));
     }
     if (section === "budget") next.budget = Number(fields.get("budget"));
     if (section === "privacy") {
@@ -270,11 +288,11 @@ function Editor({ section, profile, close }: { section: Section; profile: Profil
     <form onSubmit={save}>
       <fieldset disabled={busy}>
         {section === "details" && <>
-          <label>Display name<input name="name" maxLength={50} defaultValue={prefs.name} placeholder="Renter" /></label>
-          <label>Profile label<select name="label" defaultValue={prefs.year}>
+          <label>Display name<input name="name" maxLength={50} defaultValue={prefs.name} placeholder={renter?"Renter":"Display name"} /></label>
+          {renter && <label>Profile label<select name="label" defaultValue={prefs.year}>
             <option value="">Prefer not to say</option>
             {profileLabels.map(label => <option key={label}>{label}</option>)}
-          </select></label>
+          </select></label>}
         </>}
         {section === "areas" && <>
           <AreaMap selected={selected} places={places} />

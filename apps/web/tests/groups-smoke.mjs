@@ -200,6 +200,29 @@ try {
     }
     await verificationLink.click();
     await page.locator("#verification-title").waitFor();
+    const settings = page.getByRole("region",{name:"Professional settings"});
+    await settings.getByText("Listing claims").waitFor();
+    assert.equal(await settings.getByRole("link",{name:/Notification preferences/}).getAttribute("href"),"/notifications#delivery-settings");
+    await settings.getByText("Edit preview").click();
+    await settings.getByLabel(role==="agent"?"Agency name":"Trading name").fill("Example Homes");
+    await settings.getByLabel("Service area").fill("Manchester");
+    await settings.getByText("Example Homes",{exact:true}).waitFor();
+    for (const width of [320,1280]) {
+      await page.setViewportSize({width,height:1040});
+      await page.emulateMedia({colorScheme:width===320?"dark":"light"});
+      await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      const audit=await new AxeBuilder({page}).include(".pro-settings").analyze();
+      assert.deepEqual(audit.violations.map(v=>[v.id,v.nodes.map(n=>[n.target,n.failureSummary])]),[]);
+      if (process.env.KW_DASHBOARD_SCREENSHOTS)
+        await page.screenshot({path:process.env.KW_DASHBOARD_SCREENSHOTS+"/settings-"+role+"-"+width+".png"});
+    }
+    await settings.getByRole("button",{name:"Clear preview"}).click();
+    assert.equal(await settings.getByText("Example Homes",{exact:true}).count(),0);
+    await settings.getByRole("button",{name:"Edit display name"}).click();
+    await page.getByLabel("Display name").waitFor();
+    assert.equal(await page.getByLabel("Profile label").count(),0);
+    await page.keyboard.press("Escape");
     const flow = page.locator(".verify-flow");
     if (role === "agent") {
       await page.setViewportSize({ width: 320, height: 780 });

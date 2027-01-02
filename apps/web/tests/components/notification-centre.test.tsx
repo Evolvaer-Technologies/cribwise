@@ -194,3 +194,17 @@ it("opens My Home reminders and the cost checkbox without changing delivery or r
         history.replaceState(null, "", previous);
     }
 });
+
+it("opens and focuses delivery preferences from professional settings without saving", async () => {
+    window.history.replaceState(null,"","/notifications#delivery-settings");
+    try {
+        rpc.mockImplementation(async (name:string)=>response(name));
+        render(<NotificationCentre />);
+        const summary = await screen.findByText("Delivery and alert preferences");
+        await waitFor(()=>expect(summary.closest("details")?.open).toBe(true));
+        expect(document.activeElement).toBe(summary);
+        expect(rpc.mock.calls.some(([name])=>name.includes("set_cribwise_notification"))).toBe(false);
+    } finally {
+        window.history.replaceState(null,"","/");
+    }
+});

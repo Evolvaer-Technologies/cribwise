@@ -278,3 +278,28 @@
 .verify-option button { background:var(--paper); border-radius:2rem; padding:.5rem 1rem }
 .verify-flow [role=alert] { color:light-dark(#932033,#ffadb9) }
 .verify-flow button:disabled { opacity:.6 }
+
+.profile-body.professional { max-width:68rem }
+.profile-body .workspace-title { padding-top:0 }
+.profile-body .workspace-title .cw-kicker { color:var(--accent); margin:0 }
+.pro-settings { margin-bottom:1.25rem }
+.pro-settings nav { display:flex; flex-wrap:wrap; gap:.6rem; margin-bottom:1rem }
+.pro-settings nav :is(a,button),.business-preview button {
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+  background:var(--subtle); color:var(--accent); font-weight:600; padding:.65rem 1rem; border-radius:2rem;
+}
+.pro-settings .professional-overview { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; align-items:start }
+.business-preview { padding:clamp(1rem,2vw,1.75rem); border:1px solid var(--border); border-radius:1.75rem; background:var(--card); scroll-margin-top:6rem }
+.business-preview h2 { font-size:1.5rem }
+.business-card { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.9rem; align-items:center; background:var(--subtle); border-radius:1rem; padding:1rem; margin-top:1rem }
+.business-card > span { display:grid; place-items:center; width:3rem; height:3rem; border-radius:50%; background:var(--blue); color:white; font:700 1.4rem Poppins,sans-serif }
+.business-card strong { font:700 1.1rem Poppins,sans-serif }
+.business-card > p { grid-column:1/-1; white-space:pre-wrap }
+.business-preview summary { cursor:pointer; color:var(--accent); font-weight:700; min-height:44px; padding-top:1rem }
+.business-preview label { display:grid; gap:.4rem; margin-block:.8rem; font-weight:600 }
+.business-preview :is(input,textarea) { min-width:0; width:100%; min-height:44px; padding:.7rem; background:var(--paper); color:var(--copy); border:1px solid var(--muted); border-radius:.75rem; font:400 1rem Inter,sans-serif }
+.business-preview button:disabled { opacity:.6 }
+@media(max-width:850px) {
+  .pro-settings .professional-overview { grid-template-columns:minmax(0,1fr) }
+  .pro-settings nav :is(a,button) { flex:1 1 13rem }
+}

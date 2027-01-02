@@ -19,6 +19,7 @@ export function ProfessionalHome({ role, setup, dashboard, passports }: { passpo
       { title: "Messages", href: "/messages", note: viewingPreview ? "Preview" : "Unavailable", path: "M3 4h18v13H9l-6 4zM7 9h10M7 13h6" },
       ...(viewingPreview ? [{ title: "Viewings", href: "/viewings", note: "Preview", path: "M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 15h3" }] : []),
       { title: "Analytics and demand", href: "/professional-analytics", note: !professionalAnalyticsEnabled ? "Unavailable" : realProfessionalAnalyticsEnabled ? undefined : "Preview", path: "M4 3v17h17M9 15v-4m5 4V5m5 10V8" },
+      { title: "Account settings", href: "/profile", path: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0" },
       { title: "Notifications", href: "/notifications", path: "M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zM10 20h4" },
     ];
     return <div className="landing cw-home">

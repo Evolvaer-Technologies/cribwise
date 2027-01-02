@@ -75,6 +75,13 @@ function timeInput(value: string | null) {
   return value?.slice(0, 5) ?? "";
 }
 
+function openDelivery(panel:HTMLDetailsElement|null) {
+  if (!panel) return;
+  panel.open = true;
+  panel.querySelector("summary")?.focus({ preventScroll:true });
+  panel.scrollIntoView?.({ block:"start" });
+}
+
 export function NotificationCentre() {
   const { profile } = useAccount();
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -148,7 +155,9 @@ export function NotificationCentre() {
   useEffect(() => {
     if (!loaded) return;
     function followReminderLink() {
-      if (location.hash === "#reminders") {
+      if (location.hash === "#delivery-settings") {
+        openDelivery(settings.current);
+      } else if (location.hash === "#reminders") {
         setView("all");
         setCategory("financial");
         categoryFilter.current?.focus();
@@ -286,11 +295,7 @@ export function NotificationCentre() {
         <button aria-pressed={view === "unread"} onClick={() => setView("unread")}>{unreadCount} unread</button>
       </div>
       <button className="inbox-settings-link" aria-controls="delivery-settings" onClick={() => {
-        const panel = settings.current;
-        if (!panel) return;
-        panel.open = true;
-        panel.querySelector("summary")?.focus({ preventScroll:true });
-        panel.scrollIntoView({ block:"start" });
+        openDelivery(settings.current);
       }}>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/>
