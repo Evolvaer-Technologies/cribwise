@@ -25,7 +25,11 @@ The signed-in test builds Next.js locally with the flags in `apps/web/tests/brow
 2. **Theme follow-up — inbox resolved.** Messages and Viewings now share the landing palette across account states. See [mobile enquiries](professional-dashboard/enquiries-320.png) and [desktop calendar](professional-dashboard/viewings-1280.png).
 3. **Professional navigation.** Signed-in landlords and agents get Home, Browse, Pulse, Inbox and Profile. Local opens Community when Pulse discovery is disabled. Inbox opens Messages and stays selected for Viewings. The mobile active marker and keyboard outline use royal blue in light mode and yellow in dark mode. The primary menu also marks the current destination. This changes navigation only. Preview flags and access controls still apply.
 
-**Local preview configuration.** Unauthenticated HTTP checks at localhost port 3000 returned 200 for /, /messages, /viewings, /professional-analytics, /pulse-studio, /profile and /notifications. The listing editor returned 404. Its route and dashboard action require `NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED=true`. The isolated browser server enables it. No local or production flags were changed. HTTP responses alone establish no user permissions.
+**Local listing preparation.** The original 404 was caused by an unset feature flag. Set `NEXT_PUBLIC_PROFESSIONAL_LISTING_PREVIEW_ENABLED=true` in the ignored `apps/web/.env.development.local` for local development. The example defaults to false. Remove that line or set it to false and restart Next.js to disable the preview. No production setting changed.
+
+Open [Prepare a listing](http://localhost:3000/professional-listings/new) from a landlord or agent account. Enter a title under Details, choose Keep draft in this tab, then return to the dashboard to resume it. Reloading the page, switching roles or signing out clears drafts. Photos stay outside the draft. The preview provides no live publishing or persistent listing management.
+
+The local development route returned 200 and showed a sign-in prompt with zero editors in an anonymous Chromium session. All 20 focused professional listing and dashboard unit tests passed. The signed-in smoke suite passed a local production build and verified create, resume and refresh expiry for synthetic landlord and agent sessions at 320px and 1280px. Client-side access checks do not establish production authorization.
 
 ## Before live use
 

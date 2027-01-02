@@ -33,6 +33,22 @@ export async function checkProfessionalNavigation(page,origin,role) {
       } else await link.click();
       await page.waitForURL(origin+route);
       await page.locator(selector).waitFor();
+      if (route==="/professional-listings/new") {
+        const titleInput=page.getByLabel("Listing title");
+        await page.getByRole("button",{name:"Details",exact:true}).click();
+        const draftTitle=title+" temporary draft";
+        await titleInput.fill(draftTitle);
+        await page.getByRole("button",{name:"Keep draft in this tab"}).click();
+        await page.getByRole("link",{name:/Back to dashboard/}).click();
+        await page.locator(".draft-shelf").getByRole("link",{name:/Resume draft/}).click();
+        await page.getByRole("button",{name:"Details",exact:true}).click();
+        assert.equal(await titleInput.inputValue(),draftTitle);
+        await page.reload();
+        await page.getByText(/Draft unavailable/).waitFor();
+        assert.equal(await titleInput.count(),0);
+        await page.goto(origin+route);
+        await page.locator(selector).waitFor();
+      }
       if(route==="/messages" || route==="/viewings"){
         assert.equal(await page.locator(".mobile-nav [aria-current]").textContent(),"Inbox");
         const tab=page.getByRole("tab",{selected:true});
