@@ -404,7 +404,7 @@ test("mobile menu exposes the primary routes and Escape returns focus", async ({
   await expect(nav).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(nav.getByText("Homes")).toBeFocused();
-  await expect(page.locator('nav a[href="/messages"]')).toHaveCount(0);
+  await expect(nav.locator('a[href="/messages"]')).toHaveCount(0);
   await expect(nav.getByText("Plans")).toBeHidden();
   await nav.getByText("More", {exact:true}).click();
   for (const [label, href] of Object.entries({
@@ -414,7 +414,7 @@ test("mobile menu exposes the primary routes and Escape returns focus", async ({
     await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
   }
   await expect(page.getByRole("navigation", { name: "Quick navigation" }).locator("a"))
-    .toHaveText(["Home", "Homes", "Pulse", "Compare", "Community"]);
+    .toHaveText(["Home", "Homes", "Pulse", "Compare", "Community", "Messages"]);
 
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
@@ -3458,10 +3458,31 @@ test("mobile Pulse tab opens the story rail and full example feed", async ({page
   await expect(page.locator("#pulse-results article")).toHaveCount(16);
   for(const width of [320,375,430,760]){
     await page.setViewportSize({width,height:740});
-    await expect(nav.locator("a")).toHaveCount(5);
+    await expect(nav.locator("a")).toHaveCount(6);
     const icons=await nav.locator("svg").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
     expect(Math.max(...icons)-Math.min(...icons)).toBeLessThan(1);
   }
+});
+
+test("guest mobile Messages opens the sign-in prompt", async ({page}) => {
+  await page.setViewportSize({width:320,height:740});
+  await page.goto("/houses");
+  const nav = page.getByRole("navigation", {name:"Quick navigation"});
+  const message = nav.getByRole("link", {name:"Messages & viewings"});
+  await expect(message).toBeVisible();
+  for (const width of [320,375,430,760]) {
+    await page.setViewportSize({width,height:740});
+    const sizes = await nav.locator("a").evaluateAll(links => links.map(link => {
+      const {width, height} = link.getBoundingClientRect();
+      return {width, height};
+    }));
+    expect(sizes.every(size => size.width >= 44 && size.height >= 44)).toBe(true);
+  }
+  await message.click();
+  await expect(page).toHaveURL(/\/messages$/);
+  await expect(page.getByText("Log in to access your conversations and viewings.")).toBeVisible();
+  await expect(page.getByRole("link", {name:"Log in",exact:true})).toHaveAttribute("href","/login");
+  await expect(page.getByRole("log")).toHaveCount(0);
 });
 
 for (const width of [360,1280]) {

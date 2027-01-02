@@ -25,14 +25,15 @@ export function MobileNav() {
   const { profile } = useAccount();
   const { home, homes, compare, community, budget, living } = links;
   const role = useExperience();
-  const count = useInboxUnread();
+  const unread = useInboxUnread();
+  const count = profile?.userId ? unread : 0;
   const badge = count > 0 && <b className="inbox-count" aria-hidden="true">{count>99 ? "99+" : count}</b>;
   const personal = process.env.NEXT_PUBLIC_LIVING_ENABLED === "true" ? living : budget;
   const destinations = profile?.userId && role !== "renter"
     ? [home, homes, pulseDiscoveryEnabled ? links.pulse : community, links.inbox, links.profile]
     : profile?.userId
     ? [homes, ...(pulseDiscoveryEnabled ? [links.pulse, compare, community] : [compare, community, personal]), links.inbox]
-    : [home, homes, ...(pulseDiscoveryEnabled ? [links.pulse, compare, community] : [compare, community, budget])];
+    : [home, homes, ...(pulseDiscoveryEnabled ? [links.pulse, compare, community] : [compare, community, budget]), links.inbox];
   if (["/login", "/signup", "/auth/return", "/onboarding"].includes(path)) return null;
   return <nav className="mobile-nav" aria-label="Quick navigation">
     {destinations.map(([href, label, icon]) =>

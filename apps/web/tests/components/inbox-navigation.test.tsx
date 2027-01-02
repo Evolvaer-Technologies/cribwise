@@ -9,8 +9,9 @@ import { ViewingPreviewProvider, useViewingPreview } from "@/app/viewings/previe
 import { ViewingReminders } from "@/app/notifications/viewing-reminders";
 
 import { ViewingInbox } from "@/app/viewings/inbox";
+import { Messages } from "@/app/messages/messages";
 
-const session = vi.hoisted(() => ({ profile: null as { userId: string } | null }));
+const session = vi.hoisted(() => ({ profile: null as { userId: string | null } | null }));
 vi.mock("@/app/account-session", () => ({ useAccount: () => session }));
 vi.mock("@/app/viewings/model", async original => ({ ...await original<object>(), previewEnabled: true }));
 vi.mock("@/app/pulse-flags", () => ({ pulseDiscoveryEnabled: true }));
@@ -18,7 +19,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/viewings" }));
 
 afterEach(cleanup);
 
-it.each(["renter", "landlord", "agent"] as const)("limits Inbox navigation to signed-in %s sessions", role => {
+it.each(["renter", "landlord", "agent"] as const)("keeps mobile Inbox navigation available across %s session changes", role => {
   function menus() {
     return <Experience.Provider value={role}>
       <nav><PrimaryLinks active="viewings" signedIn={!!session.profile?.userId} /></nav>
@@ -28,8 +29,8 @@ it.each(["renter", "landlord", "agent"] as const)("limits Inbox navigation to si
   session.profile = null;
   const { container, rerender } = render(menus());
   const tabs = () => Array.from(container.querySelectorAll(".mobile-nav a"), a => a.textContent);
-  expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(0);
-  expect(tabs()).toHaveLength(5);
+  expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(1);
+  expect(tabs()).toHaveLength(6);
   session.profile = { userId: "member" };
   rerender(menus());
   expect(container.querySelectorAll('a[href="/messages"][aria-current="page"]')).toHaveLength(2);
@@ -38,7 +39,7 @@ it.each(["renter", "landlord", "agent"] as const)("limits Inbox navigation to si
     : ["Home", "Homes", "Pulse", "Messages", "Profile"]);
   session.profile = null;
   rerender(menus());
-  expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(0);
+  expect(container.querySelectorAll('a[href="/messages"]')).toHaveLength(1);
 });
 
 function Controls() {
@@ -110,4 +111,11 @@ it("opens Messages first even when a viewing exists", ()=>{
   fireEvent.click(getByText("Request"));
   rerender(<ViewingPreviewProvider><ViewingInbox messagesFirst/></ViewingPreviewProvider>);
   expect(getByRole("tab",{name:/Messages/}).getAttribute("aria-selected")).toBe("true");
+});
+
+it("does not show preview conversations to guests", ()=>{
+  session.profile = {userId:null};
+  const {getByText, queryByRole} = render(<ViewingPreviewProvider><Messages/></ViewingPreviewProvider>);
+  expect(getByText("Log in to access your conversations and viewings.")).toBeTruthy();
+  expect(queryByRole("tab", {name:/Messages/})).toBeNull();
 });

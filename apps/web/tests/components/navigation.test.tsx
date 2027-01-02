@@ -24,9 +24,10 @@ it.each([true, false])("updates account links as the session changes, Living ena
   const { container, rerender } = render(<Navigation />);
   const quick = () => Array.from(screen.getByLabelText("Quick navigation").querySelectorAll("a"), a => a.textContent);
   const privateLinks = () => container.querySelectorAll(
-    'a[href="/messages"],a[href="/saved"],a[href="/my-comparisons"],a[href="/profile"],a[href^="/groups"],a[href="/notifications"],a[href="/my-home"]'
+    '#cw-nav a[href="/messages"],a[href="/saved"],a[href="/my-comparisons"],a[href="/profile"],a[href^="/groups"],a[href="/notifications"],a[href="/my-home"]'
   );
   expect(privateLinks()).toHaveLength(0);
+  expect(container.querySelector('.mobile-nav a[href="/messages"]')).toBeTruthy();
   session.profile = { userId: "member" };
   rerender(<Navigation />);
   expect(quick()).toEqual(["Homes", "Compare", "Community", enabled ? "My Home" : "Budget", "Messages"]);
@@ -39,7 +40,7 @@ it.each([true, false])("updates account links as the session changes, Living ena
   session.profile = { userId: null };
   rerender(<Navigation />);
   expect(privateLinks()).toHaveLength(0);
-  expect(quick()).toEqual(["Home", "Homes", "Compare", "Community", "Budget"]);
+  expect(quick()).toEqual(["Home", "Homes", "Compare", "Community", "Budget", "Messages"]);
 });
 
 it("keeps the signed-in Messages shortcuts available when previews are disabled", ()=>{
@@ -54,5 +55,13 @@ it("explains unavailable messaging without rendering example threads", ()=>{
   session.profile = {userId:"member"};
   render(<Messages/>);
   expect(screen.getByText(/viewing requests are unavailable/)).toBeTruthy();
+  expect(screen.queryByRole("log")).toBeNull();
+});
+
+it("asks guests to sign in before accessing messages", ()=>{
+  session.profile = {userId:null};
+  render(<Messages/>);
+  expect(screen.getByText("Log in to access your conversations and viewings.")).toBeTruthy();
+  expect(screen.getByRole("link", {name:"Log in"}).getAttribute("href")).toBe("/login");
   expect(screen.queryByRole("log")).toBeNull();
 });
